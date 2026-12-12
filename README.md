@@ -18,6 +18,7 @@ Fast-paced action and strategic classics:
 - **3D Drive & Highway:** High-speed driving simulations.
 - **Flight Sim:** A browser-based flight experience. **beta**
 - **Classic Arcades:** Asteroids, Snake, Pong, Flappy Bird, Space Invaders.
+- **Elemental Sandbox:** Paint a full-screen pixel world with scenic backdrops, a day/night sky, giant trees, spreading grass, wildflowers, and elemental reactions.
 - **Strategy & Puzzles:** Chess, Checkers, Tic-Tac-Toe, Minesweeper, Solitaire, Poker, Blockudoku, Block Puzzler.
 
 ### 🧩 Word & Trivia Games (`/wordGames`)
@@ -95,4 +96,3 @@ netlify deploy --prod
 ## 🤝 Contributing
 
 Feel free to fork the project and submit pull requests for new games or hub features. Bug reports and feature suggestions are welcome via GitHub Issues.
-

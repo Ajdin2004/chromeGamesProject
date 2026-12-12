@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101820">
+    <title>Elemental Sandbox | Chromium Games</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            color-scheme: dark;
+            --page: #101820;
+            --panel: #182630;
+            --panel-solid: #15232c;
+            --raised: #273943;
+            --line: #40545d;
+            --text: #f4f3df;
+            --muted: #a4b1a8;
+            --mint: #b7ee65;
+            --gold: #ffc857;
+            --ink: #0c151b;
+            font-family: Outfit, sans-serif;
+        }
+        .background-control {
+            display: inline-flex; align-items: center; gap: 0.38rem; color: var(--muted);
+            font: 0.68rem "DM Mono", monospace; white-space: nowrap;
+        }
+        .background-control select {
+            max-width: 112px; padding: 0.42rem 0.48rem; border: 1px solid #52666b; border-radius: 4px;
+            background: var(--raised); color: var(--text); font: 0.72rem "DM Mono", monospace;
+        }
+        * { box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        body {
+            margin: 0;
+            color: var(--text);
+            background: var(--page);
+            font-family: Outfit, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
+        }
+        body[data-background="meadow"] {
+            background: linear-gradient(180deg, #7397a5 0%, #a8c0aa 56%, #566e56 100%);
+        }
+        body[data-background="ocean"] {
+            background: radial-gradient(ellipse at 50% 82%, #367c91 0%, transparent 58%),
+                linear-gradient(180deg, #172c4a 0%, #28627b 54%, #163848 100%);
+        }
+        body[data-background="desert"] {
+            background: radial-gradient(ellipse at 78% 24%, #ffd783 0%, rgba(255,215,131,0.2) 12%, transparent 30%),
+                linear-gradient(180deg, #9e6f67 0%, #e0a879 55%, #785343 100%);
+        }
+        body[data-background="aurora"] {
+            background: radial-gradient(ellipse at 22% 30%, rgba(67,190,154,0.48) 0%, transparent 36%),
+                radial-gradient(ellipse at 76% 38%, rgba(84,119,206,0.42) 0%, transparent 40%),
+                linear-gradient(180deg, #101b37 0%, #263656 62%, #162536 100%);
+        }
+        button, select, input { font: inherit; }
+        button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+            outline: 2px solid var(--mint); outline-offset: 3px;
+        }
+        #world {
+            position: fixed; inset: 0; z-index: 1;
+            display: block; width: 100%; height: 100%; height: 100dvh;
+            image-rendering: pixelated; touch-action: none; cursor: crosshair;
+        }
+        #sky {
+            position: fixed; inset: 0; z-index: 0;
+            display: block; width: 100%; height: 100%; height: 100dvh;
+            pointer-events: none;
+        }
+        .vignette {
+            position: fixed; inset: 0; z-index: 2; pointer-events: none;
+            background: linear-gradient(180deg, rgba(7, 14, 18, 0.44), transparent 20%, transparent 62%, rgba(7, 14, 18, 0.42));
+        }
+        .topbar {
+            position: fixed; z-index: 3; inset: max(0.7rem, env(safe-area-inset-top)) max(0.8rem, env(safe-area-inset-right)) auto max(0.8rem, env(safe-area-inset-left));
+            display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem;
+            padding: 0.55rem 0.65rem; border: 2px solid #465b61; border-top: 4px solid var(--mint); border-radius: 5px;
+            background: #15232c; box-shadow: 0 5px 0 #091116, 0 12px 30px rgba(0,0,0,0.24);
+        }
+        .brand { display: grid; grid-template-columns: 35px auto; column-gap: 0.55rem; align-items: center; text-decoration: none; color: var(--text); }
+        .brand-mark {
+            display: grid; grid-row: span 3; width: 35px; height: 39px; place-items: center;
+            border: 2px solid #51666b; border-radius: 6px; background: #243740; color: var(--mint);
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.22); font-size: 1rem;
+        }
+        .brand-back { color: var(--muted); font: 0.63rem "DM Mono", monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+        .brand-back:hover { color: var(--gold); }
+        .brand-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+        .brand-caption { color: var(--mint); font: 0.57rem "DM Mono", monospace; letter-spacing: 0.09em; text-transform: uppercase; }
+        .top-actions { display: flex; align-items: center; gap: 0.45rem; }
+        .icon-button, .hud-chip {
+            display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 0.55rem;
+            padding: 0.48rem 0.7rem; border: 1px solid #4a6067; border-radius: 5px;
+            background: #243740; color: var(--text); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.23);
+        }
+        .icon-button { cursor: pointer; font-weight: 700; font-size: 0.82rem; }
+        .icon-button:hover { border-color: var(--mint); color: var(--mint); background: #2b4146; }
+        .icon-button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+        .hud-chip { color: var(--muted); font: 0.7rem "DM Mono", monospace; }
+        .hud-chip i { color: var(--mint); }
+        .time-chip { min-width: 82px; color: var(--gold); }
+        .control-dock { position: relative; }
+        .dock-tools {
+            padding: 0.15rem 0 0.42rem;
+            border-bottom: 1px solid #40545d;
+        }
+        .tool-group { padding-right: 0.5rem; border-right: 1px solid #40545d; }
+        .palette { position: relative; }
+        .hotbar-heading {
+            display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem;
+            color: #8c9b95; font: 0.53rem "DM Mono", monospace; letter-spacing: 0.12em;
+        }
+        .status-toast {
+            position: fixed; z-index: 2; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left));
+            max-width: min(520px, calc(100vw - 2rem)); margin: 0; padding: 0.65rem 0.9rem;
+            border: 1px solid #617176; border-left: 4px solid var(--mint); border-radius: 4px;
+            background: #15232c; color: var(--text); box-shadow: 0 4px 0 rgba(9,17,22,0.78);
+            font-size: 0.76rem; text-align: left; pointer-events: none;
+        }
+        .status-toast::before {
+            content: "FIELD NOTE"; display: inline-block; margin-right: 0.55rem;
+            color: var(--mint); font: 0.58rem "DM Mono", monospace; letter-spacing: 0.09em;
+        }
+        .control-dock {
+            min-width: 0; margin: 0; padding: 0;
+        }
+        .dock-tools { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .tool-group { display: flex; align-items: center; gap: 0.45rem; }
+        .tool-button {
+            display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 0.4rem;
+            padding: 0.42rem 0.65rem; border: 1px solid #4a6067; border-radius: 4px;
+            background: #243740; color: var(--text); cursor: pointer; font-size: 0.75rem; font-weight: 700;
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2);
+        }
+        .tool-button:hover { border-color: var(--mint); color: var(--mint); background: #2b4146; }
+        .tool-button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+        .speed-control, .brush-control {
+            display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted);
+            font: 0.68rem "DM Mono", monospace; white-space: nowrap;
+        }
+        .speed-control select {
+            max-width: 88px; padding: 0.42rem 0.45rem; border: 1px solid #52666b; border-radius: 4px;
+            background: var(--raised); color: var(--text); font: 0.72rem "DM Mono", monospace;
+        }
+        .brush-control input { width: 76px; accent-color: var(--mint); }
+        #brush-value { min-width: 1ch; color: var(--text); }
+        .palette {
+            display: flex; gap: 0.35rem; overflow-x: auto; margin-top: 0.42rem; padding: 0.12rem 0 0.14rem;
+            scrollbar-width: thin; scrollbar-color: rgba(131,224,189,0.5) transparent;
+        }
+        .material-btn {
+            position: relative; display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
+            width: 52px; min-height: 51px; padding: 0.28rem 0.2rem; border: 1px solid #40565e; border-radius: 4px;
+            background: #1d3039; color: var(--text); cursor: pointer;
+            font-size: 0.62rem; font-weight: 700; white-space: nowrap;
+            line-height: 1.05;
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18);
+        }
+        .material-btn:hover:not(:disabled) { border-color: var(--gold); background: #2b3f46; transform: translateY(-1px); }
+        .material-btn.selected { border-color: var(--mint); background: #344a3d; box-shadow: inset 0 0 0 1px rgba(183,238,101,0.2), inset 0 -2px 0 rgba(0,0,0,0.16); }
+        .material-btn:disabled { color: #74838a; cursor: not-allowed; opacity: 0.54; }
+        .material-btn[data-material="eraser"] > i { color: #d7dfd1; font-size: 0.92rem; }
+        .material-btn .swatch { width: 17px; height: 17px; flex: 0 0 17px; border: 2px solid rgba(255,255,255,0.32); border-radius: 3px; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.1); }
+        .locked-icon { position: absolute; top: 3px; right: 4px; color: #a4b1a8; font-size: 0.5rem; }
+        .tool-button:active, .material-btn:active { transform: translateY(1px); box-shadow: none; }
+        .dock-hint { display: none; }
+        .dock-hint kbd { color: var(--text); font: 0.65rem "DM Mono", monospace; }
+        dialog {
+            width: min(430px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; padding: 0;
+            border: 2px solid #53656a; border-right: 0; border-radius: 5px 0 0 5px;
+            background: var(--panel-solid); color: var(--text); box-shadow: -12px 0 38px rgba(0,0,0,0.38);
+        }
+        dialog::backdrop { background: rgba(5, 10, 14, 0.58); backdrop-filter: blur(5px); }
+        .drawer-content { height: 100%; overflow-y: auto; padding: 1.3rem; }
+        .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+        .drawer-head h1 { margin: 0; font-size: 1.45rem; }
+        .drawer-head p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.8rem; }
+        .drawer-close { flex: 0 0 auto; width: 38px; min-height: 38px; padding: 0; }
+        .progress-card, .journal-card {
+            margin-bottom: 1rem; padding: 1rem; border: 1px solid #394d55; border-radius: 5px;
+            background: #1c2b33;
+        }
+        .progress-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+        .rank-name { color: var(--gold); font-weight: 700; }
+        .discovery-count { color: var(--muted); font: 0.7rem "DM Mono", monospace; }
+        .progress-track { height: 7px; margin: 0.7rem 0 0.85rem; overflow: hidden; border-radius: 2px; background: #2b3b44; }
+        .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--mint), var(--gold)); transition: width 0.35s ease; }
+        .discovery-list { display: grid; gap: 0.6rem; }
+        .discovery { display: grid; grid-template-columns: 18px 1fr; gap: 0.55rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+        .discovery i { margin-top: 0.15rem; color: #73838b; font-size: 0.72rem; }
+        .discovery.found { color: var(--text); }
+        .discovery.found i { color: var(--mint); }
+        .achievement-count { color: var(--muted); font: 0.7rem "DM Mono", monospace; }
+        .achievement-list { display: grid; gap: 0.55rem; }
+        .achievement-row {
+            display: grid; grid-template-columns: 30px 1fr; gap: 0.65rem; align-items: center;
+            padding: 0.55rem; border: 1px solid transparent; border-radius: 3px;
+            color: var(--muted); font-size: 0.78rem;
+        }
+        .achievement-row.unlocked { border-color: #79633d; background: #302d25; color: var(--text); }
+        .achievement-icon {
+            display: grid; width: 30px; height: 30px; place-items: center;
+            border: 1px solid #43575e; border-radius: 4px; color: #78868c;
+        }
+        .achievement-row.unlocked .achievement-icon { border-color: #94753d; color: var(--gold); }
+        .achievement-copy { display: grid; gap: 0.08rem; }
+        .achievement-copy strong { color: inherit; }
+        .achievement-copy span { color: var(--muted); font-size: 0.7rem; }
+        .achievement-stack {
+            position: fixed; z-index: 10; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); display: grid; gap: 0.6rem;
+            width: min(360px, calc(100vw - 2rem));
+            pointer-events: none;
+        }
+        .achievement-toast {
+            display: grid; grid-template-columns: 42px 1fr; gap: 0.8rem; align-items: center;
+            padding: 0.8rem 1rem; border: 2px solid #b68b3d; border-left: 6px solid var(--gold); border-radius: 5px;
+            background: #202d32; color: var(--text);
+            box-shadow: 0 5px 0 rgba(9,17,22,0.78);
+            opacity: 0; transform: translateX(14px);
+            transition: opacity 0.24s ease, transform 0.24s ease;
+        }
+        .achievement-toast.visible { opacity: 1; transform: translateX(0); }
+        .achievement-toast-icon {
+            display: grid; width: 42px; height: 42px; place-items: center;
+            border: 1px solid #94753d; border-radius: 4px;
+            background: #3a3427; color: var(--gold); font-size: 1.1rem;
+        }
+        .achievement-toast-copy { display: grid; gap: 0.08rem; }
+        .achievement-toast-copy span { color: var(--gold); font: 0.61rem "DM Mono", monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+        .achievement-toast-copy strong { font-size: 0.92rem; }
+        .achievement-toast-copy small { color: var(--muted); font-size: 0.73rem; }
+        .journal-title { margin: 0 0 0.8rem; font-size: 0.92rem; }
+        .recipe-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+        .recipe-list li { display: grid; grid-template-columns: 20px 1fr; gap: 0.6rem; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+        .recipe-list i { margin-top: 0.16rem; color: var(--mint); }
+        .discovery-counter {
+            display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.48rem;
+            border: 1px solid #91b94d; border-radius: 3px; color: var(--mint); font: 0.65rem "DM Mono", monospace;
+            background: #1d3039;
+        }
+        .discovery-counter { min-width: 1.5rem; justify-content: center; }
+        @media (max-width: 960px) {
+            .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.45rem; border-radius: 4px; }
+            .brand-title { font-size: 0.9rem; }
+            .brand-caption { font-size: 0.55rem; }
+            .icon-button, .hud-chip { min-height: 36px; padding: 0.42rem 0.6rem; font-size: 0.72rem; }
+            .hud-chip { max-width: 74px; }
+            .hud-chip span { overflow: hidden; text-overflow: ellipsis; }
+            .control-dock { grid-column: 1 / -1; grid-row: 2; }
+            .dock-tools { flex-wrap: wrap; justify-content: space-between; gap: 0.3rem; }
+            .tool-group { gap: 0.32rem; }
+            .tool-button { min-height: 34px; padding: 0.38rem 0.5rem; font-size: 0.69rem; }
+            .tool-button .tool-label { display: none; }
+            .speed-control { gap: 0.25rem; font-size: 0.61rem; }
+            .speed-control select { max-width: 75px; padding: 0.38rem 0.3rem; font-size: 0.66rem; }
+            .background-control { gap: 0.22rem; font-size: 0.61rem; }
+            .background-control select { max-width: 90px; padding: 0.38rem 0.3rem; font-size: 0.66rem; }
+            .brush-control { gap: 0.22rem; font-size: 0.61rem; }
+            .brush-control input { width: 56px; }
+            .palette { gap: 0.32rem; margin-top: 0.3rem; }
+            .material-btn { width: 48px; min-height: 47px; padding: 0.24rem 0.15rem; font-size: 0.59rem; }
+            .material-btn .swatch { width: 15px; height: 15px; flex-basis: 15px; }
+            .hotbar-heading { font-size: 0.49rem; }
+            .status-toast { bottom: max(0.6rem, env(safe-area-inset-bottom)); font-size: 0.69rem; }
+            dialog { width: min(390px, 100vw); border-radius: 5px 0 0 5px; }
+            .achievement-stack { right: 0.7rem; }
+        }
+        @media (max-width: 600px) {
+            .brand { grid-template-columns: 29px auto; column-gap: 0.35rem; }
+            .brand-mark { width: 29px; height: 34px; font-size: 0.85rem; }
+            .brand-caption, .speed-control > span, .brush-control > span:not(#brush-value), .background-control > span { display: none; }
+            .top-actions { gap: 0.25rem; }
+            .hud-chip { min-width: 38px; justify-content: center; padding-inline: 0.45rem; }
+            .time-chip { min-width: 60px; }
+            .discovery-counter { padding: 0.12rem 0.3rem; }
+            .status-toast { left: max(0.65rem, env(safe-area-inset-left)); }
+            .achievement-stack { top: auto; right: 0.65rem; bottom: max(4.2rem, calc(env(safe-area-inset-bottom) + 3.2rem)); }
+        }
+        @media (max-height: 460px) and (orientation: landscape) {
+            .brand-caption { display: none; }
+            .topbar { padding: 0.35rem; }
+            .dock-tools { flex-wrap: nowrap; }
+            .hotbar-heading { display: none; }
+            .palette { max-width: 72vw; margin-top: 0.2rem; }
+            .material-btn { width: 42px; min-height: 40px; }
+            .material-btn .swatch { width: 13px; height: 13px; flex-basis: 13px; }
+            .speed-control > span, .brush-control > span:not(#brush-value), .background-control > span { display: none; }
+            .brush-control input { width: 44px; }
+            .background-control select { max-width: 76px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body data-background="meadow">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="world" aria-label="Full-screen pixel sandbox. Draw with your selected material."></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
+            <a class="brand-back" href="../index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Game hub</a>
+            <span class="brand-title">Elemental Sandbox</span>
+            <span class="brand-caption">A little world of your own</span>
+        </div>
+        <section class="control-dock" aria-label="Sandbox controls">
+            <div class="dock-tools">
+                <div class="tool-group">
+                    <button class="tool-button" id="pause-button" type="button" aria-pressed="false" aria-label="Pause simulation">
+                        <i class="fa-solid fa-pause" aria-hidden="true"></i><span class="tool-label">Pause</span>
+                    </button>
+                    <button class="tool-button" id="clear-button" type="button" aria-label="Clear the world">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="tool-label">Reset</span>
+                    </button>
+                    <label class="speed-control" for="speed-select">
+                        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Speed</span>
+                        <select id="speed-select" aria-label="Simulation speed">
+                            <option value="0.25">0.25×</option>
+                            <option value="0.5">0.5×</option>
+                            <option value="1" selected>1×</option>
+                            <option value="2">2×</option>
+                            <option value="4">4×</option>
+                        </select>
+                    </label>
+                </div>
+                <label class="brush-control" for="brush-size">
+                    <i class="fa-solid fa-paintbrush" aria-hidden="true"></i><span>Brush</span>
+                    <span id="brush-value">5</span>
+                    <input id="brush-size" type="range" min="1" max="13" step="2" value="5" aria-label="Brush size">
+                </label>
+                <label class="background-control" for="background-select">
+                    <i class="fa-solid fa-panorama" aria-hidden="true"></i><span>Scene</span>
+                    <select id="background-select" aria-label="Sandbox background">
+                        <option value="meadow">Meadow</option>
+                        <option value="ocean">Ocean</option>
+                        <option value="desert">Desert</option>
+                        <option value="aurora">Aurora</option>
+                    </select>
+                </label>
+            </div>
+            <div class="hotbar-heading"><span>ELEMENT HOTBAR</span><span>CLICK TO EQUIP</span></div>
+            <div class="palette" id="palette" role="group" aria-label="Material palette"></div>
+        </section>
+        <div class="top-actions">
+            <div class="hud-chip time-chip" title="Local world time"><i class="fa-solid fa-sun" id="time-icon" aria-hidden="true"></i><span id="world-time">06:43</span></div>
+            <div class="hud-chip" title="Particles in your world"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="particle-count">0</span></div>
+            <button class="icon-button" id="progress-button" type="button" aria-haspopup="dialog" aria-controls="progress-dialog">
+                <i class="fa-solid fa-flask" aria-hidden="true"></i><span>Discoveries</span>
+                <span class="discovery-counter" id="discovery-badge">0</span>
+            </button>
+        </div>
+    </header>
+    <p class="status-toast" id="status-message" aria-live="polite">Start with soil and water. Plant a seed in the mud.</p>
+    <div class="achievement-stack" id="achievement-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="progress-dialog" aria-labelledby="progress-title">
+        <div class="drawer-content">
+            <header class="drawer-head">
+                <div>
+                    <h1 id="progress-title">Field journal</h1>
+                    <p>Experiments unlock new materials for your palette.</p>
+                </div>
+                <button class="icon-button drawer-close" id="close-progress" type="button" aria-label="Close discoveries">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <section class="progress-card" aria-label="Discovery progress">
+                <div class="progress-line">
+                    <span class="rank-name" id="rank-name">Curious beginner</span>
+                    <span class="discovery-count" id="discovery-count">0 / 16 found</span>
+                </div>
+                <div class="progress-track" id="progress-track" role="progressbar" aria-label="Material discoveries" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="discovery-list" id="discovery-list"></div>
+            </section>
+            <section class="journal-card" aria-label="Achievement progress">
+                <div class="progress-line">
+                    <h2 class="journal-title"><i class="fa-solid fa-award" aria-hidden="true"></i> Achievements</h2>
+                    <span class="achievement-count" id="achievement-count">0 / 9</span>
+                </div>
+                <div class="achievement-list" id="achievement-list"></div>
+            </section>
+            <section class="journal-card">
+                <h2 class="journal-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Experiments to try</h2>
+                <ul class="recipe-list">
+                    <li><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Let water touch soil to make mud. Drop a seed on the mud and give the tree room above it.</span></li>
+                    <li><i class="fa-solid fa-temperature-high" aria-hidden="true"></i><span>Warm sand, iron, stone, or mud beside a fire to change its form.</span></li>
+                    <li><i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Pour water over lava to cool it into obsidian.</span></li>
+                    <li><i class="fa-solid fa-fire" aria-hidden="true"></i><span>Warm wood to make charcoal, then watch flames consume charcoal and leaves into ash and smoke.</span></li>
+                    <li><i class="fa-solid fa-snowflake" aria-hidden="true"></i><span>Snow melts beside fire; snow touching water freezes it into ice. Ice melts when warmed.</span></li>
+                    <li><i class="fa-solid fa-leaf" aria-hidden="true"></i><span>Keep stone wet to grow moss, or plant a seed in mud and give the tree plenty of room.</span></li>
+                    <li><i class="fa-solid fa-flask" aria-hidden="true"></i><span>Acid slowly corrodes iron into rust and dissolves stone into dust. Oil floats on water and catches fire.</span></li>
+                </ul>
+            </section>
+        </div>
+    </dialog>
+    <script src="elementalsandbox.js"></script>
+</body>
+</html>

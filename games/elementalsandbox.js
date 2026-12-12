@@ -1,0 +1,1193 @@
+(() => {
+    'use strict';
+
+    const SAVE_KEY = 'elemental_sandbox_discoveries';
+    const BACKGROUND_KEY = 'elemental_sandbox_background';
+    const AIR = 0;
+    const WORLD_DAY_TICKS = 2400;
+    const BACKGROUNDS = new Set(['meadow', 'ocean', 'desert', 'aurora']);
+    const TICK_MS = 60;
+    const MATERIALS = [
+        { id: 'sand', name: 'Sand', color: '#e8c477', type: 'powder', icon: 'fa-mound', starter: true },
+        { id: 'water', name: 'Water', color: '#55aee8', type: 'liquid', icon: 'fa-droplet', starter: true },
+        { id: 'stone', name: 'Stone', color: '#8b98a1', type: 'solid', icon: 'fa-cube', starter: true },
+        { id: 'soil', name: 'Soil', color: '#806044', type: 'powder', icon: 'fa-mountain-sun', starter: true },
+        { id: 'seed', name: 'Seed', color: '#aed06e', type: 'powder', icon: 'fa-seedling', starter: true },
+        { id: 'fire', name: 'Fire', color: '#ff7044', type: 'gas', icon: 'fa-fire', starter: true },
+        { id: 'iron', name: 'Iron', color: '#aeb8c1', type: 'solid', icon: 'fa-cubes-stacked', starter: true },
+        { id: 'snow', name: 'Snow', color: '#e1f1f1', type: 'powder', icon: 'fa-snowflake', starter: true },
+        { id: 'oil', name: 'Oil', color: '#b88a42', type: 'liquid', icon: 'fa-oil-well', starter: true },
+        { id: 'acid', name: 'Acid', color: '#b2d64b', type: 'liquid', icon: 'fa-flask', starter: true },
+        { id: 'grass', name: 'Grass', color: '#62a94f', type: 'solid', icon: 'fa-seedling', starter: true },
+        { id: 'mud', name: 'Mud', color: '#98734f', type: 'powder', icon: 'fa-water', unlock: 'Let water soak into soil.' },
+        { id: 'wood', name: 'Wood', color: '#9b6845', type: 'solid', icon: 'fa-tree', unlock: 'Grow a seed in mud.' },
+        { id: 'leaves', name: 'Leaves', color: '#5ab26a', type: 'solid', icon: 'fa-leaf', unlock: 'Grow a tree tall enough to branch.' },
+        { id: 'flower', name: 'Wildflower', color: '#f1a4c7', type: 'solid', icon: 'fa-spa', unlock: 'Let moist grass bloom in daylight.' },
+        { id: 'steam', name: 'Steam', color: '#b8e3df', type: 'gas', icon: 'fa-cloud', unlock: 'Evaporate water beside fire or lava.' },
+        { id: 'ice', name: 'Ice', color: '#9eddf2', type: 'solid', icon: 'fa-icicles', unlock: 'Freeze water beside snow.' },
+        { id: 'steel', name: 'Steel', color: '#d3e2e8', type: 'solid', icon: 'fa-shield-halved', unlock: 'Keep iron beside fire until it tempers.' },
+        { id: 'glass', name: 'Glass', color: '#93e4e6', type: 'solid', icon: 'fa-gem', unlock: 'Melt sand beside fire.' },
+        { id: 'brick', name: 'Brick', color: '#ba7359', type: 'solid', icon: 'fa-cubes', unlock: 'Bake mud beside fire.' },
+        { id: 'lava', name: 'Lava', color: '#f05a32', type: 'liquid', icon: 'fa-volcano', unlock: 'Heat stone beside fire.' },
+        { id: 'obsidian', name: 'Obsidian', color: '#59476f', type: 'solid', icon: 'fa-gem', unlock: 'Cool lava with water.' },
+        { id: 'ash', name: 'Ash', color: '#87827d', type: 'powder', icon: 'fa-cloud', unlock: 'Let fire consume wood or leaves.' },
+        { id: 'charcoal', name: 'Charcoal', color: '#413d3b', type: 'powder', icon: 'fa-fire-flame-curved', unlock: 'Heat wood near a flame.' },
+        { id: 'smoke', name: 'Smoke', color: '#7d858a', type: 'gas', icon: 'fa-smog', unlock: 'Let a fire consume charcoal or leaves.' },
+        { id: 'moss', name: 'Moss', color: '#77965a', type: 'solid', icon: 'fa-leaf', unlock: 'Keep stone wet long enough for moss to grow.' },
+        { id: 'rust', name: 'Rust', color: '#ad573b', type: 'powder', icon: 'fa-gears', unlock: 'Corrode iron with acid.' },
+        { id: 'dust', name: 'Dust', color: '#a5977f', type: 'powder', icon: 'fa-wind', unlock: 'Dissolve stone with acid.' }
+    ];
+    const ACHIEVEMENTS = [
+        { id: 'first-discovery', name: 'Curious Mind', description: 'Discover your first new material.', icon: 'fa-lightbulb' },
+        { id: 'first-tree', name: 'Rooted', description: 'Grow a seed into a tree.', icon: 'fa-tree' },
+        { id: 'leafy-canopy', name: 'Room to Grow', description: 'Grow a tree with a leafy canopy.', icon: 'fa-leaf' },
+        { id: 'five-elements', name: 'Mixing Things Up', description: 'Discover five new materials.', icon: 'fa-flask' },
+        { id: 'fire-tender', name: 'Fire Tender', description: 'Make charcoal from wood.', icon: 'fa-fire' },
+        { id: 'deep-freeze', name: 'Cold Snap', description: 'Turn water into ice.', icon: 'fa-snowflake' },
+        { id: 'ecosystem', name: 'Little Ecosystem', description: 'Grow moss on wet stone.', icon: 'fa-seedling' },
+        { id: 'mega-canopy', name: 'Forest Giant', description: 'Grow a tree tall enough to spread a giant canopy.', icon: 'fa-tree' },
+        { id: 'wildflower', name: 'In Full Bloom', description: 'Let a wildflower bloom beside thriving grass.', icon: 'fa-spa' },
+        { id: 'master-alchemist', name: 'Master Alchemist', description: 'Discover every material.', icon: 'fa-award' },
+        { id: 'corrosion', name: 'Chemical Reaction', description: 'Corrode a material with acid.', icon: 'fa-vial' }
+    ];
+    const DISCOVERABLE = MATERIALS.filter(material => material.unlock);
+    const MATERIAL_CODE = Object.fromEntries(MATERIALS.map((material, index) => [material.id, index + 1]));
+    const COLORS = MATERIALS.map(material => parseColor(material.color));
+    const ROOTED_GROUND = new Set(['soil', 'mud', 'grass', 'moss'].map(id => MATERIAL_CODE[id]));
+    const BURNABLE = new Set(['leaves', 'flower', 'charcoal', 'oil'].map(id => MATERIAL_CODE[id]));
+    const FIRE_ANCHORS = new Set(['sand', 'water', 'stone', 'mud', 'iron', 'wood', 'leaves', 'flower', 'charcoal', 'moss', 'oil'].map(id => MATERIAL_CODE[id]));
+    const WATER_CODE = MATERIAL_CODE.water;
+    const SKY_PALETTES = {
+        meadow: { day: ['#70b5d5', '#f0d39d', '#88bdc2'], night: ['#11182f', '#33384f', '#253549'], twilight: '#e89178', hills: '#344f48' },
+        ocean: { day: ['#4c9fcb', '#80d4d0', '#4b98a5'], night: ['#09152d', '#17334b', '#164456'], twilight: '#ed987a', hills: '#164b5b' },
+        desert: { day: ['#bb7b78', '#ffd38f', '#d99969'], night: ['#17172e', '#433553', '#46334a'], twilight: '#ff9d72', hills: '#68464a' },
+        aurora: { day: ['#628db5', '#b6a8bb', '#557c91'], night: ['#0c1430', '#242e50', '#172c46'], twilight: '#ad82c6', hills: '#223451' }
+    };
+    const canvas = document.getElementById('world');
+    const context = canvas.getContext('2d', { alpha: true });
+    const skyCanvas = document.getElementById('sky');
+    const skyContext = skyCanvas.getContext('2d', { alpha: true });
+    const palette = document.getElementById('palette');
+    const statusMessage = document.getElementById('status-message');
+    const pauseButton = document.getElementById('pause-button');
+    const brushInput = document.getElementById('brush-size');
+    const brushValue = document.getElementById('brush-value');
+    const speedSelect = document.getElementById('speed-select');
+    const backgroundSelect = document.getElementById('background-select');
+    const worldTimeLabel = document.getElementById('world-time');
+    const timeIcon = document.getElementById('time-icon');
+    const progressTrack = document.getElementById('progress-track');
+    const progressDialog = document.getElementById('progress-dialog');
+    const achievementList = document.getElementById('achievement-list');
+    const achievementStack = document.getElementById('achievement-stack');
+    const unlocked = new Set(MATERIALS.filter(material => material.starter).map(material => material.id));
+    const earnedAchievements = new Set();
+    const achievementQueue = [];
+
+    let WIDTH = 0;
+    let HEIGHT = 0;
+    let SIZE = 0;
+    let image;
+    let grid = new Uint8Array(0);
+    let age = new Uint16Array(0);
+    let heat = new Uint16Array(0);
+    let fuel = new Uint8Array(0);
+    let treeStage = new Uint8Array(0);
+    let processed = new Uint8Array(0);
+    let surfaceMoved = new Uint8Array(0);
+    let selectedMaterial = 'sand';
+    let paused = false;
+    let painting = false;
+    let lastPoint = null;
+    let brushSize = Number(brushInput.value);
+    let tickNumber = 0;
+    let accumulator = 0;
+    let lastFrameTime = 0;
+    let lastStatsTime = 0;
+    let showingAchievement = false;
+    let worldTimeTicks = Math.round(WORLD_DAY_TICKS * 0.28);
+    let skyWidth = 0;
+    let skyHeight = 0;
+    let skyScale = 1;
+    let stars = [];
+    let clouds = [];
+    let lastDisplayedMinute = -1;
+
+    function parseColor(hex) {
+        return [
+            Number.parseInt(hex.slice(1, 3), 16),
+            Number.parseInt(hex.slice(3, 5), 16),
+            Number.parseInt(hex.slice(5, 7), 16)
+        ];
+    }
+
+    function mixColor(from, to, amount) {
+        const start = parseColor(from);
+        const end = parseColor(to);
+        return `rgb(${start.map((channel, index) => Math.round(channel + (end[index] - channel) * amount)).join(',')})`;
+    }
+
+    function smoothstep(value) {
+        const t = Math.max(0, Math.min(1, value));
+        return t * t * (3 - 2 * t);
+    }
+
+    function currentElevation() {
+        return Math.sin((worldTimeTicks / WORLD_DAY_TICKS - 0.25) * Math.PI * 2);
+    }
+
+    function currentDaylight() {
+        return smoothstep((currentElevation() + 0.12) / 0.52);
+    }
+
+    function resizeSky() {
+        skyScale = Math.min(2, window.devicePixelRatio || 1);
+        skyWidth = window.innerWidth;
+        skyHeight = window.innerHeight;
+        skyCanvas.width = Math.round(skyWidth * skyScale);
+        skyCanvas.height = Math.round(skyHeight * skyScale);
+        skyContext.setTransform(skyScale, 0, 0, skyScale, 0, 0);
+
+        let seed = 12091;
+        const random = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+        stars = Array.from({ length: 95 }, () => ({
+            x: random(),
+            y: random() * 0.7,
+            radius: 0.6 + random() * 1.25,
+            twinkle: random() * Math.PI * 2
+        }));
+        clouds = Array.from({ length: 6 }, (_, index) => ({
+            x: random(),
+            y: 0.14 + random() * 0.32,
+            size: 0.65 + random() * 0.85,
+            speed: 0.004 + random() * 0.008,
+            shade: index % 2
+        }));
+        renderSky(performance.now());
+    }
+
+    function drawCloud(x, y, size, color) {
+        const width = 112 * size;
+        const height = 28 * size;
+        skyContext.fillStyle = color;
+        skyContext.beginPath();
+        skyContext.ellipse(x, y, width * 0.45, height * 0.48, 0, 0, Math.PI * 2);
+        skyContext.ellipse(x - width * 0.2, y + height * 0.03, width * 0.24, height * 0.38, 0, 0, Math.PI * 2);
+        skyContext.ellipse(x + width * 0.03, y - height * 0.32, width * 0.24, height * 0.57, 0, 0, Math.PI * 2);
+        skyContext.ellipse(x + width * 0.27, y - height * 0.12, width * 0.25, height * 0.43, 0, 0, Math.PI * 2);
+        skyContext.fill();
+    }
+
+    function drawCelestialBody(phase, isSun, time, skyStart) {
+        let progress = isSun
+            ? (phase - 0.25) / 0.5
+            : (phase >= 0.75 ? phase - 0.75 : phase + 0.25) / 0.5;
+        if (!isSun && phase < 0.75 && phase > 0.67) progress -= 2;
+        if (progress < -0.08 || progress > 1.08) return;
+        const elevation = Math.sin(progress * Math.PI);
+        const opacity = smoothstep(elevation / 0.18);
+        if (opacity <= 0) return;
+        const radius = Math.max(13, Math.min(25, skyWidth * 0.022));
+        const x = progress * (skyWidth + radius * 2) - radius;
+        const y = skyStart + (skyHeight - skyStart) * (0.82 - elevation * 0.62);
+        skyContext.globalAlpha = opacity;
+        const glow = skyContext.createRadialGradient(x, y, radius * 0.5, x, y, radius * 4);
+        glow.addColorStop(0, isSun ? 'rgba(255,218,133,0.28)' : 'rgba(203,219,255,0.16)');
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        skyContext.fillStyle = glow;
+        skyContext.beginPath();
+        skyContext.arc(x, y, radius * 4, 0, Math.PI * 2);
+        skyContext.fill();
+
+        if (isSun) {
+            const sun = skyContext.createRadialGradient(x - radius * 0.28, y - radius * 0.3, radius * 0.08, x, y, radius);
+            sun.addColorStop(0, '#fff8d8');
+            sun.addColorStop(0.65, '#ffe49a');
+            sun.addColorStop(1, '#ffb64f');
+            skyContext.fillStyle = sun;
+            skyContext.beginPath();
+            skyContext.arc(x, y, radius, 0, Math.PI * 2);
+            skyContext.fill();
+            skyContext.strokeStyle = 'rgba(255,230,167,0.54)';
+            skyContext.lineWidth = 2;
+            skyContext.beginPath();
+            skyContext.arc(x, y, radius + 4 + Math.sin(time / 500) * 1.4, 0, Math.PI * 2);
+            skyContext.stroke();
+            skyContext.globalAlpha = 1;
+            return;
+        }
+
+        skyContext.fillStyle = '#edf1e8';
+        skyContext.beginPath();
+        skyContext.arc(x, y, radius * 0.82, 0, Math.PI * 2);
+        skyContext.fill();
+        skyContext.fillStyle = '#d2dbdc';
+        skyContext.beginPath();
+        skyContext.arc(x - radius * 0.25, y - radius * 0.14, radius * 0.15, 0, Math.PI * 2);
+        skyContext.arc(x + radius * 0.3, y + radius * 0.21, radius * 0.1, 0, Math.PI * 2);
+        skyContext.arc(x + radius * 0.12, y - radius * 0.38, radius * 0.08, 0, Math.PI * 2);
+        skyContext.fill();
+        skyContext.globalAlpha = 1;
+    }
+
+    function renderSky(time) {
+        if (!skyWidth || !skyHeight) return;
+        const phase = worldTimeTicks / WORLD_DAY_TICKS;
+        const elevation = currentElevation();
+        const daylight = currentDaylight();
+        const twilight = Math.max(0, 1 - Math.abs(elevation) / 0.55);
+        const skyStart = Math.min(skyHeight * 0.55, document.querySelector('.topbar').getBoundingClientRect().bottom + 10);
+        const palette = SKY_PALETTES[backgroundSelect.value] || SKY_PALETTES.meadow;
+        const top = mixColor(palette.night[0], palette.day[0], daylight);
+        const horizon = mixColor(palette.night[1], palette.day[1], daylight);
+        const ground = mixColor(palette.night[2], palette.day[2], daylight);
+        const gradient = skyContext.createLinearGradient(0, 0, 0, skyHeight);
+        gradient.addColorStop(0, top);
+        gradient.addColorStop(0.66, horizon);
+        gradient.addColorStop(1, ground);
+        skyContext.clearRect(0, 0, skyWidth, skyHeight);
+        skyContext.fillStyle = gradient;
+        skyContext.fillRect(0, 0, skyWidth, skyHeight);
+
+        if (twilight > 0) {
+            const glow = skyContext.createLinearGradient(0, skyHeight * 0.48, 0, skyHeight * 0.9);
+            glow.addColorStop(0, 'rgba(0,0,0,0)');
+            glow.addColorStop(0.5, `${mixColor(palette.night[1], palette.twilight, twilight)}`);
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            skyContext.globalAlpha = twilight * 0.24;
+            skyContext.fillStyle = glow;
+            skyContext.fillRect(0, skyHeight * 0.4, skyWidth, skyHeight * 0.48);
+            skyContext.globalAlpha = 1;
+        }
+
+        const starOpacity = Math.pow(1 - daylight, 1.35);
+        if (starOpacity > 0.015) {
+            for (const star of stars) {
+                const twinkle = 0.62 + Math.sin(time * 0.002 + star.twinkle) * 0.32;
+                skyContext.globalAlpha = starOpacity * twinkle;
+                skyContext.fillStyle = '#fff6d8';
+                skyContext.beginPath();
+                skyContext.arc(star.x * skyWidth, star.y * skyHeight, star.radius, 0, Math.PI * 2);
+                skyContext.fill();
+            }
+            skyContext.globalAlpha = 1;
+        }
+
+        drawCelestialBody(phase, true, time, skyStart);
+
+        drawCelestialBody(phase, false, time, skyStart);
+        for (const cloud of clouds) {
+            const width = 112 * cloud.size;
+            const x = ((cloud.x * (skyWidth + width) + time * cloud.speed) % (skyWidth + width)) - width / 2;
+            const cloudAlpha = 0.13 + daylight * 0.55;
+            drawCloud(x, skyStart + cloud.y * (skyHeight - skyStart), cloud.size,
+                cloud.shade ? `rgba(255,255,255,${cloudAlpha * 0.72})` : `rgba(244,248,235,${cloudAlpha})`);
+        }
+
+        skyContext.globalAlpha = 0.17 + daylight * 0.12;
+        skyContext.fillStyle = palette.hills;
+        skyContext.beginPath();
+        skyContext.moveTo(0, skyHeight * 0.88);
+        skyContext.quadraticCurveTo(skyWidth * 0.18, skyHeight * 0.79, skyWidth * 0.34, skyHeight * 0.88);
+        skyContext.quadraticCurveTo(skyWidth * 0.6, skyHeight * 0.98, skyWidth * 0.78, skyHeight * 0.85);
+        skyContext.quadraticCurveTo(skyWidth * 0.92, skyHeight * 0.8, skyWidth, skyHeight * 0.87);
+        skyContext.lineTo(skyWidth, skyHeight);
+        skyContext.lineTo(0, skyHeight);
+        skyContext.closePath();
+        skyContext.fill();
+        skyContext.globalAlpha = 1;
+
+        const totalMinutes = Math.floor(phase * 24 * 60) % (24 * 60);
+        if (totalMinutes !== lastDisplayedMinute) {
+            lastDisplayedMinute = totalMinutes;
+            worldTimeLabel.textContent = `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+            timeIcon.classList.toggle('fa-sun', daylight >= 0.35);
+            timeIcon.classList.toggle('fa-moon', daylight < 0.35);
+            timeIcon.title = daylight >= 0.35 ? 'Daytime' : 'Nighttime';
+        }
+    }
+
+    function materialFor(code) {
+        return MATERIALS[code - 1];
+    }
+
+    function loadDiscoveries() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]');
+            const materials = Array.isArray(saved)
+                ? saved.filter(id => id !== 'wood' && id !== 'leaves')
+                : saved && (saved.version === 2 || saved.version === 3) && Array.isArray(saved.materials)
+                    ? saved.materials
+                    : [];
+            const achievements = !Array.isArray(saved) && saved && saved.version === 3 && Array.isArray(saved.achievements)
+                ? saved.achievements
+                : [];
+            for (const id of materials) {
+                if (DISCOVERABLE.some(material => material.id === id)) unlocked.add(id);
+            }
+            for (const id of achievements) {
+                if (ACHIEVEMENTS.some(achievement => achievement.id === id)) earnedAchievements.add(id);
+            }
+        } catch (error) {
+            console.warn('Could not load sandbox discoveries:', error);
+            setStatus('Saved discoveries could not be loaded in this browser.');
+        }
+    }
+
+    function saveProgress() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                version: 3,
+                materials: [...unlocked],
+                achievements: [...earnedAchievements]
+            }));
+            return true;
+        } catch (error) {
+            console.warn('Could not save sandbox discoveries:', error);
+            return false;
+        }
+    }
+
+    function setStatus(message) {
+        statusMessage.textContent = message;
+    }
+
+    function loadBackground() {
+        try {
+            const saved = localStorage.getItem(BACKGROUND_KEY);
+            if (saved && BACKGROUNDS.has(saved)) {
+                backgroundSelect.value = saved;
+                document.body.dataset.background = saved;
+            }
+        } catch (error) {
+            console.warn('Could not load sandbox background:', error);
+            setStatus('Saved background could not be loaded in this browser.');
+        }
+    }
+
+    function changeBackground() {
+        const background = backgroundSelect.value;
+        if (!BACKGROUNDS.has(background)) {
+            setStatus('That background is unavailable.');
+            return;
+        }
+        document.body.dataset.background = background;
+        try {
+            localStorage.setItem(BACKGROUND_KEY, background);
+            setStatus(`${backgroundSelect.selectedOptions[0].textContent} scene selected.`);
+        } catch (error) {
+            console.warn('Could not save sandbox background:', error);
+            setStatus('Background changed, but browser storage is unavailable.');
+        }
+    }
+
+    function renderPalette() {
+        palette.replaceChildren();
+        const eraser = document.createElement('button');
+        eraser.type = 'button';
+        eraser.dataset.material = 'eraser';
+        eraser.className = `material-btn${selectedMaterial === 'eraser' ? ' selected' : ''}`;
+        eraser.setAttribute('aria-pressed', String(selectedMaterial === 'eraser'));
+        eraser.setAttribute('aria-label', 'Eraser');
+        eraser.innerHTML = '<i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Eraser</span>';
+        eraser.addEventListener('click', () => selectMaterial('eraser'));
+        palette.append(eraser);
+
+        for (const material of MATERIALS) {
+            const button = document.createElement('button');
+            const isUnlocked = unlocked.has(material.id);
+            button.type = 'button';
+            button.dataset.material = material.id;
+            button.className = `material-btn${selectedMaterial === material.id ? ' selected' : ''}`;
+            button.disabled = !isUnlocked;
+            button.setAttribute('aria-pressed', String(selectedMaterial === material.id));
+            button.setAttribute('aria-label', isUnlocked ? material.name : `${material.name} locked. ${material.unlock}`);
+            button.title = isUnlocked ? material.name : material.unlock;
+            button.innerHTML = `<span class="swatch" style="background:${material.color}"></span><span>${material.name}</span>${isUnlocked ? '' : '<i class="fa-solid fa-lock locked-icon" aria-hidden="true"></i>'}`;
+            button.addEventListener('click', () => selectMaterial(material.id));
+            palette.append(button);
+        }
+    }
+
+    function selectMaterial(id) {
+        selectedMaterial = id;
+        renderPalette();
+        const material = MATERIALS.find(item => item.id === id);
+        setStatus(id === 'eraser'
+            ? 'Eraser selected. Draw over anything to remove it.'
+            : `${material.name} selected. Drag across the world to draw.`);
+    }
+
+    function renderDiscoveries() {
+        const found = DISCOVERABLE.filter(material => unlocked.has(material.id));
+        const rank = found.length < 3 ? 'Curious beginner' : found.length < 7 ? 'Elemental tinkerer' : 'Master alchemist';
+        document.getElementById('rank-name').textContent = rank;
+        document.getElementById('discovery-count').textContent = `${found.length} / ${DISCOVERABLE.length} found`;
+        document.getElementById('discovery-badge').textContent = String(found.length);
+        document.getElementById('progress-fill').style.width = `${(found.length / DISCOVERABLE.length) * 100}%`;
+        progressTrack.setAttribute('aria-valuemax', String(DISCOVERABLE.length));
+        progressTrack.setAttribute('aria-valuenow', String(found.length));
+
+        const list = document.getElementById('discovery-list');
+        list.replaceChildren();
+        for (const material of DISCOVERABLE) {
+            const row = document.createElement('div');
+            const isFound = unlocked.has(material.id);
+            row.className = `discovery${isFound ? ' found' : ''}`;
+            row.innerHTML = `<i class="fa-solid ${isFound ? 'fa-check' : 'fa-lock'}" aria-hidden="true"></i><span>${isFound ? `Discovered: ${material.name}` : material.unlock}</span>`;
+            list.append(row);
+        }
+    }
+
+    function renderAchievements() {
+        const earned = ACHIEVEMENTS.filter(achievement => earnedAchievements.has(achievement.id));
+        document.getElementById('achievement-count').textContent = `${earned.length} / ${ACHIEVEMENTS.length}`;
+        achievementList.replaceChildren();
+        for (const achievement of ACHIEVEMENTS) {
+            const isEarned = earnedAchievements.has(achievement.id);
+            const row = document.createElement('div');
+            row.className = `achievement-row${isEarned ? ' unlocked' : ''}`;
+            row.innerHTML = `<span class="achievement-icon"><i class="fa-solid ${isEarned ? achievement.icon : 'fa-lock'}" aria-hidden="true"></i></span>`;
+            const copy = document.createElement('span');
+            copy.className = 'achievement-copy';
+            const name = document.createElement('strong');
+            name.textContent = isEarned ? achievement.name : '???';
+            const description = document.createElement('span');
+            description.textContent = isEarned ? achievement.description : 'Keep experimenting to unlock this.';
+            copy.append(name, description);
+            row.append(copy);
+            achievementList.append(row);
+        }
+    }
+
+    function showNextAchievement() {
+        if (showingAchievement || achievementQueue.length === 0) return;
+        showingAchievement = true;
+        const achievement = achievementQueue.shift();
+        const toast = document.createElement('div');
+        toast.className = 'achievement-toast';
+        toast.innerHTML = `<span class="achievement-toast-icon"><i class="fa-solid ${achievement.icon}" aria-hidden="true"></i></span>`;
+        const copy = document.createElement('span');
+        copy.className = 'achievement-toast-copy';
+        copy.innerHTML = '<span>Achievement unlocked</span>';
+        const name = document.createElement('strong');
+        name.textContent = achievement.name;
+        const description = document.createElement('small');
+        description.textContent = achievement.description;
+        copy.append(name, description);
+        toast.append(copy);
+        achievementStack.replaceChildren(toast);
+        requestAnimationFrame(() => toast.classList.add('visible'));
+        window.setTimeout(() => {
+            toast.classList.remove('visible');
+            window.setTimeout(() => {
+                toast.remove();
+                showingAchievement = false;
+                showNextAchievement();
+            }, 250);
+        }, 3300);
+    }
+
+    function awardAchievement(id) {
+        if (earnedAchievements.has(id)) return;
+        const achievement = ACHIEVEMENTS.find(item => item.id === id);
+        if (!achievement) return;
+        earnedAchievements.add(id);
+        if (!saveProgress()) setStatus(`Achievement unlocked: ${achievement.name}. Browser storage is unavailable.`);
+        renderAchievements();
+        achievementQueue.push(achievement);
+        showNextAchievement();
+    }
+
+    function discover(id) {
+        if (unlocked.has(id)) return;
+        const material = MATERIALS.find(item => item.id === id);
+        if (!material) return;
+        unlocked.add(id);
+        const saved = saveProgress();
+        renderPalette();
+        renderDiscoveries();
+        setStatus(saved
+            ? `New material discovered: ${material.name}. It is now in your palette.`
+            : `New material discovered: ${material.name}, but browser storage is unavailable.`);
+        if (DISCOVERABLE.filter(item => unlocked.has(item.id)).length === 1) awardAchievement('first-discovery');
+        if (id === 'wood') awardAchievement('first-tree');
+        if (id === 'leaves') awardAchievement('leafy-canopy');
+        if (id === 'charcoal') awardAchievement('fire-tender');
+        if (id === 'ice') awardAchievement('deep-freeze');
+        if (id === 'moss') awardAchievement('ecosystem');
+        if (id === 'flower') awardAchievement('wildflower');
+        if (id === 'rust' || id === 'dust') awardAchievement('corrosion');
+        const foundCount = DISCOVERABLE.filter(item => unlocked.has(item.id)).length;
+        if (foundCount >= 5) awardAchievement('five-elements');
+        if (foundCount === DISCOVERABLE.length) awardAchievement('master-alchemist');
+    }
+
+    function clearWorld() {
+        grid.fill(AIR);
+        age.fill(0);
+        heat.fill(0);
+        fuel.fill(0);
+        treeStage.fill(0);
+        processed.fill(0);
+        renderWorld();
+        updateParticleCount();
+        setStatus('Fresh canvas. Your field journal is safe.');
+    }
+
+    function indexOf(x, y) {
+        return y * WIDTH + x;
+    }
+
+    function inside(x, y) {
+        return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT;
+    }
+
+    function adjacentIndex(x, y, matches) {
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if (!dx && !dy) continue;
+                const nx = x + dx;
+                const ny = y + dy;
+                if (inside(nx, ny)) {
+                    const index = indexOf(nx, ny);
+                    if (matches(grid[index])) return index;
+                }
+            }
+        }
+        return -1;
+    }
+
+    function nearbyFire(x, y) {
+        return adjacentIndex(x, y, code => code === MATERIAL_CODE.fire) !== -1;
+    }
+
+    function hasWaterNearby(x, y) {
+        return adjacentIndex(x, y, code => code === WATER_CODE) !== -1;
+    }
+
+    function clearCell(index) {
+        grid[index] = AIR;
+        age[index] = 0;
+        heat[index] = 0;
+        fuel[index] = 0;
+        treeStage[index] = 0;
+    }
+
+    function moveTo(source, target) {
+        if (grid[target] !== AIR) return false;
+        grid[target] = grid[source];
+        age[target] = age[source];
+        heat[target] = heat[source];
+        fuel[target] = fuel[source];
+        treeStage[target] = treeStage[source];
+        clearCell(source);
+        processed[source] = 1;
+        processed[target] = 1;
+        return true;
+    }
+
+    function swap(a, b) {
+        [grid[a], grid[b]] = [grid[b], grid[a]];
+        [age[a], age[b]] = [age[b], age[a]];
+        [heat[a], heat[b]] = [heat[b], heat[a]];
+        [fuel[a], fuel[b]] = [fuel[b], fuel[a]];
+        [treeStage[a], treeStage[b]] = [treeStage[b], treeStage[a]];
+        processed[a] = 1;
+        processed[b] = 1;
+    }
+
+    function transform(index, id, life = 0, leavesAsh = false) {
+        grid[index] = MATERIAL_CODE[id];
+        age[index] = life;
+        heat[index] = 0;
+        fuel[index] = leavesAsh ? 1 : 0;
+        treeStage[index] = 0;
+        processed[index] = 1;
+        discover(id);
+    }
+
+    function putLeaf(x, y) {
+        if (!inside(x, y)) return;
+        const index = indexOf(x, y);
+        if (grid[index] !== AIR) return;
+        grid[index] = MATERIAL_CODE.leaves;
+        processed[index] = 1;
+        discover('leaves');
+    }
+
+    function growSeed(index, y) {
+        if (y + 1 >= HEIGHT || grid[index + WIDTH] !== MATERIAL_CODE.mud) return false;
+        if (currentDaylight() < 0.25) return true;
+        age[index]++;
+        if (age[index] < 24) return true;
+        grid[index] = MATERIAL_CODE.wood;
+        age[index] = 0;
+        treeStage[index] = 1;
+        processed[index] = 1;
+        discover('wood');
+        return true;
+    }
+
+    function growTree(index, x, y) {
+        const stage = treeStage[index];
+        if (!stage) return false;
+        if (currentDaylight() < 0.25) return true;
+        age[index]++;
+        if (age[index] < 24) return true;
+        age[index] = 0;
+
+        if (stage < 32 && y > 0 && grid[index - WIDTH] === AIR) {
+            const next = index - WIDTH;
+            grid[next] = MATERIAL_CODE.wood;
+            treeStage[next] = stage + 1;
+            processed[next] = 1;
+            treeStage[index] = 0;
+            return true;
+        }
+
+        treeStage[index] = 0;
+        const canopyRows = [
+            { dy: -10, radius: 2 },
+            { dy: -9, radius: 4 },
+            { dy: -8, radius: 7 },
+            { dy: -7, radius: 10 },
+            { dy: -6, radius: 12 },
+            { dy: -5, radius: 14 },
+            { dy: -4, radius: 15 },
+            { dy: -3, radius: 14 },
+            { dy: -2, radius: 12 },
+            { dy: -1, radius: 9 },
+            { dy: 0, radius: 6 },
+            { dy: 1, radius: 3 }
+        ];
+        for (const row of canopyRows) {
+            for (let dx = -row.radius; dx <= row.radius; dx++) {
+                putLeaf(x + dx, y + row.dy);
+            }
+        }
+
+        for (const branch of [{ dy: 6, length: 4 }, { dy: 13, length: 7 }, { dy: 20, length: 8 }, { dy: 27, length: 5 }]) {
+            const branchY = y + branch.dy;
+            for (let dx = -branch.length; dx <= branch.length; dx++) {
+                const branchX = x + dx;
+                if (!inside(branchX, branchY)) continue;
+                const branchIndex = indexOf(branchX, branchY);
+                if (grid[branchIndex] === AIR) {
+                    grid[branchIndex] = MATERIAL_CODE.wood;
+                    processed[branchIndex] = 1;
+                }
+            }
+            for (let dy = -3; dy <= 2; dy++) {
+                const foliageRadius = branch.length + (dy === -3 ? 1 : dy === 2 ? 2 : 4);
+                for (let dx = -foliageRadius; dx <= foliageRadius; dx++) {
+                    putLeaf(x + dx, branchY + dy);
+                }
+            }
+        }
+        if (stage >= 32) awardAchievement('mega-canopy');
+        return true;
+    }
+
+    function growGrass(index, x, y) {
+        if (currentDaylight() < 0.3) return true;
+        age[index] = Math.min(65535, age[index] + 1);
+        if (age[index] < 36) return true;
+        age[index] = 0;
+
+        const damp = hasWaterNearby(x, y)
+            || adjacentIndex(x, y, code => code === MATERIAL_CODE.mud) !== -1
+            || (y + 1 < HEIGHT && ROOTED_GROUND.has(grid[index + WIDTH]));
+        if (!damp) return true;
+
+        const directions = Math.random() < 0.5
+            ? [[-1, 0], [1, 0], [0, -1], [0, 1]]
+            : [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (const [dx, dy] of directions) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inside(nx, ny)) continue;
+            const target = indexOf(nx, ny);
+            if (grid[target] === MATERIAL_CODE.soil || grid[target] === MATERIAL_CODE.mud) {
+                transform(target, 'grass');
+                const above = y > 0 ? index - WIDTH : -1;
+                if (above !== -1 && grid[above] === AIR && Math.random() < 0.08) {
+                    transform(above, 'flower');
+                }
+                return true;
+            }
+        }
+
+        const above = y > 0 ? index - WIDTH : -1;
+        if (above !== -1 && grid[above] === AIR && Math.random() < 0.12) {
+            transform(above, 'flower');
+            return true;
+        }
+        return true;
+    }
+
+    function spawnSmoke(x, y) {
+        if (!inside(x, y)) return;
+        const index = indexOf(x, y);
+        if (grid[index] !== AIR) return;
+        grid[index] = MATERIAL_CODE.smoke;
+        age[index] = 100;
+        processed[index] = 1;
+        discover('smoke');
+    }
+
+    function heatMaterial(index, threshold, result) {
+        const x = index % WIDTH;
+        const y = Math.floor(index / WIDTH);
+        if (nearbyFire(x, y)) {
+            heat[index] = Math.min(65535, heat[index] + 1);
+            if (heat[index] >= threshold) {
+                transform(index, result);
+                return true;
+            }
+        } else if (heat[index]) {
+            heat[index] = Math.max(0, heat[index] - 1);
+        }
+        return false;
+    }
+
+    function processReactions(index, x, y, material) {
+        if (material.id === 'soil' && hasWaterNearby(x, y)) {
+            transform(index, 'mud');
+            return true;
+        }
+        if (material.id === 'grass' && growGrass(index, x, y)) return true;
+        if (material.id === 'seed' && growSeed(index, y)) return true;
+        if (material.id === 'wood' && treeStage[index] && !nearbyFire(x, y) && growTree(index, x, y)) return true;
+        if (material.id === 'stone' && hasWaterNearby(x, y)) {
+            age[index]++;
+            if (age[index] >= 90) {
+                transform(index, 'moss');
+                return true;
+            }
+        } else if (material.id === 'stone' && age[index]) {
+            age[index] = Math.max(0, age[index] - 1);
+        }
+        if (material.id === 'wood' && !treeStage[index]) {
+            if (nearbyFire(x, y)) {
+                heat[index] = Math.min(65535, heat[index] + 1);
+                if (heat[index] >= 45) {
+                    transform(index, 'charcoal');
+                    spawnSmoke(x, y - 1);
+                    return true;
+                }
+            } else if (heat[index]) {
+                heat[index] = Math.max(0, heat[index] - 1);
+            }
+        }
+        if (material.id === 'acid') {
+            const target = adjacentIndex(x, y, code => code === MATERIAL_CODE.iron || code === MATERIAL_CODE.stone);
+            if (target !== -1) {
+                age[index]++;
+                if (age[index] >= 35) {
+                    transform(target, grid[target] === MATERIAL_CODE.iron ? 'rust' : 'dust');
+                    transform(index, 'water');
+                    return true;
+                }
+            } else if (age[index]) {
+                age[index] = Math.max(0, age[index] - 1);
+            }
+        }
+        if (material.id === 'oil' && nearbyFire(x, y)) {
+            transform(index, 'fire', 90, true);
+            spawnSmoke(x, y - 1);
+            return true;
+        }
+        if (material.id === 'snow' && nearbyFire(x, y)) {
+            transform(index, 'water');
+            return true;
+        }
+        if (material.id === 'ice' && nearbyFire(x, y)) {
+            transform(index, 'water');
+            return true;
+        }
+
+        if (material.id === 'water') {
+            const lavaIndex = adjacentIndex(x, y, code => code === MATERIAL_CODE.lava);
+            if (lavaIndex !== -1) {
+                transform(lavaIndex, 'obsidian');
+                transform(index, 'steam', 120);
+                return true;
+            }
+            if (adjacentIndex(x, y, code => code === MATERIAL_CODE.snow) !== -1) {
+                transform(index, 'ice');
+                return true;
+            }
+            if (nearbyFire(x, y)) {
+                transform(index, 'steam', 120);
+                return true;
+            }
+        }
+        if (material.id === 'lava' && hasWaterNearby(x, y)) {
+            const waterIndex = adjacentIndex(x, y, code => code === WATER_CODE);
+            transform(index, 'obsidian');
+            if (waterIndex !== -1) transform(waterIndex, 'steam', 120);
+            return true;
+        }
+        if (material.id === 'sand' && heatMaterial(index, 65, 'glass')) return true;
+        if (material.id === 'iron' && heatMaterial(index, 60, 'steel')) return true;
+        if (material.id === 'stone' && heatMaterial(index, 55, 'lava')) return true;
+        if (material.id === 'mud' && heatMaterial(index, 45, 'brick')) return true;
+
+        if (BURNABLE.has(grid[index]) && nearbyFire(x, y) && Math.random() < 0.035) {
+            transform(index, 'fire', 90, true);
+            spawnSmoke(x, y - 1);
+            return true;
+        }
+        if (material.id === 'fire') {
+            age[index] = Math.max(0, age[index] - 1);
+            if (age[index] === 0) {
+                if (fuel[index]) {
+                    transform(index, 'ash');
+                } else {
+                    clearCell(index);
+                    processed[index] = 1;
+                }
+                return true;
+            }
+            if (tickNumber % 3 === 0) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (!dx && !dy) continue;
+                        const nx = x + dx;
+                        const ny = y + dy;
+                        if (!inside(nx, ny)) continue;
+                        const neighbor = indexOf(nx, ny);
+                        if (BURNABLE.has(grid[neighbor]) && Math.random() < 0.12) {
+                            transform(neighbor, 'fire', 90, true);
+                            spawnSmoke(nx, ny - 1);
+                        }
+                    }
+                }
+            }
+        } else if (material.id === 'steam' || material.id === 'smoke') {
+            age[index] = Math.max(0, age[index] - 1);
+            if (age[index] === 0) {
+                clearCell(index);
+                processed[index] = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function tryPowderFall(index, x, y) {
+        if (y + 1 >= HEIGHT) return false;
+        const below = index + WIDTH;
+        if (grid[below] === AIR) return moveTo(index, below);
+        if (grid[below] === WATER_CODE && grid[index] !== WATER_CODE) {
+            swap(index, below);
+            return true;
+        }
+        const firstDirection = Math.random() < 0.5 ? -1 : 1;
+        for (const dx of [firstDirection, -firstDirection]) {
+            if (!inside(x + dx, y + 1)) continue;
+            const diagonal = indexOf(x + dx, y + 1);
+            if (grid[diagonal] === AIR) return moveTo(index, diagonal);
+            if (grid[diagonal] === WATER_CODE && grid[index] !== WATER_CODE) {
+                swap(index, diagonal);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function tryLiquidFlow(index, x, y, id) {
+        if (id === 'oil' && y > 0 && grid[index - WIDTH] === WATER_CODE) {
+            swap(index, index - WIDTH);
+            return true;
+        }
+        if (y + 1 < HEIGHT && grid[index + WIDTH] === AIR) return moveTo(index, index + WIDTH);
+
+        const firstDirection = Math.random() < 0.5 ? -1 : 1;
+        for (const dx of [firstDirection, -firstDirection]) {
+            if (!inside(x + dx, y + 1)) continue;
+            const diagonal = indexOf(x + dx, y + 1);
+            if (grid[diagonal] === AIR) return moveTo(index, diagonal);
+        }
+
+        for (const dx of [firstDirection, -firstDirection]) {
+            const nx = x + dx;
+            if (!inside(nx, y)) continue;
+            const side = indexOf(nx, y);
+            if (grid[side] !== AIR) continue;
+            const sideBelow = y + 1 < HEIGHT ? grid[side + WIDTH] : MATERIAL_CODE.stone;
+            if (sideBelow !== AIR || tickNumber % (id === 'water' ? 3 : 5) === 0) {
+                return moveTo(index, side);
+            }
+        }
+        return false;
+    }
+
+    function tryGasFlow(index, x, y) {
+        if (y > 0 && grid[index - WIDTH] === AIR) return moveTo(index, index - WIDTH);
+        const firstDirection = Math.random() < 0.5 ? -1 : 1;
+        for (const dx of [firstDirection, -firstDirection]) {
+            const nx = x + dx;
+            if (inside(nx, y) && grid[indexOf(nx, y)] === AIR) return moveTo(index, indexOf(nx, y));
+        }
+        return false;
+    }
+
+    function levelWaterSurface() {
+        const preferredDirection = tickNumber % 2 === 0 ? 1 : -1;
+        for (let y = HEIGHT - 1; y >= 0; y--) {
+            for (let offset = 0; offset < WIDTH; offset++) {
+                const x = tickNumber % 2 === 0 ? offset : WIDTH - 1 - offset;
+                const source = indexOf(x, y);
+                if (grid[source] !== WATER_CODE || surfaceMoved[source]) continue;
+                if (y > 0 && grid[source - WIDTH] === WATER_CODE) continue;
+                if (y + 1 < HEIGHT && grid[source + WIDTH] === AIR) continue;
+
+                for (const direction of [preferredDirection, -preferredDirection]) {
+                    const targetX = x + direction;
+                    if (!inside(targetX, y)) continue;
+                    const target = indexOf(targetX, y);
+                    if (grid[target] !== AIR || surfaceMoved[target]) continue;
+                    if (y > 0 && grid[target - WIDTH] === WATER_CODE) continue;
+                    if (y + 1 < HEIGHT && grid[target + WIDTH] === AIR) continue;
+                    if (moveTo(source, target)) {
+                        surfaceMoved[source] = 1;
+                        surfaceMoved[target] = 1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    function stepSimulation() {
+        tickNumber++;
+        worldTimeTicks = (worldTimeTicks + 1) % WORLD_DAY_TICKS;
+        processed.fill(0);
+        surfaceMoved.fill(0);
+        const leftToRight = tickNumber % 2 === 0;
+        for (let y = HEIGHT - 1; y >= 0; y--) {
+            for (let offset = 0; offset < WIDTH; offset++) {
+                const x = leftToRight ? offset : WIDTH - 1 - offset;
+                const index = indexOf(x, y);
+                if (processed[index] || grid[index] === AIR) continue;
+                const material = materialFor(grid[index]);
+                if (processReactions(index, x, y, material)) continue;
+                if (material.id === 'fire' && adjacentIndex(x, y, code => FIRE_ANCHORS.has(code)) !== -1) {
+                    processed[index] = 1;
+                    continue;
+                }
+                if (material.type === 'powder') {
+                    if (!tryPowderFall(index, x, y)) processed[index] = 1;
+                } else if (material.type === 'liquid') {
+                    if (!tryLiquidFlow(index, x, y, material.id)) processed[index] = 1;
+                } else if (material.type === 'gas') {
+                    if (!tryGasFlow(index, x, y)) processed[index] = 1;
+                } else {
+                    processed[index] = 1;
+                }
+            }
+        }
+        levelWaterSurface();
+    }
+
+    function renderWorld() {
+        if (!image) return;
+        const pixels = image.data;
+        for (let index = 0; index < SIZE; index++) {
+            const code = grid[index];
+            const offset = index * 4;
+            if (!code) {
+                pixels[offset] = 0;
+                pixels[offset + 1] = 0;
+                pixels[offset + 2] = 0;
+                pixels[offset + 3] = 0;
+            } else {
+                const color = COLORS[code - 1];
+                const variation = ((index * 17) % 9) - 4;
+                pixels[offset] = Math.max(0, Math.min(255, color[0] + variation));
+                pixels[offset + 1] = Math.max(0, Math.min(255, color[1] + variation));
+                pixels[offset + 2] = Math.max(0, Math.min(255, color[2] + variation));
+                pixels[offset + 3] = 255;
+            }
+        }
+        context.putImageData(image, 0, 0);
+    }
+
+    function updateParticleCount() {
+        let count = 0;
+        for (const code of grid) if (code !== AIR) count++;
+        document.getElementById('particle-count').textContent = count.toLocaleString();
+    }
+
+    function canvasPoint(event) {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.min(WIDTH - 1, Math.floor((event.clientX - bounds.left) * WIDTH / bounds.width))),
+            y: Math.max(0, Math.min(HEIGHT - 1, Math.floor((event.clientY - bounds.top) * HEIGHT / bounds.height)))
+        };
+    }
+
+    function paintStamp(point) {
+        const radius = Math.floor((brushSize - 1) / 2);
+        const code = selectedMaterial === 'eraser' ? AIR : MATERIAL_CODE[selectedMaterial];
+        for (let dy = -radius; dy <= radius; dy++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+                if (dx * dx + dy * dy > radius * radius + 1) continue;
+                const x = point.x + dx;
+                const y = point.y + dy;
+                if (!inside(x, y)) continue;
+                const index = indexOf(x, y);
+                if (grid[index] === code) continue;
+                clearCell(index);
+                grid[index] = code;
+                age[index] = code === MATERIAL_CODE.fire ? 90 : 0;
+            }
+        }
+    }
+
+    function paintPoint(point) {
+        paintStamp(point);
+        renderWorld();
+        updateParticleCount();
+    }
+
+    function paintLine(from, to) {
+        const distance = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+        const steps = Math.max(1, distance);
+        for (let step = 0; step <= steps; step++) {
+            const fraction = step / steps;
+            paintStamp({
+                x: Math.round(from.x + (to.x - from.x) * fraction),
+                y: Math.round(from.y + (to.y - from.y) * fraction)
+            });
+        }
+        renderWorld();
+        updateParticleCount();
+    }
+
+    function resizeWorld() {
+        const oldWidth = WIDTH;
+        const oldHeight = HEIGHT;
+        const oldGrid = grid;
+        const oldAge = age;
+        const oldHeat = heat;
+        const oldFuel = fuel;
+        const oldStage = treeStage;
+        const pixelSize = Math.max(2, Math.min(4, window.innerWidth / 420, window.innerHeight / 280));
+        WIDTH = Math.max(80, Math.min(420, Math.round(window.innerWidth / pixelSize)));
+        HEIGHT = Math.max(80, Math.min(280, Math.round(window.innerHeight / pixelSize)));
+        SIZE = WIDTH * HEIGHT;
+        resizeSky();
+        canvas.width = WIDTH;
+        canvas.height = HEIGHT;
+        image = context.createImageData(WIDTH, HEIGHT);
+        grid = new Uint8Array(SIZE);
+        age = new Uint16Array(SIZE);
+        heat = new Uint16Array(SIZE);
+        fuel = new Uint8Array(SIZE);
+        treeStage = new Uint8Array(SIZE);
+        processed = new Uint8Array(SIZE);
+        surfaceMoved = new Uint8Array(SIZE);
+
+        if (oldGrid.length) {
+            for (let y = 0; y < oldHeight; y++) {
+                for (let x = 0; x < oldWidth; x++) {
+                    const source = y * oldWidth + x;
+                    if (!oldGrid[source]) continue;
+                    const nx = Math.min(WIDTH - 1, Math.round(x * (WIDTH - 1) / Math.max(1, oldWidth - 1)));
+                    const ny = Math.min(HEIGHT - 1, Math.round(y * (HEIGHT - 1) / Math.max(1, oldHeight - 1)));
+                    const target = indexOf(nx, ny);
+                    if (grid[target]) continue;
+                    grid[target] = oldGrid[source];
+                    age[target] = oldAge[source];
+                    heat[target] = oldHeat[source];
+                    fuel[target] = oldFuel[source];
+                    treeStage[target] = oldStage[source];
+                }
+            }
+        }
+        renderWorld();
+        updateParticleCount();
+    }
+
+    function frame(time) {
+        if (!lastFrameTime) lastFrameTime = time;
+        const elapsed = Math.min(100, time - lastFrameTime);
+        lastFrameTime = time;
+        if (!paused) {
+            accumulator += elapsed * Number(speedSelect.value);
+            let steps = 0;
+            while (accumulator >= TICK_MS && steps < 6) {
+                stepSimulation();
+                accumulator -= TICK_MS;
+                steps++;
+            }
+        }
+        renderSky(time);
+        renderWorld();
+        if (time - lastStatsTime > 500) {
+            updateParticleCount();
+            lastStatsTime = time;
+        }
+        requestAnimationFrame(frame);
+    }
+
+    canvas.addEventListener('pointerdown', event => {
+        painting = true;
+        lastPoint = canvasPoint(event);
+        canvas.setPointerCapture(event.pointerId);
+        paintPoint(lastPoint);
+        event.preventDefault();
+    });
+    canvas.addEventListener('pointermove', event => {
+        if (!painting || !lastPoint) return;
+        const point = canvasPoint(event);
+        paintLine(lastPoint, point);
+        lastPoint = point;
+    });
+    function stopPainting() {
+        painting = false;
+        lastPoint = null;
+    }
+    canvas.addEventListener('pointerup', stopPainting);
+    canvas.addEventListener('pointercancel', stopPainting);
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+    pauseButton.addEventListener('click', () => {
+        paused = !paused;
+        pauseButton.setAttribute('aria-pressed', String(paused));
+        pauseButton.setAttribute('aria-label', paused ? 'Resume simulation' : 'Pause simulation');
+        pauseButton.innerHTML = `<i class="fa-solid fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i><span class="tool-label">${paused ? 'Resume' : 'Pause'}</span>`;
+        setStatus(paused ? 'Simulation paused. Your world is waiting.' : `Simulation running at ${speedSelect.value}× speed.`);
+        lastFrameTime = 0;
+    });
+    document.getElementById('clear-button').addEventListener('click', clearWorld);
+    brushInput.addEventListener('input', () => {
+        brushSize = Number(brushInput.value);
+        brushValue.textContent = String(brushSize);
+    });
+    speedSelect.addEventListener('change', () => {
+        setStatus(`Simulation speed set to ${speedSelect.value}×.`);
+        accumulator = 0;
+    });
+    backgroundSelect.addEventListener('change', changeBackground);
+    document.getElementById('progress-button').addEventListener('click', () => progressDialog.showModal());
+    document.getElementById('close-progress').addEventListener('click', () => progressDialog.close());
+    progressDialog.addEventListener('click', event => {
+        if (event.target === progressDialog) progressDialog.close();
+    });
+    window.addEventListener('resize', resizeWorld);
+
+    loadDiscoveries();
+    loadBackground();
+    renderPalette();
+    renderDiscoveries();
+    renderAchievements();
+    resizeWorld();
+    requestAnimationFrame(frame);
+})();
