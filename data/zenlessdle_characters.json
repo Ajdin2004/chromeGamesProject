@@ -627,7 +627,17 @@
     "rarity": "Rank S",
     "faction": "Unknown Realm",
     "gender": "Female",
-    "releaseVersion": "3.3",
+    "releaseVersion": "3.4",
     "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Robin_Icon.png/revision/latest?cb=20261202101314"
+  },
+  "Sunbringer": {
+    "name": "Sunbringer",
+    "element": "Genesis Flare",
+    "specialty": "Armorer",
+    "rarity": "Rank S",
+    "faction": "Roscaelifer",
+    "gender": "Female",
+    "releaseVersion": "3.4",
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5a/Agent_Sunbringer_Icon.png/revision/latest?cb=20261202100840"
   }
 }
