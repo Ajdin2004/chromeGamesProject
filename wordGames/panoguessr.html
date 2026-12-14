@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PanoGuessr | 360° World Explorer</title>
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/854/854878.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="atelier-shared.css">
+    <style>
+        :root {
+            --accent: #0ea5e9;
+            --accent-fg: #0b0f14;
+            --accent-soft: rgba(14, 165, 233, 0.16);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: var(--bg-0);
+            color: var(--ink);
+        }
+
+        /* ---- FULLSCREEN PANORAMA LAYER ---- */
+        #pano-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background: #090c10;
+        }
+        #panorama {
+            width: 100%;
+            height: 100%;
+        }
+        .pnlm-container {
+            background: #090c10 !important;
+            font-family: var(--font-body) !important;
+        }
+        .pnlm-controls-container {
+            top: 76px !important;
+            left: 16px !important;
+        }
+        .pnlm-compass {
+            bottom: 18px !important;
+            left: 16px !important;
+            right: auto !important;
+        }
+        .pnlm-load-box {
+            background: var(--bg-1) !important;
+            border: var(--b-w) solid var(--line) !important;
+            border-radius: var(--r-md) !important;
+            color: var(--ink) !important;
+        }
+
+        /* ---- TOP HUD BAR ---- */
+        .hud-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.5rem 0.85rem;
+            background: rgba(22, 22, 25, 0.92);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+        }
+        .hud-left, .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.7rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink);
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .back-link:hover { border-color: var(--accent); color: var(--accent); }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+        .brand-badge i { color: var(--accent); }
+
+        .hud-stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.34rem 0.65rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .hud-stat .lbl { color: var(--ink-muted); font-weight: 500; }
+        .hud-stat .val { color: var(--ink); }
+        .hud-stat.accent .val { color: var(--accent); }
+
+        .hud-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.72rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ---- FLOATING GUESS MINIMAP ---- */
+        .map-dock {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 25;
+            width: 340px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: width 0.25s ease, height 0.25s ease, opacity 0.2s ease, transform 0.2s ease;
+        }
+        .map-dock.expanded {
+            width: min(640px, calc(100vw - 32px));
+        }
+        .map-dock.hidden {
+            display: none;
+        }
+        .map-dock-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.45rem 0.7rem;
+            background: var(--bg-2);
+            border-bottom: 1px solid var(--line-soft);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+        }
+        .map-dock-bar span i { color: var(--accent); margin-right: 0.35rem; }
+        .map-dock-actions {
+            display: flex;
+            gap: 0.35rem;
+        }
+        .mini-icon-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-1);
+            color: var(--ink);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+        }
+        .mini-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        #guess-map {
+            width: 100%;
+            height: 220px;
+            background: #141c24;
+            transition: height 0.25s ease;
+        }
+        .map-dock.expanded #guess-map {
+            height: min(410px, 52vh);
+        }
+        .map-dock-foot {
+            padding: 0.55rem 0.7rem;
+            background: var(--bg-1);
+            border-top: 1px solid var(--line-soft);
+        }
+        .guess-btn {
+            width: 100%;
+            padding: 0.65rem 1rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-weight: 800;
+            font-size: 0.84rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+        .guess-btn:hover:not(:disabled) { transform: translate(-1px, -1px); }
+        .guess-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            background: var(--bg-2);
+            border-color: var(--line-soft);
+            color: var(--ink-muted);
+            box-shadow: none;
+        }
+
+        /* Mobile floating map toggle */
+        .mobile-map-toggle {
+            display: none;
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 26;
+            padding: 0.72rem 1.05rem;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-weight: 800;
+            font-size: 0.85rem;
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+            cursor: pointer;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        /* ---- PANORAMA ERROR BANNER ---- */
+        .pano-error {
+            position: fixed;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 28;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--wrong-red);
+            border-radius: var(--r-md);
+            padding: 0.8rem 1.1rem;
+            display: none;
+            align-items: center;
+            gap: 0.8rem;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+            font-size: 0.84rem;
+        }
+        .pano-error.visible { display: flex; }
+
+        /* ---- MODALS (LOBBY / ROUND RESULT / FINAL SUMMARY) ---- */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(10, 11, 14, 0.82);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        .overlay-screen.hidden { display: none; }
+
+        .panel {
+            width: 100%;
+            max-width: 680px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: 1.5rem;
+            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+        }
+        .panel.wide { max-width: 780px; }
+
+        .panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.15rem;
+            padding-bottom: 0.9rem;
+            border-bottom: 1px solid var(--line-soft);
+        }
+        .panel-title {
+            font-family: var(--font-display);
+            font-size: 1.45rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+        .panel-title i { color: var(--accent); }
+        .panel-sub {
+            margin-top: 0.3rem;
+            font-size: 0.85rem;
+            color: var(--ink-muted);
+            line-height: 1.5;
+        }
+
+        /* Territory picker */
+        .section-lbl {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--ink-muted);
+            margin-bottom: 0.55rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .territory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.55rem;
+            margin-bottom: 1.2rem;
+        }
+        .territory-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.2rem;
+            padding: 0.65rem 0.8rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s ease;
+        }
+        .territory-btn:hover { border-color: var(--line); }
+        .territory-btn.active {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+        }
+        .territory-btn .t-name {
+            font-size: 0.84rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .territory-btn .t-name i { color: var(--accent); font-size: 0.8rem; }
+        .territory-btn .t-count {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--ink-muted);
+        }
+
+        /* Mode cards */
+        .mode-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.1rem;
+        }
+        .mode-btn {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            padding: 0.95rem 1rem;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.16s ease;
+        }
+        .mode-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .mode-btn.primary {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
+        .mode-btn .m-title {
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .mode-btn .m-desc {
+            font-size: 0.76rem;
+            opacity: 0.86;
+            line-height: 1.4;
+        }
+        .daily-status-note {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--correct-green);
+            margin-top: 0.25rem;
+            display: none;
+        }
+        .daily-status-note.visible { display: block; }
+
+        /* Result & Summary Map */
+        .result-map-box {
+            width: 100%;
+            height: 280px;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            overflow: hidden;
+            margin-bottom: 1rem;
+            background: #141c24;
+        }
+        .result-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.65rem;
+            margin-bottom: 0.9rem;
+        }
+        .metric-card {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.7rem 0.85rem;
+        }
+        .metric-card .m-lbl {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--ink-muted);
+        }
+        .metric-card .m-val {
+            margin-top: 0.2rem;
+            font-family: var(--font-mono);
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .metric-card.highlight .m-val { color: var(--accent); }
+
+        .score-bar-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 99px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            overflow: hidden;
+            margin-bottom: 0.9rem;
+        }
+        .score-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .location-reveal {
+            background: var(--bg-2);
+            border-left: 4px solid var(--accent);
+            border-radius: 0 var(--r-sm) var(--r-sm) 0;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 1rem;
+            font-size: 0.82rem;
+        }
+        .location-reveal strong { color: var(--ink); display: block; font-size: 0.92rem; }
+        .location-reveal .credit {
+            margin-top: 0.25rem;
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+        }
+        .location-reveal .credit a { color: var(--accent); text-decoration: none; }
+
+        .summary-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            margin-bottom: 1.1rem;
+        }
+        .summary-row {
+            display: grid;
+            grid-template-columns: 32px 1fr auto auto;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.55rem 0.75rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-size: 0.8rem;
+        }
+        .summary-num {
+            width: 26px;
+            height: 26px;
+            border-radius: var(--r-sm);
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+        .summary-name {
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .summary-dist {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+        }
+        .summary-pts {
+            font-family: var(--font-mono);
+            font-weight: 800;
+            color: var(--accent);
+            font-size: 0.82rem;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+        .btn-primary, .btn-secondary {
+            flex: 1;
+            min-width: 140px;
+            padding: 0.72rem 1rem;
+            border-radius: var(--r-sm);
+            font-weight: 800;
+            font-size: 0.84rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            transition: transform 0.12s ease, border-color 0.15s ease;
+        }
+        .btn-primary {
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+        }
+        .btn-primary:hover { transform: translate(-1px, -1px); }
+        .btn-secondary {
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            color: var(--ink);
+        }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Custom Leaflet pins */
+        .pin-guess, .pin-actual {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 800;
+        }
+        .pin-guess { background: #e4572e; }
+        .pin-actual { background: #2e9e4f; }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 80;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--accent);
+            color: var(--ink);
+            padding: 0.6rem 1.1rem;
+            border-radius: var(--r-sm);
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 720px) {
+            .hud-bar { padding: 0.45rem 0.6rem; }
+            .brand-badge span { display: none; }
+            .map-dock {
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                width: auto !important;
+                transform: translateY(120%);
+                opacity: 0;
+                pointer-events: none;
+            }
+            .map-dock.mobile-open {
+                transform: translateY(0);
+                opacity: 1;
+                pointer-events: auto;
+            }
+            .mobile-map-toggle.visible { display: inline-flex; }
+            .mode-row { grid-template-columns: 1fr; }
+            .result-metrics { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fullscreen 360° Panorama Stage -->
+    <div id="pano-stage">
+        <div id="panorama"></div>
+    </div>
+
+    <!-- Top HUD -->
+    <header class="hud-bar">
+        <div class="hud-left">
+            <a href="../index.html" class="back-link" title="Back to Chromium Games">
+                <i class="fa-solid fa-arrow-left"></i> Hub
+            </a>
+            <div class="brand-badge">
+                <i class="fa-solid fa-earth-americas"></i>
+                <span>PanoGuessr 360°</span>
+            </div>
+        </div>
+        <div class="hud-right">
+            <div class="hud-stat"><span class="lbl">MODE</span> <span class="val" id="hud-mode">Daily 5</span></div>
+            <div class="hud-stat"><span class="lbl">ROUND</span> <span class="val" id="hud-round">1 / 5</span></div>
+            <div class="hud-stat accent"><span class="lbl">SCORE</span> <span class="val" id="hud-score">0</span></div>
+            <button id="open-lobby-btn" class="hud-btn" type="button" title="Change Mode or Territories">
+                <i class="fa-solid fa-sliders"></i> Territories
+            </button>
+        </div>
+    </header>
+
+    <!-- Panorama load error fallback -->
+    <div id="pano-error" class="pano-error">
+        <i class="fa-solid fa-triangle-exclamation" style="color:var(--wrong-red)"></i>
+        <span>This 360° panorama couldn't load on your connection.</span>
+        <button id="skip-pano-btn" class="hud-btn" type="button">Swap Location</button>
+    </div>
+
+    <!-- Mobile Map Toggle Button -->
+    <button id="mobile-map-toggle" class="mobile-map-toggle" type="button">
+        <i class="fa-solid fa-map-location-dot"></i> Open Map
+    </button>
+
+    <!-- Floating Guess Minimap -->
+    <aside id="map-dock" class="map-dock hidden" aria-label="Guess Map">
+        <div class="map-dock-bar">
+            <span><i class="fa-solid fa-location-crosshairs"></i> Click map to drop your pin</span>
+            <div class="map-dock-actions">
+                <button id="expand-map-btn" class="mini-icon-btn" type="button" title="Expand / Shrink Map">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                </button>
+                <button id="close-mobile-map-btn" class="mini-icon-btn" type="button" title="Minimize Map">
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+            </div>
+        </div>
+        <div id="guess-map"></div>
+        <div class="map-dock-foot">
+            <button id="submit-guess-btn" class="guess-btn" type="button" disabled>Place a pin on the map</button>
+        </div>
+    </aside>
+
+    <!-- START / TERRITORY LOBBY OVERLAY -->
+    <div id="lobby-overlay" class="overlay-screen">
+        <div class="panel">
+            <div class="panel-head">
+                <div>
+                    <h1 class="panel-title"><i class="fa-solid fa-earth-americas"></i> PanoGuessr 360°</h1>
+                    <p class="panel-sub">Look around real 360° panoramas, spot the clues, and pin where you are on Earth across 5 locations.</p>
+                </div>
+                <a href="../index.html" class="back-link"><i class="fa-solid fa-house"></i></a>
+            </div>
+
+            <div class="section-lbl">
+                <span>Select Territories</span>
+                <span id="pool-count-lbl">Loading locations…</span>
+            </div>
+            <div id="territory-grid" class="territory-grid"></div>
+
+            <div class="section-lbl">
+                <span>Choose Mode</span>
+                <span id="best-score-lbl">Best: 0</span>
+            </div>
+            <div class="mode-row">
+                <button id="start-daily-btn" class="mode-btn primary" type="button">
+                    <span class="m-title"><i class="fa-solid fa-calendar-day"></i> Daily 5 Challenge</span>
+                    <span class="m-desc">Same 5 locations for everyone today in your selected territories.</span>
+                    <span id="daily-done-note" class="daily-status-note"></span>
+                </button>
+                <button id="start-free-btn" class="mode-btn" type="button">
+                    <span class="m-title"><i class="fa-solid fa-shuffle"></i> Free Play (5 Rounds)</span>
+                    <span class="m-desc">Fresh randomized 5-location run in your chosen territories.</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROUND RESULT OVERLAY -->
+    <div id="result-overlay" class="overlay-screen hidden">
+        <div class="panel wide">
+            <div class="panel-head">
+                <div>
+                    <h2 class="panel-title" id="result-title"><i class="fa-solid fa-flag-checkered"></i> Round 1 Result</h2>
+                    <p class="panel-sub" id="result-sub">Let's see how close your pin landed.</p>
+                </div>
+            </div>
+            <div id="result-map" class="result-map-box"></div>
+            <div class="result-metrics">
+                <div class="metric-card">
+                    <div class="m-lbl">Distance</div>
+                    <div class="m-val" id="res-distance">0 km</div>
+                </div>
+                <div class="metric-card highlight">
+                    <div class="m-lbl">Round Score</div>
+                    <div class="m-val" id="res-points">+0</div>
+                </div>
+                <div class="metric-card">
+                    <div class="m-lbl">Total Score</div>
+                    <div class="m-val" id="res-total">0 / 25,000</div>
+                </div>
+            </div>
+            <div class="score-bar-track"><div id="res-bar-fill" class="score-bar-fill"></div></div>
+            <div class="location-reveal">
+                <strong id="res-loc-name">Location Name</strong>
+                <div class="credit" id="res-loc-credit"></div>
+            </div>
+            <div class="action-row">
+                <button id="next-round-btn" class="btn-primary" type="button">
+                    Next Location <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FINAL SUMMARY OVERLAY -->
+    <div id="summary-overlay" class="overlay-screen hidden">
+        <div class="panel wide">
+            <div class="panel-head">
+                <div>
+                    <h2 class="panel-title"><i class="fa-solid fa-trophy"></i> Expedition Complete!</h2>
+                    <p class="panel-sub" id="summary-sub">Here is your 5-location breakdown.</p>
+                </div>
+            </div>
+            <div id="summary-map" class="result-map-box"></div>
+            <div class="result-metrics">
+                <div class="metric-card highlight">
+                    <div class="m-lbl">Final Score</div>
+                    <div class="m-val" id="sum-score">0 / 25,000</div>
+                </div>
+                <div class="metric-card">
+                    <div class="m-lbl">Rank</div>
+                    <div class="m-val" id="sum-rank">Explorer</div>
+                </div>
+                <div class="metric-card">
+                    <div class="m-lbl">Avg Distance</div>
+                    <div class="m-val" id="sum-avg-dist">0 km</div>
+                </div>
+            </div>
+            <div id="summary-list" class="summary-list"></div>
+            <div class="action-row">
+                <button id="share-result-btn" class="btn-primary" type="button">
+                    <i class="fa-solid fa-share-nodes"></i> Copy Result
+                </button>
+                <button id="play-again-btn" class="btn-secondary" type="button">
+                    <i class="fa-solid fa-rotate-right"></i> Play Free Play
+                </button>
+                <button id="summary-lobby-btn" class="btn-secondary" type="button">
+                    <i class="fa-solid fa-sliders"></i> Territories
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        /* ============================================================
+           PANOGUESSR 360° — Pannellum + Leaflet
+           ============================================================ */
+        const ROUNDS_PER_GAME = 5;
+        const MAX_ROUND_POINTS = 5000;
+        const HIGHSCORE_KEY = 'panoguessr_highscore';
+
+        const TERRITORIES = [
+            { id: 'world', label: 'World (All)', icon: 'fa-globe', bounds: [[-55, -165], [72, 175]], scaleKm: 2000 },
+            { id: 'balkans', label: 'Balkans', icon: 'fa-mountain', bounds: [[36.5, 13.3], [46.9, 29.7]], scaleKm: 280 },
+            { id: 'europe', label: 'Europe', icon: 'fa-landmark', bounds: [[35, -24], [70, 42]], scaleKm: 700 },
+            { id: 'americas', label: 'Americas', icon: 'fa-mountain-sun', bounds: [[-54, -155], [66, -34]], scaleKm: 1500 },
+            { id: 'asia', label: 'Asia', icon: 'fa-torii-gate', bounds: [[-8, 48], [60, 148]], scaleKm: 1300 },
+            { id: 'africa', label: 'Africa & ME', icon: 'fa-sun', bounds: [[-35, -18], [37, 58]], scaleKm: 1300 }
+        ];
+
+        let allLocations = [];
+        let selectedTerritories = new Set(['world']);
+        let gameMode = 'daily'; // 'daily' | 'free'
+        let roundLocations = [];
+        let currentRound = 0;
+        let roundResults = [];
+        let totalScore = 0;
+        let currentGuess = null;
+        let panoViewer = null;
+        let guessMap = null;
+        let guessMarker = null;
+        let resultMap = null;
+        let summaryMap = null;
+        let usedIds = new Set();
+
+        const lobbyOverlay = document.getElementById('lobby-overlay');
+        const resultOverlay = document.getElementById('result-overlay');
+        const summaryOverlay = document.getElementById('summary-overlay');
+        const mapDock = document.getElementById('map-dock');
+        const mobileMapToggle = document.getElementById('mobile-map-toggle');
+        const submitGuessBtn = document.getElementById('submit-guess-btn');
+        const panoError = document.getElementById('pano-error');
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+        }
+
+        function getTodayKey() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getTerritoryKey() {
+            if (selectedTerritories.has('world')) return 'world';
+            return Array.from(selectedTerritories).sort().join('+');
+        }
+
+        function getTerritoryLabel() {
+            if (selectedTerritories.has('world')) return 'World';
+            return Array.from(selectedTerritories)
+                .map(id => TERRITORIES.find(t => t.id === id)?.label || id)
+                .join(' + ');
+        }
+
+        // Deterministic PRNG (Mulberry32) for Daily 5 mode
+        function hashString(str) {
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+        function mulberry32(seed) {
+            return function () {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        function seededShuffle(arr, seedStr) {
+            const copy = [...arr];
+            const rand = mulberry32(hashString(seedStr));
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(rand() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+        function randomShuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function haversineKm(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function getScoreScaleKm() {
+            if (selectedTerritories.has('world') || selectedTerritories.size > 1) return 2000;
+            const only = Array.from(selectedTerritories)[0];
+            return TERRITORIES.find(t => t.id === only)?.scaleKm || 2000;
+        }
+
+        function computeScore(distanceKm) {
+            if (distanceKm <= 0.15) return MAX_ROUND_POINTS;
+            const scale = getScoreScaleKm();
+            return Math.max(0, Math.round(MAX_ROUND_POINTS * Math.exp(-distanceKm / scale)));
+        }
+
+        function formatDistance(km) {
+            if (km < 1) return `${Math.round(km * 1000)} m`;
+            if (km < 100) return `${km.toFixed(1)} km`;
+            return `${Math.round(km).toLocaleString()} km`;
+        }
+
+        function formatLocationTitle(loc) {
+            if (/^mapillary/i.test(loc.name)) {
+                const regionLabel = loc.balkan ? 'Balkans' : (TERRITORIES.find(t => t.id === loc.region)?.label || loc.region);
+                return `Street-Level Panorama (${regionLabel})`;
+            }
+            return loc.name;
+        }
+
+        function matchesTerritory(loc, territoryId) {
+            if (territoryId === 'world') return true;
+            if (territoryId === 'balkans') return Boolean(loc.balkan);
+            return loc.region === territoryId;
+        }
+
+        function getPool() {
+            if (selectedTerritories.has('world')) return allLocations;
+            const ids = Array.from(selectedTerritories);
+            return allLocations.filter(loc => ids.some(id => matchesTerritory(loc, id)));
+        }
+
+        function getRank(score) {
+            if (score >= 22500) return 'World Master';
+            if (score >= 18500) return 'Globetrotter';
+            if (score >= 13500) return 'Navigator';
+            if (score >= 8000) return 'Explorer';
+            return 'Traveler';
+        }
+
+        /* ---- TERRITORY UI ---- */
+        function renderTerritories() {
+            const grid = document.getElementById('territory-grid');
+            grid.innerHTML = '';
+
+            TERRITORIES.forEach(t => {
+                const count = allLocations.filter(l => matchesTerritory(l, t.id)).length;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `territory-btn${selectedTerritories.has(t.id) ? ' active' : ''}`;
+                btn.innerHTML = `
+                    <span class="t-name"><i class="fa-solid ${t.icon}"></i> ${t.label}</span>
+                    <span class="t-count">${count} panoramas</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (t.id === 'world') {
+                        selectedTerritories = new Set(['world']);
+                    } else {
+                        selectedTerritories.delete('world');
+                        if (selectedTerritories.has(t.id)) {
+                            selectedTerritories.delete(t.id);
+                            if (selectedTerritories.size === 0) selectedTerritories.add('world');
+                        } else {
+                            selectedTerritories.add(t.id);
+                        }
+                    }
+                    renderTerritories();
+                });
+                grid.appendChild(btn);
+            });
+
+            const pool = getPool();
+            document.getElementById('pool-count-lbl').textContent = `${pool.length} locations in pool`;
+            const best = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+            document.getElementById('best-score-lbl').textContent = `Best: ${best.toLocaleString()}`;
+
+            // Check if today's Daily 5 for this territory selection is already completed
+            const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
+            const savedDaily = localStorage.getItem(dailyKey);
+            const note = document.getElementById('daily-done-note');
+            if (savedDaily) {
+                try {
+                    const parsed = JSON.parse(savedDaily);
+                    note.textContent = `✓ Completed today (${parsed.totalScore.toLocaleString()} / 25,000) — click to replay`;
+                    note.classList.add('visible');
+                } catch (_) { note.classList.remove('visible'); }
+            } else {
+                note.classList.remove('visible');
+            }
+        }
+
+        /* ---- LEAFLET MAPS ---- */
+        function createTileLayer() {
+            return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            });
+        }
+
+        function makePinIcon(type, label = '') {
+            return L.divIcon({
+                className: '',
+                html: `<div class="pin-${type}">${label}</div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+        }
+
+        function initGuessMap() {
+            if (!guessMap) {
+                guessMap = L.map('guess-map', {
+                    worldCopyJump: true,
+                    minZoom: 1,
+                    zoomControl: true
+                }).setView([20, 0], 1);
+                createTileLayer().addTo(guessMap);
+
+                guessMap.on('click', e => {
+                    const lng = ((e.latlng.lng + 180) % 360 + 360) % 360 - 180;
+                    currentGuess = { lat: e.latlng.lat, lng };
+                    if (guessMarker) {
+                        guessMarker.setLatLng([currentGuess.lat, currentGuess.lng]);
+                    } else {
+                        guessMarker = L.marker([currentGuess.lat, currentGuess.lng], {
+                            icon: makePinIcon('guess', '<i class="fa-solid fa-location-dot"></i>')
+                        }).addTo(guessMap);
+                    }
+                    submitGuessBtn.disabled = false;
+                    submitGuessBtn.textContent = 'Lock In Guess';
+                });
+            }
+            if (guessMarker) {
+                guessMap.removeLayer(guessMarker);
+                guessMarker = null;
+            }
+            currentGuess = null;
+            submitGuessBtn.disabled = true;
+            submitGuessBtn.textContent = 'Place a pin on the map';
+
+            // Focus map on selected territory if a single territory is chosen
+            if (!selectedTerritories.has('world') && selectedTerritories.size === 1) {
+                const t = TERRITORIES.find(x => x.id === Array.from(selectedTerritories)[0]);
+                if (t) guessMap.fitBounds(t.bounds, { padding: [10, 10] });
+            } else {
+                guessMap.setView([20, 10], 1);
+            }
+            setTimeout(() => guessMap.invalidateSize(), 260);
+        }
+
+        /* ---- GAME FLOW ---- */
+        function startGame(mode) {
+            const pool = getPool();
+            if (pool.length < ROUNDS_PER_GAME) {
+                showToast(`Select territories with at least ${ROUNDS_PER_GAME} locations.`);
+                return;
+            }
+
+            gameMode = mode;
+            currentRound = 0;
+            roundResults = [];
+            totalScore = 0;
+
+            if (mode === 'daily') {
+                const seed = `panoguessr-${getTodayKey()}-${getTerritoryKey()}`;
+                roundLocations = seededShuffle(pool, seed).slice(0, ROUNDS_PER_GAME);
+            } else {
+                roundLocations = randomShuffle(pool).slice(0, ROUNDS_PER_GAME);
+            }
+            usedIds = new Set(roundLocations.map(l => l.id));
+
+            lobbyOverlay.classList.add('hidden');
+            resultOverlay.classList.add('hidden');
+            summaryOverlay.classList.add('hidden');
+            mapDock.classList.remove('hidden');
+            mobileMapToggle.classList.add('visible');
+
+            loadRound();
+        }
+
+        function updateHud() {
+            document.getElementById('hud-mode').textContent =
+                `${gameMode === 'daily' ? 'Daily 5' : 'Free Play'} · ${getTerritoryLabel()}`;
+            document.getElementById('hud-round').textContent = `${currentRound + 1} / ${ROUNDS_PER_GAME}`;
+            document.getElementById('hud-score').textContent = totalScore.toLocaleString();
+        }
+
+        function loadRound() {
+            const loc = roundLocations[currentRound];
+            updateHud();
+            panoError.classList.remove('visible');
+            mapDock.classList.remove('mobile-open');
+
+            if (panoViewer) {
+                try { panoViewer.destroy(); } catch (_) {}
+                panoViewer = null;
+            }
+
+            panoViewer = pannellum.viewer('panorama', {
+                type: 'equirectangular',
+                panorama: loc.url,
+                autoLoad: true,
+                showZoomCtrl: true,
+                showFullscreenCtrl: false,
+                compass: true,
+                yaw: Math.floor(Math.random() * 360) - 180,
+                pitch: 0,
+                hfov: 100,
+                crossOrigin: 'anonymous'
+            });
+
+            panoViewer.on('error', () => {
+                panoError.classList.add('visible');
+            });
+
+            initGuessMap();
+        }
+
+        // Fallback if a Wikimedia thumbnail fails to load
+        document.getElementById('skip-pano-btn').addEventListener('click', () => {
+            const pool = getPool().filter(l => !usedIds.has(l.id));
+            if (!pool.length) {
+                showToast('No backup locations left in this territory.');
+                return;
+            }
+            const replacement = pool[Math.floor(Math.random() * pool.length)];
+            usedIds.add(replacement.id);
+            roundLocations[currentRound] = replacement;
+            loadRound();
+            showToast('Swapped to a new 360° location');
+        });
+
+        function submitGuess() {
+            if (!currentGuess) return;
+            const loc = roundLocations[currentRound];
+            const distKm = haversineKm(currentGuess.lat, currentGuess.lng, loc.lat, loc.lng);
+            const points = computeScore(distKm);
+            totalScore += points;
+
+            roundResults.push({
+                round: currentRound + 1,
+                loc,
+                guess: { ...currentGuess },
+                distKm,
+                points
+            });
+
+            updateHud();
+            showRoundResult(roundResults[roundResults.length - 1]);
+        }
+
+        function showRoundResult(res) {
+            mapDock.classList.remove('mobile-open');
+            resultOverlay.classList.remove('hidden');
+
+            document.getElementById('result-title').innerHTML =
+                `<i class="fa-solid fa-flag-checkered"></i> Round ${res.round} of ${ROUNDS_PER_GAME}`;
+            document.getElementById('result-sub').textContent =
+                res.distKm < 25 ? 'Incredible pin! Practically right on top of it.' :
+                res.distKm < 250 ? 'Great regional read!' :
+                res.distKm < 1200 ? 'Not bad — right part of the world.' :
+                'Tough one! Check out where it actually was.';
+
+            document.getElementById('res-distance').textContent = formatDistance(res.distKm);
+            document.getElementById('res-points').textContent = `+${res.points.toLocaleString()}`;
+            document.getElementById('res-total').textContent = `${totalScore.toLocaleString()} / 25,000`;
+            document.getElementById('res-bar-fill').style.width = `${(res.points / MAX_ROUND_POINTS) * 100}%`;
+
+            document.getElementById('res-loc-name').textContent = formatLocationTitle(res.loc);
+            document.getElementById('res-loc-credit').innerHTML = res.loc.pageUrl
+                ? `Photo: ${res.loc.credit} · <a href="${res.loc.pageUrl}" target="_blank" rel="noopener noreferrer">Wikimedia Commons ↗</a>`
+                : `Photo: ${res.loc.credit}`;
+
+            const nextBtn = document.getElementById('next-round-btn');
+            nextBtn.innerHTML = currentRound + 1 < ROUNDS_PER_GAME
+                ? 'Next Location <i class="fa-solid fa-arrow-right"></i>'
+                : 'View Final Summary <i class="fa-solid fa-trophy"></i>';
+
+            // Render result Leaflet map
+            if (resultMap) { resultMap.remove(); resultMap = null; }
+            resultMap = L.map('result-map', { zoomControl: true, worldCopyJump: true });
+            createTileLayer().addTo(resultMap);
+
+            const gLatLng = [res.guess.lat, res.guess.lng];
+            const aLatLng = [res.loc.lat, res.loc.lng];
+
+            L.marker(gLatLng, { icon: makePinIcon('guess', 'G') }).addTo(resultMap).bindPopup('Your Guess');
+            L.marker(aLatLng, { icon: makePinIcon('actual', '★') }).addTo(resultMap).bindPopup(formatLocationTitle(res.loc));
+            L.polyline([gLatLng, aLatLng], { color: '#0ea5e9', weight: 3, dashArray: '7, 7' }).addTo(resultMap);
+
+            const bounds = L.latLngBounds([gLatLng, aLatLng]);
+            resultMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 11 });
+            setTimeout(() => resultMap.invalidateSize(), 120);
+        }
+
+        function showSummary() {
+            resultOverlay.classList.add('hidden');
+            summaryOverlay.classList.remove('hidden');
+            mapDock.classList.add('hidden');
+            mobileMapToggle.classList.remove('visible');
+
+            // Save highscore & daily record
+            const prevBest = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+            if (totalScore > prevBest) localStorage.setItem(HIGHSCORE_KEY, String(totalScore));
+            if (gameMode === 'daily') {
+                const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
+                localStorage.setItem(dailyKey, JSON.stringify({ totalScore, date: getTodayKey() }));
+            }
+
+            const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
+            document.getElementById('summary-sub').textContent =
+                `${gameMode === 'daily' ? `Daily 5 (${getTodayKey()})` : 'Free Play'} · ${getTerritoryLabel()}`;
+            document.getElementById('sum-score').textContent = `${totalScore.toLocaleString()} / 25,000`;
+            document.getElementById('sum-rank').textContent = getRank(totalScore);
+            document.getElementById('sum-avg-dist').textContent = formatDistance(avgDist);
+
+            const list = document.getElementById('summary-list');
+            list.innerHTML = '';
+            roundResults.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'summary-row';
+                row.innerHTML = `
+                    <span class="summary-num">${r.round}</span>
+                    <span class="summary-name">${formatLocationTitle(r.loc)}</span>
+                    <span class="summary-dist">${formatDistance(r.distKm)}</span>
+                    <span class="summary-pts">${r.points.toLocaleString()} pts</span>
+                `;
+                list.appendChild(row);
+            });
+
+            if (summaryMap) { summaryMap.remove(); summaryMap = null; }
+            summaryMap = L.map('summary-map', { zoomControl: true, worldCopyJump: true });
+            createTileLayer().addTo(summaryMap);
+
+            const pts = [];
+            roundResults.forEach(r => {
+                const g = [r.guess.lat, r.guess.lng];
+                const a = [r.loc.lat, r.loc.lng];
+                pts.push(g, a);
+                L.marker(g, { icon: makePinIcon('guess', String(r.round)) }).addTo(summaryMap);
+                L.marker(a, { icon: makePinIcon('actual', String(r.round)) }).addTo(summaryMap).bindPopup(formatLocationTitle(r.loc));
+                L.polyline([g, a], { color: '#0ea5e9', weight: 2.5, dashArray: '6, 6', opacity: 0.85 }).addTo(summaryMap);
+            });
+            summaryMap.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 6 });
+            setTimeout(() => summaryMap.invalidateSize(), 120);
+        }
+
+        function copyShareResult() {
+            const header = `PanoGuessr 360° · ${gameMode === 'daily' ? `Daily ${getTodayKey()}` : 'Free Play'} (${getTerritoryLabel()})`;
+            const lines = roundResults.map(r => {
+                const medal = r.points >= 4500 ? '🟩' : r.points >= 3000 ? '🟨' : r.points >= 1500 ? '🟧' : '🟥';
+                return `${medal} R${r.round}: ${r.points.toLocaleString()} pts (${formatDistance(r.distKm)})`;
+            });
+            const text = `${header}\nScore: ${totalScore.toLocaleString()} / 25,000 (${getRank(totalScore)})\n${lines.join('\n')}`;
+            navigator.clipboard.writeText(text)
+                .then(() => showToast('Result copied to clipboard!'))
+                .catch(() => showToast('Could not copy automatically.'));
+        }
+
+        /* ---- EVENT LISTENERS ---- */
+        document.getElementById('start-daily-btn').addEventListener('click', () => startGame('daily'));
+        document.getElementById('start-free-btn').addEventListener('click', () => startGame('free'));
+        submitGuessBtn.addEventListener('click', submitGuess);
+
+        document.getElementById('next-round-btn').addEventListener('click', () => {
+            if (currentRound + 1 < ROUNDS_PER_GAME) {
+                currentRound++;
+                resultOverlay.classList.add('hidden');
+                loadRound();
+            } else {
+                showSummary();
+            }
+        });
+
+        document.getElementById('open-lobby-btn').addEventListener('click', () => {
+            renderTerritories();
+            lobbyOverlay.classList.remove('hidden');
+        });
+        document.getElementById('summary-lobby-btn').addEventListener('click', () => {
+            summaryOverlay.classList.add('hidden');
+            renderTerritories();
+            lobbyOverlay.classList.remove('hidden');
+        });
+        document.getElementById('play-again-btn').addEventListener('click', () => startGame('free'));
+        document.getElementById('share-result-btn').addEventListener('click', copyShareResult);
+
+        document.getElementById('expand-map-btn').addEventListener('click', () => {
+            mapDock.classList.toggle('expanded');
+            setTimeout(() => guessMap && guessMap.invalidateSize(), 260);
+        });
+        mobileMapToggle.addEventListener('click', () => {
+            mapDock.classList.add('mobile-open');
+            setTimeout(() => guessMap && guessMap.invalidateSize(), 260);
+        });
+        document.getElementById('close-mobile-map-btn').addEventListener('click', () => {
+            mapDock.classList.remove('mobile-open');
+            mapDock.classList.remove('expanded');
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.code === 'Space' && lobbyOverlay.classList.contains('hidden') &&
+                resultOverlay.classList.contains('hidden') && summaryOverlay.classList.contains('hidden')) {
+                if (currentGuess && !submitGuessBtn.disabled) {
+                    e.preventDefault();
+                    submitGuess();
+                }
+            }
+        });
+
+        /* ---- BOOT ---- */
+        fetch('../data/panoguessr_locations.json')
+            .then(r => {
+                if (!r.ok) throw new Error('Failed to load locations');
+                return r.json();
+            })
+            .then(data => {
+                allLocations = data;
+                renderTerritories();
+            })
+            .catch(() => {
+                document.getElementById('pool-count-lbl').textContent = 'Error loading locations';
+                showToast('Could not load panoguessr_locations.json');
+            });
+    </script>
+</body>
+</html>

@@ -31,9 +31,22 @@ const TABLE_RATIO = 2;
 const FRICTION = 0.985;
 const RESTITUTION = 0.95; 
 const CUSHION_RESTITUTION = 0.8;
+const FIXED_STEP = 1000 / 60;
+const SUBSTEPS = 4;
 
 let BALL_RADIUS = 10;
 let POCKET_RADIUS = 18;
+let botTimers = [];
+
+function clearBotTimers() {
+    botTimers.forEach(id => clearTimeout(id));
+    botTimers = [];
+}
+
+function getShotVelocity(powerRatio) {
+    // Normalized to table size (BALL_RADIUS = tableW / 52) so desktop & mobile feel identical
+    return Math.min(1, Math.max(0, powerRatio)) * (BALL_RADIUS * 1.95);
+}
 
 // --- Web Audio Synthesizer ---
 let audioCtx = null;
@@ -84,70 +97,35 @@ class Ball {
         this.active = true;
         this.scale = 1;
         this.alpha = 1;
-        this.roll = Math.random() * Math.PI * 2;    // rolling phase of the surface pattern
-        this.rollDir = Math.random() * Math.PI * 2; // direction the surface rolls toward
     }
 
-    update(bounds, pockets) {
+    step(bounds, pockets, dtScale) {
         if (!this.active) return;
 
-        // Pocket animation shrinking state
-        if (this.scale < 1) {
-            this.scale -= 0.08;
-            this.alpha -= 0.1;
-            this.x += this.vx * 0.5;
-            this.y += this.vy * 0.5;
+        // Pocket animation shrinking state (runs once per tick, not per substep)
+        if (this.scale < 1) return;
 
-            if (this.scale <= 0) {
-                this.active = false;
-                this.scale = 0;
-                this.alpha = 0;
-                this.vx = 0;
-                this.vy = 0;
-            }
-            return;
-        }
+        this.x += this.vx * dtScale;
+        this.y += this.vy * dtScale;
 
-        this.x += this.vx;
-        this.y += this.vy;
-
-        // Visual rolling: the surface pattern rolls in the travel direction
         const speed = Math.hypot(this.vx, this.vy);
-        if (speed > 0.05) {
-            const target = Math.atan2(this.vy, this.vx);
-            let d = target - this.rollDir;
-            d = Math.atan2(Math.sin(d), Math.cos(d));
-            this.rollDir += d * 0.25;
-            this.roll += speed * 0.08;
-        }
-
-        this.vx *= FRICTION;
-        this.vy *= FRICTION;
-
-        if (speed < 0.06) {
-            this.vx = 0;
-            this.vy = 0;
-        }
 
         // Pocket Detection
         let inPocketRadius = false;
         for (let p of pockets) {
             const d = Math.hypot(this.x - p.x, this.y - p.y);
             if (d < POCKET_RADIUS * 0.85) {
-                this.scale = 0.99; // trigger shrink animation next frame
+                this.scale = 0.99; // trigger shrink animation
                 Sound.pocket();
                 handlePocketedBall(this);
                 return;
             }
             if (d < POCKET_RADIUS * 1.25) {
-                inPocketRadius = true; // disable cushion bounce near the pocket mouth only
+                inPocketRadius = true;
             }
         }
 
-        // Safety containment: a ball must never escape through a pocket mouth.
-        // If it slipped past the cushion line near a pocket but missed the
-        // capture radius, drop it into the nearest pocket instead of letting
-        // it pass through the table wall.
+        // Safety containment: never let a ball escape through a pocket mouth
         if (this.x < bounds.left - BALL_RADIUS * 0.4 || this.x > bounds.right + BALL_RADIUS * 0.4 ||
             this.y < bounds.top - BALL_RADIUS * 0.4 || this.y > bounds.bottom + BALL_RADIUS * 0.4) {
             let nearest = pockets[0];
@@ -168,23 +146,53 @@ class Ball {
         if (!inPocketRadius) {
             if (this.x - BALL_RADIUS < bounds.left) {
                 this.x = bounds.left + BALL_RADIUS;
-                this.vx = -this.vx * CUSHION_RESTITUTION;
+                this.vx = Math.abs(this.vx) * CUSHION_RESTITUTION;
                 Sound.hit(speed);
             } else if (this.x + BALL_RADIUS > bounds.right) {
                 this.x = bounds.right - BALL_RADIUS;
-                this.vx = -this.vx * CUSHION_RESTITUTION;
+                this.vx = -Math.abs(this.vx) * CUSHION_RESTITUTION;
                 Sound.hit(speed);
             }
 
             if (this.y - BALL_RADIUS < bounds.top) {
                 this.y = bounds.top + BALL_RADIUS;
-                this.vy = -this.vy * CUSHION_RESTITUTION;
+                this.vy = Math.abs(this.vy) * CUSHION_RESTITUTION;
                 Sound.hit(speed);
             } else if (this.y + BALL_RADIUS > bounds.bottom) {
                 this.y = bounds.bottom - BALL_RADIUS;
-                this.vy = -this.vy * CUSHION_RESTITUTION;
+                this.vy = -Math.abs(this.vy) * CUSHION_RESTITUTION;
                 Sound.hit(speed);
             }
+        }
+    }
+
+    applyFrictionAndVisuals() {
+        if (!this.active) return;
+
+        // Pocket shrink animation
+        if (this.scale < 1) {
+            this.scale -= 0.08;
+            this.alpha -= 0.1;
+            this.x += this.vx * 0.35;
+            this.y += this.vy * 0.35;
+            if (this.scale <= 0) {
+                this.active = false;
+                this.scale = 0;
+                this.alpha = 0;
+                this.vx = 0;
+                this.vy = 0;
+            }
+            return;
+        }
+
+        const speed = Math.hypot(this.vx, this.vy);
+
+        this.vx *= FRICTION;
+        this.vy *= FRICTION;
+
+        if (speed < 0.06) {
+            this.vx = 0;
+            this.vy = 0;
         }
     }
 
@@ -197,17 +205,11 @@ class Ball {
         ctx.translate(this.x, this.y);
         ctx.scale(this.scale, this.scale);
 
-        // Soft contact shadow on the felt (fixed relative to the light source)
+        // Soft contact shadow on the felt
         ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
         ctx.beginPath();
         ctx.arc(R * 0.1, R * 0.22, R * 0.95, 0, Math.PI * 2);
         ctx.fill();
-
-        // Rolling surface offsets: the number/stripe travel across the sphere
-        const s = Math.sin(this.roll);
-        const face = Math.cos(this.roll); // 1 = number facing the camera
-        const px = Math.cos(this.rollDir) * s * R * 0.36;
-        const py = Math.sin(this.rollDir) * s * R * 0.36;
 
         // Clip everything to the sphere silhouette
         ctx.save();
@@ -230,62 +232,36 @@ class Ball {
         }
         ctx.fillRect(-R, -R, R * 2, R * 2);
 
-        // Rolling colour band for striped balls
+        // Crisp horizontal colour band for striped balls
         if (this.stripe) {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(this.rollDir + Math.PI / 2);
             ctx.fillStyle = this.color;
-            ctx.fillRect(-R * 1.2, -R * 0.52, R * 2.4, R * 1.04);
-            ctx.restore();
+            ctx.fillRect(-R, -R * 0.54, R * 2, R * 1.08);
         }
 
-        // Number circle rolls over the sphere (gently foreshortened)
-        if (this.id !== 0 && face > 0.05) {
+        // Centered, always-legible number circle
+        if (this.id !== 0) {
             const rNum = R * 0.44;
-            const squish = 0.45 + 0.55 * face; // never flattens completely
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(this.rollDir);
-            ctx.scale(squish, 1);
-
             const ng = ctx.createRadialGradient(-rNum * 0.3, -rNum * 0.3, rNum * 0.1, 0, 0, rNum);
             ng.addColorStop(0, '#ffffff');
-            ng.addColorStop(1, '#c9ced6');
+            ng.addColorStop(1, '#cfd4dc');
             ctx.fillStyle = ng;
             ctx.beginPath();
             ctx.arc(0, 0, rNum, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.rotate(-this.rollDir); // keep the digit upright
             ctx.fillStyle = '#101418';
             ctx.font = `800 ${rNum * 1.15}px Outfit, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.globalAlpha = this.alpha * Math.min(1, face * 1.6);
-            ctx.fillText(this.id, 0, rNum * 0.1);
-            ctx.restore();
+            ctx.fillText(this.id, 0, rNum * 0.08);
         }
 
-        // Cue ball rolling dot (shows spin while moving)
-        if (this.id === 0) {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(this.rollDir);
-            ctx.scale(Math.max(0.45, Math.abs(face)), 1);
-            ctx.fillStyle = '#e23b3b';
-            ctx.beginPath();
-            ctx.arc(0, 0, R * 0.15, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // Fixed light shading overlay (light source stays top-left)
+        // Fixed light shading overlay (top-left light source)
         const shadeGrad = ctx.createRadialGradient(-R * 0.4, -R * 0.45, R * 0.1, 0, 0, R * 1.05);
-        shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
-        shadeGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.05)');
+        shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+        shadeGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)');
         shadeGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.12)');
-        shadeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+        shadeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.44)');
         ctx.fillStyle = shadeGrad;
         ctx.fillRect(-R, -R, R * 2, R * 2);
 
@@ -294,11 +270,7 @@ class Ball {
         // Glossy specular highlight
         ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.beginPath();
-        ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.26, R * 0.15, -Math.PI / 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.beginPath();
-        ctx.arc(-R * 0.18, -R * 0.55, R * 0.08, 0, Math.PI * 2);
+        ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.25, R * 0.14, -Math.PI / 4, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -328,9 +300,11 @@ function playerName(n) { return n === 1 ? 'Player 1' : (isPvE ? 'Bot' : 'Player 
 let cueBall = null;
 
 let isAiming = false;
+let isDraggingCueBall = false;
 let aimStart = { x: 0, y: 0 };
 let aimCurrent = { x: 0, y: 0 };
 let cueBallInHand = true; 
+let isBreakShot = true;
 
 let currentTurn = 1;
 let players = {
@@ -340,6 +314,8 @@ let players = {
 let isTableOpen = true;
 let firstHitBall = null;
 let foulCommitted = false;
+let eightBallPocketed = false;
+let eightBallWasLegal = false;
 let turnEnding = false;
 
 const COLOR_MAP = [
@@ -421,13 +397,20 @@ function setupTableDimensions() {
 }
 
 function initGame() {
+    clearBotTimers();
     gameOverOverlay.classList.remove('active');
     
     currentTurn = 1;
     players = { 1: { type: null, pottedThisTurn: false }, 2: { type: null, pottedThisTurn: false } };
     isTableOpen = true;
+    isBreakShot = true;
+    firstHitBall = null;
     foulCommitted = false;
+    eightBallPocketed = false;
+    eightBallWasLegal = false;
     turnEnding = false;
+    isAiming = false;
+    isDraggingCueBall = false;
     cueBallInHand = true;
     balls = [];
 
@@ -463,14 +446,50 @@ function updateUI() {
     p1Display.classList.toggle('active-turn', currentTurn === 1);
     p2Display.classList.toggle('active-turn', currentTurn === 2);
 
-    document.getElementById('p1Type').textContent = players[1].type ? players[1].type.toUpperCase() : "OPEN";
-    document.getElementById('p2Type').textContent = players[2].type ? players[2].type.toUpperCase() : "OPEN";
+    const p1TypeEl = document.getElementById('p1Type');
+    const p2TypeEl = document.getElementById('p2Type');
+    const p1CountEl = document.getElementById('p1Count');
+    const p2CountEl = document.getElementById('p2Count');
+
+    if (p1TypeEl) p1TypeEl.textContent = players[1].type ? players[1].type.toUpperCase() : "OPEN";
+    if (p2TypeEl) p2TypeEl.textContent = players[2].type ? players[2].type.toUpperCase() : "OPEN";
 
     const solidsLeft = balls.filter(b => isOnTable(b) && b.id >= 1 && b.id <= 7).length;
     const stripesLeft = balls.filter(b => isOnTable(b) && b.id >= 9 && b.id <= 15).length;
 
-    p1Count.textContent = `(${players[1].type === 'solids' ? solidsLeft : (players[1].type === 'stripes' ? stripesLeft : 7)})`;
-    p2Count.textContent = `(${players[2].type === 'solids' ? solidsLeft : (players[2].type === 'stripes' ? stripesLeft : 7)})`;
+    if (p1CountEl) p1CountEl.textContent = `(${players[1].type === 'solids' ? solidsLeft : (players[1].type === 'stripes' ? stripesLeft : 7)})`;
+    if (p2CountEl) p2CountEl.textContent = `(${players[2].type === 'solids' ? solidsLeft : (players[2].type === 'stripes' ? stripesLeft : 7)})`;
+}
+
+function getRemainingCount(playerNum) {
+    const t = players[playerNum].type;
+    if (!t) return 7;
+    return balls.filter(b => isOnTable(b) && (t === 'solids' ? (b.id >= 1 && b.id <= 7) : (b.id >= 9 && b.id <= 15))).length;
+}
+
+function isIllegalTarget(ball, playerNum) {
+    if (!ball || ball.id === 0) return false;
+    const myType = players[playerNum].type;
+    if (ball.id === 8) {
+        return isTableOpen || getRemainingCount(playerNum) > 0;
+    }
+    if (isTableOpen || !myType) return false;
+    const bType = ball.id > 8 ? 'stripes' : 'solids';
+    return bType !== myType;
+}
+
+function findSafeCueBallSpot() {
+    const startX = bounds.left + (bounds.right - bounds.left) * 0.25;
+    const startY = (bounds.top + bounds.bottom) / 2;
+    if (isPlacementValid(startX, startY)) return { x: startX, y: startY };
+    for (let r = BALL_RADIUS * 2.2; r < (bounds.right - bounds.left) * 0.6; r += BALL_RADIUS * 1.4) {
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+            const tx = startX + Math.cos(a) * r;
+            const ty = startY + Math.sin(a) * r;
+            if (isPlacementValid(tx, ty)) return { x: tx, y: ty };
+        }
+    }
+    return { x: startX, y: startY };
 }
 
 function setStatus(msg) {
@@ -483,18 +502,12 @@ function handlePocketedBall(ball) {
         foulCommitted = true;
         setStatus("Scratch! Opponent gets ball in hand.");
     } else if (ball.id === 8) {
-        const myType = players[currentTurn].type;
-        const myBallsLeft = balls.filter(b => isOnTable(b) && ((myType === 'solids' && b.id <= 7) || (myType === 'stripes' && b.id >= 9))).length;
-        
-        if (myBallsLeft === 0 && !foulCommitted) {
-            endGame(`${playerName(currentTurn)} Wins!`);
-        } else {
-            endGame(`${playerName(currentTurn === 1 ? 2 : 1)} Wins! (Illegally pocketed 8-ball)`);
-        }
+        eightBallPocketed = true;
+        eightBallWasLegal = !isTableOpen && getRemainingCount(currentTurn) === 0;
     } else {
         const isStripe = ball.id > 8;
         const type = isStripe ? 'stripes' : 'solids';
-        
+
         if (isTableOpen && !foulCommitted) {
             players[currentTurn].type = type;
             players[currentTurn === 1 ? 2 : 1].type = isStripe ? 'solids' : 'stripes';
@@ -510,6 +523,7 @@ function handlePocketedBall(ball) {
 function checkTurnEnd() {
     if (!isTableStill() || turnEnding) return;
     turnEnding = true;
+    isBreakShot = false;
 
     if (!firstHitBall && !foulCommitted) {
         foulCommitted = true;
@@ -517,12 +531,27 @@ function checkTurnEnd() {
     } else if (firstHitBall && !isTableOpen && !foulCommitted) {
         const hitType = firstHitBall.id > 8 ? 'stripes' : 'solids';
         if (firstHitBall.id === 8) {
-            const myBallsLeft = balls.filter(b => isOnTable(b) && ((players[currentTurn].type === 'solids' && b.id <= 7) || (players[currentTurn].type === 'stripes' && b.id >= 9))).length;
-            if (myBallsLeft > 0) foulCommitted = true;
+            if (getRemainingCount(currentTurn) > 0) {
+                foulCommitted = true;
+                setStatus("Foul! Hit the 8-ball early.");
+            }
         } else if (hitType !== players[currentTurn].type) {
             foulCommitted = true;
             setStatus("Foul! Hit opponent's ball first.");
         }
+    }
+
+    // Resolve 8-ball after all balls settle (handles simultaneous scratch + 8-ball)
+    if (eightBallPocketed) {
+        if (eightBallWasLegal && !foulCommitted) {
+            endGame(`${playerName(currentTurn)} Wins!`);
+        } else {
+            endGame(`${playerName(currentTurn === 1 ? 2 : 1)} Wins! (Illegally pocketed 8-ball)`);
+        }
+        eightBallPocketed = false;
+        turnEnding = false;
+        updateUI();
+        return;
     }
 
     if (foulCommitted || !players[currentTurn].pottedThisTurn) {
@@ -533,8 +562,9 @@ function checkTurnEnd() {
             cueBall.scale = 1;
             cueBall.alpha = 1;
             cueBall.vx = 0; cueBall.vy = 0;
-            cueBall.x = bounds.left + (bounds.right - bounds.left) * 0.25;
-            cueBall.y = (bounds.top + bounds.bottom) / 2;
+            const spot = findSafeCueBallSpot();
+            cueBall.x = spot.x;
+            cueBall.y = spot.y;
             setStatus(`${playerName(currentTurn)}'s Turn. Ball in hand!`);
         } else {
             setStatus(`${playerName(currentTurn)}'s Turn.`);
@@ -552,11 +582,12 @@ function checkTurnEnd() {
     updateUI();
 
     if (isPvE && currentTurn === 2 && !gameOverOverlay.classList.contains('active')) {
-        setTimeout(playBotTurn, 1000);
+        botTimers.push(setTimeout(playBotTurn, 900));
     }
 }
 
 function endGame(msg) {
+    clearBotTimers();
     winnerText.textContent = msg;
     gameOverOverlay.classList.add('active');
 }
@@ -578,25 +609,28 @@ function resolveCollisions() {
                 if (b1.id === 0 && !firstHitBall) firstHitBall = b2;
                 if (b2.id === 0 && !firstHitBall) firstHitBall = b1;
 
+                const safeDist = dist > 0.0001 ? dist : 0.0001;
+                const nx = dist > 0.0001 ? dx / safeDist : 1;
+                const ny = dist > 0.0001 ? dy / safeDist : 0;
                 const overlap = (BALL_RADIUS * 2 - dist) / 2;
-                const nx = dx / dist;
-                const ny = dy / dist;
 
                 b1.x -= nx * overlap;
                 b1.y -= ny * overlap;
                 b2.x += nx * overlap;
                 b2.y += ny * overlap;
 
+                // Only apply elastic impulse if balls are approaching each other
                 const kx = b1.vx - b2.vx;
                 const ky = b1.vy - b2.vy;
-                const p = 2 * (nx * kx + ny * ky) / 2;
-
-                b1.vx -= p * nx * RESTITUTION;
-                b1.vy -= p * ny * RESTITUTION;
-                b2.vx += p * nx * RESTITUTION;
-                b2.vy += p * ny * RESTITUTION;
-
-                Sound.hit(Math.hypot(kx, ky));
+                const vn = nx * kx + ny * ky;
+                if (vn > 0) {
+                    const p = vn * RESTITUTION;
+                    b1.vx -= p * nx;
+                    b1.vy -= p * ny;
+                    b2.vx += p * nx;
+                    b2.vy += p * ny;
+                    Sound.hit(Math.abs(vn));
+                }
             }
         }
     }
@@ -651,64 +685,114 @@ function getPrediction() {
 }
 
 // --- Bot AI Logic ---
+function isPathBlocked(from, to, ignoreSet) {
+    const segLen = Math.hypot(to.x - from.x, to.y - from.y);
+    if (segLen < 0.001) return false;
+    for (const obs of balls) {
+        if (!isOnTable(obs) || ignoreSet.has(obs)) continue;
+        const d = Math.abs((to.y - from.y) * obs.x - (to.x - from.x) * obs.y + to.x * from.y - to.y * from.x) / segLen;
+        if (d < BALL_RADIUS * 2.02 && isBetween(from, obs, to)) return true;
+    }
+    return false;
+}
+
 function playBotTurn() {
-    if (!isTableStill() || gameOverOverlay.classList.contains('active')) return;
-    
+    if (!isTableStill() || gameOverOverlay.classList.contains('active') || currentTurn !== 2) return;
+
     const myType = players[2].type;
     let targetBalls = balls.filter(b => isOnTable(b) && b.id !== 0 && b.id !== 8);
-    
+
     if (myType === 'solids') targetBalls = targetBalls.filter(b => b.id <= 7);
     if (myType === 'stripes') targetBalls = targetBalls.filter(b => b.id >= 9);
-    
-    if (targetBalls.length === 0) targetBalls = [balls.find(b => isOnTable(b) && b.id === 8)]; 
 
-    let bestShot = null;
+    if (targetBalls.length === 0) {
+        const eight = balls.find(b => isOnTable(b) && b.id === 8);
+        if (eight) targetBalls = [eight];
+    }
 
-    for (let ball of targetBalls) {
-        for (let pocket of pockets) {
-            const angleToPocket = Math.atan2(pocket.y - ball.y, pocket.x - ball.x);
-            const ghostX = ball.x - Math.cos(angleToPocket) * (BALL_RADIUS * 2);
-            const ghostY = ball.y - Math.sin(angleToPocket) * (BALL_RADIUS * 2);
-
-            const angleToGhost = Math.atan2(ghostY - cueBall.y, ghostX - cueBall.x);
-            const dist = Math.hypot(ghostX - cueBall.x, ghostY - cueBall.y);
-            let blocked = false;
-            
-            balls.forEach(obstacle => {
-                if(obstacle === cueBall || obstacle === ball || !obstacle.active) return;
-                const d = Math.abs((ghostY - cueBall.y)*obstacle.x - (ghostX - cueBall.x)*obstacle.y + ghostX*cueBall.y - ghostY*cueBall.x) / dist;
-                if(d < BALL_RADIUS * 2 && isBetween(cueBall, obstacle, {x: ghostX, y: ghostY})) blocked = true;
-            });
-
-            if (!blocked) {
-                bestShot = { angle: angleToGhost, power: 50 + Math.random() * 30 };
-                break;
+    // If Bot has ball in hand, find a smart placement behind the easiest pocketable ball
+    if (cueBallInHand && !isBreakShot) {
+        let bestSpot = null;
+        let bestPlaceScore = -Infinity;
+        for (const ball of targetBalls) {
+            for (const pocket of pockets) {
+                const aPocket = Math.atan2(pocket.y - ball.y, pocket.x - ball.x);
+                const dPocket = Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+                if (isPathBlocked(ball, pocket, new Set([cueBall, ball]))) continue;
+                const placeDist = BALL_RADIUS * 7.5;
+                const px = ball.x - Math.cos(aPocket) * placeDist;
+                const py = ball.y - Math.sin(aPocket) * placeDist;
+                if (isPlacementValid(px, py) && !isPathBlocked({ x: px, y: py }, ball, new Set([cueBall, ball]))) {
+                    const s = 500 - dPocket;
+                    if (s > bestPlaceScore) { bestPlaceScore = s; bestSpot = { x: px, y: py }; }
+                }
             }
         }
-        if (bestShot) break;
+        if (bestSpot) {
+            cueBall.x = bestSpot.x;
+            cueBall.y = bestSpot.y;
+        }
+    }
+
+    let bestShot = null;
+    let bestScore = -Infinity;
+
+    for (const ball of targetBalls) {
+        for (const pocket of pockets) {
+            const angleToPocket = Math.atan2(pocket.y - ball.y, pocket.x - ball.x);
+            const distToPocket = Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+            const ghost = {
+                x: ball.x - Math.cos(angleToPocket) * (BALL_RADIUS * 2),
+                y: ball.y - Math.sin(angleToPocket) * (BALL_RADIUS * 2)
+            };
+
+            const angleToGhost = Math.atan2(ghost.y - cueBall.y, ghost.x - cueBall.x);
+            const distToGhost = Math.hypot(ghost.x - cueBall.x, ghost.y - cueBall.y);
+            const cutDot = Math.cos(angleToPocket - angleToGhost);
+
+            // Skip physically impossible back-cuts (> ~75 deg)
+            if (cutDot < 0.26) continue;
+
+            const ignore = new Set([cueBall, ball]);
+            if (isPathBlocked(cueBall, ghost, ignore)) continue;
+            if (isPathBlocked(ball, pocket, ignore)) continue;
+
+            const shotScore = cutDot * 140 - (distToGhost + distToPocket) * 0.08;
+            if (shotScore > bestScore) {
+                bestScore = shotScore;
+                const distFactor = Math.min(0.88, Math.max(0.38, (distToGhost + distToPocket) / ((bounds.right - bounds.left) * 1.15)));
+                bestShot = { angle: angleToGhost + (Math.random() - 0.5) * 0.025, powerRatio: distFactor };
+            }
+        }
     }
 
     if (!bestShot && targetBalls.length > 0) {
         const fallbackBall = targetBalls[0];
         const angle = Math.atan2(fallbackBall.y - cueBall.y, fallbackBall.x - cueBall.x);
-        bestShot = { angle: angle + (Math.random() - 0.5) * 0.2, power: 30 };
+        bestShot = { angle: angle + (Math.random() - 0.5) * 0.08, powerRatio: 0.45 };
     }
 
     if (bestShot) {
+        const pullPx = bestShot.powerRatio * 120;
         isAiming = true;
         aimStart = { x: cueBall.x, y: cueBall.y };
-        aimCurrent = { 
-            x: cueBall.x - Math.cos(bestShot.angle) * bestShot.power, 
-            y: cueBall.y - Math.sin(bestShot.angle) * bestShot.power 
+        aimCurrent = {
+            x: cueBall.x - Math.cos(bestShot.angle) * pullPx,
+            y: cueBall.y - Math.sin(bestShot.angle) * pullPx
         };
-        
-        setTimeout(() => {
-            cueBall.vx = Math.cos(bestShot.angle) * (bestShot.power * 0.18);
-            cueBall.vy = Math.sin(bestShot.angle) * (bestShot.power * 0.18);
-            Sound.hit(bestShot.power * 0.1);
+
+        botTimers.push(setTimeout(() => {
+            if (currentTurn !== 2 || gameOverOverlay.classList.contains('active')) {
+                isAiming = false;
+                return;
+            }
+            const vel = getShotVelocity(bestShot.powerRatio);
+            cueBall.vx = Math.cos(bestShot.angle) * vel;
+            cueBall.vy = Math.sin(bestShot.angle) * vel;
+            Sound.hit(vel * 0.6);
             isAiming = false;
             cueBallInHand = false;
-        }, 800);
+        }, 780));
     }
 }
 
@@ -891,39 +975,65 @@ function drawCueAndPrediction() {
 
     const dx = aimStart.x - aimCurrent.x;
     const dy = aimStart.y - aimCurrent.y;
-    if (Math.hypot(dx, dy) < 2) return; 
+    const rawPull = Math.hypot(dx, dy);
+    if (rawPull < 2) return;
 
     const angle = Math.atan2(dy, dx);
-    const power = Math.min(Math.hypot(dx, dy), 120);
+    const power = Math.min(rawPull, 120);
+    const powerRatio = power / 120;
 
     const prediction = getPrediction();
-    
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.setLineDash([4, 4]);
+    const illegal = prediction.hitBall && isIllegalTarget(prediction.hitBall, currentTurn);
+    const guideColor = illegal ? 'rgba(255, 82, 82, 0.85)' : 'rgba(0, 242, 254, 0.72)';
+
+    // Aiming line from cue ball to ghost ball
+    ctx.save();
+    ctx.strokeStyle = illegal ? 'rgba(255, 82, 82, 0.55)' : 'rgba(255, 255, 255, 0.45)';
+    ctx.setLineDash([5, 5]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cueBall.x, cueBall.y);
     ctx.lineTo(prediction.ghostX, prediction.ghostY);
     ctx.stroke();
-    
+
+    // Ghost ball outline
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = illegal ? 'rgba(255, 82, 82, 0.9)' : 'rgba(255, 255, 255, 0.6)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(prediction.ghostX, prediction.ghostY, BALL_RADIUS, 0, Math.PI * 2);
     ctx.stroke();
 
     if (prediction.hitBall) {
         const tgtAngle = Math.atan2(prediction.hitBall.y - prediction.ghostY, prediction.hitBall.x - prediction.ghostX);
-        ctx.strokeStyle = 'rgba(0, 242, 254, 0.6)';
+        // Object ball trajectory line
+        ctx.strokeStyle = guideColor;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(prediction.hitBall.x, prediction.hitBall.y);
-        ctx.lineTo(prediction.hitBall.x + Math.cos(tgtAngle) * 50, prediction.hitBall.y + Math.sin(tgtAngle) * 50);
+        ctx.lineTo(prediction.hitBall.x + Math.cos(tgtAngle) * 72, prediction.hitBall.y + Math.sin(tgtAngle) * 72);
         ctx.stroke();
-    }
 
-    const cueOffset = BALL_RADIUS + 10 + power * 0.2;
-    const cueLength = canvas.width * 0.35;
+        // Cue ball deflection (tangent) line
+        const diff = Math.atan2(Math.sin(angle - tgtAngle), Math.cos(angle - tgtAngle));
+        const deflectAngle = tgtAngle + (diff >= 0 ? Math.PI / 2 : -Math.PI / 2);
+        const deflectLen = Math.min(54, Math.abs(Math.sin(diff)) * 68);
+        if (deflectLen > 8) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(prediction.ghostX, prediction.ghostY);
+            ctx.lineTo(prediction.ghostX + Math.cos(deflectAngle) * deflectLen, prediction.ghostY + Math.sin(deflectAngle) * deflectLen);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+    ctx.restore();
+
+    // Cue stick
+    const cueOffset = BALL_RADIUS + 10 + power * 0.28;
+    const cueLength = Math.min(340, canvas.width * 0.35);
 
     ctx.save();
     ctx.translate(cueBall.x, cueBall.y);
@@ -931,20 +1041,42 @@ function drawCueAndPrediction() {
 
     const stickGrad = ctx.createLinearGradient(cueOffset, 0, cueOffset + cueLength, 0);
     stickGrad.addColorStop(0, '#e5e7eb');
-    stickGrad.addColorStop(0.3, '#d97706');
+    stickGrad.addColorStop(0.28, '#d97706');
     stickGrad.addColorStop(1, '#78350f');
 
     ctx.fillStyle = stickGrad;
     ctx.fillRect(cueOffset, -3, cueLength, 6);
-    
+
     ctx.fillStyle = '#00f2fe';
     ctx.fillRect(cueOffset, -3, 6, 6);
-
     ctx.restore();
+
+    // Power Meter HUD (only for human player shots)
+    if (!(isPvE && currentTurn === 2)) {
+        const barW = Math.min(180, (bounds.right - bounds.left) * 0.28);
+        const barH = 10;
+        const bx = (bounds.left + bounds.right) / 2 - barW / 2;
+        const by = bounds.bottom + BALL_RADIUS * 1.9;
+        const hue = (1 - powerRatio) * 125; // green -> amber -> red
+        ctx.save();
+        ctx.fillStyle = 'rgba(11, 13, 25, 0.85)';
+        roundRectPath(ctx, bx - 6, by - 6, barW + 12, barH + 12, 6);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fillRect(bx, by, barW, barH);
+        ctx.fillStyle = `hsl(${hue}, 90%, 52%)`;
+        ctx.fillRect(bx, by, barW * powerRatio, barH);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`POWER ${Math.round(powerRatio * 100)}%  (Esc / Right-Click to cancel)`, bx + barW / 2, by - 8);
+        ctx.restore();
+    }
 }
 
 function isTableStill() {
-    return balls.every(b => !b.active || (b.vx === 0 && b.vy === 0));
+    return balls.every(b => !b.active || (b.scale >= 1 && b.vx === 0 && b.vy === 0));
 }
 
 // --- Controls ---
@@ -955,16 +1087,33 @@ function getCanvasPos(e) {
     return { x: clientX - rect.left, y: clientY - rect.top };
 }
 
+canvas.addEventListener('contextmenu', e => {
+    if (isAiming) {
+        e.preventDefault();
+        isAiming = false;
+    }
+});
+
+window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isAiming) {
+        isAiming = false;
+    }
+});
+
 canvas.addEventListener('pointerdown', e => {
     initAudio();
+    if (e.button === 2) { isAiming = false; return; }
     if (!isTableStill() || !cueBall.active || gameOverOverlay.classList.contains('active')) return;
     if (isPvE && currentTurn === 2) return;
 
     const pos = getCanvasPos(e);
-    
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
     if (cueBallInHand && Math.hypot(pos.x - cueBall.x, pos.y - cueBall.y) < BALL_RADIUS * 3) {
         isAiming = false;
+        isDraggingCueBall = true;
     } else {
+        isDraggingCueBall = false;
         isAiming = true;
         aimStart = pos;
         aimCurrent = pos;
@@ -973,19 +1122,20 @@ canvas.addEventListener('pointerdown', e => {
 
 canvas.addEventListener('pointermove', e => {
     const pos = getCanvasPos(e);
-    
+
     if (isAiming) {
         aimCurrent = pos;
-    } else if (cueBallInHand && e.buttons > 0) {
+    } else if (isDraggingCueBall && cueBallInHand) {
         const headX = bounds.left + (bounds.right - bounds.left) * 0.25;
-        const maxX = isTableOpen && balls.length === 16 ? headX : bounds.right - BALL_RADIUS;
-        
+        const maxX = isBreakShot ? headX : bounds.right - BALL_RADIUS;
+
         cueBall.x = Math.max(bounds.left + BALL_RADIUS, Math.min(pos.x, maxX));
         cueBall.y = Math.max(bounds.top + BALL_RADIUS, Math.min(pos.y, bounds.bottom - BALL_RADIUS));
     }
 });
 
-canvas.addEventListener('pointerup', () => {
+canvas.addEventListener('pointerup', e => {
+    isDraggingCueBall = false;
     if (isAiming) {
         const dx = aimStart.x - aimCurrent.x;
         const dy = aimStart.y - aimCurrent.y;
@@ -999,9 +1149,10 @@ canvas.addEventListener('pointerup', () => {
                 return;
             }
             cueBallInHand = false;
-            cueBall.vx = Math.cos(angle) * (power * 0.18);
-            cueBall.vy = Math.sin(angle) * (power * 0.18);
-            Sound.hit(power * 0.1);
+            const vel = getShotVelocity(power / 120);
+            cueBall.vx = Math.cos(angle) * vel;
+            cueBall.vy = Math.sin(angle) * vel;
+            Sound.hit(vel * 0.6);
         }
         isAiming = false;
     }
@@ -1034,15 +1185,34 @@ function checkOrientation() {
 }
 
 
-// --- Main Loop ---
-function update() {
+// --- Main Loop (60fps fixed timestep + 4x physics sub-stepping) ---
+let lastTime = 0;
+let accumulator = 0;
+
+function physicsTick() {
     const wasMoving = !isTableStill();
-    
-    balls.forEach(ball => ball.update(bounds, pockets));
-    resolveCollisions();
-    
+
+    const dtScale = 1 / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) {
+        balls.forEach(ball => ball.step(bounds, pockets, dtScale));
+        resolveCollisions();
+    }
+    balls.forEach(ball => ball.applyFrictionAndVisuals());
+
     const isMovingNow = !isTableStill();
     if (wasMoving && !isMovingNow) checkTurnEnd();
+}
+
+function update(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = Math.min(100, Math.max(0, timestamp - lastTime));
+    lastTime = timestamp;
+
+    accumulator += dt;
+    while (accumulator >= FIXED_STEP) {
+        physicsTick();
+        accumulator -= FIXED_STEP;
+    }
 
     drawTable();
     balls.forEach(ball => ball.draw(ctx));
@@ -1072,4 +1242,4 @@ checkOrientation();
 
 
 initGame();
-update();
+requestAnimationFrame(update);

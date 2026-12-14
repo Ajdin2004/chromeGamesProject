@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -386,6 +386,33 @@
         }
         .random-btn:hover { background: var(--accent); color: var(--accent-fg); box-shadow: 3px 3px 0 var(--accent-contrast); }
         .random-btn:active { transform: translate(0, 0); box-shadow: none; }
+        .layout-toggle {
+            display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.2rem;
+            background: var(--bg-2); border: var(--b-w) solid var(--line-soft); border-radius: var(--r-sm);
+        }
+        .layout-btn {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            border: none; background: transparent; color: var(--ink-muted);
+            font-size: 0.76rem; font-weight: 700; padding: 0.35rem 0.65rem;
+            border-radius: 2px; cursor: pointer; white-space: nowrap;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+        .layout-btn:hover { color: var(--ink); }
+        .layout-btn.active { background: var(--accent); color: var(--accent-fg); }
+
+        /* Grid layout mode (alternative to horizontal shelves) */
+        body[data-layout="grid"] #shelves { display: none; }
+        body[data-layout="shelves"] #grid-view,
+        body:not([data-layout]) #grid-view { display: none; }
+        .grid-view { margin-bottom: calc(2rem + var(--pad)); animation: surfaceIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .grid-view-track {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1rem;
+            padding: 8px 2px 12px;
+        }
+        body[data-density="compact"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+        body[data-density="spacious"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); }
         /* ---------- 7. HERO BENTO STRIP ---------- */
         .hero-bento { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: 190px 190px; gap: 1rem; margin-bottom: 2.2rem; }
         .bento-tile {
@@ -910,6 +937,127 @@
             color: var(--accent-fg); background: var(--accent);
         }
 
+        /* ---------- 13B. CREATOR HUB ---------- */
+        .creator-hub {
+            margin-top: 3rem;
+            padding: 1.65rem;
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            background: var(--bg-1);
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.22);
+            animation: surfaceIn 0.6s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .creator-hub-head {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            gap: 1rem; flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--line-soft);
+        }
+        .creator-hub-head .section-heading { margin-bottom: 0.35rem; }
+        .creator-hub-sub {
+            margin: 0; font-size: 0.86rem; color: var(--ink-muted); max-width: 60ch;
+        }
+        .creator-hub-pill {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--ink-muted); background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft); border-radius: var(--r-sm);
+            padding: 0.35rem 0.7rem; white-space: nowrap;
+        }
+        .creator-hub-pill i { color: var(--accent); }
+        .creator-hub-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 1rem;
+        }
+        .creator-card {
+            position: relative;
+            display: flex; flex-direction: column; gap: 0.75rem;
+            padding: var(--tile-pad);
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--surface);
+            color: inherit; text-decoration: none;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        a.creator-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            box-shadow: 5px 5px 0 var(--accent-contrast);
+        }
+        .creator-card.is-placeholder {
+            border-style: dashed;
+            border-color: var(--line);
+            opacity: 0.88;
+        }
+        .creator-card.is-placeholder:hover {
+            border-color: var(--accent);
+            opacity: 1;
+        }
+        .creator-card-preview {
+            position: relative; height: 112px; border-radius: var(--r-sm);
+            overflow: hidden; border: 1px solid var(--line-soft);
+            background: linear-gradient(135deg, var(--c1, var(--accent)), var(--bg-2));
+        }
+        .creator-card-preview img {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+        }
+        .creator-card-top {
+            display: flex; align-items: flex-start; gap: 0.75rem;
+        }
+        .creator-icon {
+            width: 42px; height: 42px; flex-shrink: 0; border-radius: var(--r-sm);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; color: #fff;
+            background: var(--c1, var(--accent));
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .creator-meta { min-width: 0; flex: 1; }
+        .creator-title-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+        }
+        .creator-title {
+            font-size: 0.96rem; font-weight: 800; line-height: 1.25; margin: 0;
+            overflow-wrap: break-word;
+        }
+        .creator-ext {
+            flex-shrink: 0; font-size: 0.74rem; color: var(--ink-muted);
+            transition: transform 0.18s ease, color 0.18s ease;
+        }
+        a.creator-card:hover .creator-ext {
+            color: var(--accent);
+            transform: translate(2px, -2px);
+        }
+        .creator-by {
+            display: block; margin-top: 0.18rem;
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+            color: var(--ink-muted);
+        }
+        .creator-desc {
+            margin: 0; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5;
+            flex-grow: 1;
+        }
+        .creator-foot {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 0.5rem; flex-wrap: wrap;
+            padding-top: 0.6rem;
+            border-top: 1px solid var(--line-soft);
+        }
+        .creator-domain {
+            font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700;
+            color: var(--ink-muted);
+            max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .creator-status {
+            font-family: var(--font-mono); font-size: 0.6rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            padding: 0.16rem 0.45rem; border-radius: 2px;
+            background: var(--accent-soft); color: var(--accent);
+        }
+
         /* ---------- 14. FOOTER / KBD ---------- */
         .footer { margin-top: 3rem; padding: 1.5rem 0; border-top: var(--b-w) solid var(--line); text-align: center; color: var(--ink-muted); font-size: 0.82rem; }
         .footer-stats { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
@@ -950,6 +1098,7 @@
         }
         @media (max-width: 700px) {
             .shelf-track { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; overflow-x: visible; scrollbar-width: none; }
+            .grid-view-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
             .shelf-track::-webkit-scrollbar { display: none; }
             .game-card.tile { min-height: 165px; }
             .tile-preview { clip-path: inset(0 0 calc(100% - 96px) 0 round var(--r-md)); }
@@ -968,13 +1117,15 @@
             .controls-right { justify-content: center; }
             .dev-banner-content span { display: none; }
             .about-section { padding: 1.4rem 1rem; }
+            .creator-hub { padding: 1.2rem 1rem; }
+            .creator-hub-grid { grid-template-columns: 1fr; }
             .avatar-options { grid-template-columns: repeat(4, 1fr); }
             .personalize-btn .gear-text { display: inline; }
             .seg { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .game-card, .bento-tile, .hero, .controls-bar, .shelf, .about-section, .faq-section, .changelog-section, .coming-soon-section, .brand-title, .accent-block { animation: none; opacity: 1; transform: none; }
-            .game-card:hover, .bento-tile:hover { transform: none; }
+            .game-card, .bento-tile, .hero, .controls-bar, .shelf, .creator-hub, .about-section, .faq-section, .changelog-section, .coming-soon-section, .brand-title, .accent-block { animation: none; opacity: 1; transform: none; }
+            .game-card:hover, .bento-tile:hover, a.creator-card:hover { transform: none; }
             .tile-preview, .tile-preview img, .tile-preview video, .tile-icon { transition: none; }
             .toast, .modal-card { animation: none; }
         }
@@ -1197,6 +1348,14 @@
                 <button class="category-btn" data-category="strategy">Strategy</button>
             </div>
             <div class="controls-right">
+                <div class="layout-toggle" role="group" aria-label="Game layout">
+                    <button type="button" class="layout-btn active" data-layout="shelves" title="Horizontal shelves">
+                        <i class="fa-solid fa-bars-staggered"></i> Shelves
+                    </button>
+                    <button type="button" class="layout-btn" data-layout="grid" title="All games grid">
+                        <i class="fa-solid fa-grip"></i> Grid
+                    </button>
+                </div>
                 <select id="sort-select" class="sort-select" title="Sort games">
                     <option value="default">Default</option>
                     <option value="az">A–Z</option>
@@ -1243,6 +1402,16 @@
         <!-- Category Shelves (tiles rendered by JS) -->
         <div id="shelves"></div>
 
+        <!-- Unified Grid View (tiles rendered by JS when Grid layout is active) -->
+        <section id="grid-view" class="grid-view" aria-label="All Games Grid">
+            <div class="shelf-head">
+                <i class="fa-solid fa-grip"></i>
+                <span id="grid-view-title">All Games</span>
+                <span id="grid-view-count" class="shelf-count">0</span>
+            </div>
+            <div id="grid-view-track" class="grid-view-track"></div>
+        </section>
+
         <!-- Empty State -->
         <div id="empty-state" class="empty-state">
             <i class="fa-solid fa-magnifying-glass"></i>
@@ -1250,6 +1419,22 @@
             <p>Try a different search term or clear your filters.</p>
             <button id="clear-filters-btn" class="clear-filters-btn">Clear Filters</button>
         </div>
+
+        <!-- Creator Hub (rendered from CREATOR_SITES in JS) -->
+        <section id="creator-hub" class="creator-hub" aria-labelledby="creator-hub-title">
+            <div class="creator-hub-head">
+                <div>
+                    <h2 id="creator-hub-title" class="section-heading">
+                        <i class="fa-solid fa-compass"></i>
+                        Creator Hub
+                        <span id="creator-hub-count" class="shelf-count">0</span>
+                    </h2>
+                    <p class="creator-hub-sub">Discover browser games and arcade sites built by independent developers and game creators. I personally recommend.</p>
+                </div>
+                <span class="creator-hub-pill"><i class="fa-solid fa-arrow-up-right-from-square"></i> External Sites</span>
+            </div>
+            <div id="creator-hub-grid" class="creator-hub-grid"></div>
+        </section>
 
         <!-- Leaderboard Modal -->
         <div id="leaderboard-modal" class="modal-overlay hidden">
@@ -2221,6 +2406,7 @@ function syncSegBtns() {
             ['Riddler', 'wordGames/riddler.html', 'fa-question', 'word', 'Daily riddles and brain teasers'],
             ['Flagguessr', 'wordGames/flagguessr.html', 'fa-flag', 'word', 'Guess the country from its flag'],
             ['Earthdle', 'wordGames/earthdle.html', 'fa-earth-americas', 'word', 'Identify the place from clues'],
+            ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'word', 'Explore 360° panoramas and pin where you are'],
             ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'word', 'League of Legends daily guessing'],
             ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'word', 'Guess the Genshin character'],
             ['Starraildle', 'wordGames/starraildle.html', 'fa-train', 'word', 'Guess the Honkai character'],
@@ -2294,6 +2480,117 @@ function syncSegBtns() {
         });
 
         /* ============================================================
+           CREATOR HUB (External partner games & creator sites)
+           To publish a site, add its full `url` (https://...) and set
+           `placeholder: false` (or remove the `placeholder` property).
+           Optional `preview`: path or URL to a banner image.
+           ============================================================ */
+        const CREATOR_SITES = [
+            {
+                name: 'Krillion',
+                creator: 'kp',
+                url: 'https://krillion.io',
+                icon: 'fa-meteor',
+                tag: 'Daily Game',
+                desc: 'Answer trivia, to discover the depths and earn points.',
+                accent: '#e4572e',
+                preview: '../assets/previews/krillion.png',
+                placeholder: false
+            },
+            {
+                name: 'Daily Orbs',
+                creator: 'John, Litus, and Skedaddle',
+                url: 'https://dailyorbs.com',
+                icon: 'fa-gamepad',
+                tag: 'Daily Game',
+                desc: 'Daily Orbs is a trivia game with four fresh puzzles every day, covering different topics and formats.',
+                accent: '#0e7490',
+                preview: '../assets/previews/dailyorbs.png',
+                placeholder: false
+            },
+            {
+                name: 'SongSpot',
+                creator: 'Fintan Keenan',
+                url: 'https://songspot.net',
+                icon: 'fa-puzzle-piece',
+                tag: 'Music & Daily',
+                desc: 'Songspot is a free browser game that plays you a fragment of a song and asks you to name it',
+                accent: '#4f46e5',
+                preview: '../assets/previews/songspot.png',
+                placeholder: false
+            },
+            {
+                name: 'Listdle',
+                creator: 'Conor',
+                url: 'https://listdle.com',
+                icon: 'fa-rocket',
+                tag: 'Game Directory',
+                desc: 'Listdle is a hand-curated directory of the best daily ("dle") games. All the games here are free games you can play once a day, every day, without signing up or making an account.',
+                accent: '#a16207',
+                preview: '../assets/previews/listdle.png',
+                placeholder: false
+            }
+        ];
+
+        function renderCreatorHub() {
+            const grid = document.getElementById('creator-hub-grid');
+            const countEl = document.getElementById('creator-hub-count');
+            if (!grid) return;
+            grid.innerHTML = '';
+            if (countEl) countEl.textContent = CREATOR_SITES.length;
+
+            CREATOR_SITES.forEach(site => {
+                const isLive = Boolean(site.url && !site.placeholder);
+                const card = document.createElement(isLive ? 'a' : 'div');
+                card.className = `creator-card${isLive ? '' : ' is-placeholder'}`;
+                card.style.setProperty('--c1', site.accent || 'var(--accent)');
+                if (isLive) {
+                    card.href = site.url;
+                    card.target = '_blank';
+                    card.rel = 'noopener noreferrer';
+                }
+
+                let domain = '';
+                if (isLive) {
+                    try { domain = new URL(site.url).hostname.replace(/^www\./, ''); } catch (_) { domain = site.url; }
+                }
+
+                const previewHtml = site.preview
+                    ? `<div class="creator-card-preview"><img src="${site.preview}" alt="${site.name} preview" loading="lazy" decoding="async" onerror="this.parentElement.remove()"></div>`
+                    : '';
+
+                const footRight = isLive
+                    ? `<span class="creator-domain">${domain}</span>`
+                    : `<span class="creator-status">Placeholder</span>`;
+
+                const topIcon = isLive
+                    ? `<i class="fa-solid fa-arrow-up-right-from-square creator-ext" aria-hidden="true"></i>`
+                    : `<i class="fa-solid fa-clock creator-ext" aria-hidden="true"></i>`;
+
+                card.innerHTML = `
+                    ${previewHtml}
+                    <div class="creator-card-top">
+                        <div class="creator-icon"><i class="fa-solid ${site.icon || 'fa-globe'}"></i></div>
+                        <div class="creator-meta">
+                            <div class="creator-title-row">
+                                <h3 class="creator-title">${site.name}</h3>
+                                ${topIcon}
+                            </div>
+                            <span class="creator-by">by ${site.creator}</span>
+                        </div>
+                    </div>
+                    <p class="creator-desc">${site.desc}</p>
+                    <div class="creator-foot">
+                        <span class="genre-tag">${site.tag || 'Creator'}</span>
+                        ${footRight}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+        renderCreatorHub();
+
+        /* ============================================================
            SHELF DRAG-TO-SCROLL (desktop mouse)
            Drag a shelf sideways to scroll it, with a small momentum glide.
            Native image dragging is disabled — dragging previously made the
@@ -2347,6 +2644,30 @@ function syncSegBtns() {
         });
         document.querySelectorAll('.shelf-track').forEach(bindShelfDragging);
 
+        /* Unified Grid View (one card per unique game, no duplicates across categories) */
+        const gridViewEl = document.getElementById('grid-view');
+        const gridTrackEl = document.getElementById('grid-view-track');
+        const gridTitleEl = document.getElementById('grid-view-title');
+        const gridCountEl = document.getElementById('grid-view-count');
+        GAMES.forEach(game => gridTrackEl.appendChild(buildTile(game)));
+
+        const LAYOUT_KEY = 'cg_layout_mode';
+        function setLayoutMode(mode) {
+            const next = mode === 'grid' ? 'grid' : 'shelves';
+            document.body.dataset.layout = next;
+            localStorage.setItem(LAYOUT_KEY, next);
+            document.querySelectorAll('.layout-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.layout === next);
+            });
+        }
+        document.querySelectorAll('.layout-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setLayoutMode(btn.dataset.layout);
+                if (typeof sfx === 'function') sfx('click');
+            });
+        });
+        setLayoutMode(localStorage.getItem(LAYOUT_KEY) || 'shelves');
+
         let cards = Array.from(document.querySelectorAll('.game-card'));
         const getFavorites = () => getJSON(FAV_KEY, []).map(normalizePath);
         const getRecent = () => getJSON(RECENT_KEY, []).map(normalizePath);
@@ -2383,6 +2704,13 @@ function syncSegBtns() {
                 const show = categoryMatch && card.dataset.name.includes(query); 
                 card.style.display = show ? 'flex' : 'none'; if (show) visible++; }); 
                 document.querySelectorAll('.shelf').forEach(shelf => shelf.style.display = Array.from(shelf.querySelectorAll('.game-card')).some(card => card.style.display !== 'none') ? '' : 'none'); 
+                const gridVisible = Array.from(gridTrackEl.querySelectorAll('.game-card')).filter(c => c.style.display !== 'none').length;
+                if (gridCountEl) gridCountEl.textContent = gridVisible;
+                if (gridTitleEl) {
+                    const activeBtn = document.querySelector(`.category-btn[data-category="${activeCategory}"]`);
+                    gridTitleEl.textContent = activeCategory === 'all' ? 'All Games' : (activeBtn ? activeBtn.textContent.trim() : 'Games');
+                }
+                if (gridViewEl) gridViewEl.style.display = gridVisible > 0 ? '' : 'none';
                 emptyState.classList.toggle('visible', visible === 0); 
             }
         function sortGames() { 
@@ -2635,6 +2963,7 @@ function syncSegBtns() {
             { name: 'Box Office', key: 'boxoffice_best_streak', icon: 'fa-film', href: 'wordGames/boxoffice.html' },
             { name: 'Trivia Orbs', key: 'triviaorbs_best_streak', icon: 'fa-lightbulb', href: 'wordGames/triviaorbs.html' },
             { name: 'Gauntlet', key: 'gauntlet_best_score', icon: 'fa-shield-halved', href: 'wordGames/gauntlet.html' },
+            { name: 'PanoGuessr', key: 'panoguessr_highscore', icon: 'fa-street-view', href: 'wordGames/panoguessr.html' },
             { name: 'Typing Rush', key: 'typingrush_highscore', icon: 'fa-keyboard', href: 'wordGames/typingrush.html' },
             { name: 'Flappy Bird', key: 'flappy_highscore', icon: 'fa-dove', href: 'games/flappybird.html' },
             { name: 'Dino Run', key: 'dino_highscore', icon: 'fa-dinosaur', href: 'games/dino.html' },

@@ -174,28 +174,36 @@ function update() {
     ball.x += ball.dx;
     ball.y += ball.dy;
 
-    // Wall Bounce
-    if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= VIRTUAL_HEIGHT) {
-        ball.dy *= -1;
+    // Wall Bounce (clamp position and enforce bounce direction to prevent wall trapping)
+    if (ball.y - ball.radius <= 0) {
+        ball.y = ball.radius;
+        ball.dy = Math.abs(ball.dy) || 1.5;
+        Sound.wallHit();
+    } else if (ball.y + ball.radius >= VIRTUAL_HEIGHT) {
+        ball.y = VIRTUAL_HEIGHT - ball.radius;
+        ball.dy = -(Math.abs(ball.dy) || 1.5);
         Sound.wallHit();
     }
 
     // Paddle Collisions
-    let paddle = (ball.x < VIRTUAL_WIDTH / 2) ? player1 : player2;
+    let isLeft = ball.x < VIRTUAL_WIDTH / 2;
+    let paddle = isLeft ? player1 : player2;
 
     if (
         ball.x - ball.radius < paddle.x + paddleWidth &&
         ball.x + ball.radius > paddle.x &&
-        ball.y > paddle.y &&
-        ball.y < paddle.y + paddleHeight
+        ball.y + ball.radius > paddle.y &&
+        ball.y - ball.radius < paddle.y + paddleHeight
     ) {
-        let collidePoint = (ball.y - (paddle.y + paddleHeight / 2)) / (paddleHeight / 2);
+        let collidePoint = Math.max(-1, Math.min(1, (ball.y - (paddle.y + paddleHeight / 2)) / (paddleHeight / 2)));
         let angleRad = (Math.PI / 4) * collidePoint;
 
-        let direction = (ball.x < VIRTUAL_WIDTH / 2) ? 1 : -1;
+        let direction = isLeft ? 1 : -1;
         ball.speed = Math.min(13, ball.speed + 0.4);
         ball.dx = direction * ball.speed * Math.cos(angleRad);
         ball.dy = ball.speed * Math.sin(angleRad);
+        // Push ball cleanly out of paddle to prevent double-hits or corner wedging
+        ball.x = isLeft ? paddle.x + paddleWidth + ball.radius : paddle.x - ball.radius;
 
         Sound.paddleHit();
     }
@@ -385,11 +393,22 @@ window.addEventListener('orientationchange', () => {
 // Initial resize
 resize();
 
-// Loop
-function loop() {
-    update();
+// Loop (60fps fixed timestep)
+const FIXED_STEP = 1000 / 60;
+let lastTime = 0;
+let accumulator = 0;
+
+function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = Math.min(100, Math.max(0, timestamp - lastTime));
+    lastTime = timestamp;
+    accumulator += dt;
+    while (accumulator >= FIXED_STEP) {
+        update();
+        accumulator -= FIXED_STEP;
+    }
     draw();
     requestAnimationFrame(loop);
 }
 
-loop();
+requestAnimationFrame(loop);

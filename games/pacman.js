@@ -965,13 +965,23 @@ const canvas = document.getElementById('gameCanvas');
         });
         canvas.addEventListener('touchend', e => { touchStart = null; });
 
-        // ----- LOOP -----
+        // ----- LOOP (60fps fixed timestep) -----
+        const FIXED_STEP = 1000 / 60;
+        let accumulator = 0;
+
         function loop(timestamp) {
-            const dt = timestamp - lastTime;
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(100, Math.max(0, timestamp - lastTime));
             lastTime = timestamp;
 
             if (gameState === STATE_PLAYING || gameState === STATE_DYING || gameState === STATE_LEVELCLEAR) {
-                update();
+                accumulator += dt;
+                while (accumulator >= FIXED_STEP) {
+                    update();
+                    accumulator -= FIXED_STEP;
+                }
+            } else {
+                accumulator = 0;
             }
             draw(timestamp);
             requestAnimationFrame(loop);
