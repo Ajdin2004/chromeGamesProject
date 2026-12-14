@@ -1,98 +1,107 @@
-# Chromium Games | Arcade Hub 🎮
+# Chromium Games
 
-A sleek, modern, and high-performance collection of classic and original browser games. Built with a focus on neon aesthetics, smooth performance, and a unified gaming experience.
+Chromium Games is a browser-based arcade and puzzle hub built with HTML, CSS, and vanilla JavaScript. The homepage brings together a catalog of 40 games, with searchable shelves, local player progress, and a customizable interface. It is an independent hobby project and is actively evolving.
 
-![Chromium Games Preview](https://img.shields.io/badge/Chromium_Games-Arcade_Hub-blueviolet?style=for-the-badge&logo=google-chrome&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Active_Development-brightgreen?style=for-the-badge)
+## What’s in the hub
 
-## 🌟 Overview
+The homepage is an editorial, neo-brutalist-style game catalog rather than a game launcher template. Browse featured and daily picks, reopen your last-played game, or find something with:
 
-Chromium Games is an "Arcade Hub" that brings together a diverse range of games—from classic arcade staples to modern word-based puzzles. The hub features a highly responsive UI with multiple themes (Cyberpunk, Matrix, Retro), a unified search system, and category filtering.
+- Search, category filters, and sorting by name, play count, or recency.
+- Favorites, recently played games, and a random game picker.
+- Interactive game previews and category shelves.
+- A player card with a customizable name and avatar, score-based XP and levels, and a local leaderboard.
+- Sound effects and a Personalization Studio. Choose from seven backgrounds, preset or custom accent colors, border shapes, spacing density, text size, and animation settings.
+- A responsive layout, reduced-motion support, and links to the privacy policy, terms, and disclaimer.
 
-## 🕹️ Game Library
+The homepage is [index.html](./index.html). Its game catalog, page layout, and homepage interactions are currently defined in that file; game cards are generated from its JavaScript catalog.
 
-The project is divided into two main categories:
+## Game library
 
-### 🚀 Classic & Arcade Games (`/games`)
-Fast-paced action and strategic classics:
-- **3D Drive & Highway:** High-speed driving simulations.
-- **Flight Sim:** A browser-based flight experience. **beta**
-- **Classic Arcades:** Asteroids, Snake, Pong, Flappy Bird, Space Invaders.
-- **Elemental Sandbox:** Paint a full-screen pixel world with scenic backdrops, a day/night sky, giant trees, spreading grass, wildflowers, and elemental reactions.
-- **Strategy & Puzzles:** Chess, Checkers, Tic-Tac-Toe, Minesweeper, Solitaire, Poker, Blockudoku, Block Puzzler.
+### Word, daily, and trivia games
 
-### 🧩 Word & Trivia Games (`/wordGames`)
-Brain-teasing puzzles and daily challenges:
-- **Wordle & Boggle:** The classic word-finding experiences.
-- **Loldle & Wutherdle:** Niche guessing games (League of Legends and Wuthering Waves).
-- **Zenlessdle & Starraildle:** Daily guessing games (Zenless Zone Zero and Honkai Star Rail).
-- **Earthdle:** Geography guessing game.
-- **Flag Guessr:** Daily flag guessing game with Daily, Endless, and Quiz modes.
-- **Box Office & Video Games:** Trivia based on movies and gaming history.
-- **TuneTile:** Music-based puzzle integration.
-- **Songdless:** Daily Heardle-style song guessing game. Hear a growing clip of a mystery song (iTunes Search API previews) and read progressively revealing lyric clues (LRCLIB with a lyrics.ovh fallback, proxied through `/api/lyrics`). 6 tries, de-blurring cover art, and a copyable emoji share grid.
-- **Riddler:** Daily logic and word riddles.
-- **Trivia Orbs:** A cozy daily trivia game powered by the Open Trivia Database — 10 shared questions per day, orb currency, streak freezes, orb-priced lifelines (50/50, Hint, Skip), plus an Endless practice mode with category/difficulty pickers and a Wordle-style share grid. Questions are proxied through `/api/trivia` (`netlify/functions/trivia.js`) for caching/rate-limit protection, with a direct-API fallback.
-- **Typing Rush:** Type progressively harder dictionary words (12 escalating difficulty tiers) before the per-word clock runs out. Rush mode adds 3 lives, combos and time bonuses; Practice mode is a relaxed WPM trainer.
+Wordle, Riddler, Flagguessr, Earthdle, Loldle, Genshindle, Starraildle, Wuthering Waves, Zenlessdle, Trivia Daily, Trivia Orbs, Songless, TuneTile, Typing Rush, Video Games, Boggle, Box Office, and Gauntlet.
 
-## 🎨 Hub Features
+### Arcade, action, puzzle, and strategy games
 
-- **Multiple Themes:** Switch between default neon, Cyberpunk, Matrix, and Retro modes.
-- **Search & Filter:** Quickly find your favorite games by title or category.
-- **Persistent Progress:** Saves your favorites and "Last Played" games locally.
-- **Responsive Design:** Optimized for both desktop and mobile browsing.
-- **Dynamic Previews:** Interactive canvas-based previews on game cards.
+Neon Pong, Pac-Man, Asteroids, Space Invaders, Darts, Highway Racer, Parking Mania, Flight Simulator, Jet Fighter, Dino Run, Flappy Bird, Snake, Minesweeper, Elemental Sandbox, Block Puzzle, Blockudoku, Chess, Checkers, Tic-Tac-Toe, Solitaire, Poker, and Pool.
 
-## 🛠️ Technical Stack
+Game pages and their JavaScript are generally paired by filename in [games/](./games/) and [wordGames/](./wordGames/). The Elemental Sandbox is a full-screen pixel-material simulation with a day/night cycle, pixel-art skies, growing trees, spreading grass, wildflowers, reactions, discoveries, and achievements.
 
-- **Frontend:** Vanilla HTML5, CSS3 (Modern Flexbox/Grid), JavaScript (ES6+).
-- **Backend/Serverless:** 
-  - Netlify Functions for API integrations (iTunes Search, Movie Posters).
-  - Node.js `server.js` for local development.
-- **Styling:** Custom CSS with CSS variables for theming, Font Awesome for iconography, and Google Fonts (Outfit).
-- **Data:** JSON-based game data and local storage for state management.
-- **Note** Most data is stored in localStorage this will be ported to a proper database later in           development.
+The repository also includes a standalone [3D Drive page](./games/3ddrive.html) that is not currently included in the homepage’s 40-game catalog.
 
-## 🚀 Getting Started
+## Run locally
 
-### Local Development
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Ajdin2004/chromeGamesProject.git
-   ```
-2. Install dependencies (if any):
-   ```bash
-   npm install
-   ```
-3. Run the development server:
-   ```bash
-   npm start
-   ```
-4. Open your browser at `http://localhost:3000` (or the port specified in `server.js`).
+Requirements: Node.js with built-in `fetch` support (Node.js 18 or newer is recommended). The project has no npm dependencies or build step.
 
-### Deployment
-This project is **hosted on Netlify** and is configured for automatic deploys. 
+```bash
+git clone https://github.com/Ajdin2004/chromeGamesProject.git
+cd chromeGamesProject
+npm start
+```
 
-> ⚠️ **Important:** Pushing directly to the `main` branch will trigger an automatic production deploy. To avoid deploying potentially broken or unfinished versions, **do not push directly to `main`**. Instead, work on a separate branch and only merge into `main` once the changes are verified and ready for production.
+Open [http://localhost:8888](http://localhost:8888). The server serves the static site and provides local proxy routes for the API-backed games. To use another port, set the `PORT` environment variable before starting the server.
 
-For manual deploys, you can use the Netlify CLI:
+There is no `npm test` script. The files in [tests/](./tests/) are standalone verification and development harnesses. For example, the Word Games markup checker accepts JavaScript filenames from the `wordGames` folder:
+
+```bash
+node tests/verify-wordgames.js wordle.js boggle.js typingrush.js
+```
+
+## API integrations
+
+The local server in [server.js](./server.js) and Netlify Functions in [netlify/functions/](./netlify/functions/) provide these endpoints:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `/api/itunes-search?term=...` | Search the iTunes API, used for music previews. |
+| `/api/movie-poster?title=...` | Look up a movie poster through iTunes. |
+| `/api/poster?title=...` | Look up a game poster through Wikipedia; Netlify can use RAWG first when `RAWG_API_KEY` is configured. |
+| `/api/trivia?...` | Fetch daily or practice questions from Open Trivia DB. |
+| `/api/lyrics?artist=...&title=...` | Look up lyrics through LRCLIB, with lyrics.ovh as a fallback. |
+
+Netlify is configured in [netlify.toml](./netlify.toml) to publish the repository root, deploy `netlify/functions/`, and route `/api/*` requests to those functions. The local Node server implements the corresponding API paths for development.
+
+## Local data and privacy
+
+Player preferences and game progress—such as favorites, play history, scores, profile details, and personalization—are stored in the browser’s local storage on the current device. They are not synced between devices or backed by a project account. Use the **Clear My Data** button on the [privacy policy page](./privacy-policy.html), or clear the site’s data in your browser, to remove locally stored data.
+
+Some games make requests to the external providers listed above for trivia, lyrics, music, or artwork. See [privacy-policy.html](./privacy-policy.html) for the site’s privacy details. Feedback links open a pre-filled message in the visitor’s email client.
+
+## Project layout
+
+```text
+.
+├── assets/
+│   └── previews/       # Game-card preview images
+├── data/               # JSON datasets for games and generated content
+├── games/              # Arcade, action, simulation, puzzle, and strategy games
+├── music/              # Audio tracks used by supported games
+├── netlify/functions/  # Serverless API proxies and integrations
+├── scripts/            # Data-generation utilities
+├── tests/              # Standalone checks and development harnesses
+├── wordGames/          # Word, daily, trivia, and music games
+├── disclaimer.html     # Project disclaimer
+├── index.html          # Homepage, catalog, and hub interactions
+├── netlify.toml        # Netlify publish, functions, and API routing
+├── package.json        # Project metadata and local start command
+├── privacy-policy.html # Privacy policy
+├── server.js           # Local static server and API routes
+├── style.css           # Legacy stylesheet (current pages define their own styles)
+└── terms-of-service.html
+```
+
+Most standalone games keep their page styles and behavior in their own HTML and JavaScript files. The Word Games share layout and audio helpers from `wordGames/atelier-shared.css` and `wordGames/atelier-shell.js`.
+
+## Deployment
+
+The site is configured for Netlify deployment using the repository root as the publish directory. Netlify builds and deploys the functions in `netlify/functions/`; configure `RAWG_API_KEY` in the Netlify environment only if the RAWG game-art lookup is desired. No frontend build command or package installation is required.
+
+For a manual production deployment, install and authenticate the Netlify CLI, then run:
+
 ```bash
 netlify deploy --prod
 ```
 
-## 📂 Project Structure
+## Contributing
 
-```text
-├── games/           # Action, Arcade, and Strategy games
-├── wordGames/       # Word-based and Trivia games
-├── netlify/         # Serverless functions for external APIs
-├── tests/           # Unit tests for game logic (e.g., Poker evaluation)
-├── index.html       # The main Arcade Hub entry point
-├── style.css        # Core hub styling and themes
-├── server.js        # Simple Node.js dev server
-└── netlify.toml     # Netlify configuration
-```
-
-## 🤝 Contributing
-
-Feel free to fork the project and submit pull requests for new games or hub features. Bug reports and feature suggestions are welcome via GitHub Issues.
+Contributions and suggestions are welcome. When adding a homepage game card, update the `GAMES` catalog in `index.html` and provide its game page and, where available, a matching preview image in `assets/previews/`. For a new game, follow the existing page conventions in the appropriate game folder. Bug reports and suggestions can be submitted through the site or the [GitHub repository](https://github.com/Ajdin2004/chromeGamesProject).

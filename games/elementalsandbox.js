@@ -4,6 +4,10 @@
     const SAVE_KEY = 'elemental_sandbox_discoveries';
     const BACKGROUND_KEY = 'elemental_sandbox_background';
     const AIR = 0;
+    const SKY_PIXEL_SIZE = 4;
+    const TREE_MAX_HEIGHT = 32;
+    const BRANCH_MAX_LENGTH = 7;
+    const CROWN_BRANCH_OFFSET = 8;
     const WORLD_DAY_TICKS = 2400;
     const BACKGROUNDS = new Set(['meadow', 'ocean', 'desert', 'aurora']);
     const TICK_MS = 60;
@@ -93,6 +97,7 @@
     let heat = new Uint16Array(0);
     let fuel = new Uint8Array(0);
     let treeStage = new Uint8Array(0);
+    let treeBranch = new Int8Array(0);
     let processed = new Uint8Array(0);
     let surfaceMoved = new Uint8Array(0);
     let selectedMaterial = 'sand';
@@ -141,12 +146,12 @@
     }
 
     function resizeSky() {
-        skyScale = Math.min(2, window.devicePixelRatio || 1);
-        skyWidth = window.innerWidth;
-        skyHeight = window.innerHeight;
-        skyCanvas.width = Math.round(skyWidth * skyScale);
-        skyCanvas.height = Math.round(skyHeight * skyScale);
-        skyContext.setTransform(skyScale, 0, 0, skyScale, 0, 0);
+        skyScale = SKY_PIXEL_SIZE;
+        skyWidth = Math.ceil(window.innerWidth / skyScale);
+        skyHeight = Math.ceil(window.innerHeight / skyScale);
+        skyCanvas.width = skyWidth;
+        skyCanvas.height = skyHeight;
+        skyContext.setTransform(1, 0, 0, 1, 0, 0);
 
         let seed = 12091;
         const random = () => {
@@ -170,8 +175,8 @@
     }
 
     function drawCloud(x, y, size, color) {
-        const width = 112 * size;
-        const height = 28 * size;
+        const width = 112 / skyScale * size;
+        const height = 28 / skyScale * size;
         skyContext.fillStyle = color;
         skyContext.beginPath();
         skyContext.ellipse(x, y, width * 0.45, height * 0.48, 0, 0, Math.PI * 2);
@@ -190,7 +195,7 @@
         const elevation = Math.sin(progress * Math.PI);
         const opacity = smoothstep(elevation / 0.18);
         if (opacity <= 0) return;
-        const radius = Math.max(13, Math.min(25, skyWidth * 0.022));
+        const radius = Math.max(4, Math.min(7, skyWidth * 0.022));
         const x = progress * (skyWidth + radius * 2) - radius;
         const y = skyStart + (skyHeight - skyStart) * (0.82 - elevation * 0.62);
         skyContext.globalAlpha = opacity;
@@ -239,7 +244,7 @@
         const elevation = currentElevation();
         const daylight = currentDaylight();
         const twilight = Math.max(0, 1 - Math.abs(elevation) / 0.55);
-        const skyStart = Math.min(skyHeight * 0.55, document.querySelector('.topbar').getBoundingClientRect().bottom + 10);
+        const skyStart = Math.min(skyHeight * 0.55, (document.querySelector('.topbar').getBoundingClientRect().bottom + 10) / skyScale);
         const palette = SKY_PALETTES[backgroundSelect.value] || SKY_PALETTES.meadow;
         const top = mixColor(palette.night[0], palette.day[0], daylight);
         const horizon = mixColor(palette.night[1], palette.day[1], daylight);
@@ -280,8 +285,8 @@
 
         drawCelestialBody(phase, false, time, skyStart);
         for (const cloud of clouds) {
-            const width = 112 * cloud.size;
-            const x = ((cloud.x * (skyWidth + width) + time * cloud.speed) % (skyWidth + width)) - width / 2;
+            const width = 112 / skyScale * cloud.size;
+            const x = ((cloud.x * (skyWidth + width) + time * cloud.speed / skyScale) % (skyWidth + width)) - width / 2;
             const cloudAlpha = 0.13 + daylight * 0.55;
             drawCloud(x, skyStart + cloud.y * (skyHeight - skyStart), cloud.size,
                 cloud.shade ? `rgba(255,255,255,${cloudAlpha * 0.72})` : `rgba(244,248,235,${cloudAlpha})`);
@@ -532,6 +537,7 @@
         heat.fill(0);
         fuel.fill(0);
         treeStage.fill(0);
+        treeBranch.fill(0);
         processed.fill(0);
         renderWorld();
         updateParticleCount();
@@ -575,6 +581,7 @@
         heat[index] = 0;
         fuel[index] = 0;
         treeStage[index] = 0;
+        treeBranch[index] = 0;
     }
 
     function moveTo(source, target) {
@@ -584,6 +591,7 @@
         heat[target] = heat[source];
         fuel[target] = fuel[source];
         treeStage[target] = treeStage[source];
+        treeBranch[target] = treeBranch[source];
         clearCell(source);
         processed[source] = 1;
         processed[target] = 1;
@@ -596,6 +604,7 @@
         [heat[a], heat[b]] = [heat[b], heat[a]];
         [fuel[a], fuel[b]] = [fuel[b], fuel[a]];
         [treeStage[a], treeStage[b]] = [treeStage[b], treeStage[a]];
+        [treeBranch[a], treeBranch[b]] = [treeBranch[b], treeBranch[a]];
         processed[a] = 1;
         processed[b] = 1;
     }
@@ -606,6 +615,7 @@
         heat[index] = 0;
         fuel[index] = leavesAsh ? 1 : 0;
         treeStage[index] = 0;
+        treeBranch[index] = 0;
         processed[index] = 1;
         discover(id);
     }
@@ -633,62 +643,80 @@
     }
 
     function growTree(index, x, y) {
+        if (currentDaylight() < 0.25) return true;
+        if (treeBranch[index]) return growBranch(index, x, y);
         const stage = treeStage[index];
         if (!stage) return false;
-        if (currentDaylight() < 0.25) return true;
         age[index]++;
         if (age[index] < 24) return true;
         age[index] = 0;
 
-        if (stage < 32 && y > 0 && grid[index - WIDTH] === AIR) {
+        if (stage < TREE_MAX_HEIGHT && y > 0 && grid[index - WIDTH] === AIR) {
             const next = index - WIDTH;
             grid[next] = MATERIAL_CODE.wood;
             treeStage[next] = stage + 1;
             processed[next] = 1;
             treeStage[index] = 0;
+            if ((stage + 1) % 6 === 0) {
+                startBranch(index, -1);
+                startBranch(index, 1);
+            }
             return true;
         }
 
         treeStage[index] = 0;
-        const canopyRows = [
-            { dy: -10, radius: 2 },
-            { dy: -9, radius: 4 },
-            { dy: -8, radius: 7 },
-            { dy: -7, radius: 10 },
-            { dy: -6, radius: 12 },
-            { dy: -5, radius: 14 },
-            { dy: -4, radius: 15 },
-            { dy: -3, radius: 14 },
-            { dy: -2, radius: 12 },
-            { dy: -1, radius: 9 },
-            { dy: 0, radius: 6 },
-            { dy: 1, radius: 3 }
-        ];
-        for (const row of canopyRows) {
-            for (let dx = -row.radius; dx <= row.radius; dx++) {
-                putLeaf(x + dx, y + row.dy);
+        startBranch(index, -1, true);
+        startBranch(index, 1, true);
+        putLeaf(x, y - 1);
+        return true;
+    }
+
+    function startBranch(index, direction, isCrown = false) {
+        const x = index % WIDTH;
+        const y = Math.floor(index / WIDTH);
+        const branchX = x + direction;
+        if (!inside(branchX, y)) return;
+        const branchIndex = indexOf(branchX, y);
+        if (grid[branchIndex] !== AIR) return;
+        grid[branchIndex] = MATERIAL_CODE.wood;
+        treeBranch[branchIndex] = direction * (isCrown ? CROWN_BRANCH_OFFSET + 1 : 1);
+        processed[branchIndex] = 1;
+    }
+
+    function growBranch(index, x, y) {
+        const marker = treeBranch[index];
+        const direction = Math.sign(marker);
+        const isCrown = Math.abs(marker) > CROWN_BRANCH_OFFSET;
+        const stage = Math.abs(marker) - (isCrown ? CROWN_BRANCH_OFFSET : 0);
+        age[index]++;
+        if (age[index] < 6) return true;
+        age[index] = 0;
+
+        const nextX = x + direction;
+        const nextY = y - (stage % 2 === 0 ? 1 : 0);
+        if (stage < BRANCH_MAX_LENGTH && inside(nextX, nextY) && grid[indexOf(nextX, nextY)] === AIR) {
+            const next = indexOf(nextX, nextY);
+            grid[next] = MATERIAL_CODE.wood;
+            treeBranch[next] = direction * (stage + 1 + (isCrown ? CROWN_BRANCH_OFFSET : 0));
+            treeBranch[index] = 0;
+            age[index] = 0;
+            processed[next] = 1;
+            putLeaf(x - direction, y - 1);
+            if (stage >= 2) {
+                putLeaf(x - direction, y - 2);
+                putLeaf(x - direction * 2, y - 1);
             }
+            if (stage % 2 === 0) putLeaf(x - direction, y + 1);
+            return true;
         }
 
-        for (const branch of [{ dy: 6, length: 4 }, { dy: 13, length: 7 }, { dy: 20, length: 8 }, { dy: 27, length: 5 }]) {
-            const branchY = y + branch.dy;
-            for (let dx = -branch.length; dx <= branch.length; dx++) {
-                const branchX = x + dx;
-                if (!inside(branchX, branchY)) continue;
-                const branchIndex = indexOf(branchX, branchY);
-                if (grid[branchIndex] === AIR) {
-                    grid[branchIndex] = MATERIAL_CODE.wood;
-                    processed[branchIndex] = 1;
-                }
-            }
-            for (let dy = -3; dy <= 2; dy++) {
-                const foliageRadius = branch.length + (dy === -3 ? 1 : dy === 2 ? 2 : 4);
-                for (let dx = -foliageRadius; dx <= foliageRadius; dx++) {
-                    putLeaf(x + dx, branchY + dy);
-                }
-            }
-        }
-        if (stage >= 32) awardAchievement('mega-canopy');
+        treeBranch[index] = 0;
+        putLeaf(x, y - 1);
+        putLeaf(x, y + 1);
+        putLeaf(x - direction, y - 1);
+        putLeaf(x - direction, y - 2);
+        putLeaf(x - direction * 2, y - 1);
+        if (isCrown) awardAchievement('mega-canopy');
         return true;
     }
 
@@ -761,7 +789,7 @@
         }
         if (material.id === 'grass' && growGrass(index, x, y)) return true;
         if (material.id === 'seed' && growSeed(index, y)) return true;
-        if (material.id === 'wood' && treeStage[index] && !nearbyFire(x, y) && growTree(index, x, y)) return true;
+        if (material.id === 'wood' && (treeStage[index] || treeBranch[index]) && !nearbyFire(x, y) && growTree(index, x, y)) return true;
         if (material.id === 'stone' && hasWaterNearby(x, y)) {
             age[index]++;
             if (age[index] >= 90) {
@@ -1078,6 +1106,7 @@
         const oldHeat = heat;
         const oldFuel = fuel;
         const oldStage = treeStage;
+        const oldBranch = treeBranch;
         const pixelSize = Math.max(2, Math.min(4, window.innerWidth / 420, window.innerHeight / 280));
         WIDTH = Math.max(80, Math.min(420, Math.round(window.innerWidth / pixelSize)));
         HEIGHT = Math.max(80, Math.min(280, Math.round(window.innerHeight / pixelSize)));
@@ -1091,6 +1120,7 @@
         heat = new Uint16Array(SIZE);
         fuel = new Uint8Array(SIZE);
         treeStage = new Uint8Array(SIZE);
+        treeBranch = new Int8Array(SIZE);
         processed = new Uint8Array(SIZE);
         surfaceMoved = new Uint8Array(SIZE);
 
@@ -1108,6 +1138,7 @@
                     heat[target] = oldHeat[source];
                     fuel[target] = oldFuel[source];
                     treeStage[target] = oldStage[source];
+                    treeBranch[target] = oldBranch[source];
                 }
             }
         }
