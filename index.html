@@ -2440,6 +2440,22 @@ function syncSegBtns() {
            ============================================================ */
         const ZOOM_MS = 560;
         let zoomInFlight = false;
+        let zoomLaunchTimer = 0;
+        let zoomGeneration = 0;
+        function clearPreviewZoom() {
+            zoomGeneration++;
+            window.clearTimeout(zoomLaunchTimer);
+            zoomLaunchTimer = 0;
+            document.querySelectorAll('.preview-zoom-overlay').forEach(overlay => overlay.remove());
+            zoomInFlight = false;
+        }
+
+        // pagehide runs before the browser snapshots this page into its back-forward cache.
+        window.addEventListener('pagehide', clearPreviewZoom);
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) clearPreviewZoom();
+        });
+
         function launchWithPreviewZoom(container, href, event) {
             if (zoomInFlight) return false;
             if (event && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return false;
@@ -2452,6 +2468,7 @@ function syncSegBtns() {
 
             event.preventDefault();
             zoomInFlight = true;
+            const generation = ++zoomGeneration;
 
             // Start rectangle = the preview area the user actually sees
             // (whole card once hover/focus expands the clip, top band otherwise).
@@ -2497,6 +2514,7 @@ function syncSegBtns() {
             img.style.transform = `${srcCs.transform === 'none' ? '' : srcCs.transform + ' '}translateY(${cropShift}px)`;
 
             requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (generation !== zoomGeneration) return;
                 overlay.classList.add('active');
                 frame.style.top = '0px';
                 frame.style.left = '0px';
@@ -2510,12 +2528,14 @@ function syncSegBtns() {
 
             let launched = false;
             const launch = () => {
-                if (launched) return;
+                if (launched || generation !== zoomGeneration) return;
                 launched = true;
+                window.clearTimeout(zoomLaunchTimer);
+                zoomLaunchTimer = 0;
                 window.location.href = href;
             };
             frame.addEventListener('transitionend', (e) => { if (e.target === frame && e.propertyName === 'height') launch(); });
-            setTimeout(launch, ZOOM_MS + 140); // fallback if transitionend never fires
+            zoomLaunchTimer = window.setTimeout(launch, ZOOM_MS + 140); // fallback if transitionend never fires
             return true;
         }
 
