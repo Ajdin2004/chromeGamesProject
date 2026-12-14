@@ -597,8 +597,37 @@
     "rarity": "Rank S",
     "faction": "Airspace Patrol Department",
     "gender": "Female",
-    "weapon": "Unknown",
     "releaseVersion": "3.1",
     "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ef/Agent_Sigrid_de_L%27Azur_Icon.png"
+  },
+  "Severian Lowell": {
+    "name": "Severian Lowell",
+    "element": "Wind",
+    "specialty": "Attack",
+    "rarity": "Rank S",
+    "faction": "Metropolitan Order Division",
+    "gender": "Male",
+    "releaseVersion": "3.3",
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b1/Agent_Severian_Lowell_Icon.png/revision/latest?cb=20261021042551"
+  },
+  "Phoenix Reffaella": {
+    "name": "Phoenix Reffaella",
+    "element": "Fire",
+    "specialty": "Anomaly",
+    "rarity": "Rank S",
+    "faction": "Krampus Compliance Authority",
+    "gender": "Female",
+    "releaseVersion": "3.3",
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c9/Agent_Phoenix_Reffaella_Icon.png/revision/latest?cb=20261021040927"
+  },
+  "Robin": {
+    "name": "Robin",
+    "element": "Ether",
+    "specialty": "Defense",
+    "rarity": "Rank S",
+    "faction": "Unknown Realm",
+    "gender": "Female",
+    "releaseVersion": "3.3",
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Robin_Icon.png/revision/latest?cb=20261202101314"
   }
 }

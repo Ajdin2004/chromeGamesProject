@@ -636,5 +636,38 @@
     "gender": "Male",
     "releaseVersion": "3.6",
     "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d0/Resonator_Jingran.png/revision/latest/scale-to-width-down/74?cb=20260820165054"
+  },
+  "Hsin": {
+    "name": "Hsin",
+    "element": "Electro",
+    "weapon": "Rectifier",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "faction": "Mengzhou",
+    "gender": "Female",
+    "releaseVersion": "3.7",
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a7/Resonator_Hsin.png/revision/latest?cb=20260930170944"
+  },
+  "Suoming": {
+    "name": "Suoming",
+    "element": "Electro",
+    "weapon": "Sword",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "faction": "Mengzhou",
+    "gender": "Female",
+    "releaseVersion": "3.7",
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bb/Resonator_Suoming.png/revision/latest?cb=20260930171029"
+  },
+  "Lily": {
+    "name": "Lily",
+    "element": "Spectro",
+    "weapon": "Pistols",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "faction": "New Federation",
+    "gender": "Female",
+    "releaseVersion": "3.8",
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Resonator_Lily.png/revision/latest?cb=20261107075823"
   }
 }
