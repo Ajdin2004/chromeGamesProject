@@ -640,3 +640,186 @@ body.wallpaper-on::after { display: none; }
         scroll-behavior: auto !important;
     }
 }
+
+/* ============================================================
+   FULLSCREEN PERSONALIZATION MODE (opt-in via body[data-cg-fullscreen="1"])
+   Existing pages without data-cg-fullscreen="1" stay 100% untouched.
+   ============================================================ */
+
+body[data-cg-fullscreen="1"] {
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: max(0.75rem, env(safe-area-inset-top))
+             max(0.9rem, env(safe-area-inset-right))
+             max(1rem, env(safe-area-inset-bottom))
+             max(0.9rem, env(safe-area-inset-left));
+    background: var(--bg-0);
+    color: var(--ink);
+    font-size: calc(0.95rem * var(--t-scale, 1));
+    justify-content: flex-start;
+}
+
+/* Let cg-shell.js (.cg-backdrop + #cg-bg-canvas) handle theme backdrops */
+body[data-cg-fullscreen="1"]::after {
+    display: none;
+}
+
+/* Remove legacy top header bar chrome in fullscreen mode */
+body[data-cg-fullscreen="1"] .header-bar {
+    display: none !important;
+}
+
+/* Unlock full-viewport workspace instead of boxed center card */
+body[data-cg-fullscreen="1"] .game-panel,
+body[data-cg-fullscreen="1"] .cg-workspace {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: min(1160px, 100%);
+    margin: 0 auto;
+    flex: 1 0 auto;
+    padding: clamp(2.85rem, 6vh, 3.5rem) var(--cg-pad, 0.5rem) 1rem;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-gap, 1rem);
+}
+
+/* Crisp elevated surface tokens inside fullscreen workspaces */
+body[data-cg-fullscreen="1"] .input-box input,
+body[data-cg-fullscreen="1"] .grid-header span,
+body[data-cg-fullscreen="1"] .attribute-box,
+body[data-cg-fullscreen="1"] .stat-cell,
+body[data-cg-fullscreen="1"] .win-stats,
+body[data-cg-fullscreen="1"] .help-shortcuts,
+body[data-cg-fullscreen="1"] .mode-toggle,
+body[data-cg-fullscreen="1"] .stats-bar,
+body[data-cg-fullscreen="1"] .icon-btn,
+body[data-cg-fullscreen="1"] .btn-share,
+body[data-cg-fullscreen="1"] .suggestions {
+    background: var(--bg-2);
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+body[data-cg-fullscreen="1"] .input-box input:focus {
+    border-color: var(--accent);
+}
+
+body[data-cg-fullscreen="1"] .modal-card {
+    background: var(--bg-1);
+    border-color: var(--line);
+    color: var(--ink);
+    box-shadow: 8px 8px 0 var(--accent-contrast), var(--shadow-1, 0 18px 44px rgba(0, 0, 0, 0.45));
+}
+
+body[data-cg-fullscreen="1"] .attribute-box.correct {
+    background: var(--correct-dim);
+    border-color: var(--correct-green);
+    color: var(--correct-ink);
+}
+
+body[data-cg-fullscreen="1"] .attribute-box.partial {
+    background: var(--partial-dim);
+    border-color: var(--partial-yellow);
+    color: var(--partial-ink);
+}
+
+body[data-cg-fullscreen="1"] .attribute-box.wrong {
+    background: var(--wrong-dim);
+    border-color: var(--wrong-red);
+    color: var(--wrong-ink);
+}
+
+/* Light theme semantic & contrast refinements */
+body[data-cg-fullscreen="1"][data-theme-mode="light"] {
+    --correct-green: #15803d;
+    --correct-dim: rgba(21, 128, 61, 0.14);
+    --correct-ink: #0f3d20;
+    --partial-yellow: #b45309;
+    --partial-dim: rgba(180, 83, 9, 0.15);
+    --partial-ink: #4d2606;
+    --wrong-red: #b91c1c;
+    --wrong-dim: rgba(185, 28, 28, 0.13);
+    --wrong-ink: #5a0d0d;
+    --overlay: rgba(20, 20, 24, 0.48);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .modal-card {
+    box-shadow: 8px 8px 0 var(--line), var(--shadow-1, 0 18px 44px rgba(20, 20, 24, 0.16));
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .suggestions {
+    box-shadow: 6px 6px 0 var(--line);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .suggestion-item.active,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .suggestion-item:hover {
+    background: var(--accent-soft);
+    color: var(--ink);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .attribute-box.champ-card,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .attribute-box.character-card,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .attribute-box.resonator-card,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .attribute-box.agent-card {
+    color: var(--ink);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .attribute-box .attr-dir {
+    color: inherit;
+    font-weight: 800;
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .hint-box {
+    color: var(--partial-ink);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .toast,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .endless-counter,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .win-stats div strong,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .stat-cell .stat-num {
+    color: var(--ink);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .btn-submit,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .btn-close-win {
+    box-shadow: 3px 3px 0 var(--line);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .btn-submit:hover,
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .btn-close-win:hover {
+    box-shadow: 4px 4px 0 var(--line);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .dist-bar {
+    background: var(--bg-1);
+    border-color: var(--line-soft);
+    color: var(--ink);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .dist-bar.highlight {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+}
+
+body[data-cg-fullscreen="1"][data-theme-mode="light"] .help-shortcuts kbd {
+    background: var(--bg-1);
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+@media (max-width: 780px) {
+    body[data-cg-fullscreen="1"] .game-panel,
+    body[data-cg-fullscreen="1"] .cg-workspace {
+        padding: 3.25rem 0.25rem 0.9rem;
+    }
+}
+

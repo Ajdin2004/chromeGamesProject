@@ -1,0 +1,1063 @@
+/* ============================================================
+   CHROMIUM GAMES · FULLSCREEN SHELL RUNTIME (shared/cg-shell.js)
+   Include in <head> (or early <body>) for zero-FOUC theme boot,
+   WebAudio SFX, starfield, toasts, and top-right action cluster.
+   ============================================================ */
+(function (window, document) {
+    'use strict';
+
+    var PERSONAL_KEY = 'cg_personal';
+    var LEGACY_THEME_KEY = 'selected_theme';
+    var SFX_KEY = 'sfx_muted';
+
+    var DEFAULT_PERSONAL = {
+        bg: 'stars',
+        accent: '#e4572e',
+        radius: 'sharp',
+        density: 'cozy',
+        scale: 'regular',
+        motion: 'on'
+    };
+
+    var BG_THEMES = {
+        stars: {
+            label: 'Starfield Night',
+            mode: 'dark',
+            swatch: 'radial-gradient(circle at 70% 30%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 25% 65%,#9ec5ed 0 1px,transparent 1.5px),#080d18',
+            bg0: '#080d18',
+            bg1: '#101827',
+            bg2: '#172235',
+            surface: '#172235',
+            surface2: '#1c2a41',
+            ink: '#eef3f8',
+            inkMuted: '#a2afc0',
+            line: '#2d405b',
+            lineSoft: 'rgba(190, 215, 242, 0.18)',
+            canvasDarkBg: '#080d18',
+            canvasGrid: 'rgba(190, 215, 242, 0.10)'
+        },
+        editorial: {
+            label: 'Editorial Light',
+            mode: 'light',
+            swatch: 'linear-gradient(135deg,#f2f0ea 50%,#17181a 50%)',
+            bg0: '#f2f0ea',
+            bg1: '#faf8f3',
+            bg2: '#ffffff',
+            surface: '#ffffff',
+            surface2: '#ffffff',
+            ink: '#17181a',
+            inkMuted: '#67696c',
+            line: '#1c1d1f',
+            lineSoft: 'rgba(20, 20, 24, 0.22)',
+            canvasDarkBg: '#141518',
+            canvasGrid: 'rgba(20, 20, 24, 0.09)'
+        },
+        charcoal: {
+            label: 'Charcoal Slate',
+            mode: 'dark',
+            swatch: 'linear-gradient(135deg,#101012 50%,#34343a 50%)',
+            bg0: '#101012',
+            bg1: '#161619',
+            bg2: '#1d1d21',
+            surface: '#1d1d21',
+            surface2: '#24242a',
+            ink: '#f2f0eb',
+            inkMuted: '#9f9c95',
+            line: '#34343a',
+            lineSoft: 'rgba(255, 255, 255, 0.14)',
+            canvasDarkBg: '#101012',
+            canvasGrid: 'rgba(255, 255, 255, 0.08)'
+        },
+        sepia: {
+            label: 'Sepia Paper',
+            mode: 'light',
+            swatch: 'linear-gradient(135deg,#d8c9a8 50%,#b3a27d 50%)',
+            bg0: '#d8c9a8',
+            bg1: '#e2d5b8',
+            bg2: '#ece2c8',
+            surface: '#e6d9bb',
+            surface2: '#f0e6cd',
+            ink: '#2b2418',
+            inkMuted: '#6f6350',
+            line: '#b3a27d',
+            lineSoft: 'rgba(70, 55, 30, 0.24)',
+            canvasDarkBg: '#1d1812',
+            canvasGrid: 'rgba(70, 55, 30, 0.12)'
+        },
+        oled: {
+            label: 'Pure OLED',
+            mode: 'dark',
+            swatch: 'linear-gradient(135deg,#000 50%,#242428 50%)',
+            bg0: '#000000',
+            bg1: '#060607',
+            bg2: '#0c0c0f',
+            surface: '#0c0c0f',
+            surface2: '#131316',
+            ink: '#f5f4f0',
+            inkMuted: '#85837d',
+            line: '#242428',
+            lineSoft: 'rgba(255, 255, 255, 0.12)',
+            canvasDarkBg: '#000000',
+            canvasGrid: 'rgba(255, 255, 255, 0.08)'
+        },
+        grain: {
+            label: 'Grain Paper',
+            mode: 'light',
+            swatch: 'radial-gradient(#8e887a 1px, transparent 1.4px) 0 0/8px 8px,#e9e3d3',
+            bg0: '#ece7da',
+            bg1: '#f5f1e6',
+            bg2: '#fdfaf2',
+            surface: '#f5f1e6',
+            surface2: '#fdfaf2',
+            ink: '#262219',
+            inkMuted: '#746c59',
+            line: '#3a3426',
+            lineSoft: 'rgba(60, 50, 30, 0.26)',
+            canvasDarkBg: '#181612',
+            canvasGrid: 'rgba(60, 50, 30, 0.11)'
+        },
+        slate: {
+            label: 'Deep Slate',
+            mode: 'dark',
+            swatch: 'linear-gradient(135deg,#2b3039 50%,#4a525f 50%)',
+            bg0: '#2b3039',
+            bg1: '#333842',
+            bg2: '#3b414d',
+            surface: '#2f343e',
+            surface2: '#383e49',
+            ink: '#ecece8',
+            inkMuted: '#a8a6a0',
+            line: '#4a525f',
+            lineSoft: 'rgba(255, 255, 255, 0.16)',
+            canvasDarkBg: '#1c2026',
+            canvasGrid: 'rgba(255, 255, 255, 0.09)'
+        }
+    };
+
+    var BG_ORDER = ['stars', 'editorial', 'charcoal', 'sepia', 'oled', 'grain', 'slate'];
+
+    var ACCENT_PALETTE = [
+        { hex: '#e4572e', name: 'Ember' },
+        { hex: '#c73e1d', name: 'Burnt Orange' },
+        { hex: '#0f766e', name: 'Jade' },
+        { hex: '#1d4ed8', name: 'Ultramarine' },
+        { hex: '#6d28d9', name: 'Amethyst' },
+        { hex: '#b91c1c', name: 'Crimson' },
+        { hex: '#0e7490', name: 'Teal Ink' },
+        { hex: '#a16207', name: 'Brass' },
+        { hex: '#334155', name: 'Graphite' },
+        { hex: '#be185d', name: 'Magenta' },
+        { hex: '#4d7c0f', name: 'Chartreuse' },
+        { hex: '#7c2d12', name: 'Espresso' }
+    ];
+
+    var VALID_RADIUS = ['sharp', 'soft', 'round'];
+    var VALID_DENSITY = ['compact', 'cozy', 'spacious'];
+    var VALID_SCALE = ['small', 'regular', 'large'];
+    var VALID_MOTION = ['on', 'off'];
+
+    function normalizeHex(hex) {
+        if (typeof hex !== 'string') return '';
+        var h = hex.trim();
+        if (/^#[0-9a-f]{3}$/i.test(h)) {
+            return ('#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]).toLowerCase();
+        }
+        if (/^#[0-9a-f]{6}$/i.test(h)) {
+            return h.toLowerCase();
+        }
+        return '';
+    }
+
+    function relativeLuminance(hex) {
+        var h = (normalizeHex(hex) || DEFAULT_PERSONAL.accent).slice(1);
+        var ct = function (c) {
+            var v = c / 255;
+            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        };
+        var r = parseInt(h.slice(0, 2), 16) || 0;
+        var g = parseInt(h.slice(2, 4), 16) || 0;
+        var b = parseInt(h.slice(4, 6), 16) || 0;
+        return 0.2126 * ct(r) + 0.7152 * ct(g) + 0.0722 * ct(b);
+    }
+
+    function hexToRgba(hex, alpha) {
+        var h = (normalizeHex(hex) || DEFAULT_PERSONAL.accent).slice(1);
+        var r = parseInt(h.slice(0, 2), 16) || 0;
+        var g = parseInt(h.slice(2, 4), 16) || 0;
+        var b = parseInt(h.slice(4, 6), 16) || 0;
+        return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+    }
+
+    function sanitizePersonal(raw, legacyTheme) {
+        var src = raw && typeof raw === 'object' ? raw : {};
+        var hasSavedBg = !!(src.bg && BG_THEMES[src.bg]);
+        var bg = hasSavedBg ? src.bg : DEFAULT_PERSONAL.bg;
+        if (!hasSavedBg) {
+            if (legacyTheme === 'cyberpunk') bg = 'charcoal';
+            else if (legacyTheme === 'matrix') bg = 'oled';
+        }
+        var accent = normalizeHex(src.accent) || DEFAULT_PERSONAL.accent;
+        var radius = VALID_RADIUS.indexOf(src.radius) !== -1 ? src.radius : DEFAULT_PERSONAL.radius;
+        var density = VALID_DENSITY.indexOf(src.density) !== -1 ? src.density : DEFAULT_PERSONAL.density;
+        var scale = VALID_SCALE.indexOf(src.scale) !== -1 ? src.scale : DEFAULT_PERSONAL.scale;
+        var motion = VALID_MOTION.indexOf(src.motion) !== -1 ? src.motion : DEFAULT_PERSONAL.motion;
+        return { bg: bg, accent: accent, radius: radius, density: density, scale: scale, motion: motion };
+    }
+
+    function readPersonalFromStorage() {
+        var savedRaw = null;
+        var legacyTheme = null;
+        try {
+            savedRaw = window.localStorage.getItem(PERSONAL_KEY);
+            legacyTheme = window.localStorage.getItem(LEGACY_THEME_KEY);
+        } catch (e) { /* private mode */ }
+        if (!savedRaw) {
+            return sanitizePersonal(null, legacyTheme);
+        }
+        try {
+            var parsed = JSON.parse(savedRaw);
+            return sanitizePersonal(parsed, legacyTheme);
+        } catch (e) {
+            return sanitizePersonal(null, legacyTheme);
+        }
+    }
+
+    function readMutedFromStorage() {
+        try {
+            return window.localStorage.getItem(SFX_KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    var personal = readPersonalFromStorage();
+    var sfxMuted = readMutedFromStorage();
+    var themeListeners = [];
+    var muteListeners = [];
+
+    function buildThemeObject() {
+        var pal = BG_THEMES[personal.bg] || BG_THEMES.stars;
+        var accent = personal.accent;
+        var accentFg = relativeLuminance(accent) > 0.55 ? '#0f0f11' : '#ffffff';
+        var accentSoft = hexToRgba(accent, 0.16);
+        return {
+            bg: personal.bg,
+            mode: pal.mode,
+            isLight: pal.mode === 'light',
+            accent: accent,
+            accentFg: accentFg,
+            accentSoft: accentSoft,
+            radius: personal.radius,
+            density: personal.density,
+            scale: personal.scale,
+            motion: personal.motion,
+            bg0: pal.bg0,
+            bg1: pal.bg1,
+            bg2: pal.bg2,
+            surface: pal.surface,
+            surface2: pal.surface2,
+            ink: pal.ink,
+            inkMuted: pal.inkMuted,
+            line: pal.line,
+            lineSoft: pal.lineSoft,
+            canvasBg: pal.bg0,
+            canvasDarkBg: pal.canvasDarkBg,
+            canvasSurface: pal.surface,
+            canvasInk: pal.ink,
+            canvasGrid: pal.canvasGrid
+        };
+    }
+
+    function applyToTarget(el, theme) {
+        if (!el) return;
+        el.setAttribute('data-bg', theme.bg);
+        el.setAttribute('data-theme-mode', theme.mode);
+        el.setAttribute('data-radius', theme.radius);
+        el.setAttribute('data-density', theme.density);
+        el.setAttribute('data-scale', theme.scale);
+        el.setAttribute('data-anim', theme.motion);
+
+        el.style.setProperty('--accent', theme.accent);
+        el.style.setProperty('--accent-fg', theme.accentFg);
+        el.style.setProperty('--accent-soft', theme.accentSoft);
+        el.style.setProperty('--ring', hexToRgba(theme.accent, 0.42));
+        el.style.setProperty('--accent-contrast', '#0f0f11');
+    }
+
+    function applyPersonalToDOM() {
+        var theme = buildThemeObject();
+        applyToTarget(document.documentElement, theme);
+        if (document.body) {
+            applyToTarget(document.body, theme);
+        }
+        return theme;
+    }
+
+    // Immediate No-FOUC application on <html> and mirror onto <body> as soon as it exists
+    applyPersonalToDOM();
+    if (!document.body && typeof MutationObserver !== 'undefined') {
+        var bodyObserver = new MutationObserver(function () {
+            if (document.body) {
+                applyPersonalToDOM();
+                bodyObserver.disconnect();
+            }
+        });
+        bodyObserver.observe(document.documentElement, { childList: true });
+    }
+
+    function notifyThemeListeners() {
+        var t = buildThemeObject();
+        for (var i = 0; i < themeListeners.length; i++) {
+            try { themeListeners[i](t); } catch (e) { /* isolate */ }
+        }
+    }
+
+    function notifyMuteListeners() {
+        for (var i = 0; i < muteListeners.length; i++) {
+            try { muteListeners[i](sfxMuted); } catch (e) { /* isolate */ }
+        }
+    }
+
+    /* ---------- WebAudio SFX ---------- */
+    var audioCtx = null;
+
+    function ensureAudio() {
+        if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+                try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            try { audioCtx.resume(); } catch (e) { /* ignore */ }
+        }
+        return audioCtx;
+    }
+
+    function tone(freq, dur, type, gain, delay, slideTo) {
+        if (!audioCtx) return;
+        try {
+            var t0 = audioCtx.currentTime + (delay || 0);
+            var osc = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+            }
+            g.gain.setValueAtTime(gain || 0.035, t0);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.02);
+        } catch (e) { /* ignore */ }
+    }
+
+    function sfx(type) {
+        if (sfxMuted) return;
+        var ac = ensureAudio();
+        if (!ac) return;
+        switch (type) {
+            case 'click':
+                tone(480, 0.065, 'square', 0.025);
+                tone(700, 0.055, 'square', 0.02, 0.045);
+                break;
+            case 'move':
+                tone(320, 0.04, 'sine', 0.02, 0, 380);
+                break;
+            case 'pop':
+                tone(380, 0.075, 'sine', 0.032, 0, 760);
+                break;
+            case 'score':
+                tone(587, 0.08, 'triangle', 0.038);
+                tone(880, 0.12, 'triangle', 0.032, 0.06);
+                break;
+            case 'combo':
+                tone(523, 0.07, 'triangle', 0.035);
+                tone(659, 0.07, 'triangle', 0.035, 0.055);
+                tone(988, 0.12, 'triangle', 0.034, 0.11);
+                break;
+            case 'win':
+                tone(523, 0.1, 'triangle', 0.04);
+                tone(659, 0.1, 'triangle', 0.04, 0.08);
+                tone(784, 0.11, 'triangle', 0.038, 0.16);
+                tone(1046, 0.22, 'sine', 0.04, 0.24);
+                break;
+            case 'hit':
+                tone(180, 0.11, 'sawtooth', 0.035, 0, 68);
+                break;
+            case 'fail':
+                tone(340, 0.11, 'sawtooth', 0.032, 0, 240);
+                tone(220, 0.18, 'triangle', 0.035, 0.1, 140);
+                break;
+            case 'hover':
+                tone(680 + Math.random() * 60, 0.055, 'sine', 0.018);
+                break;
+            case 'open':
+                tone(523, 0.12, 'sine', 0.035);
+                tone(784, 0.16, 'sine', 0.03, 0.07);
+                break;
+            case 'close':
+                tone(680, 0.09, 'sine', 0.028, 0, 400);
+                break;
+            case 'xp':
+                tone(520, 0.07, 'triangle', 0.035);
+                tone(660, 0.07, 'triangle', 0.035, 0.06);
+                tone(880, 0.1, 'triangle', 0.03, 0.12);
+                break;
+            default:
+                tone(520, 0.06, 'sine', 0.025);
+        }
+    }
+
+    /* ---------- Subtle Starfield ---------- */
+    var starState = {
+        canvas: null,
+        ctx: null,
+        stars: [],
+        rafId: null,
+        lastFrame: 0,
+        prevNow: 0,
+        bound: false,
+        mouse: { x: -9999, y: -9999 }
+    };
+
+    var prefersReducedMotion = false;
+    var isCoarsePointer = false;
+    var saveData = false;
+    try {
+        prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+        saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    } catch (e) { /* ignore */ }
+
+    var STAR_COLORS = ['#ffffff', '#d7e3f4', '#f7e9d0', '#dfeef7'];
+
+    function isLowEndDevice() {
+        return (navigator.hardwareConcurrency || 8) <= 4 ||
+            (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+            window.innerWidth < 768 || isCoarsePointer || saveData;
+    }
+
+    function createStars(w, h) {
+        var lowEnd = isLowEndDevice();
+        var divisor = lowEnd ? 30000 : 12000;
+        var maxCount = lowEnd ? 50 : 150;
+        var count = Math.min(Math.floor((w * h) / divisor), maxCount);
+        var arr = [];
+        for (var i = 0; i < count; i++) {
+            var r = Math.random();
+            var layer = r < 0.6 ? 0 : (r < 0.9 ? 1 : 2);
+            arr.push({
+                layer: layer,
+                x: Math.random() * w,
+                y: Math.random() * h,
+                size: [0.6, 1.1, 1.9][layer] + Math.random() * 0.6,
+                baseAlpha: 0.3 + Math.random() * 0.5,
+                twinkleSpeed: 0.4 + Math.random() * 1.4,
+                twinkleOffset: Math.random() * Math.PI * 2,
+                color: STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0],
+                vx: (Math.random() - 0.5) * 0.05,
+                vy: (Math.random() - 0.5) * 0.05
+            });
+        }
+        return arr;
+    }
+
+    function drawStarFrame(t, animateStep, dt) {
+        var canvas = starState.canvas;
+        var ctx = starState.ctx;
+        if (!canvas || !ctx) return;
+        var w = canvas.width;
+        var h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < starState.stars.length; i++) {
+            var s = starState.stars[i];
+            if (animateStep) {
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (starState.mouse.x > -500 && starState.mouse.y > -500) {
+                    var dx = starState.mouse.x - s.x;
+                    var dy = starState.mouse.y - s.y;
+                    var dist2 = dx * dx + dy * dy;
+                    var radius = 110 + s.layer * 60;
+                    if (dist2 < radius * radius && dist2 > 0.01) {
+                        var dist = Math.sqrt(dist2);
+                        var force = (1 - dist / radius) * 0.004 * (s.layer + 0.6);
+                        s.x -= (dx / dist) * force;
+                        s.y -= (dy / dist) * force;
+                    }
+                }
+                if (s.x < -10) s.x += w + 20;
+                if (s.x > w + 10) s.x -= w + 20;
+                if (s.y < -10) s.y += h + 20;
+                if (s.y > h + 10) s.y -= h + 20;
+            }
+            var twinkle = animateStep
+                ? 0.7 + 0.3 * Math.sin(t * s.twinkleSpeed + s.twinkleOffset)
+                : 0.85;
+            ctx.globalAlpha = s.baseAlpha * twinkle * (0.65 + (s.layer + 1) * 0.2);
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function stopStarsLoop() {
+        if (starState.rafId) {
+            cancelAnimationFrame(starState.rafId);
+            starState.rafId = null;
+        }
+    }
+
+    function starsTick(now) {
+        if (document.hidden || personal.bg !== 'stars' || personal.motion !== 'on' || prefersReducedMotion || saveData) {
+            stopStarsLoop();
+            return;
+        }
+        var frameCap = isLowEndDevice() ? 50 : 20;
+        if (now - starState.lastFrame < frameCap) {
+            starState.rafId = requestAnimationFrame(starsTick);
+            return;
+        }
+        starState.lastFrame = now;
+        var dt = Math.min(1.6, (now - (starState.prevNow || now)) / 16.67) || 1;
+        starState.prevNow = now;
+        drawStarFrame(now * 0.001, true, dt);
+        starState.rafId = requestAnimationFrame(starsTick);
+    }
+
+    function syncStarsState() {
+        var canvas = starState.canvas;
+        if (!canvas || !starState.ctx) return;
+        stopStarsLoop();
+        if (personal.bg !== 'stars') {
+            starState.ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
+        if (personal.motion === 'on' && !prefersReducedMotion && !saveData && !document.hidden) {
+            starState.lastFrame = 0;
+            starState.prevNow = 0;
+            starState.rafId = requestAnimationFrame(starsTick);
+        } else {
+            drawStarFrame(0, false, 0);
+        }
+    }
+
+    function initStars(canvasOrAuto) {
+        if (!document.body) {
+            document.addEventListener('DOMContentLoaded', function () { initStars(canvasOrAuto); }, { once: true });
+            return null;
+        }
+        var canvas = null;
+        if (!canvasOrAuto || canvasOrAuto === 'auto') {
+            canvas = document.getElementById('cg-bg-canvas');
+            if (!canvas) {
+                canvas = document.createElement('canvas');
+                canvas.id = 'cg-bg-canvas';
+                canvas.setAttribute('aria-hidden', 'true');
+                document.body.insertBefore(canvas, document.body.firstChild);
+            }
+        } else if (typeof canvasOrAuto === 'string') {
+            canvas = document.querySelector(canvasOrAuto);
+        } else {
+            canvas = canvasOrAuto;
+        }
+        if (!canvas || !canvas.getContext) return null;
+
+        starState.canvas = canvas;
+        starState.ctx = canvas.getContext('2d');
+        if (!starState.ctx) return null;
+
+        var resizeCanvas = function () {
+            if (!starState.canvas) return;
+            starState.canvas.width = window.innerWidth;
+            starState.canvas.height = window.innerHeight;
+            starState.stars = createStars(starState.canvas.width, starState.canvas.height);
+            syncStarsState();
+        };
+        resizeCanvas();
+
+        if (!starState.bound) {
+            starState.bound = true;
+            window.addEventListener('resize', resizeCanvas);
+            window.addEventListener('mousemove', function (e) {
+                if (isCoarsePointer) return;
+                starState.mouse.x = e.clientX;
+                starState.mouse.y = e.clientY;
+            });
+            document.addEventListener('visibilitychange', syncStarsState);
+        }
+        return canvas;
+    }
+
+    function ensureBackdrop() {
+        if (!document.body) return;
+        if (!document.querySelector('.cg-backdrop')) {
+            var el = document.createElement('div');
+            el.className = 'cg-backdrop';
+            el.setAttribute('aria-hidden', 'true');
+            document.body.insertBefore(el, document.body.firstChild);
+        }
+    }
+
+    /* ---------- Toast ---------- */
+    function toast(msg, icon) {
+        if (!document.body) return;
+        var container = document.getElementById('cg-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'cg-toast-container';
+            container.className = 'cg-toast-container';
+            container.setAttribute('aria-live', 'polite');
+            document.body.appendChild(container);
+        }
+        while (container.children.length >= 3) {
+            container.removeChild(container.firstChild);
+        }
+        var el = document.createElement('div');
+        el.className = 'cg-toast';
+
+        var iconEl = document.createElement('span');
+        iconEl.style.display = 'inline-flex';
+        iconEl.style.alignItems = 'center';
+        if (icon && typeof icon === 'string' && icon.indexOf('fa-') !== -1) {
+            var iTag = document.createElement('i');
+            iTag.className = icon.indexOf(' ') !== -1 ? icon : 'fa-solid ' + icon;
+            iconEl.appendChild(iTag);
+        } else if (icon && typeof icon === 'string') {
+            iconEl.textContent = icon;
+        } else {
+            iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+        }
+        var textSpan = document.createElement('span');
+        textSpan.textContent = String(msg == null ? '' : msg);
+        el.appendChild(iconEl);
+        el.appendChild(textSpan);
+        container.appendChild(el);
+
+        setTimeout(function () {
+            el.classList.add('fade-out');
+            setTimeout(function () {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 260);
+        }, 2500);
+    }
+
+    /* ---------- Built-in Action Cluster & Theme Quick-Picker ---------- */
+    var SVG_PALETTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>';
+    var SVG_VOL_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+    var SVG_VOL_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+    var SVG_HUB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>';
+
+    var popoverEl = null;
+    var activeThemeBtn = null;
+    var popoverListenersBound = false;
+
+    function syncMuteButtons() {
+        var btns = document.querySelectorAll('.cg-mute-btn');
+        for (var i = 0; i < btns.length; i++) {
+            var btn = btns[i];
+            btn.innerHTML = sfxMuted ? SVG_VOL_OFF : SVG_VOL_ON;
+            btn.setAttribute('aria-pressed', String(!sfxMuted));
+            btn.title = sfxMuted ? 'Unmute sound effects' : 'Mute sound effects';
+            btn.setAttribute('aria-label', btn.title);
+            btn.classList.toggle('active', false);
+        }
+    }
+
+    function syncPopoverUI() {
+        if (!popoverEl) return;
+        var bgChips = popoverEl.querySelectorAll('.cg-bg-chip');
+        for (var i = 0; i < bgChips.length; i++) {
+            bgChips[i].classList.toggle('active', bgChips[i].dataset.bg === personal.bg);
+        }
+        var accDots = popoverEl.querySelectorAll('.cg-accent-dot');
+        for (var j = 0; j < accDots.length; j++) {
+            accDots[j].classList.toggle('active', accDots[j].dataset.hex.toLowerCase() === personal.accent.toLowerCase());
+        }
+        var motionBtns = popoverEl.querySelectorAll('[data-cg-motion]');
+        for (var k = 0; k < motionBtns.length; k++) {
+            motionBtns[k].classList.toggle('active', motionBtns[k].dataset.cgMotion === personal.motion);
+        }
+        var radiusBtns = popoverEl.querySelectorAll('[data-cg-radius]');
+        for (var m = 0; m < radiusBtns.length; m++) {
+            radiusBtns[m].classList.toggle('active', radiusBtns[m].dataset.cgRadius === personal.radius);
+        }
+    }
+
+    function closeThemePopover() {
+        if (!popoverEl) return;
+        popoverEl.classList.remove('open');
+        if (activeThemeBtn) {
+            activeThemeBtn.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function buildThemePopover() {
+        if (popoverEl) return popoverEl;
+        var pop = document.createElement('div');
+        pop.className = 'cg-theme-popover';
+        pop.id = 'cg-theme-popover';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', 'Theme Quick-Picker');
+
+        var head = document.createElement('div');
+        head.className = 'cg-popover-head';
+        var title = document.createElement('div');
+        title.className = 'cg-popover-title';
+        title.textContent = 'Theme Studio';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'cg-popover-close';
+        closeBtn.setAttribute('aria-label', 'Close theme picker');
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', function () {
+            closeThemePopover();
+            sfx('close');
+        });
+        head.appendChild(title);
+        head.appendChild(closeBtn);
+        pop.appendChild(head);
+
+        // 7 Backgrounds
+        var bgSec = document.createElement('div');
+        var bgLbl = document.createElement('div');
+        bgLbl.className = 'cg-popover-label';
+        bgLbl.textContent = 'Background';
+        var bgGrid = document.createElement('div');
+        bgGrid.className = 'cg-bg-grid';
+
+        for (var i = 0; i < BG_ORDER.length; i++) {
+            (function (bgKey) {
+                var info = BG_THEMES[bgKey];
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'cg-bg-chip';
+                chip.dataset.bg = bgKey;
+                var sw = document.createElement('span');
+                sw.className = 'cg-bg-swatch';
+                sw.style.background = info.swatch;
+                var lbl = document.createElement('span');
+                lbl.textContent = info.label;
+                chip.appendChild(sw);
+                chip.appendChild(lbl);
+                chip.addEventListener('click', function () {
+                    setTheme({ bg: bgKey });
+                    sfx('click');
+                });
+                bgGrid.appendChild(chip);
+            })(BG_ORDER[i]);
+        }
+        bgSec.appendChild(bgLbl);
+        bgSec.appendChild(bgGrid);
+        pop.appendChild(bgSec);
+
+        // 12 Accent Presets
+        var accSec = document.createElement('div');
+        var accLbl = document.createElement('div');
+        accLbl.className = 'cg-popover-label';
+        accLbl.textContent = 'Accent';
+        var accGrid = document.createElement('div');
+        accGrid.className = 'cg-accent-grid';
+
+        for (var j = 0; j < ACCENT_PALETTE.length; j++) {
+            (function (acc) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'cg-accent-dot';
+                dot.dataset.hex = acc.hex;
+                dot.title = acc.name;
+                dot.setAttribute('aria-label', 'Accent ' + acc.name);
+                dot.style.background = acc.hex;
+                dot.addEventListener('click', function () {
+                    setTheme({ accent: acc.hex });
+                    sfx('click');
+                });
+                accGrid.appendChild(dot);
+            })(ACCENT_PALETTE[j]);
+        }
+        accSec.appendChild(accLbl);
+        accSec.appendChild(accGrid);
+        pop.appendChild(accSec);
+
+        // Radius & Motion quick row
+        var radRow = document.createElement('div');
+        radRow.className = 'cg-popover-row';
+        var radLbl = document.createElement('div');
+        radLbl.className = 'cg-popover-label';
+        radLbl.style.marginBottom = '0';
+        radLbl.textContent = 'Corners';
+        var radSeg = document.createElement('div');
+        radSeg.className = 'cg-mini-seg';
+        ['sharp', 'soft', 'round'].forEach(function (rad) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cg-mini-seg-btn';
+            b.dataset.cgRadius = rad;
+            b.textContent = rad.charAt(0).toUpperCase() + rad.slice(1);
+            b.addEventListener('click', function () {
+                setTheme({ radius: rad });
+                sfx('click');
+            });
+            radSeg.appendChild(b);
+        });
+        radRow.appendChild(radLbl);
+        radRow.appendChild(radSeg);
+        pop.appendChild(radRow);
+
+        var motRow = document.createElement('div');
+        motRow.className = 'cg-popover-row';
+        var motLbl = document.createElement('div');
+        motLbl.className = 'cg-popover-label';
+        motLbl.style.marginBottom = '0';
+        motLbl.textContent = 'Motion';
+        var motSeg = document.createElement('div');
+        motSeg.className = 'cg-mini-seg';
+        ['on', 'off'].forEach(function (m) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cg-mini-seg-btn';
+            b.dataset.cgMotion = m;
+            b.textContent = m === 'on' ? 'On' : 'Off';
+            b.addEventListener('click', function () {
+                setTheme({ motion: m });
+                sfx('click');
+            });
+            motSeg.appendChild(b);
+        });
+        motRow.appendChild(motLbl);
+        motRow.appendChild(motSeg);
+        pop.appendChild(motRow);
+
+        document.body.appendChild(pop);
+        popoverEl = pop;
+        syncPopoverUI();
+
+        if (!popoverListenersBound) {
+            popoverListenersBound = true;
+            document.addEventListener('click', function (e) {
+                if (!popoverEl || !popoverEl.classList.contains('open')) return;
+                if (popoverEl.contains(e.target)) return;
+                if (activeThemeBtn && activeThemeBtn.contains(e.target)) return;
+                closeThemePopover();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && popoverEl && popoverEl.classList.contains('open')) {
+                    closeThemePopover();
+                }
+            });
+        }
+        return pop;
+    }
+
+    function mountActions(opts) {
+        var cfg = opts && typeof opts === 'object' ? opts : {};
+        if (!document.body) {
+            document.addEventListener('DOMContentLoaded', function () { mountActions(cfg); }, { once: true });
+            return null;
+        }
+
+        var container = null;
+        if (cfg.container) {
+            container = typeof cfg.container === 'string' ? document.querySelector(cfg.container) : cfg.container;
+        } else {
+            container = document.querySelector('.cg-topbar-actions');
+        }
+
+        if (!container) {
+            if (cfg.create === false) return null;
+            container = document.createElement('div');
+            container.className = 'cg-topbar-actions';
+            document.body.appendChild(container);
+        }
+
+        if (container.dataset.cgMounted === '1') {
+            syncMuteButtons();
+            syncPopoverUI();
+            return container;
+        }
+        container.dataset.cgMounted = '1';
+
+        if (Array.isArray(cfg.extraButtons)) {
+            for (var i = 0; i < cfg.extraButtons.length; i++) {
+                var item = cfg.extraButtons[i];
+                if (!item) continue;
+                var extraBtn = document.createElement('button');
+                extraBtn.type = 'button';
+                extraBtn.className = item.className || (item.label ? 'cg-pill-btn' : 'cg-icon-btn');
+                if (item.id) extraBtn.id = item.id;
+                if (item.title) extraBtn.title = item.title;
+                extraBtn.setAttribute('aria-label', item.ariaLabel || item.title || item.label || 'Action');
+                if (item.iconHtml) {
+                    extraBtn.innerHTML = item.iconHtml + (item.label ? ' <span>' + item.label + '</span>' : '');
+                } else if (item.label) {
+                    extraBtn.textContent = item.label;
+                }
+                if (typeof item.onClick === 'function') {
+                    extraBtn.addEventListener('click', item.onClick);
+                }
+                container.appendChild(extraBtn);
+            }
+        }
+
+        if (cfg.muteToggle !== false && !container.querySelector('.cg-mute-btn')) {
+            var muteBtn = document.createElement('button');
+            muteBtn.type = 'button';
+            muteBtn.className = 'cg-icon-btn cg-mute-btn';
+            muteBtn.addEventListener('click', function () {
+                setMuted(!sfxMuted);
+                if (!sfxMuted) sfx('click');
+            });
+            container.appendChild(muteBtn);
+        }
+
+        if (cfg.themePicker !== false && !container.querySelector('.cg-theme-btn')) {
+            var themeBtn = document.createElement('button');
+            themeBtn.type = 'button';
+            themeBtn.className = 'cg-icon-btn cg-theme-btn';
+            themeBtn.title = 'Theme Quick-Picker';
+            themeBtn.setAttribute('aria-label', 'Theme Quick-Picker');
+            themeBtn.setAttribute('aria-expanded', 'false');
+            themeBtn.innerHTML = SVG_PALETTE;
+            themeBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var pop = buildThemePopover();
+                var opening = !pop.classList.contains('open');
+                activeThemeBtn = themeBtn;
+                pop.classList.toggle('open', opening);
+                themeBtn.setAttribute('aria-expanded', String(opening));
+                if (opening) {
+                    syncPopoverUI();
+                    sfx('open');
+                } else {
+                    sfx('close');
+                }
+            });
+            container.appendChild(themeBtn);
+        }
+
+        if (cfg.hubLink !== false && !container.querySelector('.cg-hub-btn')) {
+            var hub = document.createElement('a');
+            hub.className = 'cg-pill-btn cg-hub-btn';
+            hub.href = cfg.hubHref || '../index.html';
+            hub.title = 'Back to Chromium Games Hub';
+            hub.setAttribute('aria-label', 'Back to Hub');
+            hub.innerHTML = SVG_HUB + '<span class="cg-hub-label">Hub</span>';
+            container.appendChild(hub);
+        }
+
+        syncMuteButtons();
+        return container;
+    }
+
+    /* ---------- Public State Mutators ---------- */
+    function setTheme(patch) {
+        if (!patch || typeof patch !== 'object') return buildThemeObject();
+        var next = {
+            bg: patch.bg !== undefined ? patch.bg : personal.bg,
+            accent: patch.accent !== undefined ? patch.accent : personal.accent,
+            radius: patch.radius !== undefined ? patch.radius : personal.radius,
+            density: patch.density !== undefined ? patch.density : personal.density,
+            scale: patch.scale !== undefined ? patch.scale : personal.scale,
+            motion: patch.motion !== undefined ? patch.motion : personal.motion
+        };
+        personal = sanitizePersonal(next, null);
+        try {
+            window.localStorage.setItem(PERSONAL_KEY, JSON.stringify(personal));
+            if (patch.bg !== undefined) {
+                window.localStorage.removeItem(LEGACY_THEME_KEY);
+            }
+        } catch (e) { /* ignore */ }
+
+        var theme = applyPersonalToDOM();
+        syncPopoverUI();
+        syncStarsState();
+        notifyThemeListeners();
+        return theme;
+    }
+
+    function onThemeChange(fn) {
+        if (typeof fn !== 'function') return function () {};
+        themeListeners.push(fn);
+        return function () {
+            var idx = themeListeners.indexOf(fn);
+            if (idx !== -1) themeListeners.splice(idx, 1);
+        };
+    }
+
+    function isMuted() {
+        return sfxMuted;
+    }
+
+    function setMuted(val) {
+        sfxMuted = Boolean(val);
+        try {
+            window.localStorage.setItem(SFX_KEY, sfxMuted ? '1' : '0');
+        } catch (e) { /* ignore */ }
+        syncMuteButtons();
+        notifyMuteListeners();
+        return sfxMuted;
+    }
+
+    function onMuteChange(fn) {
+        if (typeof fn !== 'function') return function () {};
+        muteListeners.push(fn);
+        return function () {
+            var idx = muteListeners.indexOf(fn);
+            if (idx !== -1) muteListeners.splice(idx, 1);
+        };
+    }
+
+    /* ---------- DOMContentLoaded Auto-Wiring ---------- */
+    function onReady() {
+        applyPersonalToDOM();
+        ensureBackdrop();
+
+        if (!document.body.hasAttribute('data-cg-no-stars')) {
+            initStars('auto');
+        }
+
+        if (document.querySelector('.cg-topbar-actions')) {
+            mountActions();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onReady);
+    } else {
+        onReady();
+    }
+
+    window.addEventListener('storage', function (e) {
+        if (e.key === PERSONAL_KEY || e.key === LEGACY_THEME_KEY) {
+            personal = readPersonalFromStorage();
+            applyPersonalToDOM();
+            syncPopoverUI();
+            syncStarsState();
+            notifyThemeListeners();
+        } else if (e.key === SFX_KEY) {
+            sfxMuted = readMutedFromStorage();
+            syncMuteButtons();
+            notifyMuteListeners();
+        }
+    });
+
+    window.CG = {
+        getTheme: buildThemeObject,
+        setTheme: setTheme,
+        onThemeChange: onThemeChange,
+        isMuted: isMuted,
+        setMuted: setMuted,
+        onMuteChange: onMuteChange,
+        sfx: sfx,
+        toast: toast,
+        initStars: initStars,
+        mountActions: mountActions,
+        PALETTE: ACCENT_PALETTE,
+        THEMES: BG_THEMES
+    };
+})(window, document);

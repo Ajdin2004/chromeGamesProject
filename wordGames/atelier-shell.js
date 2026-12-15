@@ -59,7 +59,32 @@
             if (e.key !== 'Escape') return;
             var openModals = document.querySelectorAll('.modal-overlay.active');
             openModals.forEach(function (m) { m.classList.remove('active'); });
+            if (document.body && document.body.getAttribute('data-cg-fullscreen') === '1') {
+                var openOverlays = document.querySelectorAll('.cg-overlay.active, .cg-overlay.open, .cg-overlay[data-open="true"]');
+                openOverlays.forEach(function (o) {
+                    o.classList.remove('active', 'open');
+                    o.removeAttribute('data-open');
+                });
+            }
         });
+
+        if (document.body && document.body.getAttribute('data-cg-fullscreen') === '1' && window.CG) {
+            if (document.querySelector('.cg-topbar-actions') && typeof window.CG.mountActions === 'function') {
+                window.CG.mountActions();
+            }
+            var legacySfxBtn = document.getElementById('btn-sfx');
+            if (legacySfxBtn && typeof window.CG.onMuteChange === 'function') {
+                var syncLegacySfx = function (muted) {
+                    var icon = legacySfxBtn.querySelector('i');
+                    if (icon) {
+                        icon.className = muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+                    }
+                    legacySfxBtn.setAttribute('aria-pressed', String(!muted));
+                };
+                syncLegacySfx(window.CG.isMuted());
+                window.CG.onMuteChange(syncLegacySfx);
+            }
+        }
     }
 
     if (document.readyState === 'loading') {
