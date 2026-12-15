@@ -128,8 +128,14 @@ const canvas = document.getElementById('gameCanvas');
         let gameState = STATE_START;
 
         // ----- GAME DATA -----
+        function safeGetStorage(key, fallback = null) {
+            try { return localStorage.getItem(key); } catch (e) { return fallback; }
+        }
+        function safeSetStorage(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+        }
         let score = 0;
-        let highScore = parseInt(localStorage.getItem('pacman_highscore')) || 0;
+        let highScore = parseInt(safeGetStorage('pacman_highscore')) || 0;
         let lives = 3;
         let level = 1;
         let dotsRemaining = 0;
@@ -558,7 +564,7 @@ const canvas = document.getElementById('gameCanvas');
             score += pts;
             if (score > highScore) {
                 highScore = score;
-                localStorage.setItem('pacman_highscore', highScore);
+                safeSetStorage('pacman_highscore', highScore);
                 updateHUD();
             }
         }

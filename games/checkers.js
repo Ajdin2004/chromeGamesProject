@@ -733,7 +733,7 @@ function renderLog() {
 // --- Save / Load ---
 function autoSaveGame() {
     const saveState = { boardState, turn, moveLog, lastMove, aiDifficulty, gameMode, gameOver, noCaptureCount, multiJumpPiece, multiJumpFrom };
-    localStorage.setItem('neon_checkers_autosave', JSON.stringify(saveState));
+    try { localStorage.setItem('neon_checkers_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
@@ -742,7 +742,8 @@ function manualSaveGame() {
 }
 
 function loadSavedGame() {
-    const saved = JSON.parse(localStorage.getItem('neon_checkers_autosave'));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('neon_checkers_autosave')); } catch (e) { saved = null; }
     if (!saved) {
         statusEl.textContent = "No Saved Game Found!";
         return;

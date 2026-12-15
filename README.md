@@ -1,6 +1,6 @@
 # Chromium Games
 
-Chromium Games is a browser-based arcade and puzzle hub built with HTML, CSS, and vanilla JavaScript. The homepage brings together a catalog of 40 games, with searchable shelves, local player progress, and a customizable interface. It is an independent hobby project and is actively evolving.
+Chromium Games is a browser-based arcade and puzzle hub built with HTML, CSS, and vanilla JavaScript. The homepage brings together a catalog of 39 games, with searchable shelves, local player progress, and a customizable interface. It is an independent hobby project and is actively evolving.
 
 ## What’s in the hub
 
@@ -19,15 +19,13 @@ The homepage is [index.html](./index.html). Its game catalog, page layout, and h
 
 ### Word, daily, and trivia games
 
-Wordle, Riddler, Flagguessr, Earthdle, Loldle, Genshindle, Starraildle, Wuthering Waves, Zenlessdle, Trivia Daily, Trivia Orbs, Songless, TuneTile, Typing Rush, Video Games, Boggle, Box Office, and Gauntlet.
+Wordle, Riddler, Flagguessr, Earthdle, PanoGuessr, Loldle, Genshindle, Starraildle, Wuthering Waves, Zenlessdle, Songless, Typing Rush, Video Games, Boggle, Box Office, Gauntlet, Earth Trivia, and Orbital Launch.
 
 ### Arcade, action, puzzle, and strategy games
 
-Neon Pong, Pac-Man, Asteroids, Space Invaders, Darts, Highway Racer, Parking Mania, Flight Simulator, Jet Fighter, Dino Run, Flappy Bird, Snake, Minesweeper, Elemental Sandbox, Block Puzzle, Blockudoku, Chess, Checkers, Tic-Tac-Toe, Solitaire, Poker, and Pool.
+Neon Pong, Pac-Man, Asteroids, Space Invaders, Darts, Highway Racer, Parking Mania, Jet Fighter, Dino Run, Flappy Bird, Snake, Minesweeper, Elemental Sandbox, Block Puzzle, Blockudoku, Chess, Checkers, Tic-Tac-Toe, Solitaire, Poker, and Pool.
 
 Game pages and their JavaScript are generally paired by filename in [games/](./games/) and [wordGames/](./wordGames/). The Elemental Sandbox is a full-screen pixel-material simulation with a day/night cycle, pixel-art skies, growing trees, spreading grass, wildflowers, reactions, discoveries, and achievements.
-
-The repository also includes a standalone [3D Drive page](./games/3ddrive.html) that is not currently included in the homepage’s 40-game catalog.
 
 ## Run locally
 

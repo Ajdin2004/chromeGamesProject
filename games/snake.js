@@ -25,8 +25,14 @@
 
         // ----- STATES -----
         const STATE_START = 0, STATE_PLAYING = 1, STATE_GAMEOVER = 2;
+        function safeGetStorage(key, fallback = null) {
+            try { return localStorage.getItem(key); } catch (e) { return fallback; }
+        }
+        function safeSetStorage(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+        }
         let gameState = STATE_START;
-        let score = 0, highScore = parseInt(localStorage.getItem('snake_highscore')) || 0;
+        let score = 0, highScore = parseInt(safeGetStorage('snake_highscore')) || 0;
         highSpan.textContent = highScore;
 
         let tileCount = DIFFICULTIES.easy.tileCount;
@@ -120,7 +126,7 @@
                 gameState = STATE_GAMEOVER;
                 if (score > highScore) {
                     highScore = score;
-                    localStorage.setItem('snake_highscore', highScore);
+                    safeSetStorage('snake_highscore', highScore);
                     highSpan.textContent = highScore;
                 }
             }
@@ -150,7 +156,7 @@
             if (eatenIndex !== -1) {
                 score++;
                 Sound.eat();
-                if (score > highScore) { highScore = score; localStorage.setItem('snake_highscore', highScore); highSpan.textContent = highScore; }
+                if (score > highScore) { highScore = score; safeSetStorage('snake_highscore', highScore); highSpan.textContent = highScore; }
                 foods.splice(eatenIndex, 1);
                 foods.push(spawnSingleFood());
                 gameSpeed = Math.max(40, DIFFICULTIES[currentDifficulty].baseSpeed - Math.floor(score / 2) * 2);

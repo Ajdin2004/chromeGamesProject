@@ -15,7 +15,20 @@ let engineOsc2 = null;
 let engineGain = null;
 let engineFilter = null;
 let masterGain = null;
-let gameVolume = parseFloat(localStorage.getItem('highway_volume')) || 0.8;
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+function safeGetJson(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) || fallback) : fallback;
+    } catch (e) { return fallback; }
+}
+
+let gameVolume = parseFloat(safeGetStorage('highway_volume')) || 0.8;
 
 function initAudio() {
     if (!audioCtx) {
@@ -168,13 +181,13 @@ const VEHICLES = [
     { id: 'ice', name: 'Iceberg', color: '#e2e8f0', price: 800, owned: false, equipped: false },
 ];
 
-let currency = parseInt(localStorage.getItem('highway_currency')) || 0;
-let ownedVehicles = JSON.parse(localStorage.getItem('highway_owned')) || ['default'];
-let equippedVehicle = localStorage.getItem('highway_equipped') || 'default';
-let engineLevel = parseInt(localStorage.getItem('highway_engine_level')) || 1; 
-let gearboxLevel = parseInt(localStorage.getItem('highway_gearbox_level')) || 1; // 1: 4 Speeds, 2: 5 Speeds, 3: 6 Speeds, 4: 7 Speeds
-let revLimitLevel = parseInt(localStorage.getItem('highway_rev_level')) || 1;   // Raises max redline
-let nitroUpgradeLevel = parseInt(localStorage.getItem('highway_nitro_level')) || 1; // Boosts Nitro duration/speed
+let currency = parseInt(safeGetStorage('highway_currency')) || 0;
+let ownedVehicles = safeGetJson('highway_owned', ['default']);
+let equippedVehicle = safeGetStorage('highway_equipped') || 'default';
+let engineLevel = parseInt(safeGetStorage('highway_engine_level')) || 1; 
+let gearboxLevel = parseInt(safeGetStorage('highway_gearbox_level')) || 1; // 1: 4 Speeds, 2: 5 Speeds, 3: 6 Speeds, 4: 7 Speeds
+let revLimitLevel = parseInt(safeGetStorage('highway_rev_level')) || 1;   // Raises max redline
+let nitroUpgradeLevel = parseInt(safeGetStorage('highway_nitro_level')) || 1; // Boosts Nitro duration/speed
 
 const GEAR_RATIOS = [
     { gear: 1, minSpeed: 1.5, maxSpeed: 3.8, accel: 0.12 },
@@ -215,13 +228,13 @@ const ENGINE_UPGRADES = [
 ];
 
 function saveData() {
-    localStorage.setItem('highway_currency', currency);
-    localStorage.setItem('highway_owned', JSON.stringify(ownedVehicles));
-    localStorage.setItem('highway_equipped', equippedVehicle);
-    localStorage.setItem('highway_engine_level', engineLevel);
-    localStorage.setItem('highway_gearbox_level', gearboxLevel);
-    localStorage.setItem('highway_rev_level', revLimitLevel);
-    localStorage.setItem('highway_nitro_level', nitroUpgradeLevel);
+    safeSetStorage('highway_currency', currency);
+    safeSetStorage('highway_owned', JSON.stringify(ownedVehicles));
+    safeSetStorage('highway_equipped', equippedVehicle);
+    safeSetStorage('highway_engine_level', engineLevel);
+    safeSetStorage('highway_gearbox_level', gearboxLevel);
+    safeSetStorage('highway_rev_level', revLimitLevel);
+    safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
     currencySpan.textContent = currency;
     shopCurrencySpan.textContent = currency;
 }
@@ -234,7 +247,7 @@ const ACHIEVEMENTS = {
     collector: { name: 'Collector', desc: 'Own 3 vehicles', unlocked: false, check: () => ownedVehicles.length >= 3 },
     rich: { name: 'Rich', desc: 'Earn 1000 coins', unlocked: false, check: () => currency >= 1000 },
 };
-let unlockedAchievements = JSON.parse(localStorage.getItem('highway_achievements')) || [];
+let unlockedAchievements = safeGetJson('highway_achievements', []);
 
 function checkAchievements() {
     let newUnlock = false;
@@ -247,7 +260,7 @@ function checkAchievements() {
         }
     }
     if (newUnlock) {
-        localStorage.setItem('highway_achievements', JSON.stringify(unlockedAchievements));
+        safeSetStorage('highway_achievements', JSON.stringify(unlockedAchievements));
     }
 }
 
@@ -283,7 +296,7 @@ let magnetTimer = 0;
 
 let roadOffset = 0;
 let score = 0;
-let highScore = parseInt(localStorage.getItem('highway_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('highway_highscore')) || 0;
 let isBoosting = false;
 let isBraking = false;
 let honkFlashTimer = 0;
@@ -469,7 +482,7 @@ function update() {
     score += Math.floor(vehicleSpeed / 2.5);
     if (score > highScore) {
         highScore = score;
-        localStorage.setItem('highway_highscore', highScore);
+        safeSetStorage('highway_highscore', highScore);
     }
 
     const spawnRate = vehicleSpeed > 7.0 ? 0.05 : 0.035;
@@ -1231,7 +1244,7 @@ function renderShop() {
             if (!vehicle) return;
             if (ownedVehicles.includes(id)) {
                 equippedVehicle = id;
-                localStorage.setItem('highway_equipped', equippedVehicle);
+                safeSetStorage('highway_equipped', equippedVehicle);
                 renderShop();
                 saveData();
                 return;
@@ -1281,7 +1294,7 @@ if (volumeSlider) {
     volumeSlider.value = Math.round(gameVolume * 100);
     volumeSlider.addEventListener('input', () => {
         gameVolume = parseFloat(volumeSlider.value) / 100;
-        localStorage.setItem('highway_volume', gameVolume);
+        safeSetStorage('highway_volume', gameVolume);
         if (masterGain && audioCtx) {
             masterGain.gain.setTargetAtTime(gameVolume, audioCtx.currentTime, 0.02);
         }

@@ -14,7 +14,20 @@ let engineOsc2 = null;
 let engineGain = null;
 let engineFilter = null;
 let masterGain = null;
-let gameVolume = parseFloat(localStorage.getItem('parking_volume')) || 0.8;
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+function safeGetJson(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) || fallback) : fallback;
+    } catch (e) { return fallback; }
+}
+
+let gameVolume = parseFloat(safeGetStorage('parking_volume')) || 0.8;
 
 function initAudio() {
     if (!audioCtx) {
@@ -174,17 +187,19 @@ const CAR_COLORS = [
     { id: 'sky',    name: 'Sky Blue',     color: '#38bdf8', price: 700 },
 ];
 
-let currency = parseInt(localStorage.getItem('parking_currency')) || 0;
-let ownedVehicles = JSON.parse(localStorage.getItem('parking_owned')) || ['sedan'];
+let currency = parseInt(safeGetStorage('parking_currency')) || 0;
+let ownedVehicles = safeGetJson('parking_owned', ['sedan']);
 if (!ownedVehicles.includes('sedan')) ownedVehicles.push('sedan');
-let equippedVehicle = ownedVehicles.includes(localStorage.getItem('parking_equipped'))
-    ? localStorage.getItem('parking_equipped') : 'sedan';
-let ownedColors = JSON.parse(localStorage.getItem('parking_colors')) || ['cyan'];
+const savedEquippedVehicle = safeGetStorage('parking_equipped');
+let equippedVehicle = ownedVehicles.includes(savedEquippedVehicle)
+    ? savedEquippedVehicle : 'sedan';
+let ownedColors = safeGetJson('parking_colors', ['cyan']);
 if (!ownedColors.includes('cyan')) ownedColors.push('cyan');
-let equippedColor = ownedColors.includes(localStorage.getItem('parking_paint'))
-    ? localStorage.getItem('parking_paint') : 'cyan';
-let maxUnlocked = parseInt(localStorage.getItem('parking_level')) || 1;
-let highScore = parseInt(localStorage.getItem('parking_highscore')) || 0;
+const savedEquippedColor = safeGetStorage('parking_paint');
+let equippedColor = ownedColors.includes(savedEquippedColor)
+    ? savedEquippedColor : 'cyan';
+let maxUnlocked = parseInt(safeGetStorage('parking_level')) || 1;
+let highScore = parseInt(safeGetStorage('parking_highscore')) || 0;
 
 function playerPaint() {
     return (CAR_COLORS.find(c => c.id === equippedColor) || CAR_COLORS[0]).color;
@@ -202,13 +217,13 @@ function syncVehicle() {
 syncVehicle();   // apply the saved equipped vehicle's stats on load
 
 function saveData() {
-    localStorage.setItem('parking_currency', currency);
-    localStorage.setItem('parking_owned', JSON.stringify(ownedVehicles));
-    localStorage.setItem('parking_equipped', equippedVehicle);
-    localStorage.setItem('parking_colors', JSON.stringify(ownedColors));
-    localStorage.setItem('parking_paint', equippedColor);
-    localStorage.setItem('parking_level', maxUnlocked);
-    localStorage.setItem('parking_highscore', highScore);
+    safeSetStorage('parking_currency', currency);
+    safeSetStorage('parking_owned', JSON.stringify(ownedVehicles));
+    safeSetStorage('parking_equipped', equippedVehicle);
+    safeSetStorage('parking_colors', JSON.stringify(ownedColors));
+    safeSetStorage('parking_paint', equippedColor);
+    safeSetStorage('parking_level', maxUnlocked);
+    safeSetStorage('parking_highscore', highScore);
     currencySpan.textContent = currency;
     garageCurrencySpan.textContent = currency;
 }
@@ -220,7 +235,7 @@ const ACHIEVEMENTS = {
     flawless: { name: 'Flawless', desc: 'Park with zero damage', unlocked: false, check: () => lastParkFlawless },
     rich: { name: 'Rich', desc: 'Earn 1000 coins', unlocked: false, check: () => currency >= 1000 },
 };
-let unlockedAchievements = JSON.parse(localStorage.getItem('parking_achievements')) || [];
+let unlockedAchievements = safeGetJson('parking_achievements', []);
 unlockedAchievements.forEach(key => { if (ACHIEVEMENTS[key]) ACHIEVEMENTS[key].unlocked = true; });
 
 function checkAchievements() {
@@ -234,7 +249,7 @@ function checkAchievements() {
         }
     }
     if (newUnlock) {
-        localStorage.setItem('parking_achievements', JSON.stringify(unlockedAchievements));
+        safeSetStorage('parking_achievements', JSON.stringify(unlockedAchievements));
     }
 }
 
@@ -1413,8 +1428,8 @@ function renderGarage() {
             if (!item) return;
             const ownedList = isVeh ? ownedVehicles : ownedColors;
             if (ownedList.includes(id)) {
-                if (isVeh) { equippedVehicle = id; localStorage.setItem('parking_equipped', id); syncVehicle(); }
-                else { equippedColor = id; localStorage.setItem('parking_paint', id); }
+                if (isVeh) { equippedVehicle = id; safeSetStorage('parking_equipped', id); syncVehicle(); }
+                else { equippedColor = id; safeSetStorage('parking_paint', id); }
                 renderGarage();
                 saveData();
                 return;
@@ -1468,7 +1483,7 @@ if (volumeSlider) {
     volumeSlider.value = Math.round(gameVolume * 100);
     volumeSlider.addEventListener('input', () => {
         gameVolume = parseFloat(volumeSlider.value) / 100;
-        localStorage.setItem('parking_volume', gameVolume);
+        safeSetStorage('parking_volume', gameVolume);
         if (masterGain && audioCtx) {
             masterGain.gain.setTargetAtTime(gameVolume, audioCtx.currentTime, 0.02);
         }

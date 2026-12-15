@@ -295,13 +295,20 @@ function endVisit(busted) {
     }, 900);
 }
 
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 function winGame() {
     mode = 'over';
     document.getElementById('win-darts').textContent = dartsUsed;
-    const best = parseInt(localStorage.getItem('darts_highscore') || '0', 10);
+    const best = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
     let detail = `Checkout: ${stuckDarts.slice(-3).map(d => scoreAt(d.x, d.y).label).join(' → ')}`;
     if (!best || dartsUsed < best) {
-        localStorage.setItem('darts_highscore', String(dartsUsed));
+        safeSetStorage('darts_highscore', String(dartsUsed));
         detail += ' — New personal best!';
     }
     document.getElementById('win-detail').textContent = detail;
@@ -327,7 +334,7 @@ function renderVisitLog(prefix) {
 }
 
 function updateBestChip() {
-    const best = parseInt(localStorage.getItem('darts_highscore') || '0', 10);
+    const best = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
     bestEl.textContent = best > 0 ? `${best} darts` : '—';
 }
 

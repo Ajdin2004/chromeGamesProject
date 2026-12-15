@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chromium Games | Arcade Hub</title>
-    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/10854/10854859.png">
+    <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -438,6 +438,7 @@
         .bento-tile.featured { grid-row: span 2; background: var(--surface-2); }
         .bento-art { position: absolute; top: 1.1rem; right: 1.2rem; z-index: 2; font-size: 2.6rem; color: var(--accent); opacity: 0.85; transition: transform 0.3s ease; }
         .bento-tile:hover .bento-art { transform: rotate(-8deg) scale(1.08); }
+        .bento-favicon { width: 48px; height: 48px; border-radius: 10px; object-fit: contain; display: block; background: transparent; box-shadow: none; }
         .bento-kicker {
             font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700;
             letter-spacing: 1.6px; text-transform: uppercase;
@@ -526,13 +527,13 @@
             clip-path: inset(0 0 calc(100% - var(--preview-height)) 0 round var(--r-md));
             transition: clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s ease;
         }
-        .tile-preview img, .tile-preview video {
+        .tile-preview > img.tile-preview-img, .tile-preview video {
             position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
             transition: opacity 0.25s ease, transform 0.45s ease; z-index: 1;
         }
-        .tile-preview img { opacity: 0.88; }
+        .tile-preview > img.tile-preview-img { opacity: 0.88; }
         .tile-preview video { opacity: 0; pointer-events: none; }
-        .game-card.tile:hover .tile-preview img { transform: scale(1.04); }
+        .game-card.tile:hover .tile-preview > img.tile-preview-img { transform: scale(1.04); }
         .game-card.tile:hover .tile-preview video { opacity: 0.9; }
         .tile-preview::after {
             content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -554,8 +555,8 @@
             .game-card.tile:focus-visible .tile-preview {
                 z-index: 4; clip-path: inset(0 round var(--r-md));
             }
-            .game-card.tile:hover .tile-preview img,
-            .game-card.tile:focus-visible .tile-preview img { opacity: 1; transform: scale(1.02); }
+            .game-card.tile:hover .tile-preview > img.tile-preview-img,
+            .game-card.tile:focus-visible .tile-preview > img.tile-preview-img { opacity: 1; transform: scale(1.02); }
             .game-card.tile:hover .tile-preview video,
             .game-card.tile:focus-visible .tile-preview video { opacity: 1; }
             .game-card.tile:hover .tile-head,
@@ -567,12 +568,15 @@
         }
         .tile-head { display: flex; align-items: center; gap: 0.7rem; min-width: 0; position: relative; z-index: 3; }
         .tile-icon {
-            width: 42px; height: 42px; flex-shrink: 0; border-radius: var(--r-sm);
+            width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px;
+            overflow: hidden; background: transparent; border: none;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.2rem; color: #fff;
-            background: linear-gradient(135deg, var(--t1, #444), var(--t2, #888));
-            filter: saturate(0.85); transition: transform 0.25s ease, filter 0.25s ease;
+            transition: transform 0.25s ease, filter 0.25s ease;
         }
+        .tile-icon:has(> i) { background: linear-gradient(135deg, var(--t1, #444), var(--t2, #888)); }
+        .tile-favicon { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .tile-preview-fallback .tile-favicon { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; }
         .game-card.tile:hover .tile-icon { transform: rotate(-4deg) scale(1.06); filter: saturate(1.1); }
         .tile-head h3 { font-size: 0.95rem; font-weight: 800; line-height: 1.25; margin: 0; min-width: 0; overflow-wrap: break-word; }
         .tile-desc { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; margin: 0; flex-grow: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -652,6 +656,7 @@
         .leaderboard-table th, .leaderboard-table td { padding: 0.8rem 0.5rem; text-align: left; }
         .leaderboard-table th { color: var(--ink-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: var(--b-w) solid var(--line); }
         .leaderboard-table tr:not(:last-child) td { border-bottom: 1px solid var(--line-soft); }
+        .leaderboard-favicon { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; vertical-align: middle; background: transparent; box-shadow: none; }
         .text-right { text-align: right !important; }
         .score-val { font-weight: 800; color: var(--accent); }
         .rank-badge {
@@ -1126,7 +1131,7 @@
         @media (prefers-reduced-motion: reduce) {
             .game-card, .bento-tile, .hero, .controls-bar, .shelf, .creator-hub, .about-section, .faq-section, .changelog-section, .coming-soon-section, .brand-title, .accent-block { animation: none; opacity: 1; transform: none; }
             .game-card:hover, .bento-tile:hover, a.creator-card:hover { transform: none; }
-            .tile-preview, .tile-preview img, .tile-preview video, .tile-icon { transition: none; }
+            .tile-preview, .tile-preview > img.tile-preview-img, .tile-preview video, .tile-icon { transition: none; }
             .toast, .modal-card { animation: none; }
         }
         body.low-end .game-card.tile,
@@ -1289,7 +1294,7 @@
                 <div class="seg" role="group" aria-label="Theme">
                     <button class="seg-btn" data-theme="default" title="Editorial default" hidden>Default</button>
                     <button class="seg-btn active" data-theme="stars" title="Stars">Stars</button>
-                    <button class="seg-btn active" data-theme="charcoal" title="Charcoal slate">Charcoal</button>
+                    <button class="seg-btn" data-theme="charcoal" title="Charcoal slate">Charcoal</button>
                     <button class="seg-btn" data-theme="editorial" title="Editorial light">Editorial</button>
                 </div>
             </div>
@@ -1371,7 +1376,7 @@
         <section id="hero-bento" class="hero-bento">
             <a id="bento-featured" class="bento-tile featured" href="#">
                 <img id="bento-featured-preview" class="bento-preview" src="" alt="" aria-hidden="true">
-                <div class="bento-art"><i id="bento-featured-icon" class="fa-solid fa-fire"></i></div>
+                <div id="bento-featured-art" class="bento-art"><i id="bento-featured-icon" class="fa-solid fa-fire"></i></div>
                 <div class="bento-info">
                     <span class="bento-kicker"><i class="fa-solid fa-fire"></i> Trending Now</span>
                     <h2 id="bento-featured-title">Loading…</h2>
@@ -1381,7 +1386,7 @@
             </a>
             <a id="bento-continue" class="bento-tile hidden" href="#">
                 <img id="bento-continue-preview" class="bento-preview" src="" alt="" aria-hidden="true">
-                <div class="bento-art"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div id="bento-continue-art" class="bento-art"><i id="bento-continue-icon" class="fa-solid fa-clock-rotate-left"></i></div>
                 <div class="bento-info">
                     <span class="bento-kicker"><i class="fa-solid fa-clock-rotate-left"></i> Jump Back In</span>
                     <h2 id="bento-continue-title"></h2>
@@ -1390,7 +1395,7 @@
             </a>
             <a id="bento-daily" class="bento-tile" href="#">
                 <img id="bento-daily-preview" class="bento-preview" src="" alt="" aria-hidden="true">
-                <div class="bento-art"><i id="bento-daily-icon" class="fa-solid fa-dice"></i></div>
+                <div id="bento-daily-art" class="bento-art"><i id="bento-daily-icon" class="fa-solid fa-dice"></i></div>
                 <div class="bento-info">
                     <span class="bento-kicker"><i class="fa-solid fa-dice"></i> Daily Pick</span>
                     <h2 id="bento-daily-title"></h2>
@@ -1730,10 +1735,6 @@
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
                     <p><strong>Parking Mania</strong> — Precision parking challenges are here! Drive through 10+ lots, dodge cones, and slide into the spot.</p>
-                </li>
-                <li class="changelog-item">
-                    <span class="changelog-tag new">Test</span>
-                    <p><strong>Flight Simulator, Neon Horizon</strong> — These games are currently experimental and unstable test builds.</p>
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
@@ -2233,8 +2234,8 @@ function syncSegBtns() {
         const xpRingFg = document.getElementById('xp-ring-fg');
         const xpRingEl = document.getElementById('xp-ring');
         const SCORE_KEYS = [
-            'wordle_streak', 'flagguessr_streak', 'boxoffice_best_streak', 'triviaorbs_best_streak',
-            'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
+            'wordle_streak', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak',
+            'orbitallaunch_best_alt', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
             'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips',
             'blockudoku_highscore', 'pacman_highscore', 'asteroids_highscore', 'invaders_highscore',
             'jetfighter_highscore', 'typingrush_highscore', 'gauntlet_best_score',
@@ -2358,7 +2359,7 @@ function syncSegBtns() {
         if (nameInputEl) nameInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') savePlayerName(); });
 
         const LAST_LEVEL_KEY = 'cg_last_level';
-        const prevLevel = parseInt(localStorage.getItem(LAST_LEVEL_KEY) || '0', 10) || 0;
+        const prevLevel = (() => { try { return parseInt(localStorage.getItem(LAST_LEVEL_KEY) || '0', 10) || 0; } catch (e) { return 0; } })();
         const curLevel = xpLevel();
         if (prevLevel > 0 && curLevel > prevLevel) {
             showToast('🎉 Level Up! You reached LVL ' + curLevel, 'fa-arrow-trend-up');
@@ -2381,7 +2382,7 @@ function syncSegBtns() {
         const devBanner = document.getElementById('dev-banner');
         const devBannerClose = document.getElementById('dev-banner-close');
         const DEV_BANNER_KEY = 'dev_banner_dismissed';
-        if (localStorage.getItem(DEV_BANNER_KEY) === '1') devBanner.classList.add('hidden');
+        if ((() => { try { return localStorage.getItem(DEV_BANNER_KEY) === '1'; } catch (e) { return false; } })()) devBanner.classList.add('hidden');
         devBannerClose.addEventListener('click', () => {
             devBanner.classList.add('hidden');
             try { localStorage.setItem(DEV_BANNER_KEY, '1'); } catch (e) { /* ignore */ }
@@ -2401,24 +2402,30 @@ function syncSegBtns() {
         /* ============================================================
            7. GAME CATALOG AND HOMEPAGE INTERACTIONS
            ============================================================ */
+        const EXTERNAL_FAVICONS = {
+            loldle: 'https://explore-feed.github.com/topics/league-of-legends/league-of-legends.png',
+            genshindle: 'https://cdn2.steamgriddb.com/icon/b035d6563a2adac9f822940c145263ce.png',
+            starraildle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0rYCTGzYXBvRvPwL__av89s9sWVwjtXsuO9LkMbNkpXNlHo7nEADsrcJOs0hnO67L&s=10&ec=121924562',
+            wuthering: 'https://cdn2.steamgriddb.com/icon_thumb/9d435d2e017f7a7384f4e1c6a6f2d169.png',
+            zenlessdle: 'https://cdn2.steamgriddb.com/icon_thumb/7029a498c4f596f73b35504df9bab02a.png'
+        };
         const GAMES = [
             ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Daily word puzzle'],
             ['Riddler', 'wordGames/riddler.html', 'fa-question', 'word', 'Daily riddles and brain teasers'],
+            ['Boggle', 'wordGames/boggle.html', 'fa-table-cells', 'word', 'Find as many words as you can'],
             ['Flagguessr', 'wordGames/flagguessr.html', 'fa-flag', 'word', 'Guess the country from its flag'],
             ['Earthdle', 'wordGames/earthdle.html', 'fa-earth-americas', 'word', 'Identify the place from clues'],
+            ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'word', 'Pin the country behind world facts and live trivia'],
             ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'word', 'Explore 360° panoramas and pin where you are'],
             ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'word', 'League of Legends daily guessing'],
+            ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'word', 'Guess the Wuthering Waves resonator'],
+            ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'word', 'Guess the Zenless Zone Zero agent'],
             ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'word', 'Guess the Genshin character'],
             ['Starraildle', 'wordGames/starraildle.html', 'fa-train', 'word', 'Guess the Honkai character'],
-            ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'word', 'Guess the Resonator'],
-            ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'word', 'Guess the Zenless Zone Zero agent'],
-            ['Trivia Daily', 'wordGames/triviadaily.html', 'fa-circle-question', 'word', 'A fresh trivia challenge every day'],
-            ['Trivia Orbs', 'wordGames/triviaorbs.html', 'fa-lightbulb', 'word', 'Answer trivia before the orbs vanish'],
+            ['Orbital Launch', 'wordGames/orbitallaunch.html', 'fa-rocket', 'word', 'Launch from Earth — rarer answers blast through stages to the planets'],
             ['Songless', 'wordGames/songless.html', 'fa-music', 'word', 'Identify the song from clues'],
-            ['TuneTile', 'wordGames/tunetile.html', 'fa-music', 'word', 'Place the missing songs in order'],
             ['Typing Rush', 'wordGames/typingrush.html', 'fa-keyboard', 'word', 'Type quickly and build your score'],
             ['Video Games', 'wordGames/videogames.html', 'fa-dice', 'word', 'Guess games from visual clues'],
-            ['Boggle', 'wordGames/boggle.html', 'fa-table-cells', 'word', 'Find as many words as you can'],
             ['Box Office', 'wordGames/boxoffice.html', 'fa-film', 'word', 'Put movies in the right order'],
             ['Gauntlet', 'wordGames/gauntlet.html', 'fa-shield-halved', 'word', 'Survive a gauntlet of challenges'],
             ['Neon Pong', 'games/pong.html', 'fa-table-tennis-paddle-ball', 'arcade retro', 'Fast pong against the AI'],
@@ -2428,7 +2435,6 @@ function syncSegBtns() {
             ['Darts', 'games/darts.html', 'fa-bullseye', 'arcade', 'Checkout from 501 in style'],
             ['Highway Racer', 'games/highway.html', 'fa-car-side', 'action', 'Dodge traffic at full speed'],
             ['Parking Mania', 'games/parking.html', 'fa-square-parking', 'action arcade', 'Park precisely through tricky lots'],
-            ['Flight Simulator', 'games/flightsim.html', 'fa-plane-up', 'action', 'Take the controls and master the skies'],
             ['Jet Fighter', 'games/jetfighter.html', 'fa-jet-fighter-up', 'action', 'Fight through escalating enemy waves'],
             ['Dino Run', 'games/dino.html', 'fa-dinosaur', 'arcade retro', 'Run, jump, and beat your record'],
             ['Flappy Bird', 'games/flappybird.html', 'fa-dove', 'arcade', 'Navigate the pipes and stay airborne'],
@@ -2443,7 +2449,23 @@ function syncSegBtns() {
             ['Solitaire', 'games/solitaire.html', 'fa-clone', 'puzzle', 'A quiet classic card game'],
             ['Poker', 'games/poker.html', 'fa-club', 'strategy', 'Build the best hand and cash out'],
             ['Pool', 'games/pool.html', 'fa-circle', 'arcade', 'Line up the perfect shot']
-        ].map((game, index) => ({ name: game[0], href: game[1], icon: game[2], categories: game[3].split(' '), tag: game[3].split(' ')[0], desc: game[4], added: index < 18 ? '2024-01-01' : '2026-01-01', c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4], c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4], key: '', preview: `assets/previews/${game[1].split('/').pop().replace('.html', '.png')}` }));
+        ].map((game, index) => {
+            const slug = game[1].split('/').pop().replace('.html', '');
+            return {
+                name: game[0],
+                href: game[1],
+                icon: game[2],
+                categories: game[3].split(' '),
+                tag: game[3].split(' ')[0],
+                desc: game[4],
+                added: index < 18 ? '2024-01-01' : '2026-01-01',
+                c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
+                c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
+                key: '',
+                preview: `assets/previews/${slug}.png`,
+                favicon: EXTERNAL_FAVICONS[slug] || `assets/favicons/${slug}.svg`
+            };
+        });
         const SHELVES = [
             { title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
             { title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
@@ -2456,13 +2478,21 @@ function syncSegBtns() {
         const sortSelect = document.getElementById('sort-select');
         const emptyState = document.getElementById('empty-state');
         let activeCategory = 'all';
+        function renderGameFavicon(game, cls, { lazy = true } = {}) {
+            const icon = game?.icon || 'fa-gamepad';
+            const fav = game?.favicon || '';
+            if (!fav) return `<i class="fa-solid ${icon}"></i>`;
+            const safeSrc = fav.replace(/&/g, '&amp;');
+            const loadingAttrs = lazy ? ' loading="lazy" decoding="async"' : '';
+            return `<img class="${cls}" src="${safeSrc}" alt="" draggable="false"${loadingAttrs} onerror="const i=document.createElement('i');i.className='fa-solid ${icon}';this.replaceWith(i)">`;
+        }
         function buildTile(game) {
             const tile = document.createElement('a');
             tile.href = game.href; tile.className = 'game-card tile';
             tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
             const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback"><i class="fa-solid ${game.icon}"></i></div><img src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}"><i class="fa-solid ${game.icon}"></i></div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
+            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
             const previewVideo = tile.querySelector('video');
             if (previewVideo) {
                 tile.addEventListener('mouseenter', () => previewVideo.play().catch(() => {}));
@@ -2494,7 +2524,7 @@ function syncSegBtns() {
                 tag: 'Daily Game',
                 desc: 'Answer trivia, to discover the depths and earn points.',
                 accent: '#e4572e',
-                preview: '../assets/previews/krillion.png',
+                preview: 'assets/previews/krillion.png',
                 placeholder: false
             },
             {
@@ -2505,7 +2535,7 @@ function syncSegBtns() {
                 tag: 'Daily Game',
                 desc: 'Daily Orbs is a trivia game with four fresh puzzles every day, covering different topics and formats.',
                 accent: '#0e7490',
-                preview: '../assets/previews/dailyorbs.png',
+                preview: 'assets/previews/dailyorbs.png',
                 placeholder: false
             },
             {
@@ -2516,7 +2546,7 @@ function syncSegBtns() {
                 tag: 'Music & Daily',
                 desc: 'Songspot is a free browser game that plays you a fragment of a song and asks you to name it',
                 accent: '#4f46e5',
-                preview: '../assets/previews/songspot.png',
+                preview: 'assets/previews/songspot.png',
                 placeholder: false
             },
             {
@@ -2527,7 +2557,7 @@ function syncSegBtns() {
                 tag: 'Game Directory',
                 desc: 'Listdle is a hand-curated directory of the best daily ("dle") games. All the games here are free games you can play once a day, every day, without signing up or making an account.',
                 accent: '#a16207',
-                preview: '../assets/previews/listdle.png',
+                preview: 'assets/previews/listdle.png',
                 placeholder: false
             }
         ];
@@ -2655,7 +2685,7 @@ function syncSegBtns() {
         function setLayoutMode(mode) {
             const next = mode === 'grid' ? 'grid' : 'shelves';
             document.body.dataset.layout = next;
-            localStorage.setItem(LAYOUT_KEY, next);
+            try { localStorage.setItem(LAYOUT_KEY, next); } catch (e) { /* ignore */ }
             document.querySelectorAll('.layout-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.layout === next);
             });
@@ -2666,9 +2696,10 @@ function syncSegBtns() {
                 if (typeof sfx === 'function') sfx('click');
             });
         });
-        setLayoutMode(localStorage.getItem(LAYOUT_KEY) || 'shelves');
+        setLayoutMode((() => { try { return localStorage.getItem(LAYOUT_KEY); } catch (e) { return null; } })() || 'shelves');
 
         let cards = Array.from(document.querySelectorAll('.game-card'));
+        cards.forEach((card, i) => { card._defaultIndex = i; });
         const getFavorites = () => getJSON(FAV_KEY, []).map(normalizePath);
         const getRecent = () => getJSON(RECENT_KEY, []).map(normalizePath);
         const getPlayCount = href => getJSON(PLAYS_KEY, {})[normalizePath(href)] || 0;
@@ -2713,14 +2744,24 @@ function syncSegBtns() {
                 if (gridViewEl) gridViewEl.style.display = gridVisible > 0 ? '' : 'none';
                 emptyState.classList.toggle('visible', visible === 0); 
             }
-        function sortGames() { 
-            const sort = sortSelect.value; if (sort !== 'default') { 
-                cards.sort((a, b) => sort === 'az' ? a._game.name.localeCompare(b._game.name) : getPlayCount(b.getAttribute('href')) - getPlayCount(a.getAttribute('href'))); 
-                cards.forEach(card => card.parentElement.appendChild(card)); 
-            } 
-
-            filterGames(); 
-            }
+        function sortGames() {
+            const sort = sortSelect.value;
+            const recent = sort === 'recent' ? getRecent() : null;
+            cards.sort((a, b) => {
+                if (sort === 'az') return a._game.name.localeCompare(b._game.name);
+                if (sort === 'plays') return getPlayCount(b.getAttribute('href')) - getPlayCount(a.getAttribute('href')) || (a._defaultIndex - b._defaultIndex);
+                if (sort === 'recent') {
+                    const ai = recent.indexOf(normalizePath(a.getAttribute('href')));
+                    const bi = recent.indexOf(normalizePath(b.getAttribute('href')));
+                    const ar = ai === -1 ? Infinity : ai;
+                    const br = bi === -1 ? Infinity : bi;
+                    return ar - br || (a._defaultIndex - b._defaultIndex);
+                }
+                return a._defaultIndex - b._defaultIndex;
+            });
+            cards.forEach(card => card.parentElement.appendChild(card));
+            filterGames();
+        }
 
         function updateStats() { 
             document.getElementById('footer-games').textContent = GAMES.length; 
@@ -2791,8 +2832,8 @@ function syncSegBtns() {
             const previewEl = container.querySelector('.tile-preview, .bento-preview');
             if (!previewEl) return false;
             // Bento previews ARE the <img> itself; shelf previews wrap one in .tile-preview.
-            const sourceImg = previewEl.tagName === 'IMG' ? previewEl : previewEl.querySelector('img');
-            if (!sourceImg || sourceImg.hidden || !sourceImg.getAttribute('src')) return false;
+            const sourceImg = previewEl.tagName === 'IMG' ? previewEl : previewEl.querySelector(':scope > img.tile-preview-img');
+            if (!sourceImg || sourceImg.hidden || !sourceImg.getAttribute('src') || (sourceImg.complete && sourceImg.naturalWidth === 0)) return false;
 
             event.preventDefault();
             zoomInFlight = true;
@@ -2892,6 +2933,10 @@ function syncSegBtns() {
             preview.alt = `${game.name} game preview`;
             preview.onerror = () => { preview.hidden = true; };
         }
+        function setBentoArt(kind, game) {
+            const art = document.getElementById(`bento-${kind}-art`);
+            if (art) art.innerHTML = renderGameFavicon(game, 'bento-favicon', { lazy: false });
+        }
         function updateContinue() { 
             const recent = getRecent(); 
             const button = document.getElementById('continue-btn'); 
@@ -2913,6 +2958,7 @@ function syncSegBtns() {
             bento.href = game.href; 
             document.getElementById('bento-continue-title').textContent = game.name; 
             setBentoPreview('continue', game);
+            setBentoArt('continue', game);
          }
 
         function buildBento() {
@@ -2920,7 +2966,7 @@ function syncSegBtns() {
             const daily = GAMES[Math.floor(Date.now() / 86400000) % GAMES.length]; [['featured', featured], ['daily', daily]].forEach(([kind, game]) => { 
                 document.getElementById(`bento-${kind}-title`).textContent = game.name;
                 document.getElementById(`bento-${kind}-desc`).textContent = game.desc; 
-                document.getElementById(`bento-${kind}-icon`).className = `fa-solid ${game.icon}`; 
+                setBentoArt(kind, game);
                 document.getElementById(`bento-${kind}`).href = game.href; setBentoPreview(kind, game); 
             }); 
         }
@@ -2931,23 +2977,33 @@ function syncSegBtns() {
             launchWithPreviewZoom(tile, tile.getAttribute('href'), event);
         }));
 
-        document.getElementById('random-btn').addEventListener('click', () => { 
-            const visible = cards.filter(card => card.style.display !== 'none'); 
-            if (!visible.length) return showToast('No games match your filters', 'fa-triangle-exclamation'); 
-            const card = visible[Math.floor(Math.random() * visible.length)]; 
-            const href = card.getAttribute('href'); 
-            recordPlay(href); 
-            window.location.href = href; 
+        document.getElementById('random-btn').addEventListener('click', () => {
+            const scope = document.body.dataset.layout === 'grid' ? gridTrackEl : shelvesEl;
+            const visible = Array.from(scope.querySelectorAll('.game-card')).filter(card => card.style.display !== 'none');
+            const unique = Array.from(new Map(visible.map(card => [card.getAttribute('href'), card])).values());
+            if (!unique.length) return showToast('No games match your filters', 'fa-triangle-exclamation');
+            const card = unique[Math.floor(Math.random() * unique.length)];
+            const href = card.getAttribute('href');
+            recordPlay(href);
+            window.location.href = href;
         });
 
-        document.addEventListener('keydown', event => { 
-            if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) 
-            { 
-                event.preventDefault(); 
-                searchInput.focus(); 
-            } 
+        document.addEventListener('keydown', event => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+            if (event.key === '/' && !isTyping) {
+                event.preventDefault();
+                searchInput.focus();
+            }
+            if ((event.key === 'r' || event.key === 'R') && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping) {
+                const anyModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => !m.classList.contains('hidden'));
+                if (!anyModalOpen) {
+                    event.preventDefault();
+                    document.getElementById('random-btn').click();
+                }
+            }
             if (event.key === 'Escape') {
-            document.querySelectorAll('.modal-overlay').forEach(modal => modal.classList.add('hidden')); 
+                document.querySelectorAll('.modal-overlay').forEach(modal => modal.classList.add('hidden'));
             }
         });
         /* ============================================================
@@ -2961,7 +3017,8 @@ function syncSegBtns() {
             { name: 'Wordle', key: 'wordle_streak', icon: 'fa-font', href: 'wordGames/wordle.html' },
             { name: 'Flagguessr', key: 'flagguessr_streak', icon: 'fa-flag', href: 'wordGames/flagguessr.html' },
             { name: 'Box Office', key: 'boxoffice_best_streak', icon: 'fa-film', href: 'wordGames/boxoffice.html' },
-            { name: 'Trivia Orbs', key: 'triviaorbs_best_streak', icon: 'fa-lightbulb', href: 'wordGames/triviaorbs.html' },
+            { name: 'Earth Trivia', key: 'earthtrivia_best_streak', icon: 'fa-earth-europe', href: 'wordGames/earthtrivia.html' },
+            { name: 'Orbital Launch', key: 'orbitallaunch_best_alt', icon: 'fa-rocket', href: 'wordGames/orbitallaunch.html' },
             { name: 'Gauntlet', key: 'gauntlet_best_score', icon: 'fa-shield-halved', href: 'wordGames/gauntlet.html' },
             { name: 'PanoGuessr', key: 'panoguessr_highscore', icon: 'fa-street-view', href: 'wordGames/panoguessr.html' },
             { name: 'Typing Rush', key: 'typingrush_highscore', icon: 'fa-keyboard', href: 'wordGames/typingrush.html' },
@@ -2995,10 +3052,12 @@ function syncSegBtns() {
             rows.forEach((game, i) => {
                 const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-n';
                 const row = document.createElement('tr');
+                const fav = findGame(game.href)?.favicon || '';
+                const iconHtml = renderGameFavicon({ icon: game.icon, favicon: fav }, 'leaderboard-favicon');
                 row.innerHTML = `
                     <td><span class="rank-badge ${rankClass}">${i + 1}</span></td>
                     <td><strong>${game.name}</strong></td>
-                    <td><i class="fa-solid ${game.icon}"></i></td>
+                    <td>${iconHtml}</td>
                     <td class="text-right score-val">${game.score}</td>
                     <td class="text-right">${game.plays}</td>
                 `;
@@ -3025,28 +3084,113 @@ function syncSegBtns() {
         ));
 
         document.getElementById('footer-year').textContent = new Date().getFullYear();
-        const consentBanner = document.getElementById('consent-banner'); 
-        if (!localStorage.getItem('cookie_consent')) consentBanner.classList.remove('hidden'); 
-        document.getElementById('consent-accept').addEventListener('click', () => { 
-            localStorage.setItem('cookie_consent', 'accepted'); consentBanner.classList.add('hidden'); 
+
+        /* Feedback Modal (Report a Bug / Suggest a Game) */
+        const feedbackModal = document.getElementById('feedback-modal');
+        const feedbackModalTitle = document.getElementById('feedback-modal-title');
+        const closeFeedbackBtn = document.getElementById('close-feedback-btn');
+        const reportBugLink = document.getElementById('report-bug-link');
+        const suggestGameLink = document.getElementById('suggest-game-link');
+        const feedbackForm = document.getElementById('feedback-form');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const feedbackTypeBtns = document.querySelectorAll('.feedback-type-btn');
+        const FEEDBACK_EMAIL = 'ajdin.hasic56@gmail.com';
+        let feedbackType = 'bug';
+
+        function openFeedbackModal(type) {
+            if (!feedbackModal) return;
+            feedbackType = type;
+            feedbackTypeBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.feedbackType === type));
+            if (type === 'bug') {
+                feedbackModalTitle.innerHTML = '<i class="fa-solid fa-bug"></i> Report a Bug';
+                feedbackMessage.placeholder = 'Describe the bug you found... What happened? What did you expect?';
+            } else {
+                feedbackModalTitle.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Suggest a Game';
+                feedbackMessage.placeholder = 'What game would you like to see? Describe the concept...';
+            }
+            feedbackMessage.value = '';
+            feedbackModal.classList.remove('hidden');
+            sfx('open');
+            setTimeout(() => feedbackMessage.focus(), 100);
+        }
+        function closeFeedbackModal() {
+            if (!feedbackModal) return;
+            feedbackModal.classList.add('hidden');
+            sfx('close');
+        }
+        if (reportBugLink) reportBugLink.addEventListener('click', e => { e.preventDefault(); openFeedbackModal('bug'); });
+        if (suggestGameLink) suggestGameLink.addEventListener('click', e => { e.preventDefault(); openFeedbackModal('suggestion'); });
+        if (closeFeedbackBtn) closeFeedbackBtn.addEventListener('click', closeFeedbackModal);
+        if (feedbackModal) feedbackModal.addEventListener('click', e => { if (e.target === feedbackModal) closeFeedbackModal(); });
+        feedbackTypeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                feedbackType = btn.dataset.feedbackType;
+                feedbackTypeBtns.forEach(b => b.classList.toggle('active', b.dataset.feedbackType === feedbackType));
+                if (feedbackType === 'bug') {
+                    feedbackModalTitle.innerHTML = '<i class="fa-solid fa-bug"></i> Report a Bug';
+                    feedbackMessage.placeholder = 'Describe the bug you found... What happened? What did you expect?';
+                } else {
+                    feedbackModalTitle.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Suggest a Game';
+                    feedbackMessage.placeholder = 'What game would you like to see? Describe the concept...';
+                }
+            });
         });
-        document.getElementById('consent-decline').addEventListener('click', () => { 
-            localStorage.setItem('cookie_consent', 'essential'); consentBanner.classList.add('hidden'); 
+        if (feedbackForm) {
+            feedbackForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const message = feedbackMessage.value.trim();
+                const typeLabel = feedbackType === 'bug' ? 'Bug Report' : 'Game Suggestion';
+                const subject = encodeURIComponent(`[${typeLabel}] - from Chromium Games`);
+                const body = encodeURIComponent(
+                    `Hi Ajdin,\n\nI'm writing to you from Chromium Games.\n\nType: ${typeLabel}\nMessage:\n${message || '(no message provided)'}\n\n---\nSent from Chromium Games website\nBrowser: ${navigator.userAgent}\nDate: ${new Date().toLocaleString()}`
+                );
+                window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
+                closeFeedbackModal();
+                showToast('Opening your email client...', 'fa-envelope');
+            });
+        }
+
+        const clearDataFooterBtn = document.getElementById('clear-data-footer-btn');
+        if (clearDataFooterBtn) {
+            clearDataFooterBtn.addEventListener('click', () => {
+                if (!confirm('This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, XP, theme, consent). Continue?')) return;
+                try {
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+                    keys.forEach(k => localStorage.removeItem(k));
+                    showToast('All local data has been deleted.', 'fa-trash-can');
+                    setTimeout(() => window.location.reload(), 1200);
+                } catch (err) {
+                    showToast('Could not clear data.', 'fa-triangle-exclamation');
+                }
+            });
+        }
+
+        const consentBanner = document.getElementById('consent-banner');
+        try { if (!localStorage.getItem('cookie_consent')) consentBanner.classList.remove('hidden'); } catch (e) { /* ignore */ }
+        document.getElementById('consent-accept').addEventListener('click', () => {
+            try { localStorage.setItem('cookie_consent', 'accepted'); } catch (e) { /* ignore */ }
+            consentBanner.classList.add('hidden');
         });
-        
+        document.getElementById('consent-decline').addEventListener('click', () => {
+            try { localStorage.setItem('cookie_consent', 'essential'); } catch (e) { /* ignore */ }
+            consentBanner.classList.add('hidden');
+        });
 
         /* ============================================================
         VERSION PROMPT ON FIRST LOAD
         ============================================================ */
         const VERSION_KEY = 'cg_version_choice';
         const versionPromptModal = document.getElementById('version-prompt-modal');
-        if (!localStorage.getItem(VERSION_KEY)) {
-            versionPromptModal.classList.remove('hidden');
-            if (typeof sfx === 'function') sfx('open'); 
-        }
+        try {
+            if (!localStorage.getItem(VERSION_KEY)) {
+                versionPromptModal.classList.remove('hidden');
+                if (typeof sfx === 'function') sfx('open');
+            }
+        } catch (e) { /* ignore */ }
 
         document.getElementById('btn-choose-new').addEventListener('click', () => {
-            localStorage.setItem(VERSION_KEY, 'new');
+            try { localStorage.setItem(VERSION_KEY, 'new'); } catch (e) { /* ignore */ }
             versionPromptModal.classList.add('hidden');
             if (typeof sfx === 'function') sfx('click');
         });

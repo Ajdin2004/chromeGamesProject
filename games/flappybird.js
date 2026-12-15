@@ -37,8 +37,14 @@
         const STATE_PLAYING = 1;
         const STATE_GAMEOVER = 2;
         let gameState = STATE_START;
+        function safeGetStorage(key, fallback = null) {
+            try { return localStorage.getItem(key); } catch (e) { return fallback; }
+        }
+        function safeSetStorage(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+        }
         let score = 0;
-        let highScore = parseInt(localStorage.getItem('flappy_highscore')) || 0;
+        let highScore = parseInt(safeGetStorage('flappy_highscore')) || 0;
         highSpan.textContent = highScore;
         let frameCount = 0;
 
@@ -156,7 +162,7 @@
                 const hitBottom = birdBottom > canvas.height - 40 - p.bottom;
                 if (inPipeX && (hitTop || hitBottom)) { gameOver(); }
                 if (!p.passed && p.x + 52 < bird.x) { score++; p.passed = true; Sound.score(); 
-                    if (score > highScore) { highScore = score; localStorage.setItem('flappy_highscore', highScore); highSpan.textContent = highScore; } }
+                    if (score > highScore) { highScore = score; safeSetStorage('flappy_highscore', highScore); highSpan.textContent = highScore; } }
                 if (p.x + 52 < 0) pipes.splice(i, 1);
             }
         }
@@ -334,7 +340,7 @@
             if (gameState === STATE_PLAYING) {
                 gameState = STATE_GAMEOVER;
                 Sound.hit();
-                if (score > highScore) { highScore = score; localStorage.setItem('flappy_highscore', highScore); highSpan.textContent = highScore; }
+                if (score > highScore) { highScore = score; safeSetStorage('flappy_highscore', highScore); highSpan.textContent = highScore; }
             }
         }
         function resetGame(keepState) {

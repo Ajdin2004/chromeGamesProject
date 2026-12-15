@@ -30,8 +30,15 @@ const STATE_START = 0;
 const STATE_PLAYING = 1;
 const STATE_GAMEOVER = 2;
 let gameState = STATE_START;
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 let score = 0;
-let highScore = parseInt(localStorage.getItem('dino_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('dino_highscore')) || 0;
 highSpan.textContent = highScore;
 let frameCount = 0;            
 let speed = BASE_SPEED;
@@ -659,7 +666,7 @@ function gameOver() {
         Sound.hit();
         if (score > highScore) {
             highScore = score;
-            localStorage.setItem('dino_highscore', highScore);
+            safeSetStorage('dino_highscore', highScore);
             highSpan.textContent = highScore;
         }
     }
@@ -838,7 +845,9 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ----- 32x32 PIXEL EDITOR LOGIC -----
-window.customDinoFrames = JSON.parse(localStorage.getItem('dino_custom_frames')) || [new Array(1024).fill(false), new Array(1024).fill(false)];
+let savedCustomFrames = null;
+try { savedCustomFrames = JSON.parse(safeGetStorage('dino_custom_frames')); } catch (e) { savedCustomFrames = null; }
+window.customDinoFrames = savedCustomFrames || [new Array(1024).fill(false), new Array(1024).fill(false)];
 
 const editorOverlay = document.getElementById('editorOverlay');
 const pixelGrid = document.getElementById('pixelGrid');
@@ -931,7 +940,7 @@ function openEditor() {
 document.getElementById('openEditorBtn').addEventListener('click', openEditor);
 
 document.getElementById('saveDinoBtn').addEventListener('click', () => {
-    localStorage.setItem('dino_custom_frames', JSON.stringify(window.customDinoFrames));
+    safeSetStorage('dino_custom_frames', JSON.stringify(window.customDinoFrames));
     editorOverlay.classList.remove('show');
     
     gameState = STATE_PLAYING;

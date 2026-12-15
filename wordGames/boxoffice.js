@@ -73,8 +73,161 @@ let dailyDate = '';
 
 // Guess-the-rating state
 let guessMovie = null;
+let queuedGuessMovie = null;
 let guessAttempts = 0;
 const MAX_GUESS_ATTEMPTS = 5;
+
+// Poster fallback cache & preloading
+const posterCache = new Map();
+const posterInflight = new Map();
+const preloadedPosterUrls = new Set();
+
+function getMoviePosterKey(movie) {
+    return `${movie.title}::${movie.releaseVersion || ''}`;
+}
+
+function extractFirstWikiThumbnail(data) {
+    const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+    pages.sort((a, b) => (a.index ?? 999) - (b.index ?? 999));
+    for (const page of pages) {
+        if (page && page.thumbnail && page.thumbnail.source) {
+            return page.thumbnail.source;
+        }
+    }
+    return null;
+}
+
+function preloadPosterUrl(url) {
+    if (!url || preloadedPosterUrls.has(url)) return;
+    preloadedPosterUrls.add(url);
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.src = url;
+}
+
+// Cached multi-tier poster fallback:
+// a) /api/movie-poster?title=...&year=... (iTunes Movie Search 600x600)
+// b) Wikipedia film poster search ("<title> <year> film", pilicense=any)
+async function resolveMoviePoster(movie) {
+    if (!movie || !movie.title) return null;
+    const key = getMoviePosterKey(movie);
+    if (posterCache.has(key)) return posterCache.get(key);
+    if (posterInflight.has(key)) return posterInflight.get(key);
+
+    const task = (async () => {
+        let posterUrl = null;
+
+        // Tier A: /api/movie-poster proxy (iTunes Movie Search API)
+        try {
+            const yearParam = movie.releaseVersion ? `&year=${encodeURIComponent(movie.releaseVersion)}` : '';
+            const res = await fetch(`/api/movie-poster?title=${encodeURIComponent(movie.title)}${yearParam}`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.posterUrl) {
+                    posterUrl = data.posterUrl;
+                }
+            }
+        } catch (err) { /* fall through to Tier B */ }
+
+        // Tier B: Wikipedia film poster search
+        if (!posterUrl) {
+            try {
+                const query = `${movie.title} ${movie.releaseVersion || ''} film`.trim();
+                const wikiRes = await fetch(
+                    `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=3&prop=pageimages&pilicense=any&format=json&pithumbsize=600&origin=*`
+                );
+                if (wikiRes.ok) {
+                    posterUrl = extractFirstWikiThumbnail(await wikiRes.json());
+                }
+            } catch (err) { /* ignore */ }
+        }
+
+        posterCache.set(key, posterUrl);
+        if (posterUrl) preloadPosterUrl(posterUrl);
+        return posterUrl;
+    })();
+
+    posterInflight.set(key, task);
+    try {
+        return await task;
+    } finally {
+        posterInflight.delete(key);
+    }
+}
+
+function preloadMoviePoster(movie) {
+    if (!movie) return;
+    const key = getMoviePosterKey(movie);
+    if (posterCache.has(key)) {
+        const cached = posterCache.get(key);
+        if (cached) preloadPosterUrl(cached);
+        return;
+    }
+    if (movie.poster) {
+        const probe = new Image();
+        probe.referrerPolicy = 'no-referrer';
+        probe.onerror = () => { resolveMoviePoster(movie); };
+        probe.src = movie.poster;
+        return;
+    }
+    resolveMoviePoster(movie);
+}
+
+function makePosterImage(src, title, extraClass = '') {
+    const poster = document.createElement('img');
+    poster.className = extraClass ? `poster ${extraClass}` : 'poster';
+    poster.referrerPolicy = 'no-referrer';
+    poster.alt = title;
+    poster.src = src;
+    return poster;
+}
+
+function attachMoviePoster(container, movie, extraClass = '') {
+    const key = getMoviePosterKey(movie);
+    const cached = posterCache.has(key) ? posterCache.get(key) : undefined;
+    const initialSrc = (typeof cached === 'string' && cached) ? cached : movie.poster;
+
+    if (initialSrc) {
+        const poster = makePosterImage(initialSrc, movie.title, extraClass);
+        poster.onerror = async () => {
+            if (initialSrc === movie.poster) {
+                const fallbackUrl = await resolveMoviePoster(movie);
+                if (fallbackUrl && fallbackUrl !== movie.poster && container.contains(poster)) {
+                    const retryPoster = makePosterImage(fallbackUrl, movie.title, extraClass);
+                    retryPoster.onerror = () => {
+                        if (container.contains(retryPoster)) {
+                            retryPoster.replaceWith(createStyledFallbackCard(movie.title, movie.releaseVersion));
+                        }
+                    };
+                    poster.replaceWith(retryPoster);
+                    return;
+                }
+            }
+            if (container.contains(poster)) {
+                poster.replaceWith(createStyledFallbackCard(movie.title, movie.releaseVersion));
+            }
+        };
+        container.appendChild(poster);
+        return;
+    }
+
+    const fallback = createStyledFallbackCard(movie.title, movie.releaseVersion);
+    container.appendChild(fallback);
+
+    if (cached === null) return;
+
+    resolveMoviePoster(movie).then(fallbackUrl => {
+        if (fallbackUrl && container.contains(fallback)) {
+            const poster = makePosterImage(fallbackUrl, movie.title, extraClass);
+            poster.onerror = () => {
+                if (container.contains(poster)) {
+                    poster.replaceWith(createStyledFallbackCard(movie.title, movie.releaseVersion));
+                }
+            };
+            fallback.replaceWith(poster);
+        }
+    });
+}
 
 // ---------------- DOM Elements ----------------
 const vsContainer = document.getElementById('vs-container');
@@ -170,7 +323,7 @@ function defaultStats() {
 }
 
 function saveStats(stats) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
 }
 
 function updateStatsUI() {
@@ -241,7 +394,7 @@ function init() {
     helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.remove('active'); });
     resetStatsBtn.addEventListener('click', () => {
         if (confirm('Reset all stats?')) {
-            localStorage.removeItem(STORAGE_KEY);
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
             renderStats();
             toastEl.textContent = 'Stats reset!';
         }
@@ -264,6 +417,8 @@ function startGame() {
     totalWrong = 0;
     gameActive = true;
     answeredThisRound = false;
+    btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
+    resultTitle.style.color = '';
 
     if (currentMode === 'daily') {
         dailyDate = getTodayStr();
@@ -337,22 +492,35 @@ function setupGuessMode() {
     toastEl.textContent = 'Guess the IMDb rating (0.0 - 10.0)';
 }
 
+function pickRandomMovie(exclude) {
+    if (MOVIES.length <= 1) return MOVIES[0];
+    let pick = MOVIES[Math.floor(Math.random() * MOVIES.length)];
+    if (exclude && pick.title === exclude.title) {
+        pick = MOVIES[(MOVIES.indexOf(pick) + 1) % MOVIES.length];
+    }
+    return pick;
+}
+
 function pickNewGuessMovie() {
-    guessMovie = MOVIES[Math.floor(Math.random() * MOVIES.length)];
+    guessMovie = queuedGuessMovie || pickRandomMovie(null);
+    queuedGuessMovie = pickRandomMovie(guessMovie);
+    preloadMoviePoster(queuedGuessMovie);
+
     guessAttempts = 0;
     guessHistory.innerHTML = '';
     guessFeedback.textContent = '';
+    guessInput.value = '';
+    guessInput.disabled = false;
+    guessSubmit.disabled = false;
+    btnNext.style.display = 'none';
+    btnNext.disabled = true;
+    guessInput.focus();
 
     // Render the movie card
     const card = document.getElementById('guess-movie-card');
     card.innerHTML = '';
 
-    const poster = document.createElement('img');
-    poster.className = 'poster guess-poster';
-    poster.src = guessMovie.poster;
-    poster.alt = guessMovie.title;
-    poster.onerror = () => { poster.src = ''; poster.alt = 'No poster'; };
-    card.appendChild(poster);
+    attachMoviePoster(card, guessMovie, 'guess-poster');
 
     const info = document.createElement('div');
     info.className = 'guess-movie-info';
@@ -399,11 +567,8 @@ function handleGuessSubmit() {
         guessInput.disabled = true;
         guessSubmit.disabled = true;
         btnNext.style.display = 'block';
+        btnNext.disabled = false;
         btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
-        btnNext.onclick = () => {
-            btnNext.onclick = null;
-            pickNewGuessMovie();
-        };
     } else if (guessAttempts >= MAX_GUESS_ATTEMPTS) {
         // Lose
         guessFeedback.textContent = `Out of guesses! It was ${actual.toFixed(1)}.`;
@@ -416,11 +581,8 @@ function handleGuessSubmit() {
         guessInput.disabled = true;
         guessSubmit.disabled = true;
         btnNext.style.display = 'block';
+        btnNext.disabled = false;
         btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
-        btnNext.onclick = () => {
-            btnNext.onclick = null;
-            pickNewGuessMovie();
-        };
     } else {
         guessFeedback.textContent = val < actual ? 'Too low! Try higher.' : 'Too high! Try lower.';
         guessFeedback.style.color = '#fbbf24';
@@ -429,6 +591,25 @@ function handleGuessSubmit() {
 
     guessInput.value = '';
     guessInput.focus();
+}
+
+function getRoundPair(roundNumber) {
+    let idxA = ((roundNumber - 1) * 2) % currentBatch.length;
+    let idxB = (idxA + 1) % currentBatch.length;
+
+    // Ensure distinct
+    if (currentBatch[idxA].title === currentBatch[idxB].title) {
+        idxB = (idxB + 1) % currentBatch.length;
+    }
+
+    return { a: currentBatch[idxA], b: currentBatch[idxB] };
+}
+
+function preloadNextRound() {
+    if (round >= ROUNDS_PER_GAME || currentBatch.length < 2) return;
+    const nextPair = getRoundPair(round + 1);
+    preloadMoviePoster(nextPair.a);
+    preloadMoviePoster(nextPair.b);
 }
 
 // ---------------- Duel Mode ----------------
@@ -441,16 +622,9 @@ function loadNextRound() {
     document.getElementById('guess-game').style.display = 'none';
     document.getElementById('round-info').style.display = 'flex';
 
-    let idxA = (round - 1) * 2 % currentBatch.length;
-    let idxB = (idxA + 1) % currentBatch.length;
-
-    // Ensure distinct
-    if (currentBatch[idxA].title === currentBatch[idxB].title) {
-        idxB = (idxB + 1) % currentBatch.length;
-    }
-
-    currentPair = { a: currentBatch[idxA], b: currentBatch[idxB] };
+    currentPair = getRoundPair(round);
     renderMatchup();
+    preloadNextRound();
 }
 
 function createStyledFallbackCard(title, year) {
@@ -481,19 +655,7 @@ function renderMatchup() {
         card.dataset.side = side;
 
         // Poster
-        if (movie.poster) {
-            const poster = document.createElement('img');
-            poster.className = 'poster';
-            poster.src = movie.poster;
-            poster.alt = movie.title;
-            poster.loading = 'lazy';
-            poster.onerror = () => {
-                poster.replaceWith(createStyledFallbackCard(movie.title, movie.releaseVersion));
-            };
-            card.appendChild(poster);
-        } else {
-            card.appendChild(createStyledFallbackCard(movie.title, movie.releaseVersion));
-        }
+        attachMoviePoster(card, movie);
 
         // Title
         const title = document.createElement('div');
@@ -576,6 +738,7 @@ function handleGuess(side) {
         totalCorrect++;
         bestStreak = Math.max(bestStreak, streak);
         resultTitle.textContent = isTie ? 'TIE! ✓' : 'CORRECT! ✓';
+        resultTitle.style.color = '';
         resultTitle.className = 'result-title correct-text';
         resultDetail.innerHTML = `<strong>${picked.title}</strong> is rated <strong>${formatRating(picked.rating)}</strong> vs <strong>${formatRating(other.rating)}</strong> for ${other.title}.`;
         Sound.correct();
@@ -599,7 +762,14 @@ function handleGuess(side) {
 }
 
 btnNext.addEventListener('click', () => {
-    if (currentMode === 'guess') return; // handled separately
+    if (currentMode === 'guess') {
+        pickNewGuessMovie();
+        return;
+    }
+    if (!gameActive) {
+        startGame();
+        return;
+    }
     round++;
     if (round > ROUNDS_PER_GAME) {
         gameActive = false;
@@ -612,6 +782,7 @@ btnNext.addEventListener('click', () => {
 
 function endGame() {
     resultTitle.textContent = 'GAME COMPLETE!';
+    resultTitle.style.color = '';
     resultTitle.className = 'result-title overall-text';
     resultDetail.innerHTML = `
         <div><strong>Final Score:</strong> ${score} / ${ROUNDS_PER_GAME}</div>
@@ -638,12 +809,7 @@ function endGame() {
     saveStats(stats);
 
     btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
-    btnNext.onclick = () => {
-        btnNext.onclick = null;
-        btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
-        btnNext.disabled = true;
-        startGame();
-    };
+    btnNext.disabled = false;
 
     toastEl.textContent = 'Great job! Tap PLAY AGAIN to start a new game.';
 

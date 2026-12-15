@@ -87,10 +87,17 @@ const Sound = {
     wave: () => [440, 554, 659, 880].forEach((n, i) => setTimeout(() => tone(n, .2, 'triangle', .07, n * 1.05), i * 100))
 };
 
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 let state = 'select', paused = false, selected = 'f16', player = null;
-let wave = 1, score = 0, kills = 0, damageFlash = 0, combo = 0, comboTimer = 0, bestCombo = parseInt(localStorage.getItem('jetfighter_bestcombo') || '0', 10);
+let wave = 1, score = 0, kills = 0, damageFlash = 0, combo = 0, comboTimer = 0, bestCombo = parseInt(safeGetStorage('jetfighter_bestcombo', '0') || '0', 10);
 let distanceTravelled = 0, shotsFired = 0, shotsHit = 0, missionTime = 0;
-let highScore = parseInt(localStorage.getItem('jetfighter_highscore') || '0', 10);
+let highScore = parseInt(safeGetStorage('jetfighter_highscore', '0') || '0', 10);
 let enemies = [], bases = [], bullets = [], missiles = [], flares = [], particles = [], crates = [], terrain = [], clouds = [], floatTexts = [];
 let explosions = [], decals = [];
 let mapCoast = [], mapRiver = [], mapRoads = [], mapIslands = [];
@@ -402,7 +409,7 @@ function damage(o, n, weapon = 'cannon') {
         combo = comboTimer > 0 ? combo + 1 : 1;
         comboTimer = 150;
         bestCombo = Math.max(bestCombo, combo);
-        localStorage.setItem('jetfighter_bestcombo', String(bestCombo));
+        safeSetStorage('jetfighter_bestcombo', String(bestCombo));
         pts *= Math.min(5, 1 + Math.max(0, combo - 1) * .25);
         score += Math.round(pts); kills++;
         floatTexts.push({ x: o.x, y: o.y, text: `+${Math.round(pts)}`, life: 60, color: o.ace ? '#ff9f43' : '#67e8f9' });
@@ -422,7 +429,7 @@ function damage(o, n, weapon = 'cannon') {
 }
 
 function saveBest() {
-    if (score > highScore) { highScore = score; localStorage.setItem('jetfighter_highscore', String(highScore)); }
+    if (score > highScore) { highScore = score; safeSetStorage('jetfighter_highscore', String(highScore)); }
 }
 
 function burst(x, y, color, count) {

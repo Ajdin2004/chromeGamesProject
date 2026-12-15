@@ -721,7 +721,7 @@ function autoSaveGame() {
         gameMode, castlingRights,
         enPassantTarget, halfmoveClock
     };
-    localStorage.setItem('neon_chess_autosave', JSON.stringify(saveState));
+    try { localStorage.setItem('neon_chess_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
@@ -743,7 +743,8 @@ function syncModeUI(mode) {
 }
 
 function loadSavedGame() {
-    const saved = JSON.parse(localStorage.getItem('neon_chess_autosave'));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('neon_chess_autosave')); } catch (e) { saved = null; }
     if (!saved) {
         statusEl.textContent = "No Saved Game Found!";
         return;

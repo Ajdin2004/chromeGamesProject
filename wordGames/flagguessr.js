@@ -11,7 +11,8 @@ function initAudio() {
 }
 
 // SFX toggle
-let sfxEnabled = localStorage.getItem('flagguessr_sfx_enabled') !== 'false';
+let sfxEnabled = true;
+try { sfxEnabled = localStorage.getItem('flagguessr_sfx_enabled') !== 'false'; } catch (e) { /* ignore */ }
 
 const Sound = {
     guess() {
@@ -73,7 +74,10 @@ const FLAG_CDN = 'https://flagcdn.com/w320/';
 
 let COUNTRIES = [];
 let TARGET_COUNTRY = null;
-const TODAY_DATE_STR = new Date().toISOString().slice(0, 10);
+function getLocalDateStr(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+let TODAY_DATE_STR = getLocalDateStr();
 const MAX_GUESSES = 6;
 let guessesHistory = [];
 let gameOver = false;
@@ -195,7 +199,7 @@ function getStats() {
 }
 
 function saveStats(stats) {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
 }
 
 function updateStatsDisplay() {
@@ -227,7 +231,7 @@ function recordGameResult(won, guessesUsed) {
     stats.lastPlayedDate = today;
     saveStats(stats);
     updateStatsDisplay();
-    localStorage.setItem('flagguessr_streak', stats.currentStreak); // Sync with Arcade Hub Leaderboard
+    try { localStorage.setItem('flagguessr_streak', stats.currentStreak); } catch (e) { /* ignore */ } // Sync with Arcade Hub Leaderboard
 }
 
 // --- Countdown Timer ---
@@ -401,7 +405,7 @@ function updateSfxButton() {
 
 btnSfx.addEventListener('click', () => {
     sfxEnabled = !sfxEnabled;
-    localStorage.setItem('flagguessr_sfx_enabled', sfxEnabled);
+    try { localStorage.setItem('flagguessr_sfx_enabled', sfxEnabled); } catch (e) { /* ignore */ }
     updateSfxButton();
     if (sfxEnabled) initAudio();
 });
@@ -974,7 +978,8 @@ btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
 // --- Save / Restore ---
 function restoreProgress() {
     if (gameMode !== 'daily') return;
-    const saved = JSON.parse(localStorage.getItem(`flagguessr_save_${TODAY_DATE_STR}`));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(`flagguessr_save_${TODAY_DATE_STR}`)); } catch (e) { /* ignore */ }
     if (!saved) return;
     guessesHistory = saved.history || [];
     gameOver = saved.gameOver;
@@ -999,14 +1004,16 @@ function restoreProgress() {
 
 function saveProgress(passed) {
     if (gameMode !== 'daily') return;
-    localStorage.setItem(`flagguessr_save_${TODAY_DATE_STR}`, JSON.stringify({
-        date: TODAY_DATE_STR,
-        history: guessesHistory,
-        gameOver: gameOver,
-        passed: passed,
-        hintsUsed: hintsUsed,
-        hintText: hintBox.innerHTML
-    }));
+    try {
+        localStorage.setItem(`flagguessr_save_${TODAY_DATE_STR}`, JSON.stringify({
+            date: TODAY_DATE_STR,
+            history: guessesHistory,
+            gameOver: gameOver,
+            passed: passed,
+            hintsUsed: hintsUsed,
+            hintText: hintBox.innerHTML
+        }));
+    } catch (e) { /* ignore */ }
 }
 
 // --- Keyboard Shortcuts ---
@@ -1053,7 +1060,14 @@ async function fetchFlagsData() {
         toastEl.textContent = "Guess today's mystery country!";
         updateStatsDisplay();
         updateCountdown();
-        setInterval(updateCountdown, 1000);
+        setInterval(() => {
+            const todayStr = getLocalDateStr();
+            if (todayStr !== TODAY_DATE_STR) {
+                TODAY_DATE_STR = todayStr;
+                if (gameMode === 'daily') resetToDaily();
+            }
+            updateCountdown();
+        }, 1000);
         resetToDaily();
     } catch (err) {
         console.error('Failed to load flags data:', err);

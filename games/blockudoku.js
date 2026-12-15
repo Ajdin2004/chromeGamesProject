@@ -99,10 +99,17 @@ const PIECE_TYPES = [
 ];
 
 // --- Game State ---
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
 let pieces = []; // Array of 3 pieces
 let score = 0;
-let highScore = parseInt(localStorage.getItem('blockudoku_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('blockudoku_highscore')) || 0;
 let isGameOver = false;
 
 // --- Drag & Preview State ---
@@ -310,7 +317,7 @@ function checkGameOver() {
 
         if (score > highScore) {
             highScore = score;
-            localStorage.setItem('blockudoku_highscore', highScore);
+            safeSetStorage('blockudoku_highscore', highScore);
             highScoreEl.textContent = highScore;
         }
     }
@@ -321,7 +328,7 @@ function updateScore() {
     scoreEl.textContent = score;
     if (score > highScore) {
         highScore = score;
-        localStorage.setItem('blockudoku_highscore', highScore);
+        safeSetStorage('blockudoku_highscore', highScore);
         highScoreEl.textContent = highScore;
     }
 }

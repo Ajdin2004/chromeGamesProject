@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic-Tac-Toe | Chromium Games</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232b2b29'/><path d='M9 9l14 14M23 9L9 23' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/><circle cx='21.5' cy='20' r='6' fill='none' stroke='%23c9c5bb' stroke-width='3.5'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/tictactoe.svg"><rect width='32' height='32' rx='6' fill='%232b2b29'/><path d='M9 9l14 14M23 9L9 23' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/><circle cx='21.5' cy='20' r='6' fill='none' stroke='%23c9c5bb' stroke-width='3.5'/></svg>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -493,12 +493,13 @@
         // Theme toggle — dark is the default, persisted across all games
         (function () {
             var KEY = 'cg_theme';
-            var theme = localStorage.getItem(KEY) || 'dark';
+            var theme = 'dark';
+            try { theme = localStorage.getItem(KEY) || 'dark'; } catch (e) {}
             document.documentElement.setAttribute('data-theme', theme);
             var btn = document.getElementById('theme-toggle');
             if (btn) btn.addEventListener('click', function () {
                 theme = theme === 'dark' ? 'light' : 'dark';
-                localStorage.setItem(KEY, theme);
+                try { localStorage.setItem(KEY, theme); } catch (e) {}
                 document.documentElement.setAttribute('data-theme', theme);
             });
         })();

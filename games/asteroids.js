@@ -139,8 +139,15 @@ const STATE_PLAYING = 1;
 const STATE_GAMEOVER = 2;
 let gameState = STATE_START;
 
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 let score = 0;
-let highScore = parseInt(localStorage.getItem('asteroids_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('asteroids_highscore')) || 0;
 let lives = 3;
 let wave = 1;
 let survivalTime = 0; // Elapsed Game Time in Seconds
@@ -618,7 +625,7 @@ if (isTouchDevice && touchState.joystick.active) {
                 score += (4 - a.level) * 20;
                 if (score > highScore) {
                     highScore = score;
-                    localStorage.setItem('asteroids_highscore', highScore);
+                    safeSetStorage('asteroids_highscore', highScore);
                 }
 
                 trySpawnPowerup(a.x, a.y);

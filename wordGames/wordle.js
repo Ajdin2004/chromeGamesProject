@@ -91,12 +91,14 @@ const TODAY_DATE_STR = (() => {
 
 // Prune old daily saves so localStorage doesn't grow forever
 function pruneOldSaves() {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('wordle_save_') && k !== `wordle_save_${TODAY_DATE_STR}`) {
-            localStorage.removeItem(k);
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('wordle_save_') && k !== `wordle_save_${TODAY_DATE_STR}`) {
+                localStorage.removeItem(k);
+            }
         }
-    }
+    } catch (e) { /* ignore */ }
 }
 function getDailyWord() {
     const now = new Date();
@@ -138,7 +140,8 @@ function initBoard() {
 }
 
 function restoreDailyProgress() {
-    const savedData = JSON.parse(localStorage.getItem(`wordle_save_${TODAY_DATE_STR}`));
+    let savedData = null;
+    try { savedData = JSON.parse(localStorage.getItem(`wordle_save_${TODAY_DATE_STR}`)); } catch (e) { /* ignore */ }
     if (!savedData) return;
 
     boardStateHistory = savedData.history || [];
@@ -171,16 +174,20 @@ function saveDailyProgress(passed) {
         gameOver: gameOver,
         passed: passed
     };
-    localStorage.setItem(`wordle_save_${TODAY_DATE_STR}`, JSON.stringify(data));
+    try { localStorage.setItem(`wordle_save_${TODAY_DATE_STR}`, JSON.stringify(data)); } catch (e) { /* ignore */ }
 }
 
 function updateStats(passed) {
-    let stats = JSON.parse(localStorage.getItem('wordle_stats')) || {
-        played: 0,
-        wins: 0,
-        currentStreak: 0,
-        maxStreak: 0
-    };
+    let stats = null;
+    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
+    if (!stats) {
+        stats = {
+            played: 0,
+            wins: 0,
+            currentStreak: 0,
+            maxStreak: 0
+        };
+    }
 
     stats.played++;
     if (passed) {
@@ -191,8 +198,10 @@ function updateStats(passed) {
         stats.currentStreak = 0;
     }
 
-    localStorage.setItem('wordle_stats', JSON.stringify(stats));
-    localStorage.setItem('wordle_streak', stats.currentStreak); // Syncs with Arcade Hub Leaderboard
+    try {
+        localStorage.setItem('wordle_stats', JSON.stringify(stats));
+        localStorage.setItem('wordle_streak', stats.currentStreak); // Syncs with Arcade Hub Leaderboard
+    } catch (e) { /* ignore */ }
 }
 
 function showToast(msg) {
@@ -382,9 +391,13 @@ fetchWordList();      // background refresh of the full guess list
 
 const statsModal = document.getElementById('stats-modal');
 document.getElementById('stats-btn').addEventListener('click', () => {
-    const stats = JSON.parse(localStorage.getItem('wordle_stats')) || {
-        played: 0, wins: 0, currentStreak: 0, maxStreak: 0
-    };
+    let stats = null;
+    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
+    if (!stats) {
+        stats = {
+            played: 0, wins: 0, currentStreak: 0, maxStreak: 0
+        };
+    }
     const winPct = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
     document.getElementById('stat-played').textContent = stats.played;
     document.getElementById('stat-win-pct').textContent = winPct;
@@ -429,9 +442,19 @@ document.getElementById('share-btn').addEventListener('click', async () => {
 });
 
 // --- Wallpaper & Particle Interactions ---
-let particlesActive = localStorage.getItem('wordle_wallpaper') !== 'false';
+let particlesActive = true;
+try { particlesActive = localStorage.getItem('wordle_wallpaper') !== 'false'; } catch (e) { /* ignore */ }
 const btnWallpaper = document.getElementById('btn-wallpaper');
 const particles = document.querySelectorAll('.particle');
+
+function syncWallpaperButton() {
+    if (!btnWallpaper) return;
+    btnWallpaper.classList.toggle('active', particlesActive);
+    btnWallpaper.title = particlesActive ? 'Hide particles' : 'Show particles';
+    const icon = btnWallpaper.querySelector('i');
+    if (icon) icon.className = particlesActive ? 'fa-solid fa-image' : 'fa-regular fa-image';
+}
+syncWallpaperButton();
 
 // 1. Apply the initial state on page load
 if (!particlesActive) {
@@ -442,7 +465,8 @@ if (!particlesActive) {
 if (btnWallpaper) {
     btnWallpaper.addEventListener('click', () => {
         particlesActive = !particlesActive;
-        localStorage.setItem('wordle_wallpaper', particlesActive); 
+        try { localStorage.setItem('wordle_wallpaper', particlesActive); } catch (e) { /* ignore */ }
+        syncWallpaperButton(); 
         
         if (!particlesActive) {
             // Pop all particles in place and hide them

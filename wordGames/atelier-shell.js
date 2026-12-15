@@ -17,36 +17,48 @@
         if (icon) icon.className = on ? 'fa-solid fa-image' : 'fa-regular fa-image';
     }
 
-    /* Preload the page's wallpaper image so the first toggle
-       shows it instantly instead of a blank fade while the
-       browser fetches it on demand. */
-    function preloadWallpaper() {
+    function getWallpaperUrl() {
         var raw = '';
         try {
             raw = getComputedStyle(document.documentElement).getPropertyValue('--wallpaper') || '';
-        } catch (e) { return; }
+        } catch (e) { return ''; }
         var match = raw.match(/url\(\s*['"]?([^'"]+?)['"]?\s*\)/i);
-        if (match && match[1]) {
-            var img = new Image();
-            img.src = match[1].trim();
-        }
+        return (match && match[1]) ? match[1].trim() : '';
+    }
+
+    /* Preload the page's wallpaper image so the first toggle
+       shows it instantly instead of a blank fade while the
+       browser fetches it on demand. */
+    function preloadWallpaper(url) {
+        if (!url) return;
+        var img = new Image();
+        img.src = url;
     }
 
     function init() {
-        preloadWallpaper();
+        var wallpaperUrl = getWallpaperUrl();
+        if (wallpaperUrl) {
+            preloadWallpaper(wallpaperUrl);
 
-        var on = false;
-        try { on = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
-        apply(on);
-
-        var btn = document.getElementById('btn-wallpaper');
-        if (!btn) {
-            return;
-        }
-        btn.addEventListener('click', function () {
-            on = !document.body.classList.contains('wallpaper-on');
-            try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+            var on = false;
+            try { on = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
+            if (location.search.indexOf('wallpaper=1') !== -1) on = true;
             apply(on);
+
+            var btn = document.getElementById('btn-wallpaper');
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    on = !document.body.classList.contains('wallpaper-on');
+                    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+                    apply(on);
+                });
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            var openModals = document.querySelectorAll('.modal-overlay.active');
+            openModals.forEach(function (m) { m.classList.remove('active'); });
         });
     }
 

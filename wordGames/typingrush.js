@@ -135,7 +135,8 @@ let tier = 1;
 let maxTierReached = 1;
 let score = 0;
 let startBest = 0;
-let bestScore = parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10);
+let bestScore = 0;
+try { bestScore = parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10); } catch (e) { /* ignore */ }
 let combo = 0;
 let largestCombo = 0;
 let lives = START_LIVES;
@@ -463,7 +464,7 @@ function wordComplete() {
 
     if (score > bestScore) {
         bestScore = score;
-        localStorage.setItem(HIGHSCORE_KEY, String(bestScore));
+        try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     }
 
     maxTierReached = Math.max(maxTierReached, tier);
@@ -603,7 +604,7 @@ function endGame() {
     const acc = totalKeys > 0 ? Math.round((totalCorrectKeys / totalKeys) * 100) : 100;
 
     const isNewBest = mode === 'rush' && score > startBest;
-    localStorage.setItem(HIGHSCORE_KEY, String(bestScore));
+    try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     saveStats(wpm, acc);
 
     els.goScore.textContent = score.toLocaleString();
@@ -631,7 +632,7 @@ function saveStats(finalWpm, finalAccuracy) {
     s.totalWords = (s.totalWords || 0) + wordsCompleted;
     s.totalKeys = (s.totalKeys || 0) + totalKeys;
     s.totalWrong = (s.totalWrong || 0) + (totalKeys - totalCorrectKeys);
-    localStorage.setItem(STATS_KEY, JSON.stringify(s));
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
 }
 
 function openStats() {
@@ -735,6 +736,12 @@ els.skipBtn.addEventListener('click', () => {
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
+
+    if (k === 'Escape' && !els.statsModal.classList.contains('hidden')) {
+        els.statsModal.classList.add('hidden');
+        return;
+    }
+    if (!els.statsModal.classList.contains('hidden')) return;
 
     if (k === 'Enter' && (state === 'idle' || state === 'over')) {
         startGame(mode);

@@ -1,0 +1,1327 @@
+// ============================================================
+//  Orbital Launch — Fullscreen Multi-Stage Rocket Rarity Trivia
+//  Daily Launch (7 prompts, 25s each) + Endless Launch (3 fuel cells)
+// ============================================================
+
+(function () {
+    'use strict';
+
+    const PROMPT_SECONDS = 25;
+    const DAILY_COUNT = 7;
+    const MAX_HEARTS = 3;
+    const STORAGE_BEST_ALT = 'orbitallaunch_best_alt';
+    const STORAGE_STATS = 'orbitallaunch_stats';
+    const STORAGE_SFX = 'orbitallaunch_sfx';
+
+    // ---------------- Milestones & Rocket Stages ----------------
+    const MILESTONES = [
+        { alt: 0,     short: 'Pad',          label: 'Launch Pad · Sea Level',    planet: null },
+        { alt: 100,   short: 'Space',        label: 'Kármán Line · Space',       planet: 'karman' },
+        { alt: 400,   short: 'LEO',          label: 'Low Earth Orbit · Stage 2', planet: null },
+        { alt: 1200,  short: 'Moon',         label: 'Lunar Orbit',               planet: 'moon' },
+        { alt: 2400,  short: 'Mars',         label: 'Mars Flyby · Stage 3',      planet: 'mars' },
+        { alt: 3800,  short: 'Jupiter',      label: 'Jovian System',             planet: 'jupiter' },
+        { alt: 5200,  short: 'Saturn',       label: 'Saturn Rings · Stage 4',    planet: 'saturn' },
+        { alt: 6800,  short: 'Uranus',       label: 'Uranian Ice Giant',         planet: 'uranus' },
+        { alt: 8500,  short: 'Neptune',      label: 'Neptunian Outer Rim',       planet: 'neptune' },
+        { alt: 10500, short: 'Interstellar', label: 'Interstellar Deep Space',   planet: 'interstellar' }
+    ];
+
+    const STAGES = [
+        { num: 1, minAlt: 0,    name: 'STAGE 1 · HEAVY BOOSTERS', callout: 'MAIN ENGINE IGNITION' },
+        { num: 2, minAlt: 400,  name: 'STAGE 2 · ORBITAL CORE',   callout: 'STAGE 1 SEPARATION · SRB JETTISON' },
+        { num: 3, minAlt: 2400, name: 'STAGE 3 · DEEP TRANSFER',  callout: 'STAGE 2 SEPARATION · TRANS-PLANETARY BURN' },
+        { num: 4, minAlt: 5200, name: 'STAGE 4 · ION CRUISER',    callout: 'STAGE 3 SEPARATION · ION ARRAYS DEPLOYED' }
+    ];
+
+    const ACHIEVEMENTS = [
+        { id: 'liftoff',      name: 'Liftoff!',            desc: 'Clear the launch pad with a valid answer.',     icon: 'fa-rocket',          check: ctx => ctx.totalAlt > 0 },
+        { id: 'karman',       name: 'Edge of Space',       desc: 'Cross the Kármán Line (100 km).',               icon: 'fa-earth-americas',  check: ctx => ctx.totalAlt >= 100 },
+        { id: 'leo',          name: 'Stage 1 Separation',  desc: 'Reach Low Earth Orbit (400 km).',               icon: 'fa-satellite',       check: ctx => ctx.totalAlt >= 400 },
+        { id: 'moon',         name: 'Lunar Flyby',         desc: 'Reach the Moon (1,200 km).',                    icon: 'fa-moon',            check: ctx => ctx.totalAlt >= 1200 },
+        { id: 'mars',         name: 'Red Planet',          desc: 'Reach Mars & Stage 2 Separation (2,400 km).',   icon: 'fa-circle-dot',      check: ctx => ctx.totalAlt >= 2400 },
+        { id: 'jupiter',      name: 'King of Planets',     desc: 'Reach Jupiter (3,800 km).',                     icon: 'fa-meteor',          check: ctx => ctx.totalAlt >= 3800 },
+        { id: 'saturn',       name: 'Ring Bearer',         desc: 'Reach Saturn & Stage 3 Separation (5,200 km).', icon: 'fa-ring',            check: ctx => ctx.totalAlt >= 5200 },
+        { id: 'uranus',       name: 'Tilted World',        desc: 'Reach Uranus (6,800 km).',                      icon: 'fa-circle-notch',    check: ctx => ctx.totalAlt >= 6800 },
+        { id: 'neptune',      name: 'Outer Rim',           desc: 'Reach Neptune (8,500 km).',                     icon: 'fa-wind',            check: ctx => ctx.totalAlt >= 8500 },
+        { id: 'interstellar', name: 'Interstellar',        desc: 'Enter Interstellar Space (10,500 km).',         icon: 'fa-star',            check: ctx => ctx.totalAlt >= 10500 },
+        { id: 'supernova',    name: 'Supernova Answer',    desc: 'Submit an answer with rarity 90+.',             icon: 'fa-gem',             check: ctx => ctx.rarity >= 90 },
+        { id: 'flawless',     name: 'Flawless Launch',     desc: 'Complete all 7 Daily burns without stalling.',  icon: 'fa-medal',           check: ctx => ctx.flawlessDaily }
+    ];
+
+    function getMilestone(alt) {
+        let cur = MILESTONES[0];
+        for (const m of MILESTONES) {
+            if (alt >= m.alt) cur = m;
+        }
+        return cur;
+    }
+
+    function getStage(alt) {
+        let cur = STAGES[0];
+        for (const s of STAGES) {
+            if (alt >= s.minAlt) cur = s;
+        }
+        return cur;
+    }
+
+    function getTier(rarity) {
+        if (rarity >= 85) return { key: 'legendary', label: 'Supernova Gem',  cls: 'tier-legendary', emoji: '🌟' };
+        if (rarity >= 60) return { key: 'abyssal',   label: 'Orbital',        cls: 'tier-abyssal',   emoji: '🛰️' };
+        if (rarity >= 30) return { key: 'deep',      label: 'Stratosphere',   cls: 'tier-deep',      emoji: '🚀' };
+        return                   { key: 'shallow',   label: 'Troposphere',    cls: 'tier-shallow',   emoji: '☁️' };
+    }
+
+    function calcBaseKm(rarity) {
+        return Math.round(35 + rarity * 9.5);
+    }
+
+    function calcSpeedBonus(secondsLeft) {
+        if (secondsLeft <= 0) return 0;
+        return Math.round((Math.max(0, Math.min(PROMPT_SECONDS, secondsLeft)) / PROMPT_SECONDS) * 50);
+    }
+
+    // ---------------- DOM References ----------------
+    const spaceCanvas = document.getElementById('space-canvas');
+    const stageCallout = document.getElementById('stage-callout');
+    const stageCalloutText = document.getElementById('stage-callout-text');
+    const achToast = document.getElementById('ach-toast');
+    const achToastIcon = document.getElementById('ach-toast-icon');
+    const achToastTitle = document.getElementById('ach-toast-title');
+    const achToastDesc = document.getElementById('ach-toast-desc');
+
+    const btnModeDaily = document.getElementById('btn-mode-daily');
+    const btnModeEndless = document.getElementById('btn-mode-endless');
+    const statBestAlt = document.getElementById('stat-best-alt');
+    const statStreak = document.getElementById('stat-streak');
+    const btnAchievements = document.getElementById('btn-achievements');
+    const achCountLabel = document.getElementById('ach-count-label');
+    const btnSfx = document.getElementById('btn-sfx');
+    const btnStats = document.getElementById('btn-stats');
+    const btnHelp = document.getElementById('btn-help');
+
+    const stageBadge = document.getElementById('stage-badge');
+    const altitudeReadout = document.getElementById('altitude-readout');
+    const zoneNameLabel = document.getElementById('zone-name-label');
+    const milestoneList = document.getElementById('milestone-list');
+    const milestoneTrackFill = document.getElementById('milestone-track-fill');
+
+    const startCard = document.getElementById('start-card');
+    const startDesc = document.getElementById('start-desc');
+    const btnStartLaunch = document.getElementById('btn-start-launch');
+    const runUI = document.getElementById('run-ui');
+
+    const promptProgress = document.getElementById('prompt-progress');
+    const burnDots = document.getElementById('burn-dots');
+    const fuelHearts = document.getElementById('fuel-hearts');
+    const timerPill = document.getElementById('timer-pill');
+    const timerText = document.getElementById('timer-text');
+    const timerFill = document.getElementById('timer-fill');
+
+    const promptCategory = document.getElementById('prompt-category');
+    const btnHint = document.getElementById('btn-hint');
+    const promptQuestion = document.getElementById('prompt-question');
+    const hintBox = document.getElementById('hint-box');
+
+    const answerForm = document.getElementById('answer-form');
+    const inputBox = document.getElementById('input-box');
+    const answerInput = document.getElementById('answer-input');
+    const btnSubmit = document.getElementById('btn-submit');
+    const feedbackToast = document.getElementById('feedback-toast');
+    const burnFlightBanner = document.getElementById('burn-flight-banner');
+    const burnFlightStatus = document.getElementById('burn-flight-status');
+    const burnFlightTarget = document.getElementById('burn-flight-target');
+    const btnSkipBurn = document.getElementById('btn-skip-burn');
+
+    const revealCard = document.getElementById('reveal-card');
+    const revealStatusLabel = document.getElementById('reveal-status-label');
+    const revealAnswer = document.getElementById('reveal-answer');
+    const revealMeters = document.getElementById('reveal-meters');
+    const revealTier = document.getElementById('reveal-tier');
+    const revealBreakdown = document.getElementById('reveal-breakdown');
+    const benchObviousName = document.getElementById('bench-obvious-name');
+    const benchObviousAlt = document.getElementById('bench-obvious-alt');
+    const benchGemName = document.getElementById('bench-gem-name');
+    const benchGemAlt = document.getElementById('bench-gem-alt');
+    const btnNextPrompt = document.getElementById('btn-next-prompt');
+    const flightHistory = document.getElementById('flight-history');
+
+    const summaryModal = document.getElementById('summary-modal');
+    const summaryTitle = document.getElementById('summary-title');
+    const summaryAlt = document.getElementById('summary-alt');
+    const summaryZone = document.getElementById('summary-zone');
+    const summaryNewbest = document.getElementById('summary-newbest');
+    const sumMode = document.getElementById('sum-mode');
+    const sumBest = document.getElementById('sum-best');
+    const sumDeepest = document.getElementById('sum-deepest');
+    const sumAvgRarity = document.getElementById('sum-avg-rarity');
+    const summaryLog = document.getElementById('summary-log');
+    const btnShareLog = document.getElementById('btn-share-log');
+    const btnPlayAgain = document.getElementById('btn-play-again');
+    const btnCloseSummary = document.getElementById('btn-close-summary');
+
+    const achModal = document.getElementById('ach-modal');
+    const achModalSub = document.getElementById('ach-modal-sub');
+    const achGrid = document.getElementById('ach-grid');
+    const btnCloseAch = document.getElementById('btn-close-ach');
+
+    const statsModal = document.getElementById('stats-modal');
+    const btnCloseStats = document.getElementById('btn-close-stats');
+    const helpModal = document.getElementById('help-modal');
+    const btnCloseHelp = document.getElementById('btn-close-help');
+
+    // ---------------- Web Audio SFX ----------------
+    let audioCtx = null;
+    let sfxEnabled = true;
+    try { sfxEnabled = localStorage.getItem(STORAGE_SFX) !== 'off'; } catch (e) { /* ignore */ }
+
+    function initAudio() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { /* ignore */ }
+    }
+
+    function updateSfxBtn() {
+        btnSfx.classList.toggle('active', !sfxEnabled);
+        btnSfx.innerHTML = sfxEnabled
+            ? '<i class="fa-solid fa-volume-high"></i>'
+            : '<i class="fa-solid fa-volume-xmark"></i>';
+        btnSfx.title = sfxEnabled ? 'Mute sound' : 'Unmute sound';
+    }
+
+    const Sound = {
+        ignition(isGem) {
+            if (!sfxEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            // Thruster roar using filtered noise buffer
+            const dur = isGem ? 0.85 : 0.55;
+            const bufLen = Math.floor(audioCtx.sampleRate * dur);
+            const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1);
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buf;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(240, now);
+            filter.frequency.exponentialRampToValueAtTime(920, now + dur * 0.6);
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(now);
+            noise.stop(now + dur);
+
+            if (isGem) {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + 0.08 + idx * 0.06);
+                    g.gain.setValueAtTime(0.08, now + 0.08 + idx * 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.35 + idx * 0.06);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now + 0.08 + idx * 0.06);
+                    o.stop(now + 0.38 + idx * 0.06);
+                });
+            }
+        },
+        stageSep() {
+            if (!sfxEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [320, 640, 960].forEach((freq, idx) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = idx === 0 ? 'square' : 'sine';
+                o.frequency.setValueAtTime(freq, now + idx * 0.07);
+                g.gain.setValueAtTime(0.09, now + idx * 0.07);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.32 + idx * 0.07);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now + idx * 0.07);
+                o.stop(now + 0.35 + idx * 0.07);
+            });
+        },
+        achievement() {
+            if (!sfxEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [587.33, 783.99, 987.77, 1174.66].forEach((freq, idx) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(freq, now + idx * 0.07);
+                g.gain.setValueAtTime(0.09, now + idx * 0.07);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.42 + idx * 0.07);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now + idx * 0.07);
+                o.stop(now + 0.45 + idx * 0.07);
+            });
+        },
+        error() {
+            if (!sfxEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(170, now);
+            o.frequency.exponentialRampToValueAtTime(105, now + 0.16);
+            g.gain.setValueAtTime(0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + 0.18);
+        },
+        tickUrgent() {
+            if (!sfxEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(860, now);
+            g.gain.setValueAtTime(0.04, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now);
+            o.stop(now + 0.08);
+        }
+    };
+
+    // ---------------- Date & Seeded RNG ----------------
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function getTodayKey(d = new Date()) {
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+    function getYesterdayKey() {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return getTodayKey(d);
+    }
+    function hashStr(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+    function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+            a |= 0;
+            a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    function shuffleSeeded(arr, rng) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = out[i];
+            out[i] = out[j];
+            out[j] = tmp;
+        }
+        return out;
+    }
+
+    // ---------------- Answer Normalization & Fuzzy Match ----------------
+    function normalizeText(raw) {
+        return String(raw || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/&/g, ' and ')
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/^(the|a|an)\s+/i, '');
+    }
+
+    function levenshtein(a, b) {
+        const m = a.length;
+        const n = b.length;
+        if (Math.abs(m - n) > 2) return 99;
+        const dp = new Array(n + 1);
+        for (let j = 0; j <= n; j++) dp[j] = j;
+        for (let i = 1; i <= m; i++) {
+            let prev = dp[0];
+            dp[0] = i;
+            for (let j = 1; j <= n; j++) {
+                const tmp = dp[j];
+                if (a[i - 1] === b[j - 1]) dp[j] = prev;
+                else dp[j] = 1 + Math.min(prev, dp[j], dp[j - 1]);
+                prev = tmp;
+            }
+        }
+        return dp[n];
+    }
+
+    function matchAnswer(promptObj, userRaw) {
+        const norm = normalizeText(userRaw);
+        if (!norm) return null;
+
+        for (const ans of promptObj.answers) {
+            const candidates = [ans.text].concat(ans.aliases || []);
+            for (const c of candidates) {
+                if (normalizeText(c) === norm) return { ans, fuzzy: false };
+            }
+        }
+
+        if (norm.length >= 5) {
+            let best = null;
+            let bestDist = 2;
+            for (const ans of promptObj.answers) {
+                const candidates = [ans.text].concat(ans.aliases || []);
+                for (const c of candidates) {
+                    const cn = normalizeText(c);
+                    if (cn.length < 5) continue;
+                    const dist = levenshtein(norm, cn);
+                    if (dist === 1 && dist < bestDist) {
+                        bestDist = dist;
+                        best = ans;
+                    }
+                }
+            }
+            if (best) return { ans: best, fuzzy: true };
+        }
+        return null;
+    }
+
+    function getPromptExtremes(promptObj) {
+        const sorted = [...promptObj.answers].sort((a, b) => a.rarity - b.rarity);
+        return { obvious: sorted[0], gem: sorted[sorted.length - 1] };
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[s]);
+    }
+
+    // ---------------- Persistent Stats & Achievements ----------------
+    const DEFAULT_STATS = {
+        bestAlt: 0,
+        bestDailyAlt: 0,
+        bestEndlessAlt: 0,
+        bestBurnKm: 0,
+        dailyRuns: 0,
+        streak: 0,
+        lastDailyDate: '',
+        tiers: { shallow: 0, deep: 0, abyssal: 0, legendary: 0 },
+        unlockedAchievements: [],
+        dailyState: null
+    };
+
+    function loadStats() {
+        try {
+            const raw = localStorage.getItem(STORAGE_STATS);
+            if (!raw) return structuredClone(DEFAULT_STATS);
+            const parsed = JSON.parse(raw);
+            return {
+                ...structuredClone(DEFAULT_STATS),
+                ...parsed,
+                tiers: { ...DEFAULT_STATS.tiers, ...(parsed.tiers || {}) },
+                unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : []
+            };
+        } catch (e) {
+            return structuredClone(DEFAULT_STATS);
+        }
+    }
+
+    function saveStats() {
+        try {
+            localStorage.setItem(STORAGE_STATS, JSON.stringify(stats));
+            localStorage.setItem(STORAGE_BEST_ALT, String(stats.bestAlt));
+        } catch (e) { /* ignore */ }
+    }
+
+    let stats = loadStats();
+
+    // ---------------- Game State ----------------
+    let promptsData = [];
+    let mode = 'daily';
+    let runActive = false;
+    let runFinished = false;
+    let totalAlt = 0;
+    let currentStageNum = 1;
+    let hearts = MAX_HEARTS;
+    let promptIdx = 0;
+    let runQueue = [];
+    let currentPrompt = null;
+    let promptResolved = false;
+    let usedAnswers = new Set();
+    let runLogs = [];
+    let isNewRecordThisRun = false;
+    let burnTargetAlt = 0;
+    let justSubmittedAt = 0;
+
+    let timerHandle = null;
+    let promptStartMs = 0;
+    let lastUrgentSec = -1;
+
+    let lastHudAlt = -1;
+    let lastHudStage = -1;
+    let lastHudMilestone = -1;
+    let lastHudHasAlt = null;
+    let lastHudPct = '';
+
+    // ---------------- Achievement Queue ----------------
+    const achQueue = [];
+    let achToastTimer = 0;
+    let stageCalloutTimer = 0;
+
+    function unlockAchievements(ctx) {
+        let unlockedAny = false;
+        for (const a of ACHIEVEMENTS) {
+            if (!stats.unlockedAchievements.includes(a.id) && a.check(ctx)) {
+                stats.unlockedAchievements.push(a.id);
+                achQueue.push(a);
+                unlockedAny = true;
+            }
+        }
+        if (unlockedAny) {
+            saveStats();
+            renderAchievementsHeader();
+            pumpAchToast();
+        }
+    }
+
+    function pumpAchToast() {
+        if (achToastTimer || !achQueue.length) return;
+        const next = achQueue.shift();
+        achToastIcon.className = `fa-solid ${next.icon}`;
+        achToastTitle.textContent = next.name;
+        achToastDesc.textContent = next.desc;
+        achToast.classList.add('visible');
+        Sound.achievement();
+        achToastTimer = window.setTimeout(() => {
+            achToast.classList.remove('visible');
+            achToastTimer = 0;
+            if (achQueue.length) pumpAchToast();
+        }, 3100);
+    }
+
+    function showStageCallout(text) {
+        window.clearTimeout(stageCalloutTimer);
+        stageCalloutText.textContent = text;
+        stageCallout.classList.add('visible');
+        stageCalloutTimer = window.setTimeout(() => {
+            stageCallout.classList.remove('visible');
+        }, 2800);
+    }
+
+    function renderAchievementsHeader() {
+        achCountLabel.textContent = `${stats.unlockedAchievements.length}/${ACHIEVEMENTS.length}`;
+    }
+
+    function openAchievementsModal() {
+        achModalSub.textContent = `${stats.unlockedAchievements.length} of ${ACHIEVEMENTS.length} unlocked across all launches.`;
+        achGrid.innerHTML = '';
+        for (const a of ACHIEVEMENTS) {
+            const ok = stats.unlockedAchievements.includes(a.id);
+            const card = document.createElement('div');
+            card.className = `ach-card${ok ? ' unlocked' : ''}`;
+            card.innerHTML = `
+                <div class="ach-icon"><i class="fa-solid ${a.icon}"></i></div>
+                <div>
+                    <div class="ach-name">${escapeHtml(a.name)}</div>
+                    <div class="ach-req">${escapeHtml(a.desc)}</div>
+                </div>
+            `;
+            achGrid.appendChild(card);
+        }
+        achModal.classList.add('active');
+    }
+
+    // ---------------- Milestone Ruler ----------------
+    function initMilestoneList() {
+        const rows = milestoneList.querySelectorAll('.milestone-row');
+        rows.forEach(r => r.remove());
+        for (const m of MILESTONES) {
+            const row = document.createElement('div');
+            row.className = 'milestone-row';
+            row.dataset.alt = String(m.alt);
+            row.innerHTML = `<span>${m.short}</span><span class="milestone-km">${m.alt >= 1000 ? (m.alt / 1000).toFixed(1) + 'k' : m.alt}</span>`;
+            milestoneList.appendChild(row);
+        }
+    }
+
+    function updateTelemetryHud(alt) {
+        const rounded = Math.round(alt);
+        const m = getMilestone(alt);
+        const s = getStage(alt);
+        const hasAlt = alt > 0;
+        const pctVal = Math.min(100, Math.pow(Math.min(alt, 10500) / 10500, 0.58) * 100);
+        const pctStr = `${pctVal.toFixed(1)}%`;
+
+        if (rounded !== lastHudAlt) {
+            lastHudAlt = rounded;
+            altitudeReadout.textContent = `${rounded.toLocaleString()} km`;
+            if (burnFlightBanner && burnFlightBanner.classList.contains('visible')) {
+                burnFlightTarget.textContent = `${rounded.toLocaleString()} / ${Math.round(burnTargetAlt).toLocaleString()} km`;
+            }
+        }
+
+        if (m.alt !== lastHudMilestone || hasAlt !== lastHudHasAlt) {
+            lastHudMilestone = m.alt;
+            lastHudHasAlt = hasAlt;
+            zoneNameLabel.textContent = m.label;
+            const rows = milestoneList.querySelectorAll('.milestone-row');
+            rows.forEach(row => {
+                const mAlt = Number(row.dataset.alt);
+                row.classList.toggle('reached', alt >= mAlt && (mAlt > 0 || alt > 0));
+                row.classList.toggle('current', m.alt === mAlt);
+            });
+        }
+
+        if (s.num !== lastHudStage) {
+            lastHudStage = s.num;
+            stageBadge.innerHTML = `<i class="fa-solid fa-fire"></i> ${s.name}`;
+        }
+
+        if (pctStr !== lastHudPct) {
+            lastHudPct = pctStr;
+            milestoneTrackFill.style.height = pctStr;
+        }
+    }
+
+    // ---------------- Visuals & Flight Callbacks ----------------
+    function setBurnBannerVisible(visible) {
+        if (!burnFlightBanner) return;
+        burnFlightBanner.classList.toggle('visible', Boolean(visible));
+    }
+
+    function resetTransientEffects() {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        window.clearTimeout(achToastTimer);
+        achToastTimer = 0;
+        achQueue.length = 0;
+        achToast.classList.remove('visible');
+        window.clearTimeout(stageCalloutTimer);
+        stageCalloutTimer = 0;
+        stageCallout.classList.remove('visible');
+        setBurnBannerVisible(false);
+    }
+
+    function isAnyModalOpen() {
+        return Boolean(document.querySelector('.modal-overlay.active'));
+    }
+
+    function onAltitudeStep(curAlt, prevAlt) {
+        updateTelemetryHud(curAlt);
+        if (runActive && curAlt > prevAlt) {
+            const nextStage = getStage(curAlt);
+            if (nextStage.num > currentStageNum) {
+                currentStageNum = nextStage.num;
+                if (window.OrbitalVisuals) {
+                    window.OrbitalVisuals.triggerStageSeparation(currentStageNum);
+                }
+                Sound.stageSep();
+                showStageCallout(nextStage.callout);
+            }
+            unlockAchievements({ totalAlt: curAlt, rarity: 0, flawlessDaily: false });
+        }
+    }
+
+    function onBurnComplete(log) {
+        setBurnBannerVisible(false);
+        if (!runActive || !log) return;
+
+        stats.tiers[log.tierKey] = (stats.tiers[log.tierKey] || 0) + 1;
+        if (log.km > stats.bestBurnKm) stats.bestBurnKm = log.km;
+        if (totalAlt > stats.bestAlt) {
+            stats.bestAlt = totalAlt;
+            isNewRecordThisRun = true;
+        }
+
+        feedbackToast.className = 'feedback-toast ok';
+        feedbackToast.textContent = log.fuzzy
+            ? `Typo forgiven → ${log.answer} (+${log.km} km)!`
+            : `Thrusters locked: ${log.answer} (+${log.km} km)!`;
+
+        runLogs.push(log);
+
+        const flawlessDaily = mode === 'daily' && runLogs.length === DAILY_COUNT && runLogs.every(l => !l.missed);
+        unlockAchievements({ totalAlt, rarity: log.rarity, flawlessDaily });
+
+        persistProgress();
+        renderHeaderStats();
+        showReveal(log);
+        window.setTimeout(() => {
+            if (revealCard.classList.contains('visible') && !isAnyModalOpen()) {
+                btnNextPrompt.focus();
+            }
+        }, 30);
+    }
+
+    // ---------------- UI Rendering ----------------
+    function renderHeaderStats() {
+        statBestAlt.textContent = `${stats.bestAlt.toLocaleString()} km`;
+        statStreak.textContent = String(stats.streak);
+        renderAchievementsHeader();
+    }
+
+    function renderBurnDots() {
+        burnDots.innerHTML = '';
+        for (let i = 0; i < DAILY_COUNT; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'burn-dot';
+            const log = runLogs[i];
+            if (log) dot.classList.add(log.missed ? 'missed' : 'done');
+            else if (i === promptIdx && runActive && !runFinished) dot.classList.add('current');
+            burnDots.appendChild(dot);
+        }
+    }
+
+    function renderFuelHearts() {
+        fuelHearts.innerHTML = '';
+        for (let i = 0; i < MAX_HEARTS; i++) {
+            const h = document.createElement('i');
+            h.className = `fa-solid fa-fire-flame-simple heart${i >= hearts ? ' lost' : ''}`;
+            fuelHearts.appendChild(h);
+        }
+    }
+
+    function renderHistoryList() {
+        flightHistory.innerHTML = '';
+        for (const l of [...runLogs].reverse()) {
+            const row = document.createElement('div');
+            row.className = 'history-row';
+            const cls = l.missed ? 'tier-missed' : `tier-${l.tierKey}`;
+            row.innerHTML = `
+                <div class="history-left">
+                    <span class="tier-badge ${cls}">${l.emoji} ${l.missed ? 'Stall' : l.tierLabel}</span>
+                    <span class="history-ans">${escapeHtml(l.missed ? l.prompt : l.answer)}</span>
+                </div>
+                <span class="history-alt${l.missed ? ' missed' : ''}">${l.missed ? '+0 km' : `+${l.km} km`}</span>
+            `;
+            flightHistory.appendChild(row);
+        }
+    }
+
+    function showStartScreen() {
+        runActive = false;
+        runFinished = false;
+        resetTransientEffects();
+        startCard.style.display = 'flex';
+        runUI.classList.remove('active');
+
+        const today = getTodayKey();
+        const ds = stats.dailyState;
+        if (mode === 'daily') {
+            if (ds && ds.date === today && ds.completed) {
+                totalAlt = ds.totalAlt || 0;
+                currentStageNum = getStage(totalAlt).num;
+                runLogs = (ds.logs || []).slice();
+                if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
+                startDesc.textContent = `Today's launch finished at ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).label}). Review your flight log or switch to Endless!`;
+                btnStartLaunch.innerHTML = '<i class="fa-solid fa-clipboard-list"></i> VIEW DAILY LOG';
+            } else if (ds && ds.date === today && !ds.completed && Array.isArray(ds.logs) && ds.logs.length > 0 && ds.logs.length < DAILY_COUNT) {
+                totalAlt = ds.totalAlt || 0;
+                currentStageNum = getStage(totalAlt).num;
+                runLogs = ds.logs.slice();
+                const nextBurn = runLogs.length + 1;
+                if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
+                startDesc.textContent = `Daily launch in progress at ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).label}). Resume at Burn ${nextBurn} of ${DAILY_COUNT}.`;
+                btnStartLaunch.innerHTML = `<i class="fa-solid fa-play"></i> Resume Daily Launch (Burn ${nextBurn}/${DAILY_COUNT})`;
+            } else {
+                totalAlt = 0;
+                currentStageNum = 1;
+                runLogs = [];
+                if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
+                updateTelemetryHud(0);
+                startDesc.textContent = '7 prompts, 25 seconds each. Obvious answers clear the pad — rarer answers ignite booster stages and blast past the Moon, Mars, Saturn, and beyond.';
+                btnStartLaunch.innerHTML = '<i class="fa-solid fa-fire"></i> BEGIN LAUNCH';
+            }
+        } else {
+            totalAlt = 0;
+            currentStageNum = 1;
+            runLogs = [];
+            if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
+            updateTelemetryHud(0);
+            startDesc.textContent = 'Endless orbital climb with 3 fuel cells. Keep guessing rare answers to pass every planet into Interstellar Space!';
+            btnStartLaunch.innerHTML = '<i class="fa-solid fa-infinity"></i> BEGIN ENDLESS LAUNCH';
+        }
+    }
+
+    function switchMode(nextMode) {
+        if (mode === nextMode) return;
+        mode = nextMode;
+        btnModeDaily.classList.toggle('active', mode === 'daily');
+        btnModeEndless.classList.toggle('active', mode === 'endless');
+        resetTransientEffects();
+        if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
+        updateTelemetryHud(0);
+        showStartScreen();
+    }
+
+    function startLaunch() {
+        if (!promptsData.length) return;
+        initAudio();
+        resetTransientEffects();
+
+        const today = getTodayKey();
+        const ds = stats.dailyState;
+        if (mode === 'daily' && ds && ds.date === today && ds.completed) {
+            runLogs = (ds.logs || []).slice();
+            totalAlt = ds.totalAlt || 0;
+            currentStageNum = getStage(totalAlt).num;
+            isNewRecordThisRun = false;
+            if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
+            openSummaryModal();
+            return;
+        }
+
+        const resumeDaily = mode === 'daily'
+            && ds
+            && ds.date === today
+            && !ds.completed
+            && Array.isArray(ds.logs)
+            && ds.logs.length > 0
+            && ds.logs.length < DAILY_COUNT;
+
+        runActive = true;
+        runFinished = false;
+        isNewRecordThisRun = false;
+        hearts = MAX_HEARTS;
+
+        if (mode === 'daily') {
+            const rng = mulberry32(hashStr('orbitallaunch-' + today));
+            runQueue = shuffleSeeded(promptsData, rng).slice(0, DAILY_COUNT);
+            burnDots.style.display = 'flex';
+            fuelHearts.classList.remove('visible');
+        } else {
+            runQueue = shuffleSeeded(promptsData, Math.random);
+            burnDots.style.display = 'none';
+            fuelHearts.classList.add('visible');
+            renderFuelHearts();
+        }
+
+        if (resumeDaily) {
+            runLogs = ds.logs.slice();
+            promptIdx = runLogs.length;
+            totalAlt = ds.totalAlt || 0;
+            currentStageNum = getStage(totalAlt).num;
+            if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
+        } else {
+            runLogs = [];
+            promptIdx = 0;
+            totalAlt = 0;
+            currentStageNum = 1;
+            if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
+            updateTelemetryHud(0);
+        }
+
+        startCard.style.display = 'none';
+        runUI.classList.add('active');
+        renderHistoryList();
+
+        loadCurrentPrompt();
+    }
+
+    function loadCurrentPrompt() {
+        if (mode === 'endless' && promptIdx >= runQueue.length) {
+            runQueue = runQueue.concat(shuffleSeeded(promptsData, Math.random));
+        }
+
+        currentPrompt = runQueue[promptIdx];
+        promptResolved = false;
+        usedAnswers = new Set();
+
+        promptProgress.textContent = mode === 'daily' ? `Burn ${promptIdx + 1} / ${DAILY_COUNT}` : `Burn #${promptIdx + 1}`;
+        if (mode === 'daily') renderBurnDots();
+
+        promptCategory.textContent = currentPrompt.category;
+        promptQuestion.textContent = currentPrompt.prompt;
+        hintBox.textContent = currentPrompt.hint;
+        hintBox.classList.remove('visible');
+        btnHint.classList.remove('used');
+
+        setBurnBannerVisible(false);
+        revealCard.classList.remove('visible', 'missed');
+        answerInput.value = '';
+        answerInput.disabled = false;
+        btnSubmit.disabled = false;
+        feedbackToast.className = 'feedback-toast';
+        feedbackToast.textContent = 'Rarer answers deliver higher thrust & altitude.';
+
+        startPromptTimer();
+        window.setTimeout(() => answerInput.focus(), 40);
+    }
+
+    function startPromptTimer() {
+        clearInterval(timerHandle);
+        promptStartMs = performance.now();
+        lastUrgentSec = -1;
+        timerPill.classList.remove('urgent');
+        timerText.textContent = `${PROMPT_SECONDS.toFixed(1)}s`;
+        timerFill.style.width = '100%';
+
+        timerHandle = window.setInterval(() => {
+            if (promptResolved) return;
+            const elapsed = (performance.now() - promptStartMs) / 1000;
+            const rem = Math.max(0, PROMPT_SECONDS - elapsed);
+            timerText.textContent = `${rem.toFixed(1)}s`;
+            timerFill.style.width = `${(rem / PROMPT_SECONDS) * 100}%`;
+
+            if (rem <= 5 && rem > 0) {
+                timerPill.classList.add('urgent');
+                const sec = Math.ceil(rem);
+                if (sec !== lastUrgentSec) {
+                    lastUrgentSec = sec;
+                    Sound.tickUrgent();
+                }
+            }
+            if (rem <= 0) {
+                clearInterval(timerHandle);
+                handleTimeout();
+            }
+        }, 80);
+    }
+
+    function handleGuessSubmit(e) {
+        e.preventDefault();
+        if (!runActive || promptResolved || !currentPrompt) return;
+        if (window.OrbitalVisuals && window.OrbitalVisuals.isBurning()) return;
+        const raw = answerInput.value.trim();
+        if (!raw) return;
+
+        const match = matchAnswer(currentPrompt, raw);
+        if (!match) {
+            Sound.error();
+            inputBox.classList.remove('shake');
+            void inputBox.offsetWidth;
+            inputBox.classList.add('shake');
+            feedbackToast.className = 'feedback-toast err';
+            feedbackToast.textContent = `"${raw}" didn't ignite — try another answer!`;
+            answerInput.select();
+            return;
+        }
+
+        const key = normalizeText(match.ans.text);
+        if (usedAnswers.has(key)) {
+            feedbackToast.className = 'feedback-toast err';
+            feedbackToast.textContent = 'Already used this burn!';
+            return;
+        }
+        usedAnswers.add(key);
+
+        justSubmittedAt = performance.now();
+        promptResolved = true;
+        clearInterval(timerHandle);
+        timerHandle = null;
+        answerInput.disabled = true;
+        btnSubmit.disabled = true;
+
+        const elapsed = (performance.now() - promptStartMs) / 1000;
+        const rem = Math.max(0, PROMPT_SECONDS - elapsed);
+        const baseKm = calcBaseKm(match.ans.rarity);
+        const speedBonus = calcSpeedBonus(rem);
+        const km = baseKm + speedBonus;
+        const tier = getTier(match.ans.rarity);
+        const isGem = match.ans.rarity >= 85;
+
+        const fromAlt = totalAlt;
+        totalAlt += km;
+        burnTargetAlt = totalAlt;
+
+        Sound.ignition(isGem);
+
+        revealCard.classList.remove('visible', 'missed');
+        burnFlightStatus.textContent = isGem ? 'Supernova Ignition · Climbing' : 'Main Engine Burn · Climbing';
+        burnFlightTarget.textContent = `${Math.round(fromAlt).toLocaleString()} / ${Math.round(totalAlt).toLocaleString()} km`;
+        setBurnBannerVisible(true);
+
+        feedbackToast.className = 'feedback-toast ok';
+        feedbackToast.textContent = match.fuzzy
+            ? `Typo forgiven → ${match.ans.text} — climbing +${km} km…`
+            : `Ignition: ${match.ans.text} — climbing +${km} km…`;
+
+        const log = {
+            prompt: currentPrompt.prompt,
+            answer: match.ans.text,
+            rarity: match.ans.rarity,
+            baseKm,
+            speedBonus,
+            km,
+            tierKey: tier.key,
+            tierLabel: tier.label,
+            emoji: tier.emoji,
+            fuzzy: match.fuzzy,
+            missed: false
+        };
+
+        const durationSec = Math.max(2.0, Math.min(3.8, 2.0 + km / 420));
+        if (window.OrbitalVisuals) {
+            window.OrbitalVisuals.startBurn({
+                fromAlt,
+                toAlt: totalAlt,
+                durationSec,
+                isGem,
+                meta: log
+            });
+        } else {
+            onAltitudeStep(totalAlt, fromAlt);
+            onBurnComplete(log);
+        }
+    }
+
+    function handleTimeout() {
+        if (promptResolved || !currentPrompt) return;
+        promptResolved = true;
+        clearInterval(timerHandle);
+        timerHandle = null;
+        answerInput.disabled = true;
+        btnSubmit.disabled = true;
+        setBurnBannerVisible(false);
+        Sound.error();
+
+        if (mode === 'endless') {
+            hearts = Math.max(0, hearts - 1);
+            renderFuelHearts();
+        }
+
+        feedbackToast.className = 'feedback-toast err';
+        feedbackToast.textContent = 'Burn timed out — fuel stalled!';
+
+        const log = {
+            prompt: currentPrompt.prompt,
+            answer: '',
+            rarity: 0,
+            baseKm: 0,
+            speedBonus: 0,
+            km: 0,
+            tierKey: 'missed',
+            tierLabel: 'Stalled',
+            emoji: '💥',
+            missed: true
+        };
+        runLogs.push(log);
+        persistProgress();
+        showReveal(log);
+        window.setTimeout(() => {
+            if (revealCard.classList.contains('visible') && !isAnyModalOpen()) {
+                btnNextPrompt.focus();
+            }
+        }, 30);
+    }
+
+    function showReveal(log) {
+        const { obvious, gem } = getPromptExtremes(currentPrompt);
+
+        revealCard.classList.toggle('missed', log.missed);
+        revealCard.classList.add('visible');
+
+        revealStatusLabel.textContent = log.missed ? 'Burn Stalled' : 'Burn Complete';
+        revealAnswer.textContent = log.missed ? 'No valid answer in time' : log.answer;
+        revealMeters.textContent = log.missed ? '+0 km' : `+${log.km} km`;
+
+        revealTier.className = `tier-badge ${log.missed ? 'tier-missed' : `tier-${log.tierKey}`}`;
+        revealTier.textContent = log.missed ? 'Timed Out' : `${log.tierLabel} (${log.rarity}/100)`;
+
+        revealBreakdown.textContent = log.missed
+            ? (mode === 'endless' ? `Fuel cells: ${hearts}/${MAX_HEARTS}` : 'Proceed to next stage burn')
+            : `${log.baseKm} km base + ${log.speedBonus} km speed`;
+
+        benchObviousName.textContent = obvious.text;
+        benchObviousAlt.textContent = `${calcBaseKm(obvious.rarity)} km`;
+        benchGemName.textContent = gem.text;
+        benchGemAlt.textContent = `${calcBaseKm(gem.rarity)} km`;
+
+        const isDone = (mode === 'daily' && promptIdx + 1 >= DAILY_COUNT) || (mode === 'endless' && hearts <= 0);
+        btnNextPrompt.innerHTML = isDone
+            ? 'VIEW FLIGHT LOG <i class="fa-solid fa-flag-checkered"></i>'
+            : 'NEXT STAGE BURN <i class="fa-solid fa-arrow-right"></i>';
+
+        if (mode === 'daily') renderBurnDots();
+        renderHistoryList();
+    }
+
+    function persistProgress() {
+        if (mode === 'daily') {
+            const today = getTodayKey();
+            const isComplete = runLogs.length >= DAILY_COUNT;
+            if (isComplete && (!stats.dailyState || !stats.dailyState.completed)) {
+                stats.dailyRuns += 1;
+                stats.streak = stats.lastDailyDate === getYesterdayKey() ? stats.streak + 1 : 1;
+                stats.lastDailyDate = today;
+                if (totalAlt > stats.bestDailyAlt) stats.bestDailyAlt = totalAlt;
+            }
+            stats.dailyState = {
+                date: today,
+                completed: isComplete,
+                totalAlt,
+                logs: runLogs
+            };
+        } else if (hearts <= 0 && totalAlt > stats.bestEndlessAlt) {
+            stats.bestEndlessAlt = totalAlt;
+        }
+        saveStats();
+    }
+
+    function advancePrompt() {
+        const dailyDone = mode === 'daily' && promptIdx + 1 >= DAILY_COUNT;
+        const endlessDone = mode === 'endless' && hearts <= 0;
+        if (dailyDone || endlessDone) {
+            runFinished = true;
+            openSummaryModal();
+            return;
+        }
+        promptIdx += 1;
+        loadCurrentPrompt();
+    }
+
+    function openSummaryModal() {
+        const m = getMilestone(totalAlt);
+        summaryTitle.innerHTML = mode === 'daily'
+            ? '<i class="fa-solid fa-rocket"></i> Daily Launch Complete'
+            : '<i class="fa-solid fa-meteor"></i> Endless Flight Complete';
+
+        summaryAlt.textContent = `${totalAlt.toLocaleString()} km`;
+        summaryZone.textContent = m.label;
+        summaryNewbest.classList.toggle('visible', isNewRecordThisRun);
+
+        sumMode.textContent = mode === 'daily' ? `Daily (${getTodayKey()})` : `Endless (${runLogs.length})`;
+        sumBest.textContent = `${stats.bestAlt.toLocaleString()} km`;
+
+        const validLogs = runLogs.filter(l => !l.missed);
+        const topBurn = validLogs.length ? [...validLogs].sort((a, b) => b.km - a.km)[0] : null;
+        sumDeepest.textContent = topBurn ? `${topBurn.answer} (+${topBurn.km} km)` : '—';
+
+        const avgRar = validLogs.length
+            ? Math.round(validLogs.reduce((acc, l) => acc + l.rarity, 0) / validLogs.length)
+            : 0;
+        sumAvgRarity.textContent = `${avgRar}/100`;
+
+        summaryLog.innerHTML = '';
+        for (const l of runLogs) {
+            const row = document.createElement('div');
+            row.className = 'history-row';
+            const cls = l.missed ? 'tier-missed' : `tier-${l.tierKey}`;
+            row.innerHTML = `
+                <div class="history-left">
+                    <span class="tier-badge ${cls}">${l.emoji} ${l.missed ? 'Stall' : l.tierLabel}</span>
+                    <span class="history-ans">${escapeHtml(l.missed ? l.prompt : l.answer)}</span>
+                </div>
+                <span class="history-alt${l.missed ? ' missed' : ''}">${l.missed ? '+0 km' : `+${l.km} km`}</span>
+            `;
+            summaryLog.appendChild(row);
+        }
+
+        btnPlayAgain.textContent = mode === 'daily' ? 'TRY ENDLESS LAUNCH' : 'LAUNCH AGAIN';
+        btnShareLog.classList.remove('copied');
+        btnShareLog.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share Flight Log';
+
+        summaryModal.classList.add('active');
+        if (totalAlt >= 400) runConfetti();
+    }
+
+    function buildShareText() {
+        const m = getMilestone(totalAlt);
+        const header = mode === 'daily'
+            ? `🚀 Orbital Launch — ${getTodayKey()}`
+            : `🚀 Orbital Launch (Endless)`;
+        const lines = runLogs.map((l, idx) =>
+            `${idx + 1}. ${l.emoji} ${l.missed ? '0 km (Stalled)' : `${l.km} km · ${l.tierLabel}`}`
+        );
+        return `${header}\nAltitude: ${totalAlt.toLocaleString()} km (${m.label})\n\n${lines.join('\n')}`;
+    }
+
+    function openStatsModal() {
+        document.getElementById('stats-best-alt').textContent = `${stats.bestAlt.toLocaleString()} km`;
+        document.getElementById('stats-daily-runs').textContent = String(stats.dailyRuns);
+        document.getElementById('stats-streak').textContent = String(stats.streak);
+        document.getElementById('stats-best-pick').textContent = `${stats.bestBurnKm.toLocaleString()} km`;
+
+        document.getElementById('tier-count-shallow').textContent = String(stats.tiers.shallow || 0);
+        document.getElementById('tier-count-deep').textContent = String(stats.tiers.deep || 0);
+        document.getElementById('tier-count-abyssal').textContent = String(stats.tiers.abyssal || 0);
+        document.getElementById('tier-count-legendary').textContent = String(stats.tiers.legendary || 0);
+
+        statsModal.classList.add('active');
+    }
+
+    // ---------------- Confetti ----------------
+    function runConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas || !summaryModal) return;
+        const rect = summaryModal.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        const cctx = canvas.getContext('2d');
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pieces = Array.from({ length: 80 }, () => ({
+            x: Math.random() * rect.width,
+            y: Math.random() * -rect.height,
+            size: 5 + Math.random() * 7,
+            color: ['#f97316', '#38bdf8', '#facc15', '#a855f7', '#f8fafc'][Math.floor(Math.random() * 5)],
+            vy: 90 + Math.random() * 110,
+            vx: (Math.random() - 0.5) * 80,
+            rot: Math.random() * Math.PI * 2
+        }));
+
+        let prev = performance.now();
+        function step(t) {
+            if (!summaryModal.classList.contains('active')) {
+                cctx.clearRect(0, 0, rect.width, rect.height);
+                return;
+            }
+            const dt = Math.min(0.05, (t - prev) / 1000);
+            prev = t;
+            cctx.clearRect(0, 0, rect.width, rect.height);
+            let alive = false;
+            for (const p of pieces) {
+                p.y += p.vy * dt;
+                p.x += p.vx * dt;
+                p.rot += 3 * dt;
+                if (p.y < rect.height + 20) alive = true;
+                cctx.save();
+                cctx.translate(p.x, p.y);
+                cctx.rotate(p.rot);
+                cctx.fillStyle = p.color;
+                cctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                cctx.restore();
+            }
+            if (alive) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    // ---------------- Event Listeners ----------------
+    btnModeDaily.addEventListener('click', () => switchMode('daily'));
+    btnModeEndless.addEventListener('click', () => switchMode('endless'));
+    btnStartLaunch.addEventListener('click', startLaunch);
+    answerForm.addEventListener('submit', handleGuessSubmit);
+    btnNextPrompt.addEventListener('click', advancePrompt);
+    if (btnSkipBurn) {
+        btnSkipBurn.addEventListener('click', () => {
+            if (window.OrbitalVisuals && window.OrbitalVisuals.isBurning()) {
+                window.OrbitalVisuals.finishBurnNow();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.repeat) return;
+        if (!runActive || runFinished || isAnyModalOpen()) return;
+        if (e.target === answerInput) return;
+        if (performance.now() - justSubmittedAt < 120) return;
+
+        const burning = Boolean(window.OrbitalVisuals && window.OrbitalVisuals.isBurning());
+        if (burning) {
+            e.preventDefault();
+            window.OrbitalVisuals.finishBurnNow();
+            return;
+        }
+
+        if (promptResolved) {
+            const target = e.target;
+            if (target instanceof HTMLElement) {
+                const interactive = target.closest('button, a, input, textarea, select');
+                if (interactive && interactive !== btnNextPrompt) return;
+            }
+            e.preventDefault();
+            advancePrompt();
+        }
+    });
+
+    btnHint.addEventListener('click', () => {
+        hintBox.classList.toggle('visible');
+        btnHint.classList.add('used');
+    });
+
+    btnSfx.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+        updateSfxBtn();
+    });
+
+    btnAchievements.addEventListener('click', openAchievementsModal);
+    btnCloseAch.addEventListener('click', () => achModal.classList.remove('active'));
+    btnStats.addEventListener('click', openStatsModal);
+    btnCloseStats.addEventListener('click', () => statsModal.classList.remove('active'));
+    btnHelp.addEventListener('click', () => helpModal.classList.add('active'));
+    btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('active'));
+    btnCloseSummary.addEventListener('click', () => summaryModal.classList.remove('active'));
+
+    btnShareLog.addEventListener('click', async () => {
+        const text = buildShareText();
+        try {
+            await navigator.clipboard.writeText(text);
+            btnShareLog.classList.add('copied');
+            btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Copied Flight Log!';
+        } catch (e) {
+            btnShareLog.textContent = 'Copy failed — select from summary';
+        }
+    });
+
+    btnPlayAgain.addEventListener('click', () => {
+        summaryModal.classList.remove('active');
+        if (mode === 'daily') switchMode('endless');
+        startLaunch();
+    });
+
+    [summaryModal, achModal, statsModal, helpModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+    });
+
+    // ---------------- Bootstrap ----------------
+    async function init() {
+        initMilestoneList();
+        updateSfxBtn();
+        renderHeaderStats();
+
+        if (window.OrbitalVisuals) {
+            window.OrbitalVisuals.init({
+                canvas: spaceCanvas,
+                milestones: MILESTONES,
+                stages: STAGES,
+                onAltitudeStep,
+                onBurnComplete,
+                onPadReady() {
+                    updateTelemetryHud(0);
+                }
+            });
+        } else {
+            updateTelemetryHud(0);
+        }
+
+        try {
+            const res = await fetch('../data/orbitallaunch_prompts.json');
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            promptsData = await res.json();
+            showStartScreen();
+        } catch (err) {
+            startDesc.textContent = 'Unable to load launch prompts dataset. Please refresh or check local server.';
+            btnStartLaunch.disabled = true;
+        }
+    }
+
+    init();
+})();

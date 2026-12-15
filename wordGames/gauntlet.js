@@ -29,7 +29,8 @@ function initAudio() {
     if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
-let sfxEnabled = localStorage.getItem(STORAGE_SFX) !== 'off';
+let sfxEnabled = true;
+try { sfxEnabled = localStorage.getItem(STORAGE_SFX) !== 'off'; } catch (e) { /* ignore */ }
 
 function playTone(type, freqPoints, duration, volume = 0.12) {
     if (!audioCtx || !sfxEnabled) return;
@@ -127,7 +128,7 @@ function loadStats() {
 }
 
 function saveStats() {
-    localStorage.setItem(STORAGE_STATS, JSON.stringify(stats));
+    try { localStorage.setItem(STORAGE_STATS, JSON.stringify(stats)); } catch (e) { /* ignore */ }
 }
 
 function showModal(modal) {
@@ -625,7 +626,7 @@ document.getElementById('btn-close-help').addEventListener('click', () => hideMo
 btnSfx.addEventListener('click', () => {
     initAudio();
     sfxEnabled = !sfxEnabled;
-    localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off');
+    try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
     updateSfxButton();
     if (sfxEnabled) Sound.click();
 });

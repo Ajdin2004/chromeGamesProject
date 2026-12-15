@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Daily Earthdle | 3D Globe Edition</title>
-    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/4238/4238090.png">
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/earthdle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -66,6 +66,38 @@
             height: 100%;
             pointer-events: auto;
             touch-action: none;
+            cursor: grab;
+        }
+        .globe-fullscreen #globe-container:active {
+            cursor: grabbing;
+        }
+        .globe-hover-pill {
+            position: absolute;
+            top: 0.75rem;
+            left: 0.75rem;
+            z-index: 5;
+            pointer-events: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            max-width: calc(100% - 1.5rem);
+            background: rgba(16, 16, 18, 0.88);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.42rem 0.72rem;
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(8px);
+        }
+        .globe-hover-pill i {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+        .globe-hover-pill span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         /* Overlay panel on top of globe */
         .ui-overlay {
@@ -119,9 +151,13 @@
             font-size: 0.8rem;
         }
 
-        .icon-btn:hover {
+        .icon-btn:hover,
+        .icon-btn.active {
             color: var(--primary-cyan);
             border-color: var(--primary-cyan);
+        }
+        .icon-btn.active {
+            background: var(--accent-soft);
         }
 
         .icon-btn.hint-btn {
@@ -655,6 +691,10 @@
             .globe-fullscreen {
                 display: block;
             }
+            .globe-hover-pill {
+                top: 4.75rem;
+                left: 1rem;
+            }
             .ui-overlay {
                 max-width: 1000px;
             }
@@ -705,6 +745,10 @@
 
     <!-- Fullscreen Globe Container (fixed on large screens) -->
     <div class="globe-fullscreen" id="globe-fullscreen" style="touch-action: none;">
+        <div id="globe-hover-pill" class="globe-hover-pill" aria-live="polite">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span id="globe-hover-label">Click any country on Earth</span>
+        </div>
         <div id="globe-container" style="touch-action: none;"></div>
     </div>
 
@@ -720,6 +764,7 @@
                 <button id="btn-hint" class="icon-btn hint-btn" title="Get a Hint"><i class="fa-solid fa-lightbulb"></i><span id="hint-count" class="hint-count">2</span></button>
                 <button id="btn-stats" class="icon-btn" title="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
                 <button id="btn-settings" class="icon-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
+                <button id="btn-rotate" class="icon-btn" title="Toggle Rotation"><i class="fa-solid fa-rotate"></i></button>
                 <button id="btn-help" class="icon-btn" title="How to Play"><i class="fa-solid fa-circle-question"></i></button>
             </div>
         </div>
@@ -784,7 +829,7 @@
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
             <h3>How to Play <i class="fa-solid fa-earth-americas"></i></h3>
-            <p>Guess the mystery target country in 6 attempts or fewer!</p>
+            <p>Click any country on the 3D globe or type its name to guess the mystery target country in 6 attempts or fewer!</p>
             <ul class="modal-list">
                 <li><i class="fa-solid fa-ruler-horizontal" style="color: var(--primary-cyan);"></i> <strong>Distance:</strong> Shows how far your guess is from the mystery target.</li>
                 <li><i class="fa-solid fa-compass" style="color: var(--primary-cyan);"></i> <strong>Direction:</strong> Points toward the target country's location.</li>

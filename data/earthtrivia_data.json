@@ -1,0 +1,1082 @@
+[
+  {
+    "id": "et-stats-001",
+    "category": "stats",
+    "statBadge": "60%+ OF WORLD'S LAKES",
+    "clue": "This northern nation holds over 60% of all natural lakes on Earth and has the world's longest coastline at 202,080 km.",
+    "country": "Canada",
+    "aliases": ["CA"],
+    "fact": "Canada contains more than 879,800 lakes larger than 0.1 square kilometers and borders three oceans—the Atlantic, Pacific, and Arctic."
+  },
+  {
+    "id": "et-stats-002",
+    "category": "stats",
+    "statBadge": "11 TIME ZONES",
+    "clue": "Covering roughly 17.1 million square kilometers, this is the largest country by land area and spans 11 time zones.",
+    "country": "Russia",
+    "aliases": ["Russian Federation"],
+    "fact": "Russia occupies roughly one-eighth of Earth's inhabited land area, stretching from Eastern Europe across northern Asia to the Pacific Ocean."
+  },
+  {
+    "id": "et-stats-003",
+    "category": "stats",
+    "statBadge": "3.3M SAUNAS",
+    "clue": "With ~3.3 million saunas for ~5.5 million people, this Nordic country also consistently leads the world in per-capita coffee consumption (~12 kg/year).",
+    "country": "Finland",
+    "aliases": ["Suomi"],
+    "fact": "Finland has more saunas than passenger cars and has topped the UN World Happiness Report multiple years in a row."
+  },
+  {
+    "id": "et-stats-004",
+    "category": "stats",
+    "statBadge": "24.5 KM ROAD TUNNEL",
+    "clue": "Home to the world's longest road tunnel (the 24.51 km Lærdal Tunnel), this mountainous country also leads globally in electric vehicle adoption (~80%+ of new car sales).",
+    "country": "Norway",
+    "aliases": ["Norge"],
+    "fact": "The Lærdal Tunnel in Norway includes three illuminated mountain caverns designed to break monotony and keep drivers alert."
+  },
+  {
+    "id": "et-stats-005",
+    "category": "stats",
+    "statBadge": "23M+ BICYCLES",
+    "clue": "Roughly a quarter of this flat European country lies below sea level, and it has more bicycles (~23 million) than human residents (~17.8 million).",
+    "country": "Netherlands",
+    "aliases": ["Holland", "The Netherlands"],
+    "fact": "The Netherlands also boasts the world's tallest average adult population and an interconnected network of over 35,000 km of dedicated bike paths."
+  },
+  {
+    "id": "et-stats-006",
+    "category": "stats",
+    "statBadge": "1,300-YEAR-OLD HOTEL",
+    "clue": "This island nation operates the world's oldest continuously running hotel (founded in 705 CE) and has the highest life expectancy among major nations (~84.5 years).",
+    "country": "Japan",
+    "aliases": ["Nippon", "Nihon"],
+    "fact": "Nishiyama Onsen Keiunkan in Yamanashi, Japan has been run by the same family line for over 52 generations."
+  },
+  {
+    "id": "et-stats-007",
+    "category": "stats",
+    "statBadge": "#1 COFFEE PRODUCER",
+    "clue": "Containing ~60% of the Amazon rainforest, this South American giant produces roughly one-third of the world's coffee and is #1 in sugarcane output.",
+    "country": "Brazil",
+    "aliases": ["Brasil"],
+    "fact": "Brazil has been the world's largest coffee producer for more than 150 years and holds the highest freshwater volume of any country."
+  },
+  {
+    "id": "et-stats-008",
+    "category": "stats",
+    "statBadge": "1.4B+ POPULATION",
+    "clue": "Now the world's most populous nation, this country is also the largest global producer of milk, bananas, mangoes, and spices.",
+    "country": "India",
+    "aliases": ["Bharat"],
+    "fact": "India's postal network includes over 155,000 post offices—including a famous floating post office on Dal Lake in Srinagar."
+  },
+  {
+    "id": "et-stats-009",
+    "category": "stats",
+    "statBadge": "45,000+ KM HIGH-SPEED RAIL",
+    "clue": "This East Asian nation operates more than 45,000 km of high-speed railway—more than the rest of the world combined—and leads global tea and rice production.",
+    "country": "China",
+    "aliases": ["People's Republic of China", "PRC"],
+    "fact": "China's high-speed rail network expanded from zero in 2007 to connecting nearly every major city across the country."
+  },
+  {
+    "id": "et-stats-010",
+    "category": "stats",
+    "statBadge": "~100% RENEWABLE POWER",
+    "clue": "This North Atlantic volcanic island generates nearly 100% of its electricity from geothermal and hydroelectric power—and is completely free of mosquitoes.",
+    "country": "Iceland",
+    "aliases": ["Ísland"],
+    "fact": "Iceland's rapid freeze-thaw cycles prevent mosquito pupae from completing their life cycle, making it one of the only habitable places on Earth without them."
+  },
+  {
+    "id": "et-stats-011",
+    "category": "stats",
+    "statBadge": "CARBON-NEGATIVE NATION",
+    "clue": "Tucked in the eastern Himalayas, this kingdom measures progress via Gross National Happiness and is one of the world's few carbon-negative countries.",
+    "country": "Bhutan",
+    "aliases": ["Druk Yul"],
+    "fact": "Bhutan's constitution mandates that at least 60% of the country remain under forest cover, allowing its forests to absorb far more CO2 than it emits."
+  },
+  {
+    "id": "et-stats-012",
+    "category": "stats",
+    "statBadge": "100%+ SHELTER CAPACITY",
+    "clue": "This Alpine nation maintains enough nuclear fallout shelters for more than 100% of its population and ranks #1 globally in per-capita chocolate consumption.",
+    "country": "Switzerland",
+    "aliases": ["Swiss Confederation"],
+    "fact": "Switzerland also holds the world's longest rail tunnel—the 57-kilometer Gotthard Base Tunnel running beneath the Alps."
+  },
+  {
+    "id": "et-stats-013",
+    "category": "stats",
+    "statBadge": "5,614 KM FENCE",
+    "clue": "The world's largest wool and lithium exporter also built the planet's longest continuous fence—stretching 5,614 km across the outback.",
+    "country": "Australia",
+    "aliases": ["Commonwealth of Australia"],
+    "fact": "Built in the 1880s and maintained to protect sheep flocks from wild dingoes, Australia's Dingo Fence is longer than the distance from New York to London."
+  },
+  {
+    "id": "et-stats-014",
+    "category": "stats",
+    "statBadge": "#1 COPPER PRODUCER",
+    "clue": "Spanning 4,300 km north-to-south, this slender nation supplies over a quarter of the world's copper and contains the driest non-polar desert on Earth.",
+    "country": "Chile",
+    "aliases": [],
+    "fact": "Parts of Chile's Atacama Desert have weather stations that have never recorded measurable rainfall in modern history."
+  },
+  {
+    "id": "et-stats-015",
+    "category": "stats",
+    "statBadge": "10,582 KM² SALT FLAT",
+    "clue": "Landlocked in the Andes, this country holds the world's largest salt flat (10,582 km²) and the highest seat of government on Earth at 3,640 meters.",
+    "country": "Bolivia",
+    "aliases": [],
+    "fact": "During the rainy season, Bolivia's Salar de Uyuni becomes a giant natural mirror so flat that satellites use it to calibrate altimeters."
+  },
+  {
+    "id": "et-stats-016",
+    "category": "stats",
+    "statBadge": "NON-RECTANGULAR FLAG",
+    "clue": "This Himalayan nation is the only country on Earth with a non-quadrilateral flag and is home to 8 of the world's 10 highest mountain peaks.",
+    "country": "Nepal",
+    "aliases": [],
+    "fact": "Nepal's double-pennant flag represents the Himalayas and the two major religions—Hinduism and Buddhism—with celestial sun and moon emblems."
+  },
+  {
+    "id": "et-stats-017",
+    "category": "stats",
+    "statBadge": "1,000+ ROBOTS / 10K WORKERS",
+    "clue": "This East Asian peninsula nation leads the world in industrial robot density (over 1,000 robots per 10,000 factory workers) and semiconductor memory output.",
+    "country": "South Korea",
+    "aliases": ["Republic of Korea", "ROK", "Korea"],
+    "fact": "South Korea also boasts one of the highest fiber-to-the-home broadband penetration rates on Earth."
+  },
+  {
+    "id": "et-stats-018",
+    "category": "stats",
+    "statBadge": "15,000+ AIRPORTS",
+    "clue": "Operating more than 15,000 public and private airports—roughly a third of the world's total—this federation also holds the largest economy by nominal GDP.",
+    "country": "United States of America",
+    "aliases": ["USA", "United States", "US", "America"],
+    "fact": "Hartsfield-Jackson Atlanta International Airport in the United States has held the title of world's busiest airport by passenger traffic for most of the past 25 years."
+  },
+  {
+    "id": "et-stats-019",
+    "category": "stats",
+    "statBadge": "50%+ WIND ELECTRICITY",
+    "clue": "Frequently ranked #1 on Transparency International's least-corrupt index, this Nordic kingdom generates more than half of its electricity from wind turbines.",
+    "country": "Denmark",
+    "aliases": ["Danmark"],
+    "fact": "Denmark built the world's first offshore wind farm (Vindeby) in 1991 and pioneered modern commercial wind turbine manufacturing."
+  },
+  {
+    "id": "et-stats-020",
+    "category": "stats",
+    "statBadge": "FIRST WOMEN'S VOTE (1893)",
+    "clue": "In 1893, this island nation became the first self-governing country to grant all women the right to vote—and still counts roughly 5 sheep for every person.",
+    "country": "New Zealand",
+    "aliases": ["Aotearoa", "NZ"],
+    "fact": "Led by suffragist Kate Sheppard, New Zealand's 1893 Electoral Act passed 27 years before the United States and 35 years before full equal suffrage in Britain."
+  },
+  {
+    "id": "et-stats-021",
+    "category": "stats",
+    "statBadge": "17,500+ ISLANDS",
+    "clue": "Straddling the equator, the world's largest archipelagic country spans over 17,500 islands and is the #1 global producer of palm oil and cloves.",
+    "country": "Indonesia",
+    "aliases": [],
+    "fact": "Indonesia is home to more than 700 living languages and over 120 active volcanoes along the Pacific Ring of Fire."
+  },
+  {
+    "id": "et-stats-022",
+    "category": "stats",
+    "statBadge": "13-MONTH CALENDAR",
+    "clue": "Never colonized by a European power, this Horn of Africa country follows a 13-month calendar (roughly 7–8 years behind the Gregorian year) and is the birthplace of Arabica coffee.",
+    "country": "Ethiopia",
+    "aliases": [],
+    "fact": "Ethiopia's Ge'ez calendar has twelve 30-day months plus a thirteenth month (Pagume) of five or six days."
+  },
+  {
+    "id": "et-stats-023",
+    "category": "stats",
+    "statBadge": "ZERO PERMANENT RIVERS",
+    "clue": "Covering over 2.1 million square kilometers, this Middle Eastern kingdom is the largest country in the world without a single permanent river.",
+    "country": "Saudi Arabia",
+    "aliases": ["KSA"],
+    "fact": "Instead of rivers, Saudi Arabia relies heavily on ancient underground aquifers and operates the world's largest desalination plants."
+  },
+  {
+    "id": "et-stats-024",
+    "category": "stats",
+    "statBadge": "1.6M+ POPULATION / 3:1 RATIO",
+    "clue": "Projecting into the Persian Gulf, this peninsula state ranks near the top of global GDP per capita and has roughly three male residents for every female resident.",
+    "country": "Qatar",
+    "aliases": [],
+    "fact": "Qatar holds the world's third-largest proven natural gas reserves and hosted the first FIFA World Cup in the Middle East in 2022."
+  },
+  {
+    "id": "et-stats-025",
+    "category": "stats",
+    "statBadge": "LARGEST LANDLOCKED NATION",
+    "clue": "At 2.72 million square kilometers, this Central Asian republic is the world's largest landlocked country and produces over 40% of global uranium.",
+    "country": "Kazakhstan",
+    "aliases": [],
+    "fact": "Kazakhstan is also home to the Baikonur Cosmodrome, the world's first and largest operational space launch facility."
+  },
+  {
+    "id": "et-stats-026",
+    "category": "stats",
+    "statBadge": "2 PEOPLE PER KM²",
+    "clue": "With roughly 2 people per square kilometer, this East-Central Asian nation is the most sparsely populated sovereign country on Earth.",
+    "country": "Mongolia",
+    "aliases": [],
+    "fact": "Roughly half of Mongolia's 3.4 million residents live in the capital Ulaanbaatar, leaving vast steppes populated mostly by herders and livestock."
+  },
+  {
+    "id": "et-stats-027",
+    "category": "stats",
+    "statBadge": "840+ LANGUAGES",
+    "clue": "Occupying the eastern half of the world's second-largest island, this country is the most linguistically diverse nation on Earth with over 840 spoken languages.",
+    "country": "Papua New Guinea",
+    "aliases": ["PNG"],
+    "fact": "Roughly 12% of all living languages on Earth are spoken within Papua New Guinea's rugged mountain valleys and coastal islands."
+  },
+  {
+    "id": "et-stats-028",
+    "category": "stats",
+    "statBadge": "90%+ ENDEMIC WILDLIFE",
+    "clue": "Separated from mainland Africa ~165 million years ago, this huge island nation hosts wildlife where over 90% of species—including all wild lemurs—exist nowhere else.",
+    "country": "Madagascar",
+    "aliases": [],
+    "fact": "Madagascar is also the world's largest producer of natural vanilla, supplying around 80% of the global crop."
+  },
+  {
+    "id": "et-stats-029",
+    "category": "stats",
+    "statBadge": "NO ARMY SINCE 1948",
+    "clue": "This Central American nation abolished its standing military in 1948, runs ~98% on renewable electricity, and protects ~25% of its land as national parks.",
+    "country": "Costa Rica",
+    "aliases": [],
+    "fact": "Costa Rica redirected its defense budget toward education, healthcare, and reforestation—doubling its forest cover since the 1980s."
+  },
+  {
+    "id": "et-stats-030",
+    "category": "stats",
+    "statBadge": "1 LAPTOP PER CHILD (2009)",
+    "clue": "In 2009, this South American coastal nation became the first country in the world to provide a free laptop to every public primary school student.",
+    "country": "Uruguay",
+    "aliases": [],
+    "fact": "Uruguay generates over 90% of its electricity from wind, hydro, and solar, and hosted—and won—the very first FIFA World Cup in 1930."
+  },
+  {
+    "id": "et-stats-031",
+    "category": "stats",
+    "statBadge": "ONLINE VOTING SINCE 2005",
+    "clue": "This Baltic republic became the first country to hold legally binding internet voting in national elections (2005) and offers digital e-Residency worldwide.",
+    "country": "Estonia",
+    "aliases": ["Eesti"],
+    "fact": "Almost 99% of Estonia's public services—from tax filing to medical prescriptions—are available online 24/7 via digital ID."
+  },
+  {
+    "id": "et-stats-032",
+    "category": "stats",
+    "statBadge": "AFRICA'S LARGEST POPULATION",
+    "clue": "Home to Africa's largest population (~220+ million) and a median age near 18, this West African nation produces over 2,000 films a year in its booming movie hub.",
+    "country": "Nigeria",
+    "aliases": [],
+    "fact": "Lagos, Nigeria is Africa's largest metropolitan area and a powerhouse for Afrobeats music and Nollywood cinema."
+  },
+  {
+    "id": "et-stats-033",
+    "category": "stats",
+    "statBadge": "20,000+ CASTLES",
+    "clue": "Europe's largest economy contains more than 20,000 castles and over 1,500 breweries producing roughly 5,000 distinct brands of beer.",
+    "country": "Germany",
+    "aliases": ["Deutschland"],
+    "fact": "Germany's Reinheitsgebot beer purity law of 1516 is one of the oldest continuously referenced food-regulation traditions in the world."
+  },
+  {
+    "id": "et-stats-034",
+    "category": "stats",
+    "statBadge": "#1 MOST VISITED NATION",
+    "clue": "Drawing ~90–100 million international visitors per year, this country is the world's top tourist destination and spans 12 time zones across its territories.",
+    "country": "France",
+    "aliases": ["French Republic"],
+    "fact": "Counting its overseas departments and territories from French Polynesia to Réunion, France touches more time zones than any other country—even Russia."
+  },
+  {
+    "id": "et-stats-035",
+    "category": "stats",
+    "statBadge": "40%+ OF WORLD OLIVE OIL",
+    "clue": "Producing over 40% of the world's olive oil—more than any other nation—this Iberian country also operates Europe's longest high-speed rail network.",
+    "country": "Spain",
+    "aliases": ["España"],
+    "fact": "Andalusia's Jaén province alone holds over 60 million olive trees, producing more olive oil than all of Italy combined."
+  },
+  {
+    "id": "et-stats-036",
+    "category": "stats",
+    "statBadge": "65%+ OF WORLD HAZELNUTS",
+    "clue": "Straddling Europe and Asia across the Bosphorus Strait, this nation grows nearly 70% of the world's hazelnuts and ranks among top tea drinkers per capita.",
+    "country": "Turkey",
+    "aliases": ["Türkiye", "Turkiye"],
+    "fact": "Turkish Black Sea orchards supply most of the hazelnuts used in global chocolate-hazelnut spreads."
+  },
+  {
+    "id": "et-stats-037",
+    "category": "stats",
+    "statBadge": "#1 NATURAL RUBBER EXPORTER",
+    "clue": "The world's top exporter of natural rubber also has a capital whose full ceremonial name contains 168 letters—making it the longest city name on Earth.",
+    "country": "Thailand",
+    "aliases": ["Siam"],
+    "fact": "Known internationally as Bangkok, locals refer to it as Krung Thep—short for a poetic 168-letter Pali-Sanskrit title."
+  },
+  {
+    "id": "et-stats-038",
+    "category": "stats",
+    "statBadge": "WORLD'S LARGEST CAVE",
+    "clue": "The world's second-largest coffee exporter (leading in Robusta beans) is also home to Son Doong, the largest known cave passage by volume on Earth.",
+    "country": "Vietnam",
+    "aliases": ["Viet Nam"],
+    "fact": "Hang Son Doong in Vietnam's Phong Nha-Kẻ Bàng National Park is tall enough to fit a 40-story skyscraper and contains its own jungle and river."
+  },
+  {
+    "id": "et-stats-039",
+    "category": "stats",
+    "statBadge": "7,641 ISLANDS",
+    "clue": "Comprising 7,641 islands in the western Pacific, this nation supplies the largest share of the world's merchant ship seafarers and celebrates Christmas starting in September.",
+    "country": "Philippines",
+    "aliases": [],
+    "fact": "Filipino mariners make up roughly a quarter of the global commercial shipping workforce."
+  },
+  {
+    "id": "et-stats-040",
+    "category": "stats",
+    "statBadge": "267,570 ISLANDS",
+    "clue": "Counting 267,570 islands—more than any other nation—this Scandinavian country sends less than 1% of its household waste to landfills.",
+    "country": "Sweden",
+    "aliases": ["Sverige"],
+    "fact": "Sweden's waste-to-energy plants are so efficient that the country imports trash from neighboring nations to generate district heating and electricity."
+  },
+  {
+    "id": "et-landmarks-001",
+    "category": "landmarks",
+    "statBadge": "979M WATERFALL",
+    "clue": "Plunging 979 meters off Auyán-tepui plateau in Canaima National Park, Angel Falls—the world's highest uninterrupted waterfall—lies in this country.",
+    "country": "Venezuela",
+    "aliases": [],
+    "fact": "Its drop is so tall that much of the water turns into fine mist before reaching the Churun River basin below."
+  },
+  {
+    "id": "et-landmarks-002",
+    "category": "landmarks",
+    "statBadge": "2,430M ANDEAN CITADEL",
+    "clue": "Perched 2,430 meters high on an Andean ridge above the Urubamba River, the 15th-century stone citadel of Machu Picchu sits in this country.",
+    "country": "Peru",
+    "aliases": ["Perú"],
+    "fact": "Built with precision dry-stone walls that interlock without mortar, Machu Picchu stayed hidden from Spanish colonizers until Hiram Bingham popularized it in 1911."
+  },
+  {
+    "id": "et-landmarks-003",
+    "category": "landmarks",
+    "statBadge": "ANCIENT WONDER (2560 BCE)",
+    "clue": "Home to the Great Pyramid of Giza—the oldest and only surviving Wonder of the Ancient World—and the Great Sphinx guarding the Nile Valley.",
+    "country": "Egypt",
+    "aliases": [],
+    "fact": "For more than 3,800 years after its completion around 2560 BCE, the Great Pyramid was the tallest human-made structure on Earth."
+  },
+  {
+    "id": "et-landmarks-004",
+    "category": "landmarks",
+    "statBadge": "ROSE-RED ROCK CITY",
+    "clue": "Reached through the narrow Siq canyon, the rose-red ancient Nabataean city of Petra was carved directly into sandstone cliffs here.",
+    "country": "Jordan",
+    "aliases": [],
+    "fact": "Founded as early as the 4th century BCE, Petra mastered desert flash-flood control with dams, cisterns, and terracotta water conduits."
+  },
+  {
+    "id": "et-landmarks-005",
+    "category": "landmarks",
+    "statBadge": "162.6-HECTARE TEMPLE",
+    "clue": "Covering 162.6 hectares, Angkor Wat—the largest religious monument on Earth—is depicted right on this Southeast Asian country's national flag.",
+    "country": "Cambodia",
+    "aliases": ["Kampuchea"],
+    "fact": "Built in the early 12th century under Khmer King Suryavarman II, Angkor Wat originally honored Vishnu before gradually transforming into a Buddhist temple."
+  },
+  {
+    "id": "et-landmarks-006",
+    "category": "landmarks",
+    "statBadge": "WHITE MARBLE MAUSOLEUM",
+    "clue": "Standing on the southern bank of the Yamuna River in Agra, the ivory-white marble Taj Mahal was commissioned here in 1632.",
+    "country": "India",
+    "aliases": ["Bharat"],
+    "fact": "Inlaid with 28 types of semi-precious stones, the Taj Mahal subtly changes hue from pinkish at dawn to pearly white by day and golden under moonlight."
+  },
+  {
+    "id": "et-landmarks-007",
+    "category": "landmarks",
+    "statBadge": "21,196 KM WALL",
+    "clue": "Stretching over 21,000 km across deserts, steppes, and mountain ridges—and paired with Zhangjiajie's quartz-sandstone pillars—this massive fortification defines which country?",
+    "country": "China",
+    "aliases": ["PRC"],
+    "fact": "Sticky rice mortar mixed with slaked lime helped bind Ming-era sections of the Great Wall, making the joints strong enough to resist weeds and earthquakes."
+  },
+  {
+    "id": "et-landmarks-008",
+    "category": "landmarks",
+    "statBadge": "446 KM CANYON",
+    "clue": "Carved by the Colorado River over millions of years to depths of 1,857 meters, the Grand Canyon and the world's first national park (Yellowstone) are located here.",
+    "country": "United States of America",
+    "aliases": ["USA", "United States", "US", "America"],
+    "fact": "Yellowstone, established in 1872, sits atop a massive volcanic caldera containing roughly half of all the world's active geysers."
+  },
+  {
+    "id": "et-landmarks-009",
+    "category": "landmarks",
+    "statBadge": "5,895M FREE-STANDING PEAK",
+    "clue": "Africa's highest mountain—Mount Kilimanjaro at 5,895 meters—and the Serengeti plains lie within this East African nation.",
+    "country": "Tanzania",
+    "aliases": ["United Republic of Tanzania"],
+    "fact": "Kilimanjaro is the tallest free-standing volcanic massif in the world, rising nearly 4,900 meters directly above its surrounding plateau."
+  },
+  {
+    "id": "et-landmarks-010",
+    "category": "landmarks",
+    "statBadge": "LARGEST INLAND DELTA",
+    "clue": "Here, an entire river empties into the Kalahari Desert instead of the ocean, forming the seasonal turquoise labyrinth of the Okavango Delta.",
+    "country": "Botswana",
+    "aliases": [],
+    "fact": "Every year, floodwaters from Angolan highlands take months to travel across Botswana's Okavango Delta—peaking right during the dry winter season."
+  },
+  {
+    "id": "et-landmarks-011",
+    "category": "landmarks",
+    "statBadge": "325M RED DUNES",
+    "clue": "Towering apricot-red sand dunes at Sossusvlei and ghostly 900-year-old camelthorn skeletons in Deadvlei sit along this country's Atlantic desert coast.",
+    "country": "Namibia",
+    "aliases": [],
+    "fact": "The Namib is considered the oldest desert on Earth, having endured arid conditions for at least 55 million years."
+  },
+  {
+    "id": "et-landmarks-012",
+    "category": "landmarks",
+    "statBadge": "MEDIEVAL STONE RUINS",
+    "clue": "Its very name means 'houses of stone' in Shona, honoring the monumental 11th–15th century dry-stone ruins of a medieval trading capital.",
+    "country": "Zimbabwe",
+    "aliases": [],
+    "fact": "The soapstone Zimbabwe Bird carvings recovered from the Great Enclosure ruins became the country's national emblem."
+  },
+  {
+    "id": "et-landmarks-013",
+    "category": "landmarks",
+    "statBadge": "EL CASTILLO & CENOTES",
+    "clue": "On the Yucatán Peninsula, equinox shadows slither down Chichén Itzá's stepped El Castillo pyramid near thousands of limestone sinkholes called cenotes.",
+    "country": "Mexico",
+    "aliases": ["México"],
+    "fact": "The Maya aligned El Castillo's 365 steps—91 on each of four sides plus the top platform—with the solar year."
+  },
+  {
+    "id": "et-landmarks-014",
+    "category": "landmarks",
+    "statBadge": "TIKAL RAINFOREST TEMPLES",
+    "clue": "Steep limestone Maya pyramids at Tikal pierce the Petén rainforest canopy, while volcanic Lake Atitlán shimmers in the highlands of this Central American country.",
+    "country": "Guatemala",
+    "aliases": [],
+    "fact": "Tikal's Temple IV rises 70 meters above the jungle floor, making it one of the tallest pre-Columbian structures in the Americas."
+  },
+  {
+    "id": "et-landmarks-015",
+    "category": "landmarks",
+    "statBadge": "DARWIN'S VOLCANIC ISLANDS",
+    "clue": "Nearly 1,000 km off South America's Pacific coast, the Galápagos Islands—home to marine iguanas and giant tortoises—belong to this Andean country.",
+    "country": "Ecuador",
+    "aliases": [],
+    "fact": "Charles Darwin's 1835 observations of finches and tortoises across Ecuador's Galápagos archipelago helped shape his theory of evolution by natural selection."
+  },
+  {
+    "id": "et-landmarks-016",
+    "category": "landmarks",
+    "statBadge": "6,961M ACONCAGUA",
+    "clue": "Both the advancing Perito Moreno Glacier in Patagonia and Aconcagua—the highest mountain outside Asia at 6,961 meters—stand in this nation.",
+    "country": "Argentina",
+    "aliases": [],
+    "fact": "Argentina also shares Iguazú Falls' thunderous horseshoe Devil's Throat gorge on its northeastern border."
+  },
+  {
+    "id": "et-landmarks-017",
+    "category": "landmarks",
+    "statBadge": "60M WAX PALMS",
+    "clue": "From the rainbow-hued algae river Caño Cristales to the Cocora Valley's 60-meter Quindío wax palms (the tallest palms on Earth), these wonders lie in which country?",
+    "country": "Colombia",
+    "aliases": [],
+    "fact": "Colombia is the only South American nation with coastlines on both the Pacific Ocean and the Caribbean Sea."
+  },
+  {
+    "id": "et-landmarks-018",
+    "category": "landmarks",
+    "statBadge": "118 LAGOON ISLANDS",
+    "clue": "Home to the ancient Colosseum amphitheater, Pompeii's ash-preserved streets, and a lagoon city built atop 118 islands linked by over 400 bridges.",
+    "country": "Italy",
+    "aliases": ["Italia"],
+    "fact": "Italy has more UNESCO World Heritage Sites (60) than any other country in the world."
+  },
+  {
+    "id": "et-landmarks-019",
+    "category": "landmarks",
+    "statBadge": "CLIFFTOP MONASTERIES",
+    "clue": "Beyond the marble Parthenon atop the Acropolis, monasteries perch precariously on towering sandstone pillars at Meteora in this Mediterranean nation.",
+    "country": "Greece",
+    "aliases": ["Hellas"],
+    "fact": "Until stone staircases were carved in the 1920s, monks at Meteora reached their clifftop monasteries using rope ladders and netted winches."
+  },
+  {
+    "id": "et-landmarks-020",
+    "category": "landmarks",
+    "statBadge": "5,000-YEAR STONE CIRCLE",
+    "clue": "Neolithic builders hauled 25-ton sarsen stones and Welsh bluestones onto Salisbury Plain to align Stonehenge with the solstices in this island country.",
+    "country": "United Kingdom",
+    "aliases": ["UK", "Britain", "Great Britain", "England"],
+    "fact": "Some of Stonehenge's smaller bluestones were transported roughly 225 km from the Preseli Hills in Wales around 2500 BCE."
+  },
+  {
+    "id": "et-landmarks-021",
+    "category": "landmarks",
+    "statBadge": "3200 BCE PASSAGE TOMB",
+    "clue": "Rising 214 meters above the Atlantic at the Cliffs of Moher and hiding Newgrange—a 5,200-year-old tomb older than Stonehenge—on this emerald island.",
+    "country": "Ireland",
+    "aliases": ["Éire", "Republic of Ireland"],
+    "fact": "Every winter solstice sunrise, a narrow roof-box above Newgrange's entrance channels a beam of sunlight straight down a 19-meter stone passage."
+  },
+  {
+    "id": "et-landmarks-022",
+    "category": "landmarks",
+    "statBadge": "SWIM BETWEEN PLATES",
+    "clue": "At the Silfra fissure in Þingvellir National Park, divers can literally touch the North American and Eurasian tectonic plates in crystal-clear glacial water.",
+    "country": "Iceland",
+    "aliases": ["Ísland"],
+    "fact": "Silfra's meltwater filters through porous lava fields for decades before surfacing, creating underwater visibility exceeding 100 meters."
+  },
+  {
+    "id": "et-landmarks-023",
+    "category": "landmarks",
+    "statBadge": "700M CLIFF OVER FJORD",
+    "clue": "Jutting horizontally 700 meters above Lake Ringedalsvatnet, the dramatic rock shelf Trolltunga and deep Geirangerfjord lie in this Nordic country.",
+    "country": "Norway",
+    "aliases": ["Norge"],
+    "fact": "Norway's coastline—counting its jagged fjords and islands—is one of the longest and most indented in the world."
+  },
+  {
+    "id": "et-landmarks-024",
+    "category": "landmarks",
+    "statBadge": "4,478M PYRAMID PEAK",
+    "clue": "The chiseled pyramid of the Matterhorn (4,478 m) and Europe's highest railway station at Jungfraujoch (3,454 m) are iconic alpine landmarks here.",
+    "country": "Switzerland",
+    "aliases": ["Swiss Confederation"],
+    "fact": "The Jungfrau Railway tunnels 7 km right through the solid rock of the Eiger and Mönch peaks to reach the Top of Europe station."
+  },
+  {
+    "id": "et-landmarks-025",
+    "category": "landmarks",
+    "statBadge": "7,000-YEAR SALT MINE",
+    "clue": "In the lakeside alpine village of Hallstatt, miners have extracted rock salt since ~5000 BCE—making it the world's oldest continuously worked salt mine.",
+    "country": "Austria",
+    "aliases": ["Österreich"],
+    "fact": "Hallstatt gave its name to the entire Early Iron Age Hallstatt culture of Central Europe because of its wealth of prehistoric artifacts."
+  },
+  {
+    "id": "et-landmarks-026",
+    "category": "landmarks",
+    "statBadge": "FAIRYTALE ALPS CASTLE",
+    "clue": "Perched on a rugged Bavarian hill overlooking Hohenschwangau, 19th-century Neuschwanstein Castle inspired iconic storybook theme-park castles worldwide.",
+    "country": "Germany",
+    "aliases": ["Deutschland"],
+    "fact": "Despite its medieval appearance, King Ludwig II equipped Neuschwanstein in the 1880s with central heating, flushing toilets, and an electric bell system."
+  },
+  {
+    "id": "et-landmarks-027",
+    "category": "landmarks",
+    "statBadge": "1410 ASTRONOMICAL CLOCK",
+    "clue": "Installed in 1410 in a Gothic Old Town Square near the Vltava's stone Charles Bridge, the world's oldest still-operating astronomical clock ticks here.",
+    "country": "Czechia",
+    "aliases": ["Czech Republic"],
+    "fact": "Every hour on the hour, Prague's Orloj animates wooden figures of the Twelve Apostles alongside a skeleton ringing a bell."
+  },
+  {
+    "id": "et-landmarks-028",
+    "category": "landmarks",
+    "statBadge": "CARPATHIAN FORTRESSES",
+    "clue": "Dramatic clifftop Bran Castle in Transylvania and the vast wetland labyrinth of the Danube Delta sit at opposite ends of this country.",
+    "country": "Romania",
+    "aliases": ["România"],
+    "fact": "Romania's Danube Delta is Europe's second-largest river delta and hosts over 300 species of migratory and resident birds."
+  },
+  {
+    "id": "et-landmarks-029",
+    "category": "landmarks",
+    "statBadge": "16 TERRACED LAKES",
+    "clue": "Sixteen mineral-rich turquoise lakes linked by foaming waterfalls at Plitvice—and Dubrovnik's Adriatic limestone walls—grace this Balkan coastline nation.",
+    "country": "Croatia",
+    "aliases": ["Hrvatska"],
+    "fact": "Natural travertine barriers at Plitvice Lakes grow by roughly one centimeter per year as moss and algae precipitate dissolved calcium carbonate."
+  },
+  {
+    "id": "et-landmarks-030",
+    "category": "landmarks",
+    "statBadge": "SINTRA & SEA CAVES",
+    "clue": "Candy-colored Romanticist Pena Palace crowns the misty hills of Sintra, while sun-shafted Benagil Sea Cave opens onto the Atlantic in this western European country.",
+    "country": "Portugal",
+    "aliases": [],
+    "fact": "Cabo da Roca near Sintra marks the westernmost point of continental Europe."
+  },
+  {
+    "id": "et-landmarks-031",
+    "category": "landmarks",
+    "statBadge": "140+ YEARS UNDER CONSTRUCTION",
+    "clue": "Antoni Gaudí's towering Sagrada Família basilica (begun in 1882) and Granada's Moorish Alhambra palace are architectural icons of this country.",
+    "country": "Spain",
+    "aliases": ["España"],
+    "fact": "The Alhambra's Court of the Lions uses gravity-fed hydraulic channels to keep every marble basin filled at a constant level without pumps."
+  },
+  {
+    "id": "et-landmarks-032",
+    "category": "landmarks",
+    "statBadge": "BLUE PEARL MOUNTAIN TOWN",
+    "clue": "Nestled in the Rif Mountains, the cobalt-painted alleys of Chefchaouen and the earthen kasbah of Aït Benhaddou sit in this North African kingdom.",
+    "country": "Morocco",
+    "aliases": ["Al-Maghrib"],
+    "fact": "Morocco's Aït Benhaddou mud-brick ksar has served as a filming backdrop for classics from Lawrence of Arabia to Gladiator."
+  },
+  {
+    "id": "et-landmarks-033",
+    "category": "landmarks",
+    "statBadge": "15,000+ SAHARA ROCK ART",
+    "clue": "Deep in the central Sahara, the weathered sandstone plateau of Tassili n'Ajjer preserves over 15,000 prehistoric rock paintings of hippos and giraffes from when the desert was green.",
+    "country": "Algeria",
+    "aliases": [],
+    "fact": "Algeria is Africa's largest country by land area, stretching from the Mediterranean coast deep into the Sahara."
+  },
+  {
+    "id": "et-landmarks-034",
+    "category": "landmarks",
+    "statBadge": "TABLE-TOPPED CAPE",
+    "clue": "A 1,085-meter flat-topped sandstone massif often draped in a 'tablecloth' of cloud overlooks Cape Town's two-ocean peninsula in this country.",
+    "country": "South Africa",
+    "aliases": ["RSA"],
+    "fact": "Table Mountain supports the Cape Floral Kingdom—the smallest yet richest of the world's six floral kingdoms, with over 9,000 plant species."
+  },
+  {
+    "id": "et-landmarks-035",
+    "category": "landmarks",
+    "statBadge": "2,000+ ANCIENT PAGODAS",
+    "clue": "Along a bend of the Irrawaddy River, more than 2,000 surviving brick stupas and Buddhist temples rise out of the misty plains of Bagan.",
+    "country": "Myanmar",
+    "aliases": ["Burma"],
+    "fact": "Between the 11th and 13th centuries, kings of the Pagan Empire constructed over 10,000 religious monuments across Bagan's dry plain."
+  },
+  {
+    "id": "et-landmarks-036",
+    "category": "landmarks",
+    "statBadge": "LARGEST BUDDHIST TEMPLE",
+    "clue": "Home to both Borobudur—the world's largest Buddhist temple—on Java and the wild Komodo dragons roaming volcanic eastern islands.",
+    "country": "Indonesia",
+    "aliases": [],
+    "fact": "Borobudur was built from two million interlocking blocks of volcanic andesite stone without a drop of mortar in the 9th century."
+  },
+  {
+    "id": "et-landmarks-037",
+    "category": "landmarks",
+    "statBadge": "16M BAY OF FUNDY TIDES",
+    "clue": "Glacial turquoise Lake Louise in Banff and the Bay of Fundy—whose tides surge up to 16 meters, the highest on Earth—are found in this country.",
+    "country": "Canada",
+    "aliases": ["CA"],
+    "fact": "Every twelve hours, roughly 160 billion tonnes of seawater flow in and out of the Bay of Fundy—more than all the world's freshwater rivers combined."
+  },
+  {
+    "id": "et-landmarks-038",
+    "category": "landmarks",
+    "statBadge": "BURNING GAS CRATER (1971)",
+    "clue": "In the Karakum Desert, a 69-meter-wide natural gas crater called the 'Door to Hell' has been burning continuously for more than 50 years.",
+    "country": "Turkmenistan",
+    "aliases": [],
+    "fact": "Geologists reportedly lit the Darvaza crater in 1971 expecting the methane gas to burn off within days—yet it still glows visibly from kilometers away."
+  },
+  {
+    "id": "et-landmarks-039",
+    "category": "landmarks",
+    "statBadge": "SILK ROAD REGISTAN",
+    "clue": "Three soaring turquoise-mosaic madrasas frame Registan Square in Samarkand, a jewel of the ancient Silk Road in this doubly landlocked country.",
+    "country": "Uzbekistan",
+    "aliases": [],
+    "fact": "Uzbekistan is one of only two doubly landlocked countries on Earth (alongside Liechtenstein)—meaning you must cross at least two borders to reach an open ocean."
+  },
+  {
+    "id": "et-landmarks-040",
+    "category": "landmarks",
+    "statBadge": "DRAGON'S BLOOD ISLAND",
+    "clue": "Off the Arabian Peninsula, the remote island of Socotra grows umbrella-shaped Dragon's Blood trees found nowhere else on the planet.",
+    "country": "Yemen",
+    "aliases": [],
+    "fact": "Over one-third of Socotra's plant life is endemic, earning the Yemeni archipelago the nickname 'the Galápagos of the Indian Ocean.'"
+  },
+  {
+    "id": "et-culture-001",
+    "category": "culture",
+    "statBadge": "OLDEST UNIVERSITY (859 CE)",
+    "clue": "Founded in Fez in 859 CE by Fatima al-Fihri, the University of al-Qarawiyyin—recognized by UNESCO as the oldest continually operating degree-granting university—is in this country.",
+    "country": "Morocco",
+    "aliases": ["Al-Maghrib"],
+    "fact": "Al-Qarawiyyin attracted scholars from across the Mediterranean and Islamic world, including philosopher Maimonides and Pope Sylvester II."
+  },
+  {
+    "id": "et-culture-002",
+    "category": "culture",
+    "statBadge": "BIRTHPLACE OF WRITING",
+    "clue": "Ancient Sumer and Babylon flourished between the Tigris and Euphrates here, pioneering cuneiform script, the 60-minute hour, and Hammurabi's Law Code.",
+    "country": "Iraq",
+    "aliases": ["Mesopotamia"],
+    "fact": "Mesopotamian astronomers' base-60 number system is why our clocks still divide hours into 60 minutes and circles into 360 degrees."
+  },
+  {
+    "id": "et-culture-003",
+    "category": "culture",
+    "statBadge": "776 BCE OLYMPICS",
+    "clue": "Cradle of classical theater, philosophy, and the first ancient Olympic Games held in 776 BCE in honor of Zeus.",
+    "country": "Greece",
+    "aliases": ["Hellas"],
+    "fact": "During the ancient Olympics, heralds proclaimed a sacred truce (ekecheiria) so athletes and spectators could travel safely across warring city-states."
+  },
+  {
+    "id": "et-culture-004",
+    "category": "culture",
+    "statBadge": "RENAISSANCE & PIANO",
+    "clue": "This Mediterranean country sparked the European Renaissance in Florence, pioneered double-entry bookkeeping, and saw Bartolomeo Cristofori invent the piano around 1700.",
+    "country": "Italy",
+    "aliases": ["Italia"],
+    "fact": "Cristofori named his new keyboard gravicembalo col piano e forte—'harpsichord with soft and loud'—which was later shortened to piano."
+  },
+  {
+    "id": "et-culture-005",
+    "category": "culture",
+    "statBadge": "4 GREAT INVENTIONS",
+    "clue": "Papermaking, the magnetic compass, gunpowder, and woodblock/movable-type printing all originated here—alongside the 8,000-warrior Terracotta Army.",
+    "country": "China",
+    "aliases": ["PRC"],
+    "fact": "Craftsman Bi Sheng created ceramic movable type around 1040 CE—four centuries before Gutenberg's press in Europe."
+  },
+  {
+    "id": "et-culture-006",
+    "category": "culture",
+    "statBadge": "3,000 YEARS OF HIEROGLYPHS",
+    "clue": "For over three millennia, scribes here carved sacred hieroglyphs, pressed Nile reeds into papyrus scrolls, and built the rock-cut temples of Abu Simbel.",
+    "country": "Egypt",
+    "aliases": [],
+    "fact": "The Rosetta Stone, inscribed in 196 BCE in three scripts, gave Jean-François Champollion the key to deciphering ancient Egyptian hieroglyphs in 1822."
+  },
+  {
+    "id": "et-culture-007",
+    "category": "culture",
+    "statBadge": "QUIPU & INCA ROADS",
+    "clue": "Heartland of the Inca Empire, whose engineers laid 40,000 km of Andean roads and recorded censuses on knotted colorful cords called quipu.",
+    "country": "Peru",
+    "aliases": ["Perú"],
+    "fact": "Relay runners called chasquis sprinted across suspension bridges along the Inca road network, carrying messages hundreds of kilometers in a single day."
+  },
+  {
+    "id": "et-culture-008",
+    "category": "culture",
+    "statBadge": "BIRTHPLACE OF CHOCOLATE",
+    "clue": "Cacao was first domesticated into bitter ceremonial chocolate here by ancient Mesoamericans, and today the nation celebrates Día de los Muertos with marigold altars.",
+    "country": "Mexico",
+    "aliases": ["México"],
+    "fact": "Both Aztecs and Maya valued cacao beans so highly that they used them as everyday currency—with 100 beans buying a turkey."
+  },
+  {
+    "id": "et-culture-009",
+    "category": "culture",
+    "statBadge": "WORLD'S FIRST NOVEL (1008)",
+    "clue": "Around 1008 CE, noblewoman Murasaki Shikibu wrote The Tale of Genji—widely considered the world's first novel—in this country that also birthed haiku and origami.",
+    "country": "Japan",
+    "aliases": ["Nippon", "Nihon"],
+    "fact": "Spanning 54 chapters and over 1,000 pages in modern translations, The Tale of Genji offers an intimate window into Heian-era Kyoto court life."
+  },
+  {
+    "id": "et-culture-010",
+    "category": "culture",
+    "statBadge": "SCIENTIFIC ALPHABET (1443)",
+    "clue": "In 1443, King Sejong commissioned Hangul—an alphabet whose consonant shapes mimic the tongue and mouth—in the same nation that printed the 1377 Jikji with metal type.",
+    "country": "South Korea",
+    "aliases": ["Republic of Korea", "ROK", "Korea"],
+    "fact": "Jikji, printed in Cheongju in 1377, is the oldest surviving book printed with movable metal type—78 years before Gutenberg's Bible."
+  },
+  {
+    "id": "et-culture-011",
+    "category": "culture",
+    "statBadge": "CHESS & ZERO",
+    "clue": "Ancient mathematicians here formalized zero as a written number, while Gupta-era strategists invented chaturanga—the ancestor of modern chess.",
+    "country": "India",
+    "aliases": ["Bharat"],
+    "fact": "Indian scholar Brahmagupta wrote the earliest surviving rules for arithmetic operations with zero in 628 CE."
+  },
+  {
+    "id": "et-culture-012",
+    "category": "culture",
+    "statBadge": "PERSEPOLIS & NOWRUZ",
+    "clue": "Site of ceremonial Persepolis, capital of the Achaemenid Persian Empire, and homeland of the 3,000-year-old spring equinox festival Nowruz.",
+    "country": "Iran",
+    "aliases": ["Persia"],
+    "fact": "The Cyrus Cylinder, discovered in Babylon and linked to Persia's Cyrus the Great in 539 BCE, is celebrated as one of history's earliest declarations of cultural tolerance."
+  },
+  {
+    "id": "et-culture-013",
+    "category": "culture",
+    "statBadge": "9600 BCE MEGALITHS",
+    "clue": "In southeastern Anatolia, the T-shaped limestone pillars of Göbekli Tepe date back to ~9600 BCE—predating Stonehenge by 6,000 years.",
+    "country": "Turkey",
+    "aliases": ["Türkiye", "Turkiye"],
+    "fact": "Built by hunter-gatherers before pottery or metal tools existed, Göbekli Tepe upended archaeological timelines of early human monument-building."
+  },
+  {
+    "id": "et-culture-014",
+    "category": "culture",
+    "statBadge": "1440 PRINTING PRESS",
+    "clue": "In Mainz around 1440, Johannes Gutenberg combined oil-based ink, alloy metal type, and a screw press—sparking Europe's information revolution.",
+    "country": "Germany",
+    "aliases": ["Deutschland"],
+    "fact": "Within 50 years of Gutenberg's press, printing workshops had spread to over 250 European cities and produced millions of books."
+  },
+  {
+    "id": "et-culture-015",
+    "category": "culture",
+    "statBadge": "MAGNA CARTA (1215)",
+    "clue": "Sealed at Runnymede in 1215, the Magna Carta established early limits on royal power in this country that later launched the Industrial Revolution and codified modern football.",
+    "country": "United Kingdom",
+    "aliases": ["UK", "Britain", "Great Britain", "England"],
+    "fact": "In 1863, clubs meeting at London's Freemasons' Tavern drafted the original Laws of the Game, splitting association football from rugby."
+  },
+  {
+    "id": "et-culture-016",
+    "category": "culture",
+    "statBadge": "METRIC SYSTEM & CINEMA",
+    "clue": "This nation standardized the meter and kilogram in the 1790s and hosted the Lumière brothers' first public projected cinema screening in 1895.",
+    "country": "France",
+    "aliases": ["French Republic"],
+    "fact": "The original metric meter was defined in 1791 as one ten-millionth of the distance from the North Pole to the Equator along the Paris meridian."
+  },
+  {
+    "id": "et-culture-017",
+    "category": "culture",
+    "statBadge": "1498 SEA ROUTE & FADO",
+    "clue": "Its 15th-century caravel navigators sailed around Africa to India in 1498, while Lisbon cafés echo with soulful acoustic Fado ballads.",
+    "country": "Portugal",
+    "aliases": [],
+    "fact": "The 1373 Anglo-Portuguese Alliance remains the oldest active diplomatic and military alliance in the world."
+  },
+  {
+    "id": "et-culture-018",
+    "category": "culture",
+    "statBadge": "COPERNICUS & CURIE",
+    "clue": "Astronomer Nicolaus Copernicus, composer Frédéric Chopin, and double Nobel Prize pioneer Marie Skłodowska Curie were all born in this Central European nation.",
+    "country": "Poland",
+    "aliases": ["Polska"],
+    "fact": "Marie Curie remains the only person in history to win Nobel Prizes in two different scientific fields—Physics (1903) and Chemistry (1911)."
+  },
+  {
+    "id": "et-culture-019",
+    "category": "culture",
+    "statBadge": "VIENNA COFFEEHOUSES",
+    "clue": "Its capital's UNESCO-listed coffeehouse culture nurtured Mozart, Beethoven, Schubert, and Gustav Klimt alongside the world's oldest continuously operating zoo (1752).",
+    "country": "Austria",
+    "aliases": ["Österreich"],
+    "fact": "Tiergarten Schönbrunn in Vienna originally opened as an imperial menagerie in 1752 and still welcomes visitors today."
+  },
+  {
+    "id": "et-culture-020",
+    "category": "culture",
+    "statBadge": "RUBIK'S CUBE & BALLPOINT",
+    "clue": "Budapest architecture professor Ernő Rubik invented his twisty color cube here in 1974—the same country whose native László Bíró pioneered the modern ballpoint pen.",
+    "country": "Hungary",
+    "aliases": ["Magyarország"],
+    "fact": "Over 500 million Rubik's Cubes have been sold worldwide, making it the best-selling puzzle toy in history."
+  },
+  {
+    "id": "et-culture-021",
+    "category": "culture",
+    "statBadge": "FIRST STOCK EXCHANGE (1602)",
+    "clue": "Amsterdam hosted the world's first official stock exchange in 1602 during a Golden Age of trade, optical lenses, and painters like Rembrandt and Vermeer.",
+    "country": "Netherlands",
+    "aliases": ["Holland", "The Netherlands"],
+    "fact": "Dutch spectacle-makers Hans Lippershey and Zacharias Janssen also helped pioneer the earliest refracting telescopes and compound microscopes around 1600."
+  },
+  {
+    "id": "et-culture-022",
+    "category": "culture",
+    "statBadge": "NOBEL PRIZES & TAXONOMY",
+    "clue": "Chemist Alfred Nobel endowed the Nobel Prizes here in 1895, two centuries after Carl Linnaeus created modern binomial species naming in Uppsala.",
+    "country": "Sweden",
+    "aliases": ["Sverige"],
+    "fact": "Sweden also introduced the world's first Freedom of the Press Act in 1766, enshrining public access to official government documents."
+  },
+  {
+    "id": "et-culture-023",
+    "category": "culture",
+    "statBadge": "LEGO & FAIRY TALES",
+    "clue": "Carpenter Ole Kirk Christiansen founded LEGO in Billund in 1932, a century after Hans Christian Andersen began publishing The Little Mermaid and The Ugly Duckling here.",
+    "country": "Denmark",
+    "aliases": ["Danmark"],
+    "fact": "The name LEGO comes from the Danish words 'leg godt,' meaning 'play well.'"
+  },
+  {
+    "id": "et-culture-024",
+    "category": "culture",
+    "statBadge": "LINUX & KALEVALA",
+    "clue": "University of Helsinki student Linus Torvalds wrote the first Linux kernel here in 1991, drawing from a culture celebrated in the Kalevala epic.",
+    "country": "Finland",
+    "aliases": ["Suomi"],
+    "fact": "'Sauna' is the most widely adopted Finnish word in the English language—used globally across hundreds of languages."
+  },
+  {
+    "id": "et-culture-025",
+    "category": "culture",
+    "statBadge": "SPUTNIK (1957) & GAGARIN",
+    "clue": "Launched the first artificial satellite (Sputnik 1, 1957) and first human in orbit (Yuri Gagarin, 1961), alongside literary giants Tolstoy and Dostoevsky.",
+    "country": "Russia",
+    "aliases": ["Russian Federation"],
+    "fact": "Dmitri Mendeleev also formulated the Periodic Table of Elements here in 1869, leaving blank spaces that accurately predicted undiscovered elements."
+  },
+  {
+    "id": "et-culture-026",
+    "category": "culture",
+    "statBadge": "FIRST FLIGHT & MOONWALK",
+    "clue": "From Kitty Hawk's 1903 powered flight to Apollo 11's 1969 Moon landing, this country also birthed New Orleans jazz, Mississippi Delta blues, and hip-hop.",
+    "country": "United States of America",
+    "aliases": ["USA", "United States", "US", "America"],
+    "fact": "Only 66 years separated the Wright brothers' 12-second flight in North Carolina from Neil Armstrong stepping onto the Moon."
+  },
+  {
+    "id": "et-culture-027",
+    "category": "culture",
+    "statBadge": "INSULIN (1921) & IMAX",
+    "clue": "Researchers in Toronto discovered life-saving insulin in 1921, and engineers here later invented the snowmobile and giant-screen IMAX film projection.",
+    "country": "Canada",
+    "aliases": ["CA"],
+    "fact": "Frederick Banting and Charles Best sold their insulin patent to the University of Toronto for just $1 so the medicine could reach patients worldwide."
+  },
+  {
+    "id": "et-culture-028",
+    "category": "culture",
+    "statBadge": "SAMBA & CAPOEIRA",
+    "clue": "Blending African rhythms and Iberian traditions, this country gave the world Samba, Bossa Nova, and the acrobatic martial-art dance Capoeira.",
+    "country": "Brazil",
+    "aliases": ["Brasil"],
+    "fact": "Rio de Janeiro's Sambadrome hosts dozens of community samba schools each Carnival in one of the largest coordinated parades on Earth."
+  },
+  {
+    "id": "et-culture-029",
+    "category": "culture",
+    "statBadge": "BIRTHPLACE OF TANGO",
+    "clue": "Along the working-class ports of the Río de la Plata in the late 19th century, European, African, and local rhythms fused here into Tango.",
+    "country": "Argentina",
+    "aliases": [],
+    "fact": "The bandoneón concertina—originally built in Germany as a portable church organ—became the signature melancholic voice of Buenos Aires tango."
+  },
+  {
+    "id": "et-culture-030",
+    "category": "culture",
+    "statBadge": "SON CUBANO & MAMBO",
+    "clue": "Caribbean island cradle of Mambo, Cha-cha-chá, and rhythms that shaped modern Salsa—famed for vintage 1950s classic cars cruising its colorful colonial plazas.",
+    "country": "Cuba",
+    "aliases": [],
+    "fact": "Old Havana's colorful colonial plazas date back to the early 1500s when the harbor served as Spain's treasure-fleet staging port."
+  },
+  {
+    "id": "et-culture-031",
+    "category": "culture",
+    "statBadge": "BIRTHPLACE OF REGGAE",
+    "clue": "Kingston studios on this Caribbean island birthed Ska, Rocksteady, Dub, and Reggae—music genres recognized by UNESCO as Intangible Cultural Heritage.",
+    "country": "Jamaica",
+    "aliases": [],
+    "fact": "Despite having fewer than 3 million residents, Jamaica has also produced an extraordinary share of Olympic sprint world records."
+  },
+  {
+    "id": "et-culture-032",
+    "category": "culture",
+    "statBadge": "AKSUM OBELISKS & BUNA",
+    "clue": "Ancient Aksum erected towering carved granite stelae and minted gold coins here, where families still roast green beans over charcoal in the Buna coffee ceremony.",
+    "country": "Ethiopia",
+    "aliases": [],
+    "fact": "Lalibela's 12th-century churches in northern Ethiopia were carved downward out of single solid blocks of volcanic rock."
+  },
+  {
+    "id": "et-culture-033",
+    "category": "culture",
+    "statBadge": "TIMBUKTU MANUSCRIPTS",
+    "clue": "In the 14th century, Emperor Mansa Musa ruled a gold-rich empire here whose Sahara hub Timbuktu preserved hundreds of thousands of medieval scholarly manuscripts.",
+    "country": "Mali",
+    "aliases": [],
+    "fact": "Timbuktu's Sankore Mosque and surrounding libraries taught astronomy, law, poetry, and medicine to tens of thousands of students at their peak."
+  },
+  {
+    "id": "et-culture-034",
+    "category": "culture",
+    "statBadge": "KENTE CLOTH & 1957",
+    "clue": "Famed for handwoven geometric Kente cloth and the historic Ashanti kingdom, this West African nation became the first sub-Saharan colony to win independence in 1957.",
+    "country": "Ghana",
+    "aliases": [],
+    "fact": "Every pattern and color in traditional Kente weaving carries a specific proverb, historical event, or moral meaning."
+  },
+  {
+    "id": "et-culture-035",
+    "category": "culture",
+    "statBadge": "NOK & BENIN BRONZES",
+    "clue": "Terracotta sculptures from the Nok culture (~500 BCE) and intricate lost-wax brass royal plaques from the historic Edo kingdom originated in this West African nation.",
+    "country": "Nigeria",
+    "aliases": [],
+    "fact": "Nok terracottas are the earliest known life-sized figurative sculptures in sub-Saharan Africa."
+  },
+  {
+    "id": "et-culture-036",
+    "category": "culture",
+    "statBadge": "SONGKHRAN WATER FESTIVAL",
+    "clue": "The only Southeast Asian nation never colonized by Europe celebrates its April New Year Songkran with joyful nationwide street water-splashing.",
+    "country": "Thailand",
+    "aliases": ["Siam"],
+    "fact": "King Mongkut and King Chulalongkorn modernized diplomacy and railways in the 19th century, preserving Siam's independence between British and French empires."
+  },
+  {
+    "id": "et-culture-037",
+    "category": "culture",
+    "statBadge": "WATER PUPPETRY & PHỞ",
+    "clue": "Farmers in the flooded Red River Delta invented traditional water puppetry (Múa rối nước) over 1,000 years ago in the homeland of aromatic Phở soup.",
+    "country": "Vietnam",
+    "aliases": ["Viet Nam"],
+    "fact": "Puppeteers stand waist-deep behind a bamboo screen using submerged wooden poles and strings to make lacquered dragons and dancers glide across the water."
+  },
+  {
+    "id": "et-culture-038",
+    "category": "culture",
+    "statBadge": "2,000-YEAR RICE TERRACES",
+    "clue": "In the Cordillera mountains, Ifugao ancestors hand-carved sweeping stone-and-mud rice terraces 2,000 years ago alongside ancient Baybayin script.",
+    "country": "Philippines",
+    "aliases": [],
+    "fact": "Ifugao's high-altitude terraces are fed by an ancient communal irrigation network tapping mountain rainforest springs."
+  },
+  {
+    "id": "et-culture-039",
+    "category": "culture",
+    "statBadge": "HAKA & MĀORI HERITAGE",
+    "clue": "Polynesian voyagers navigated across the Pacific in double-hulled waka canoes to settle these islands, creating the ceremonial Haka dance and Ta moko artistry.",
+    "country": "New Zealand",
+    "aliases": ["Aotearoa", "NZ"],
+    "fact": "The Māori arrived around 1250–1300 CE, making Aotearoa one of the last major landmasses on Earth to be settled by humans."
+  },
+  {
+    "id": "et-culture-040",
+    "category": "culture",
+    "statBadge": "SAXOPHONE & TINTIN",
+    "clue": "In Dinant, Adolphe Sax invented the saxophone in the 1840s—before Brussels became a capital of Art Nouveau and classic comics like The Adventures of Tintin and The Smurfs.",
+    "country": "Belgium",
+    "aliases": ["België", "Belgique"],
+    "fact": "Brussels even boasts a Comic Strip Route of over 60 large-scale murals painted onto city building facades."
+  }
+]

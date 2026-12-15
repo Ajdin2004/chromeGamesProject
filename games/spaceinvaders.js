@@ -96,8 +96,15 @@ const STATE_PLAYING = 1;
 const STATE_GAMEOVER = 2;
 let gameState = STATE_START;
 
+function safeGetStorage(key, fallback = null) {
+    try { return localStorage.getItem(key); } catch (e) { return fallback; }
+}
+function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
 let score = 0;
-let highScore = parseInt(localStorage.getItem('invaders_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('invaders_highscore')) || 0;
 let lives = 3;
 let wave = 1;
 
@@ -496,7 +503,7 @@ function update() {
 
                 if (score > highScore) {
                     highScore = score;
-                    localStorage.setItem('invaders_highscore', highScore);
+                    safeSetStorage('invaders_highscore', highScore);
                 }
 
                 if (Math.random() < 0.12) spawnPowerup(inv.x + inv.w / 2, inv.y);

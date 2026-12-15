@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PanoGuessr | 360° World Explorer</title>
-    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/854/854878.png">
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/panoguessr.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -1005,12 +1005,16 @@
 
             const pool = getPool();
             document.getElementById('pool-count-lbl').textContent = `${pool.length} locations in pool`;
-            const best = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+            let best = 0;
+            let savedDaily = null;
+            const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
+            try {
+                best = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+                savedDaily = localStorage.getItem(dailyKey);
+            } catch (_) {}
             document.getElementById('best-score-lbl').textContent = `Best: ${best.toLocaleString()}`;
 
             // Check if today's Daily 5 for this territory selection is already completed
-            const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
-            const savedDaily = localStorage.getItem(dailyKey);
             const note = document.getElementById('daily-done-note');
             if (savedDaily) {
                 try {
@@ -1233,12 +1237,14 @@
             mobileMapToggle.classList.remove('visible');
 
             // Save highscore & daily record
-            const prevBest = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
-            if (totalScore > prevBest) localStorage.setItem(HIGHSCORE_KEY, String(totalScore));
-            if (gameMode === 'daily') {
-                const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
-                localStorage.setItem(dailyKey, JSON.stringify({ totalScore, date: getTodayKey() }));
-            }
+            try {
+                const prevBest = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+                if (totalScore > prevBest) localStorage.setItem(HIGHSCORE_KEY, String(totalScore));
+                if (gameMode === 'daily') {
+                    const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
+                    localStorage.setItem(dailyKey, JSON.stringify({ totalScore, date: getTodayKey() }));
+                }
+            } catch (_) {}
 
             const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
             document.getElementById('summary-sub').textContent =

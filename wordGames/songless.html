@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Daily SONGdless · Chromium Games</title>
-    <link rel="icon" type="image/png" href="https://em-content.zobj.net/source/joypixels/369/microphone_1f3a4.png" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/songless.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -13,9 +13,9 @@
     <style>
         :root {
             --accent: #00daf7fb;
-            --accent-fg: #ffffff;
-            --accent-soft: rgba(232, 28, 110, 0.15);
-            --wallpaper: url('https://w0.peakpx.com/wallpaper/322/203/HD-wallpaper-greet-the-morning-cgi-fantasy-3d-music-landscape.jpg');
+            --accent-fg: #04222b;
+            --accent-soft: rgba(0, 218, 247, 0.15);
+            --wallpaper: url('../assets/wallpapers/songless.jpg');
 
             --bg: var(--bg-0);
             --card: var(--bg-1);
@@ -231,7 +231,7 @@
             display: inline-block;
             margin-top: 0.3rem;
             font-size: 0.68rem;
-            color: var(--gray);
+            color: var(--muted);
             font-weight: 600;
         }
 
@@ -273,7 +273,7 @@
         }
         .genre-chip:hover { color: var(--text); border-color: var(--cyan); }
         .genre-chip.active {
-            color: #fff;
+            color: var(--accent-fg);
             border-color: var(--cyan);
             background: linear-gradient(135deg, var(--cyan), #3b82f6);
             box-shadow: 0 4px 14px rgba(0, 242, 254, 0.25);

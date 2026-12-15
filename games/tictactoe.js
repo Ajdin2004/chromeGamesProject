@@ -432,7 +432,7 @@ function renderLog() {
 function autoSaveGame() {
     if (gameMode === 'puzzle') return;
     const saveState = { board, currentPlayer, gameMode, aiDifficulty, moveLog, gameOver, winningLine };
-    localStorage.setItem('tictactoe_autosave', JSON.stringify(saveState));
+    try { localStorage.setItem('tictactoe_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
@@ -441,7 +441,8 @@ function manualSaveGame() {
 }
 
 function loadSavedGame() {
-    const saved = JSON.parse(localStorage.getItem('tictactoe_autosave'));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('tictactoe_autosave')); } catch (e) { saved = null; }
     if (!saved) {
         statusEl.textContent = "No Saved Game Found!";
         return;

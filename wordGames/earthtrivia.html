@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101012">
+    <title>Earth Trivia | Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/earthtrivia.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="atelier-shared.css">
+    <style>
+        /* ============================================================
+           Earth Trivia — Atelier No.5 Emerald Identity & 3D Globe Stage
+           ============================================================ */
+        :root {
+            --accent: #10b981;
+            --accent-fg: #042216;
+            --accent-soft: rgba(16, 185, 129, 0.16);
+            --gold: #f59e0b;
+            --gold-soft: rgba(245, 158, 11, 0.16);
+            --wallpaper: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><rect width="100%" height="100%" fill="%23101012"/><circle cx="180" cy="120" r="82" fill="none" stroke="%2310b981" stroke-width="1.5" opacity="0.35"/><ellipse cx="180" cy="120" rx="38" ry="82" fill="none" stroke="%2310b981" stroke-width="1.2" opacity="0.25"/><line x1="98" y1="120" x2="262" y2="120" stroke="%2310b981" stroke-width="1.2" opacity="0.25"/><circle cx="52" cy="48" r="2" fill="%23f59e0b" opacity="0.65"/><circle cx="312" cy="68" r="1.6" fill="%2310b981" opacity="0.6"/><circle cx="80" cy="198" r="1.5" fill="%23f2f0eb" opacity="0.45"/><circle cx="294" cy="196" r="2.2" fill="%23f59e0b" opacity="0.5"/></svg>');
+        }
+
+        body {
+            padding-top: max(0.85rem, env(safe-area-inset-top));
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+            background: #03060d;
+        }
+
+        #space-bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 0;
+            pointer-events: none;
+            display: block;
+        }
+
+        .header-bar {
+            position: relative;
+            z-index: 1;
+            max-width: 1360px;
+            margin-bottom: 0.85rem;
+            background: rgba(15, 19, 27, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .header-title em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        /* ---- Main 2-column stage ---- */
+        .trivia-stage {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1360px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.28fr) minmax(340px, 0.92fr);
+            gap: 1rem;
+            align-items: stretch;
+        }
+
+        /* ---- Left: 3D Globe Viewport ---- */
+        .globe-card {
+            position: relative;
+            background: radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.10) 0%, rgba(5, 9, 16, 0.35) 68%, rgba(3, 6, 12, 0.65) 100%);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.28);
+            min-height: 620px;
+            height: calc(100dvh - 115px);
+            max-height: 760px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #globe-container {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #globe-container:active {
+            cursor: grabbing;
+        }
+
+        .globe-offline-fallback {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 0.75rem;
+            padding: 2rem;
+            max-width: 380px;
+            color: var(--ink-muted);
+        }
+
+        .globe-offline-fallback.visible {
+            display: flex;
+        }
+
+        .globe-offline-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--r-md);
+            background: var(--accent-soft);
+            border: var(--b-w) solid var(--accent);
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            font-size: 2rem;
+        }
+
+        .globe-hud-top {
+            position: absolute;
+            top: 0.8rem;
+            left: 0.8rem;
+            right: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .globe-pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(16, 16, 18, 0.88);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.42rem 0.72rem;
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        .globe-pill i {
+            color: var(--accent);
+        }
+
+        .globe-controls {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .globe-mini-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            height: 32px;
+            padding: 0 0.65rem;
+            background: rgba(22, 22, 25, 0.9);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font: 700 0.7rem var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .globe-mini-btn:hover,
+        .globe-mini-btn.active {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .globe-hud-bottom {
+            position: absolute;
+            left: 0.8rem;
+            right: 0.8rem;
+            bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .heat-legend {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            background: rgba(16, 16, 18, 0.88);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.35rem 0.65rem;
+            font: 700 0.66rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .legend-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+        }
+
+        .legend-swatch {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* ---- Right: Clue & Guess Panel ---- */
+        .trivia-panel {
+            background: rgba(15, 19, 27, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: 1.15rem;
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            min-height: 620px;
+            height: calc(100dvh - 115px);
+            max-height: 760px;
+            overflow-y: auto;
+        }
+
+        /* Daily 5 progress strip & Endless category filter */
+        .submode-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .daily-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            width: 100%;
+            justify-content: space-between;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.5rem 0.7rem;
+        }
+
+        .daily-pips {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .daily-pip {
+            width: 28px;
+            height: 24px;
+            border-radius: 3px;
+            border: 1px solid var(--line-soft);
+            background: var(--bg-1);
+            color: var(--ink-muted);
+            font: 700 0.72rem var(--font-mono);
+            display: grid;
+            place-items: center;
+        }
+
+        .daily-pip.current {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .daily-pip.won {
+            border-color: var(--correct-green);
+            background: var(--correct-dim);
+            color: var(--correct-ink);
+        }
+
+        .daily-pip.lost {
+            border-color: var(--wrong-red);
+            background: var(--wrong-dim);
+            color: var(--wrong-ink);
+        }
+
+        .category-bar {
+            display: none;
+            width: 100%;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .category-bar.visible {
+            display: flex;
+        }
+
+        .cat-chip {
+            flex: 1 1 auto;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font: 700 0.68rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 0.42rem 0.55rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .cat-chip:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .cat-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* Clue Card */
+        .clue-card {
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--r-sm);
+            padding: 0.95rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .clue-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .cat-badge {
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font: 800 0.64rem var(--font-mono);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 0.22rem 0.55rem;
+            border-radius: 3px;
+        }
+
+        .stat-badge {
+            background: var(--gold-soft);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            color: #fbbf24;
+            font: 800 0.64rem var(--font-mono);
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            padding: 0.22rem 0.55rem;
+            border-radius: 3px;
+        }
+
+        .attempt-pips {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font: 700 0.68rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .attempt-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+        }
+
+        .attempt-dot.used-wrong {
+            background: var(--wrong-red);
+            border-color: var(--wrong-red);
+        }
+
+        .attempt-dot.used-win {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .clue-text {
+            font: 600 1.02rem/1.52 var(--font-body);
+            color: var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .clue-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            padding-top: 0.2rem;
+        }
+
+        .btn-hint-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--bg-1);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: #fbbf24;
+            font: 700 0.74rem var(--font-mono);
+            padding: 0.36rem 0.68rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-hint-inline:hover:not(:disabled) {
+            border-color: #f59e0b;
+            background: var(--gold-soft);
+        }
+
+        .btn-hint-inline:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .hint-inline-text {
+            font: 700 0.78rem var(--font-mono);
+            color: #fbbf24;
+        }
+
+        /* Guess Input + Autocomplete */
+        .guess-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font: 700 0.68rem var(--font-mono);
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .alias-tag {
+            font: 700 0.66rem var(--font-mono);
+            color: var(--accent);
+            opacity: 0.9;
+        }
+
+        /* Guess History Rows */
+        .guess-history {
+            display: flex;
+            flex-direction: column;
+            gap: 0.42rem;
+        }
+
+        .guess-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-left-width: 4px;
+            border-radius: var(--r-sm);
+            padding: 0.52rem 0.72rem;
+            animation: fadeIn 0.22s ease;
+        }
+
+        .guess-item.heat-win {
+            border-left-color: var(--accent);
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .guess-item.heat-close {
+            border-left-color: #facc15;
+        }
+
+        .guess-item.heat-warm {
+            border-left-color: #f97316;
+        }
+
+        .guess-item.heat-far {
+            border-left-color: #ef4444;
+        }
+
+        .guess-country-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .guess-flag-thumb {
+            width: 26px;
+            height: 18px;
+            border-radius: 2px;
+            object-fit: cover;
+            border: 1px solid var(--line);
+            flex-shrink: 0;
+        }
+
+        .guess-name {
+            font: 700 0.86rem var(--font-body);
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .guess-metrics {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font: 700 0.74rem var(--font-mono);
+            flex-shrink: 0;
+        }
+
+        .bearing-badge {
+            padding: 0.18rem 0.45rem;
+            border-radius: 3px;
+            background: var(--bg-1);
+            border: 1px solid var(--line-soft);
+            color: var(--ink);
+        }
+
+        .heat-pill {
+            padding: 0.18rem 0.48rem;
+            border-radius: 3px;
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+
+        .heat-pill.win { color: #34d399; border-color: #10b981; background: rgba(16, 185, 129, 0.18); }
+        .heat-pill.close { color: #fde047; border-color: #eab308; background: rgba(234, 179, 8, 0.16); }
+        .heat-pill.warm { color: #fdba74; border-color: #f97316; background: rgba(249, 115, 22, 0.16); }
+        .heat-pill.far { color: #fca5a5; border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
+
+        /* Answer Reveal Fact Card */
+        .reveal-card {
+            display: none;
+            flex-direction: column;
+            gap: 0.65rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--accent);
+            border-radius: var(--r-sm);
+            padding: 0.85rem 0.95rem;
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+            animation: fadeIn 0.25s ease;
+        }
+
+        .reveal-card.visible {
+            display: flex;
+        }
+
+        .reveal-card.missed {
+            border-color: var(--wrong-red);
+        }
+
+        .reveal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .reveal-flag {
+            width: 56px;
+            height: 38px;
+            border-radius: 3px;
+            object-fit: cover;
+            border: 1px solid var(--line);
+            background: var(--bg-1);
+            flex-shrink: 0;
+        }
+
+        .reveal-title-wrap {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .reveal-status {
+            font: 800 0.66rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--accent);
+        }
+
+        .reveal-card.missed .reveal-status {
+            color: var(--wrong-red);
+        }
+
+        .reveal-country {
+            font: 800 1.08rem var(--font-display);
+            color: var(--ink);
+            line-height: 1.2;
+        }
+
+        .reveal-continent {
+            font: 600 0.72rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .reveal-fact {
+            font: 400 0.86rem/1.55 var(--font-body);
+            color: var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .reveal-actions {
+            display: flex;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary-action {
+            flex: 1;
+            min-width: 140px;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.8rem var(--font-body);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 0.68rem 1rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .btn-primary-action:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
+
+        .daily-summary-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.75rem;
+            font: 700 0.8rem var(--font-mono);
+            text-align: left;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .summary-country {
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .summary-pips {
+            flex-shrink: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1023px) {
+            .trivia-stage {
+                grid-template-columns: 1fr;
+            }
+            .globe-card {
+                min-height: 360px;
+                height: 44vh;
+                max-height: 440px;
+            }
+            .trivia-panel {
+                min-height: 0;
+                height: auto;
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="space-bg-canvas" aria-hidden="true"></canvas>
+    <header class="header-bar">
+        <div class="header-left">
+            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
+            <h1 class="header-title"><i class="fa-solid fa-earth-americas"></i> Earth <em>Trivia</em></h1>
+        </div>
+        <div class="header-controls">
+            <div class="stats-bar">
+                <span class="stat-item"><i class="fa-solid fa-fire"></i> Streak <strong id="hud_streak">0</strong></span>
+                <span class="stat-item"><i class="fa-solid fa-trophy"></i> Best <strong id="hud_best">0</strong></span>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="Game Mode">
+                <button type="button" class="mode-btn active" id="btn_mode_daily" data-mode="daily">Daily 5</button>
+                <button type="button" class="mode-btn" id="btn_mode_endless" data-mode="endless">Endless</button>
+            </div>
+            <button type="button" id="btn_sound" class="icon-btn active" title="Toggle sound" aria-label="Toggle sound"><i class="fa-solid fa-volume-high"></i></button>
+            <button type="button" id="btn_stats" class="icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+            <button type="button" id="btn_help" class="icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        </div>
+    </header>
+
+    <main class="trivia-stage">
+        <section class="globe-card" aria-label="Interactive 3D Earth">
+            <div class="globe-hud-top">
+                <div class="globe-pill" id="globe_hover_pill">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                    <span id="globe_hover_label">Click any country on Earth</span>
+                </div>
+                <div class="globe-controls">
+                    <button type="button" id="btn_globe_rotate" class="globe-mini-btn active" title="Toggle auto-rotation">
+                        <i class="fa-solid fa-rotate"></i> Spin
+                    </button>
+                    <button type="button" id="btn_globe_reset" class="globe-mini-btn" title="Reset camera view">
+                        <i class="fa-solid fa-compress"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <div id="globe-container"></div>
+
+            <div class="globe-offline-fallback" id="globe_offline_fallback">
+                <div class="globe-offline-icon"><i class="fa-solid fa-earth-americas"></i></div>
+                <strong style="color: var(--ink); font-size: 1rem;">3D Globe Offline Mode</strong>
+                <p style="font-size: 0.85rem; line-height: 1.5;">
+                    The 3D WebGL Earth could not be loaded right now, but you can play every clue using the country search bar and distance/bearing radar.
+                </p>
+            </div>
+
+            <div class="globe-hud-bottom">
+                <div class="heat-legend">
+                    <span>Proximity Heat:</span>
+                    <span class="legend-dot"><span class="legend-swatch" style="background:#10b981;"></span>Solved</span>
+                    <span class="legend-dot"><span class="legend-swatch" style="background:#facc15;"></span>&lt;1,500 km</span>
+                    <span class="legend-dot"><span class="legend-swatch" style="background:#f97316;"></span>&lt;4,500 km</span>
+                    <span class="legend-dot"><span class="legend-swatch" style="background:#ef4444;"></span>4,500+ km</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="trivia-panel" aria-label="Trivia Clue and Guesses">
+            <div class="submode-bar">
+                <div class="daily-progress" id="daily_progress_bar">
+                    <span class="countdown"><i class="fa-regular fa-clock"></i> Next Daily <strong id="daily_countdown">--:--:--</strong></span>
+                    <div class="daily-pips" id="daily_pips"></div>
+                </div>
+
+                <div class="category-bar" id="category_bar">
+                    <button type="button" class="cat-chip active" data-cat="all">All</button>
+                    <button type="button" class="cat-chip" data-cat="stats">World Stats</button>
+                    <button type="button" class="cat-chip" data-cat="landmarks_culture">Landmarks &amp; Culture</button>
+                    <button type="button" class="cat-chip" data-cat="live">Live Trivia API</button>
+                </div>
+            </div>
+
+            <div class="clue-card">
+                <div class="clue-meta">
+                    <div class="badge-group">
+                        <span class="cat-badge" id="clue_category_badge">WORLD STATS</span>
+                        <span class="stat-badge" id="clue_stat_badge">LOADING...</span>
+                    </div>
+                    <div class="attempt-pips" id="attempt_pips"></div>
+                </div>
+                <p class="clue-text" id="clue_text">Loading world trivia clues...</p>
+                <div class="clue-actions-row">
+                    <button type="button" id="btn_hint" class="btn-hint-inline">
+                        <i class="fa-solid fa-lightbulb"></i> Hint (Continent + Letter)
+                    </button>
+                    <span class="hint-inline-text" id="hint_inline_text"></span>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <div class="guess-label-row">
+                    <span>Click globe or search country</span>
+                    <span id="countries_loaded_label">177 nations</span>
+                </div>
+                <div class="input-box" style="margin-top: 0.35rem;">
+                    <input type="text" id="country_input" placeholder="Type a country or alias (e.g. USA, UK, Japan)..." autocomplete="off">
+                    <button type="button" id="btn_guess" class="btn-submit">PIN</button>
+                </div>
+                <div id="suggestions" class="suggestions"></div>
+            </div>
+
+            <div id="toast" class="toast">Pin the country behind today's world fact!</div>
+
+            <div id="guess_history" class="guess-history"></div>
+
+            <div id="reveal_card" class="reveal-card">
+                <div class="reveal-header">
+                    <img id="reveal_flag" class="reveal-flag" src="" alt="">
+                    <div class="reveal-title-wrap">
+                        <div class="reveal-status" id="reveal_status">SOLVED</div>
+                        <div class="reveal-country" id="reveal_country">Country</div>
+                        <div class="reveal-continent" id="reveal_continent">Continent</div>
+                    </div>
+                </div>
+                <p class="reveal-fact" id="reveal_fact"></p>
+                <div class="reveal-actions">
+                    <button type="button" id="btn_next_clue" class="btn-primary-action">
+                        <i class="fa-solid fa-forward"></i> <span id="btn_next_label">Next Clue</span>
+                    </button>
+                    <button type="button" id="btn_daily_summary" class="btn-share" style="display:none; width:auto; flex:1;">
+                        <i class="fa-solid fa-share-nodes"></i> Daily Result &amp; Share
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Daily 5 Summary Modal -->
+    <div id="summary_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title" id="summary_title">Daily 5 Complete</h2>
+            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="stat-cell"><div class="stat-num" id="sum_score">0/5</div><div class="stat-label">Solved</div></div>
+                <div class="stat-cell"><div class="stat-num" id="sum_streak">0</div><div class="stat-label">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="sum_best">0</div><div class="stat-label">Best</div></div>
+            </div>
+            <div class="daily-summary-grid" id="summary_grid"></div>
+            <button type="button" id="btn_share_daily" class="btn-share"><i class="fa-solid fa-copy"></i> Copy Shareable Grid</button>
+            <button type="button" id="btn_play_endless_from_summary" class="btn-primary-action" style="width:100%;"><i class="fa-solid fa-infinity"></i> Continue in Endless</button>
+            <button type="button" id="btn_close_summary" class="btn-close-win" style="background:var(--bg-2); color:var(--ink); border-color:var(--line-soft);">Close</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="stats_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title">Earth Trivia Stats</h2>
+            <div class="stats-grid">
+                <div class="stat-cell"><div class="stat-num" id="stat_played">0</div><div class="stat-label">Clues</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_winrate">0%</div><div class="stat-label">Solved %</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_streak">0</div><div class="stat-label">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_best">0</div><div class="stat-label">Best</div></div>
+            </div>
+            <div style="width:100%; text-align:left; font:700 0.72rem var(--font-mono); color:var(--ink-muted); text-transform:uppercase;">Guesses Used Distribution</div>
+            <div id="guess_distribution" class="guess-distribution"></div>
+            <button type="button" id="btn_close_stats" class="btn-close-win">Close</button>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title">How to Play</h2>
+            <div class="help-content">
+                <p>Read the world fact or statistic and <strong>pin the matching country</strong> on the 3D globe—or search by name or alias (e.g. <em>USA</em>, <em>UK</em>, <em>Holland</em>).</p>
+                <ul>
+                    <li><strong>4 Attempts:</strong> You get up to 4 guesses per clue.</li>
+                    <li><strong>Proximity Heat &amp; Radar:</strong> Wrong guesses color the globe from crimson (far) to amber/yellow (close) and show geodesic km distance plus a compass bearing arrow.</li>
+                    <li><strong>1 Optional Hint:</strong> Reveals the target country's continent and starting letter.</li>
+                    <li><strong>Daily 5:</strong> 5 seeded clues each local calendar day with a shareable emoji grid.</li>
+                    <li><strong>Endless:</strong> Filter by World Stats, Landmarks &amp; Culture, or Live Trivia API!</li>
+                </ul>
+            </div>
+            <button type="button" id="btn_close_help" class="btn-close-win">Got It</button>
+        </div>
+    </div>
+
+    <script src="atelier-shell.js"></script>
+    <script src="https://unpkg.com/globe.gl"></script>
+    <script src="earthtrivia.js"></script>
+</body>
+</html>

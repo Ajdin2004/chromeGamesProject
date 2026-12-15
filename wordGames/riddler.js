@@ -1,7 +1,10 @@
 /* Riddler — Daily variable-letter word riddle game */
 
 const JSON_DATA_PATH = '../data/riddle_entries_356.json';
-const TODAY_DATE_STR = new Date().toISOString().slice(0, 10);
+function getLocalDateStr(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const TODAY_DATE_STR = getLocalDateStr();
 const SEED = new Date().getFullYear() * 10000 + (new Date().getMonth() + 1) * 100 + new Date().getDate();
 const MAX_ATTEMPTS = 5;
 const SAVE_KEY = `riddler_save_${TODAY_DATE_STR}_v7`;
@@ -86,7 +89,8 @@ function initBoard() {
 }
 
 function restoreProgress() {
-    const savedData = JSON.parse(localStorage.getItem(SAVE_KEY));
+    let savedData = null;
+    try { savedData = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* ignore */ }
     if (!savedData) return;
 
     currentAttempt = savedData.currentAttempt || 0;
@@ -114,11 +118,13 @@ function restoreProgress() {
 }
 
 function saveProgress() {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-        currentAttempt,
-        gameOver,
-        previousGuesses
-    }));
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+            currentAttempt,
+            gameOver,
+            previousGuesses
+        }));
+    } catch (e) { /* ignore */ }
 }
 
 function updateDashboard(relatedStatus = 'Submit a guess to see if it connects.') {
@@ -305,9 +311,19 @@ helpModal?.addEventListener('click', e => {
 });
 
 // --- Wallpaper & Particle Interactions ---
-let particlesActive = localStorage.getItem('riddler_wallpaper') !== 'true'; // default to true if not set
+let particlesActive = true;
+try { particlesActive = localStorage.getItem('riddler_wallpaper') !== 'false'; } catch (e) { /* ignore */ }
 const btnWallpaper = document.getElementById('btn-wallpaper');
 const particles = document.querySelectorAll('.particle');
+
+function syncWallpaperButton() {
+    if (!btnWallpaper) return;
+    btnWallpaper.classList.toggle('active', particlesActive);
+    btnWallpaper.title = particlesActive ? 'Hide particles' : 'Show particles';
+    const icon = btnWallpaper.querySelector('i');
+    if (icon) icon.className = particlesActive ? 'fa-solid fa-image' : 'fa-regular fa-image';
+}
+syncWallpaperButton();
 
 if (!particlesActive) {
     particles.forEach(p => p.style.display = 'none');
@@ -316,7 +332,8 @@ if (!particlesActive) {
 if (btnWallpaper) {
     btnWallpaper.addEventListener('click', () => {
         particlesActive = !particlesActive;
-        localStorage.setItem('riddler_wallpaper', particlesActive); 
+        try { localStorage.setItem('riddler_wallpaper', particlesActive); } catch (e) { /* ignore */ }
+        syncWallpaperButton(); 
         
         if (!particlesActive) {
             particles.forEach(p => {
