@@ -5,16 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Blockudoku | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/blockudoku.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --bg-color: #0b0d19;
-            --card-bg: rgba(22, 27, 46, 0.75);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-cyan: #3d6ea5;          /* steel blue accent */
-            --primary-purple: #8874a8;        /* muted slate-purple */
-            --text-main: #f0f4f8;
+            --bg-deep: #070b14;
+            --bg-mid: #0f172a;
+            --glass-bg: rgba(15, 23, 42, 0.72);
+            --glass-bg-strong: rgba(15, 23, 42, 0.88);
+            --glass-border: rgba(148, 163, 184, 0.16);
+            --glass-highlight: rgba(255, 255, 255, 0.06);
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #818cf8;
+            --accent-purple: #a855f7;
+            --accent-gold: #facc15;
+            --accent-emerald: #34d399;
+            --accent-rose: #fb7185;
+            --text-main: #f8fafc;
             --text-muted: #94a3b8;
         }
 
@@ -22,289 +29,582 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-            touch-action: none;
+            font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
         }
 
         body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            position: relative;
             height: 100vh;
             height: 100dvh;
-            width: 100vw;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 0.75rem;
-            overflow: hidden;
+            padding: clamp(0.45rem, 1.2vh, 0.9rem) clamp(0.6rem, 2vw, 1.25rem);
+            background:
+                radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 42%),
+                radial-gradient(circle at 84% 82%, rgba(168, 85, 247, 0.15), transparent 46%),
+                radial-gradient(ellipse at 50% 0%, var(--bg-mid) 0%, var(--bg-deep) 74%);
+            touch-action: none;
         }
 
+        .app-shell {
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: clamp(0.4rem, 1vh, 0.7rem);
+            min-height: 0;
+        }
+
+        /* --- Top Header Bar --- */
         .header-bar {
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            width: 100%;
-            max-width: 560px;
+            gap: 0.5rem;
+            padding: 0.42rem 0.65rem;
+            border-radius: 14px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45), inset 0 1px 0 var(--glass-highlight);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             flex-shrink: 0;
         }
 
         .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.18);
             color: var(--text-main);
             text-decoration: none;
             font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: color 0.2s ease;
+            font-size: 0.84rem;
+            transition: transform 0.18s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
         }
 
         .back-btn:hover {
-            color: var(--primary-cyan);
+            color: var(--accent-cyan);
+            border-color: rgba(56, 189, 248, 0.45);
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateY(-1px);
         }
 
-        .main-layout {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            max-width: 560px;
-            flex: 1;
-            min-height: 0;
-        }
-
-        .game-wrapper {
-            position: relative;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid var(--card-border);
+        .brand-title {
             display: flex;
             align-items: center;
+            gap: 0.45rem;
+            font-size: clamp(1rem, 2.4vw, 1.2rem);
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            background: linear-gradient(135deg, #f8fafc 20%, #38bdf8 65%, #a855f7 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            flex-shrink: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-            background: #161a24;
-            flex: 1;
-            min-height: 0;
-            width: 100%;
-            max-width: 480px;
+            gap: 0.35rem;
+            height: 32px;
+            padding: 0 0.62rem;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(30, 41, 59, 0.72);
+            color: var(--text-main);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
         }
 
-        canvas#gameCanvas {
-            display: block;
+        .icon-btn:hover {
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(30, 41, 59, 0.95);
+            color: var(--accent-cyan);
+            transform: translateY(-1px);
         }
 
+        .icon-btn.muted {
+            color: var(--text-muted);
+            border-color: rgba(148, 163, 184, 0.14);
+        }
+
+        .icon-btn.muted i {
+            color: var(--accent-rose);
+        }
+
+        /* --- HUD Stat Pills --- */
         .top-panels {
-            display: flex;
-            gap: 0.75rem;
             width: 100%;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.55rem;
             flex-shrink: 0;
         }
 
         .panel {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 0.5rem 1rem;
-            text-align: center;
-            flex: 1;
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 13px;
+            padding: 0.38rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(2, 6, 23, 0.4), inset 0 1px 0 var(--glass-highlight);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
         }
 
         .panel h3 {
-            font-size: 0.65rem;
+            font-size: 0.62rem;
+            font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 0.2rem;
+            letter-spacing: 1.1px;
+            line-height: 1.1;
+            margin-bottom: 0.12rem;
         }
 
         .panel-val {
-            font-size: 1.2rem;
+            font-size: clamp(1.1rem, 2.5vw, 1.38rem);
             font-weight: 800;
-            color: var(--primary-cyan);
+            line-height: 1.15;
+            color: var(--accent-cyan);
+            font-variant-numeric: tabular-nums;
         }
 
         .panel-val.high {
-            color: var(--primary-purple);
+            color: var(--accent-indigo);
         }
 
-        .pieces-row {
-            display: flex;
-            gap: 0.75rem;
+        .panel.new-record {
+            border-color: rgba(250, 204, 21, 0.65);
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            animation: recordPulse 0.65s ease;
+        }
+
+        .panel.new-record .panel-val.high {
+            color: var(--accent-gold);
+        }
+
+        @keyframes recordPulse {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .streak-panel {
+            min-width: 88px;
+            padding: 0.38rem 0.8rem;
+        }
+
+        .streak-val {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+            font-weight: 800;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .streak-panel.active {
+            border-color: rgba(250, 204, 21, 0.48);
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.12), rgba(249, 115, 22, 0.12));
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.18);
+        }
+
+        .streak-panel.active .streak-val {
+            color: var(--accent-gold);
+        }
+
+        /* --- Board Stage & Glassmorphic Wrapper --- */
+        .board-stage {
+            flex: 1;
+            min-height: 0;
             width: 100%;
+            display: flex;
+            align-items: center;
             justify-content: center;
+        }
+
+        .game-wrapper {
+            position: relative;
+            padding: 10px;
+            border-radius: 18px;
+            background: linear-gradient(160deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.88));
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow:
+                0 22px 54px rgba(2, 6, 23, 0.72),
+                0 0 36px rgba(56, 189, 248, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            border-radius: 10px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* --- Pieces Tray --- */
+        .pieces-row {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.65rem;
             flex-shrink: 0;
         }
 
         .piece-slot {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 0.3rem;
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 6px;
+            height: clamp(72px, 11.5dvh, 94px);
             display: flex;
             align-items: center;
             justify-content: center;
-            flex: 1;
-            max-width: 120px;
-            height: 80px;
-            min-height: 80px;
             overflow: hidden;
-            transition: all 0.2s ease;
             cursor: grab;
+            box-shadow: 0 10px 24px rgba(2, 6, 23, 0.42), inset 0 1px 0 var(--glass-highlight);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease, filter 0.2s ease;
+            touch-action: none;
         }
 
-        .piece-slot.dragging {
-            opacity: 0.3;
-            transform: scale(0.95);
-        }
-
-        .piece-slot.empty {
-            opacity: 0.25;
-            cursor: default;
+        .piece-slot:hover:not(.empty):not(.dragging):not(.unplaceable) {
+            transform: translateY(-3px);
+            border-color: rgba(56, 189, 248, 0.48);
+            box-shadow: 0 14px 28px rgba(2, 6, 23, 0.55), 0 0 16px rgba(56, 189, 248, 0.18);
         }
 
         .piece-slot.selected {
-            border-color: var(--primary-cyan);
-            box-shadow: 0 0 0 2px rgba(61, 110, 165, 0.5);
-            transform: scale(1.05);
+            transform: translateY(-3px) scale(1.03);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 12px 26px rgba(56, 189, 248, 0.2);
+        }
+
+        .piece-slot.dragging {
+            opacity: 0.22;
+            transform: scale(0.93);
+            cursor: grabbing;
+        }
+
+        .piece-slot.unplaceable {
+            opacity: 0.36;
+            filter: saturate(0.35);
+            border-color: rgba(251, 113, 133, 0.25);
+        }
+
+        .piece-slot.empty {
+            opacity: 0.22;
+            cursor: default;
+            pointer-events: none;
         }
 
         canvas.pieceCanvas {
             display: block;
-            max-width: 100%;
-            max-height: 100%;
+            pointer-events: none;
         }
 
+        /* --- Subtle Footer Hint --- */
         .instructions {
             color: var(--text-muted);
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             text-align: center;
+            line-height: 1.25;
             flex-shrink: 0;
-            margin-top: 0.5rem;
+            opacity: 0.86;
         }
 
+        .instructions strong {
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        /* --- Game Over Overlay --- */
         .game-over-overlay {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
+            inset: 0;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 1rem;
-            z-index: 10;
-            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            gap: 0.9rem;
+            z-index: 20;
+            border-radius: 18px;
         }
 
         .game-over-overlay.visible {
             display: flex;
-            animation: overlayIn 0.4s ease forwards;
+            animation: overlayIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         @keyframes overlayIn {
-            from { opacity: 0; transform: scale(0.9); }
+            from { opacity: 0; transform: scale(0.94); }
             to { opacity: 1; transform: scale(1); }
         }
 
+        .go-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.28rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            background: rgba(251, 113, 133, 0.14);
+            border: 1px solid rgba(251, 113, 133, 0.35);
+            color: var(--accent-rose);
+        }
+
+        .go-badge.best-run {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: rgba(250, 204, 21, 0.45);
+            color: var(--accent-gold);
+        }
+
         .game-over-overlay h2 {
-            font-size: 1.8rem;
-            color: #ef4444;
-            text-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
-            animation: titlePulse 1.5s ease-in-out infinite;
+            font-size: clamp(1.5rem, 4vw, 1.95rem);
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+            text-shadow: 0 0 24px rgba(251, 113, 133, 0.35);
         }
 
-        @keyframes titlePulse {
-            0%, 100% { transform: scale(1); text-shadow: 0 0 20px rgba(239, 68, 68, 0.6); }
-            50% { transform: scale(1.05); text-shadow: 0 0 35px rgba(239, 68, 68, 0.9); }
+        .go-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.55rem;
+            width: 100%;
+            max-width: 320px;
         }
 
-        .game-over-overlay .final-score {
-            font-size: 1.2rem;
+        .go-stat {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 12px;
+            padding: 0.55rem 0.4rem;
+        }
+
+        .go-stat-label {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
             color: var(--text-muted);
-            animation: scoreIn 0.6s ease 0.2s both;
+            margin-bottom: 0.15rem;
         }
 
-        @keyframes scoreIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        .go-stat-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            font-variant-numeric: tabular-nums;
         }
 
-        .game-over-overlay .final-score strong {
-            color: var(--primary-cyan);
-            font-size: 1.6rem;
+        .go-stat-value.best {
+            color: var(--accent-gold);
+        }
+
+        .go-stat-value.clears {
+            color: var(--accent-emerald);
         }
 
         .restart-btn {
-            background: linear-gradient(135deg, var(--primary-purple), var(--primary-cyan));
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo), var(--accent-purple));
             border: none;
             color: #fff;
             font-weight: 800;
-            font-size: 1rem;
-            padding: 0.75rem 2rem;
-            border-radius: 30px;
+            font-size: 0.98rem;
+            padding: 0.72rem 1.8rem;
+            border-radius: 999px;
             cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            font-family: 'Outfit', sans-serif;
-            animation: btnIn 0.6s ease 0.4s both;
-        }
-
-        @keyframes btnIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            box-shadow: 0 10px 28px rgba(56, 189, 248, 0.32);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
 
         .restart-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(168, 85, 247, 0.4);
+            box-shadow: 0 14px 34px rgba(168, 85, 247, 0.42);
+        }
+
+        /* --- Floating Drag Layer --- */
+        #dragCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        @media (max-width: 440px) {
+            .btn-label {
+                display: none;
+            }
+            .icon-btn {
+                width: 34px;
+                padding: 0;
+            }
+            .game-wrapper {
+                padding: 7px;
+                border-radius: 15px;
+            }
+            .pieces-row {
+                gap: 0.48rem;
+            }
+            .instructions {
+                font-size: 0.68rem;
+            }
         }
     </style>
 </head>
 <body>
+    <div class="app-shell">
+        <header class="header-bar">
+            <a href="../index.html" class="back-btn" aria-label="Back to Chromium Games Hub">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Hub</span>
+            </a>
 
-    <div class="header-bar">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h2>Blockudoku</h2>
-    </div>
+            <div class="brand-title">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <span>Blockudoku</span>
+            </div>
 
-    <div class="main-layout">
-        <div class="top-panels">
+            <div class="header-actions">
+                <button type="button" class="icon-btn" id="sfxBtn" aria-label="Toggle sound effects" title="Toggle SFX">
+                    <i class="fa-solid fa-volume-high" id="sfxIcon"></i>
+                    <span class="btn-label" id="sfxLabel">SFX</span>
+                </button>
+                <button type="button" class="icon-btn" id="newGameBtn" aria-label="Start new game" title="New Game">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="btn-label">New</span>
+                </button>
+            </div>
+        </header>
+
+        <section class="top-panels" aria-label="Scoreboard">
             <div class="panel">
                 <h3>Score</h3>
                 <div id="score" class="panel-val">0</div>
             </div>
-            <div class="panel">
-                <h3>High Score</h3>
+            <div class="panel" id="bestPanel">
+                <h3>Best</h3>
                 <div id="highScore" class="panel-val high">0</div>
             </div>
-        </div>
-
-        <div class="game-wrapper" id="wrapper">
-            <canvas id="gameCanvas"></canvas>
-            <div class="game-over-overlay" id="gameOverOverlay">
-                <h2>GAME OVER</h2>
-                <div class="final-score">Final Score: <strong id="finalScore">0</strong></div>
-                <button class="restart-btn" id="restartBtn"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+            <div class="panel streak-panel" id="streakPanel">
+                <h3>Streak</h3>
+                <div class="streak-val">
+                    <i class="fa-solid fa-fire"></i>
+                    <span id="streakValue">0</span>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="pieces-row" id="piecesRow">
+        <main class="board-stage" id="boardStage">
+            <div class="game-wrapper" id="wrapper">
+                <canvas id="gameCanvas" aria-label="Blockudoku 9 by 9 game board"></canvas>
+
+                <div class="game-over-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+                    <div class="go-badge" id="gameOverBadge">No Moves Left</div>
+                    <h2 id="gameOverTitle">GAME OVER</h2>
+                    <div class="go-stats">
+                        <div class="go-stat">
+                            <div class="go-stat-label">Score</div>
+                            <div class="go-stat-value" id="finalScore">0</div>
+                        </div>
+                        <div class="go-stat">
+                            <div class="go-stat-label">Best</div>
+                            <div class="go-stat-value best" id="finalBest">0</div>
+                        </div>
+                        <div class="go-stat">
+                            <div class="go-stat-label">Clears</div>
+                            <div class="go-stat-value clears" id="finalClears">0</div>
+                        </div>
+                    </div>
+                    <button type="button" class="restart-btn" id="restartBtn">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Play Again</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <section class="pieces-row" id="piecesRow" aria-label="Available pieces">
             <div class="piece-slot" data-slot="0"><canvas class="pieceCanvas" id="pieceCanvas0"></canvas></div>
             <div class="piece-slot" data-slot="1"><canvas class="pieceCanvas" id="pieceCanvas1"></canvas></div>
             <div class="piece-slot" data-slot="2"><canvas class="pieceCanvas" id="pieceCanvas2"></canvas></div>
-        </div>
+        </section>
+
+        <p class="instructions">
+            <strong>Drag &amp; Drop</strong> or <strong>Tap</strong> a piece then tap grid &bull; Clear <strong>rows</strong>, <strong>cols</strong> &amp; <strong>3&times;3</strong>
+        </p>
     </div>
 
-    <p class="instructions">
-        <strong>Tap</strong> a piece to select, then <strong>tap the grid</strong> to place &nbsp;|&nbsp; or <strong>Drag & Drop</strong> &nbsp;|&nbsp; Clear <strong>rows</strong>, <strong>columns</strong> & <strong>3x3 blocks</strong>
-    </p>
+    <canvas id="dragCanvas" aria-hidden="true"></canvas>
 
+    <script src="block-fx.js"></script>
     <script src="blockudoku.js"></script>
 </body>
 </html>

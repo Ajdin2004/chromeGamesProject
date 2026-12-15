@@ -5,176 +5,973 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Block Puzzler | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/blockpuzzler.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0b0d19;
-            --card-bg: rgba(22, 27, 46, 0.75);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-cyan: #3d6ea5;          /* steel blue accent */
-            --text-main: #f0f4f8;
+            --bg-obsidian: #060913;
+            --bg-cobalt: #0c1326;
+            --panel-bg: rgba(13, 20, 40, 0.72);
+            --panel-bg-strong: rgba(15, 23, 46, 0.88);
+            --panel-border: rgba(96, 165, 250, 0.18);
+            --panel-border-bright: rgba(56, 189, 248, 0.42);
+            --accent-cyan: #22d3ee;
+            --accent-blue: #3b82f6;
+            --accent-indigo: #6366f1;
+            --accent-gold: #facc15;
+            --accent-rose: #fb7185;
+            --text-main: #f1f5f9;
             --text-muted: #94a3b8;
+            --text-dim: #64748b;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-            touch-action: none; /* Prevents unwanted scrolling during swipes */
-            user-select: none;
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
         }
 
         body {
-            background-color: var(--bg-color);
+            background:
+                radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 82% 80%, rgba(79, 70, 229, 0.18) 0%, transparent 48%),
+                radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.12) 0%, transparent 55%),
+                linear-gradient(165deg, var(--bg-obsidian) 0%, var(--bg-cobalt) 100%);
             color: var(--text-main);
             height: 100vh;
             height: 100dvh;
-            width: 100vw;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 0.75rem;
-            overflow: hidden;
+            padding: 12px 16px;
+            gap: 10px;
+            user-select: none;
+            position: relative;
         }
 
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+            z-index: 0;
+        }
+
+        /* Header Bar */
         .header-bar {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 780px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            width: 100%;
-            max-width: 500px;
+            gap: 10px;
+            padding: 8px 14px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
             flex-shrink: 0;
         }
 
         .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
             color: var(--text-main);
             text-decoration: none;
             font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: color 0.2s ease;
+            font-size: 0.9rem;
+            padding: 6px 12px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.18s ease;
+            white-space: nowrap;
         }
 
         .back-btn:hover {
-            color: var(--primary-cyan);
+            color: var(--accent-cyan);
+            border-color: var(--panel-border-bright);
+            background: rgba(34, 211, 238, 0.08);
+            transform: translateY(-1px);
         }
 
-        .main-layout {
+        .brand-title {
             display: flex;
-            gap: 0.75rem;
+            align-items: center;
+            gap: 9px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            background: linear-gradient(135deg, #f8fafc 10%, #38bdf8 60%, #818cf8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+
+        .brand-gem {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #22d3ee, #4f46e5);
+            box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+            flex-shrink: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 100%;
-            max-width: 500px;
+            gap: 6px;
+            height: 34px;
+            padding: 0 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: rgba(15, 23, 42, 0.72);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--panel-border-bright);
+            background: rgba(30, 41, 59, 0.9);
+            color: var(--accent-cyan);
+        }
+
+        .icon-btn.is-active {
+            border-color: rgba(250, 204, 21, 0.5);
+            color: var(--accent-gold);
+            background: rgba(250, 204, 21, 0.12);
+        }
+
+        .icon-btn.is-muted {
+            color: var(--text-dim);
+            border-color: rgba(148, 163, 184, 0.14);
+        }
+
+        .icon-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn .icon-alt {
+            display: none;
+        }
+
+        .icon-btn.is-active .icon-default,
+        .icon-btn.is-muted .icon-default {
+            display: none;
+        }
+
+        .icon-btn.is-active .icon-alt,
+        .icon-btn.is-muted .icon-alt {
+            display: block;
+        }
+
+        .back-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .btn-key {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.66rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+        }
+
+        /* Main Cabinet Layout */
+        .main-layout {
+            position: relative;
+            z-index: 2;
             flex: 1;
-            min-height: 0; /* Critical for dynamic flexbox scaling */
+            min-height: 0;
+            width: 100%;
+            max-width: 820px;
+            display: grid;
+            grid-template-columns: 152px auto 152px;
+            grid-template-rows: minmax(0, 1fr);
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                0 10px 24px rgba(2, 6, 23, 0.38);
+            text-align: center;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .panel h3 {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .panel-subkey {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .panel-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #f8fafc;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+
+        .panel-val.cyan {
+            color: var(--accent-cyan);
+            text-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+        }
+
+        .panel-val.gold {
+            color: var(--accent-gold);
+            text-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
+        }
+
+        .panel.is-record {
+            border-color: rgba(250, 204, 21, 0.55);
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.16);
+        }
+
+        .preview-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 8, 19, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 10px;
+            padding: 4px;
+            overflow: hidden;
+        }
+
+        canvas#holdCanvas,
+        canvas#nextCanvas {
+            display: block;
+        }
+
+        .hold-panel.is-used .preview-box {
+            opacity: 0.52;
+        }
+
+        /* Live Combo / B2B Badge */
+        .combo-panel {
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+            min-height: 54px;
+        }
+
+        .combo-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-dim);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            transition: all 0.2s ease;
+        }
+
+        .combo-badge.is-hot {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(99, 102, 241, 0.25));
+            color: #f8fafc;
+            border-color: rgba(34, 211, 238, 0.55);
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.28);
+        }
+
+        .combo-badge.is-b2b {
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(249, 115, 22, 0.24));
+            color: #fef08a;
+            border-color: rgba(250, 204, 21, 0.6);
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.3);
+        }
+
+        /* Board Stage & Wrapper */
+        .board-stage {
+            height: 100%;
+            width: 100%;
+            min-height: 0;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .game-wrapper {
             position: relative;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid var(--card-border);
-            height: 100%;
+            border-radius: 16px;
+            padding: 4px;
+            background: linear-gradient(160deg, rgba(56, 189, 248, 0.32), rgba(79, 70, 229, 0.24), rgba(15, 23, 42, 0.85));
+            box-shadow:
+                0 24px 60px rgba(2, 6, 23, 0.72),
+                0 0 40px rgba(34, 211, 238, 0.12);
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #161a24;
+            touch-action: none;
+            overflow: hidden;
+        }
+
+        .game-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+            z-index: 3;
         }
 
         canvas#gameCanvas {
             display: block;
+            border-radius: 12px;
+            background: #070b18;
+            touch-action: none;
         }
 
-        .sidebar {
+        /* Glassmorphic Overlays */
+        .cabinet-overlay {
+            position: absolute;
+            inset: 4px;
+            border-radius: 12px;
+            background: rgba(6, 10, 24, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .cabinet-overlay.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay-card {
+            width: 100%;
+            max-width: 260px;
+            background: rgba(15, 23, 46, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 16px;
+            padding: 20px 18px;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
-            width: 100px;
-            height: 100%;
-            justify-content: space-around;
-            flex-shrink: 0;
+            gap: 12px;
         }
 
-        .panel {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 8px;
-            padding: 0.4rem;
-            text-align: center;
-        }
-
-        .panel h3 {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 0.2rem;
-        }
-
-        .panel-val {
-            font-size: 1.1rem;
+        .overlay-badge {
+            display: inline-block;
+            align-self: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.68rem;
             font-weight: 800;
-            color: var(--primary-cyan);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.35);
         }
 
-        canvas#nextCanvas {
-            display: block;
-            margin: 0 auto;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 6px;
+        .overlay-badge.danger {
+            background: rgba(244, 63, 94, 0.16);
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.42);
         }
 
-        .instructions {
+        .overlay-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            color: #f8fafc;
+        }
+
+        .overlay-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .overlay-stat {
+            background: rgba(6, 10, 24, 0.62);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 10px;
+            padding: 8px 6px;
+        }
+
+        .overlay-stat-label {
+            font-size: 0.64rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
             color: var(--text-muted);
-            font-size: 0.75rem;
-            text-align: center;
+        }
+
+        .overlay-stat-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #f8fafc;
+            margin-top: 2px;
+        }
+
+        .overlay-stat-val.accent {
+            color: var(--accent-cyan);
+        }
+
+        .overlay-stat-val.gold {
+            color: var(--accent-gold);
+        }
+
+        .overlay-record-pill {
+            display: none;
+            align-self: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            background: rgba(250, 204, 21, 0.18);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fde047;
+        }
+
+        .overlay-record-pill.is-visible {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .overlay-btn-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(6, 182, 212, 0.32);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .secondary-btn {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .secondary-btn:hover {
+            border-color: var(--panel-border-bright);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .overlay-hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        /* Controls Legend */
+        .controls-legend {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            max-width: 980px;
             flex-shrink: 0;
-            margin-top: 0.5rem;
+        }
+
+        .ctrl-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            color: var(--text-muted);
+            font-size: 0.72rem;
+        }
+
+        .ctrl-pill kbd {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.08);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        /* Compact Mobile Touch Controls */
+        .mobile-controls {
+            position: relative;
+            z-index: 2;
+            display: none;
+            width: 100%;
+            max-width: 440px;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .touch-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            height: 46px;
+            border-radius: 11px;
+            background: var(--panel-bg-strong);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.08s ease, background 0.12s ease;
+        }
+
+        .touch-btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .touch-btn span {
+            font-size: 0.56rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .touch-btn:active {
+            transform: scale(0.95);
+            background: rgba(34, 211, 238, 0.22);
+            border-color: var(--accent-cyan);
+        }
+
+        .touch-btn.primary {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(59, 130, 246, 0.34));
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        /* Responsive Mobile & Narrow Viewports */
+        @media (max-width: 719px) {
+            body {
+                padding: 8px 8px 10px;
+                gap: 7px;
+            }
+
+            .header-bar {
+                padding: 6px 10px;
+                border-radius: 12px;
+            }
+
+            .brand-title {
+                font-size: 1rem;
+                gap: 7px;
+            }
+
+            .brand-gem {
+                width: 14px;
+                height: 14px;
+            }
+
+            .back-btn {
+                padding: 5px 9px;
+                font-size: 0.8rem;
+            }
+
+            .icon-btn {
+                height: 30px;
+                padding: 0 8px;
+                font-size: 0.78rem;
+            }
+
+            .icon-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn .icon-alt {
+            display: none;
+        }
+
+        .icon-btn.is-active .icon-default,
+        .icon-btn.is-muted .icon-default {
+            display: none;
+        }
+
+        .icon-btn.is-active .icon-alt,
+        .icon-btn.is-muted .icon-alt {
+            display: block;
+        }
+
+        .back-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .btn-key {
+                display: none;
+            }
+
+            .main-layout {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 86px;
+                grid-template-rows: auto auto auto 1fr;
+                gap: 6px;
+                align-items: start;
+            }
+
+            .side-col {
+                display: contents;
+            }
+
+            #scorePanel { grid-column: 1; grid-row: 1; }
+            #bestPanel  { grid-column: 2; grid-row: 1; }
+            #levelPanel { grid-column: 3; grid-row: 1; }
+            #linesPanel { grid-column: 4; grid-row: 1; }
+
+            .board-stage {
+                grid-column: 1 / 4;
+                grid-row: 2 / 5;
+                align-self: stretch;
+            }
+
+            #holdPanel  { grid-column: 4; grid-row: 2; }
+            #nextPanel  { grid-column: 4; grid-row: 3; }
+            #comboPanel { grid-column: 4; grid-row: 4; min-height: 40px; padding: 6px; }
+
+            .panel {
+                padding: 6px 6px;
+                border-radius: 10px;
+            }
+
+            .panel-head {
+                margin-bottom: 3px;
+                gap: 4px;
+            }
+
+            .panel h3 {
+                font-size: 0.56rem;
+                letter-spacing: 0.08em;
+            }
+
+            .panel-subkey {
+                display: none;
+            }
+
+            .panel-val {
+                font-size: 0.96rem;
+            }
+
+            .preview-box {
+                padding: 2px;
+                border-radius: 8px;
+            }
+
+            .combo-badge {
+                font-size: 0.58rem;
+                padding: 3px 6px;
+                letter-spacing: 0.04em;
+            }
+
+            .controls-legend {
+                display: none;
+            }
+
+            .mobile-controls {
+                display: grid;
+            }
+        }
+
+        @media (pointer: coarse) and (min-width: 720px) and (max-width: 1024px) {
+            .controls-legend {
+                display: none;
+            }
+
+            .mobile-controls {
+                display: grid;
+            }
         }
     </style>
 </head>
 <body>
 
-    <div class="header-bar">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h2>Block Puzzler</h2>
-    </div>
+    <header class="header-bar">
+        <a href="../index.html" class="back-btn" id="hubLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            <span>Hub</span>
+        </a>
+        <div class="brand-title">
+            <span class="brand-gem" aria-hidden="true"></span>
+            <span>Block Puzzler</span>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="icon-btn" id="pauseBtn" title="Pause / Resume (P or Esc)" aria-label="Pause or resume game">
+                <svg class="icon-default" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+                <svg class="icon-alt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.2v13.6a1 1 0 0 0 1.54.84l10.2-6.8a1 1 0 0 0 0-1.68L8.54 4.36A1 1 0 0 0 7 5.2Z"/></svg>
+                <span class="btn-key">P</span>
+            </button>
+            <button type="button" class="icon-btn" id="sfxBtn" title="Toggle Sound (M)" aria-label="Toggle sound effects">
+                <svg class="icon-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg class="icon-alt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+                <span class="btn-key">M</span>
+            </button>
+            <button type="button" class="icon-btn" id="restartBtnHeader" title="Restart Game (R)" aria-label="Restart game">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span class="btn-key">R</span>
+            </button>
+        </div>
+    </header>
 
-    <div class="main-layout">
-        <div class="game-wrapper" id="wrapper">
-            <canvas id="gameCanvas"></canvas>
+    <main class="main-layout">
+        <div class="side-col left-col">
+            <div class="panel hold-panel" id="holdPanel">
+                <div class="panel-head">
+                    <h3>Hold</h3>
+                    <span class="panel-subkey">C</span>
+                </div>
+                <div class="preview-box">
+                    <canvas id="holdCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="panel" id="scorePanel">
+                <div class="panel-head"><h3>Score</h3></div>
+                <div id="score" class="panel-val cyan">0</div>
+            </div>
+
+            <div class="panel" id="bestPanel">
+                <div class="panel-head"><h3>Best</h3></div>
+                <div id="bestScore" class="panel-val gold">0</div>
+            </div>
+
+            <div class="panel combo-panel" id="comboPanel">
+                <div id="comboBadge" class="combo-badge">READY</div>
+            </div>
         </div>
 
-        <div class="sidebar">
-            <div class="panel">
-                <h3>NEXT</h3>
-                <canvas id="nextCanvas"></canvas>
+        <div class="board-stage" id="boardStage">
+            <div class="game-wrapper" id="wrapper">
+                <canvas id="gameCanvas"></canvas>
+
+                <div class="cabinet-overlay" id="pauseOverlay" aria-hidden="true">
+                    <div class="overlay-card">
+                        <span class="overlay-badge">Paused</span>
+                        <div class="overlay-title">Take a Breather</div>
+                        <div class="overlay-btn-row">
+                            <button type="button" class="primary-btn" id="resumeBtn">Resume Game</button>
+                            <button type="button" class="secondary-btn" id="pauseRestartBtn">Restart</button>
+                        </div>
+                        <div class="overlay-hint">Press P or Esc to resume</div>
+                    </div>
+                </div>
+
+                <div class="cabinet-overlay" id="gameOverOverlay" aria-hidden="true">
+                    <div class="overlay-card">
+                        <span class="overlay-badge danger">Game Over</span>
+                        <div class="overlay-title">Stack Overflowed</div>
+                        <div class="overlay-record-pill" id="newRecordPill">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12v4a6 6 0 0 1-5 5.91V16h3a2 2 0 0 1 2 2v2H6v-2a2 2 0 0 1 2-2h3v-3.09A6 6 0 0 1 6 7V3Zm-2 2h1v3a4 4 0 0 1-3-3.87V5Zm16 0v-.87A4 4 0 0 1 19 8V5h1Z"/></svg>
+                            NEW HIGH SCORE
+                        </div>
+                        <div class="overlay-stats">
+                            <div class="overlay-stat">
+                                <div class="overlay-stat-label">Score</div>
+                                <div class="overlay-stat-val accent" id="finalScore">0</div>
+                            </div>
+                            <div class="overlay-stat">
+                                <div class="overlay-stat-label">Best</div>
+                                <div class="overlay-stat-val gold" id="finalBest">0</div>
+                            </div>
+                            <div class="overlay-stat">
+                                <div class="overlay-stat-label">Lines</div>
+                                <div class="overlay-stat-val" id="finalLines">0</div>
+                            </div>
+                            <div class="overlay-stat">
+                                <div class="overlay-stat-label">Level</div>
+                                <div class="overlay-stat-val" id="finalLevel">1</div>
+                            </div>
+                        </div>
+                        <div class="overlay-btn-row">
+                            <button type="button" class="primary-btn" id="restartBtn">Play Again</button>
+                        </div>
+                        <div class="overlay-hint">Press Space, Enter, or R</div>
+                    </div>
+                </div>
             </div>
-            <div class="panel">
-                <h3>SCORE</h3>
-                <div id="score" class="panel-val">0</div>
+        </div>
+
+        <div class="side-col right-col">
+            <div class="panel" id="nextPanel">
+                <div class="panel-head"><h3>Next</h3></div>
+                <div class="preview-box">
+                    <canvas id="nextCanvas"></canvas>
+                </div>
             </div>
-            <div class="panel">
-                <h3>LEVEL</h3>
+
+            <div class="panel" id="levelPanel">
+                <div class="panel-head"><h3>Level</h3></div>
                 <div id="level" class="panel-val">1</div>
             </div>
-            <div class="panel">
-                <h3>LINES</h3>
+
+            <div class="panel" id="linesPanel">
+                <div class="panel-head"><h3>Lines</h3></div>
                 <div id="lines" class="panel-val">0</div>
             </div>
         </div>
+    </main>
+
+    <div class="controls-legend" aria-label="Keyboard controls">
+        <span class="ctrl-pill"><kbd>← →</kbd> / <kbd>A D</kbd> Move</span>
+        <span class="ctrl-pill"><kbd>↑</kbd> / <kbd>W</kbd> Rotate</span>
+        <span class="ctrl-pill"><kbd>↓</kbd> / <kbd>S</kbd> Soft Drop</span>
+        <span class="ctrl-pill"><kbd>Space</kbd> Hard Drop</span>
+        <span class="ctrl-pill"><kbd>C</kbd> / <kbd>Shift</kbd> Hold</span>
+        <span class="ctrl-pill"><kbd>P</kbd> Pause</span>
+        <span class="ctrl-pill"><kbd>M</kbd> Mute</span>
+        <span class="ctrl-pill"><kbd>R</kbd> Restart</span>
     </div>
 
-    <p class="instructions">
-        <strong>Double-Tap:</strong> Rotate &nbsp;|&nbsp; <strong>Swipe Left/Right:</strong> Move &nbsp;|&nbsp; <strong>Swipe Down:</strong> Soft Drop &nbsp;|&nbsp; <strong>Fast Swipe Down:</strong> Hard Drop
-    </p>
+    <div class="mobile-controls" aria-label="Touch controls">
+        <button type="button" class="touch-btn" data-action="hold" aria-label="Hold piece">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <span>Hold</span>
+        </button>
+        <button type="button" class="touch-btn" data-action="left" aria-label="Move left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Left</span>
+        </button>
+        <button type="button" class="touch-btn" data-action="down" aria-label="Soft drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span>Soft</span>
+        </button>
+        <button type="button" class="touch-btn" data-action="right" aria-label="Move right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span>Right</span>
+        </button>
+        <button type="button" class="touch-btn primary" data-action="rotate" aria-label="Rotate piece">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>Turn</span>
+        </button>
+        <button type="button" class="touch-btn primary" data-action="drop" aria-label="Hard drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>
+            <span>Drop</span>
+        </button>
+    </div>
 
+    <script src="block-fx.js"></script>
     <script src="blockpuzzler.js"></script>
 </body>
 </html>
