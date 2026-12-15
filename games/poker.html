@@ -3,562 +3,541 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Poker · Texas Hold'em</title>
-     <link rel="icon" type="image/svg+xml" href="../assets/favicons/poker.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>Texas Hold'em · Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/poker.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-:root {
-    --header-h: 54px;
-    --controls-h: 104px;
-    --safe-top: env(safe-area-inset-top, 0px);
-    --safe-bottom: env(safe-area-inset-bottom, 0px);
-    --safe-left: env(safe-area-inset-left, 0px);
-    --safe-right: env(safe-area-inset-right, 0px);
-}
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: 'Outfit', sans-serif;
-}
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
-html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #050810;
-    color: #f8fafc;
-}
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background: transparent;
+            z-index: 1;
+        }
 
-body {
-    min-height: 100dvh;
-}
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
 
-.header {
-    position: fixed;
-    transition: transform 0.3s ease;
-    will-change: transform;
-    inset: var(--safe-top) 0 auto 0;
-    height: var(--header-h);
-    z-index: 30;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding: 0 14px;
-    background: rgba(5,8,16,.84);
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    backdrop-filter: blur(16px);
-}
+        .cg-seg-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 36px;
+            padding: 3px;
+            gap: 3px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
 
-.header h2 {
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: .04em;
-}
-/* Hidden state in landscape */
-.header.hidden-landscape {
-    transform: translateY(calc(-100% - var(--safe-top)));
-}
-/* Collapse top offset when header hides */
-    .header.hidden-landscape + #game-container,
-    body:has(.header.hidden-landscape) #game-container {
-        top: var(--safe-top);
-    }
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .cg-seg-pill {
+                background: color-mix(in srgb, var(--bg-1) 86%, transparent);
+            }
+        }
 
+        .cg-seg-btn {
+            height: 100%;
+            padding: 0 0.52rem;
+            border: none;
+            border-radius: calc(var(--r-sm) - 2px);
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+            white-space: nowrap;
+        }
 
-/* Pull-down gesture handle indicator */
-.header::after {
-    content: '';
-    position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 36px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.3);
-    border-radius: 2px;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-}
-.header.hidden-landscape::after {
-    opacity: 1;
-}
-.back {
-    justify-self: start;
-    color: #e2e8f0;
-    text-decoration: none;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-}
+        .cg-seg-btn:hover { color: var(--ink); }
+        .cg-seg-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
 
-.back:hover { color: #3d6ea5; }
+        /* Sticky Bottom Poker Controls */
+        .controls {
+            position: fixed;
+            z-index: 105;
+            left: max(10px, var(--safe-left));
+            right: max(10px, var(--safe-right));
+            bottom: max(10px, var(--safe-bottom));
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.26);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
 
-#hand-history-btn { justify-self: end; }
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .controls {
+                background: color-mix(in srgb, var(--bg-1) 90%, transparent);
+            }
+        }
 
-.hud-btn {
-    color: #f8fafc;
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.10);
-    border-radius: 10px;
-    padding: 7px 10px;
-    cursor: pointer;
-    font-weight: 800;
-}
+        .raise-panel {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex-wrap: nowrap;
+        }
 
-#game-container {
-    position: fixed;
-    top: calc(var(--header-h) + var(--safe-top));
-    left: var(--safe-left);
-    right: var(--safe-right);
-    bottom: calc(var(--controls-h) + var(--safe-bottom));
-    overflow: hidden;
-    background: #070b14;
-    isolation: isolate;
-    /* No transition on `top`: the canvas is sized from this container's
-       measured rect, so an animated top would cause `resize()` to capture
-       an intermediate, wrong size on the first render (empty strip at the
-       bottom of the play area). The header itself still slides smoothly
-       via its own transform transition. */
-}
+        .hand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: var(--r-sm);
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--ink);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
+        }
 
-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-}
+        .hand-badge.strong {
+            background: var(--correct-dim);
+            border-color: var(--correct-green);
+            color: var(--correct-ink);
+        }
 
-.overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 15;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: .85rem;
-    padding: 20px;
-    background: rgba(3,7,14,.82);
-    backdrop-filter: blur(12px);
-    opacity: 1;
-    transition: opacity .25s ease;
-}
+        .hand-badge.draw {
+            background: var(--partial-dim);
+            border-color: var(--partial-yellow);
+            color: var(--partial-ink);
+        }
 
-.overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-}
+        .slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 110px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0 8px;
+            height: 32px;
+        }
 
-.overlay h1 {
-    max-width: 92%;
-    text-align: center;
-    font-size: clamp(1.7rem, 6vw, 3rem);
-    color: #e8e6e0;
-}
+        #raise-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--line-soft);
+            border-radius: 3px;
+            outline: none;
+        }
 
-.overlay p {
-    max-width: 90%;
-    color: #94a3b8;
-    text-align: center;
-}
+        #raise-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: 2px solid var(--accent-fg);
+        }
 
-.controls {
-    position: fixed;
-    z-index: 30;
-    left: 0;
-    right: 0;
-    bottom: var(--safe-bottom);
-    height: var(--controls-h);
-    padding: 8px 10px 10px;
-    display: grid;
-    grid-template-rows: 38px 1fr;
-    gap: 7px;
-    background: rgba(5,8,16,.94);
-    border-top: 1px solid rgba(255,255,255,.08);
-    backdrop-filter: blur(18px);
-}
+        #raise-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: 2px solid var(--accent-fg);
+        }
 
-.raise-panel {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 12px;
-    align-items: center;
-    min-width: 0;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 12px;
-    padding: 0 10px;
-}
+        #raise-slider:disabled::-webkit-slider-thumb {
+            background: var(--ink-muted);
+            cursor: not-allowed;
+        }
 
-.raise-label {
-    color: #94a3b8;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .10em;
-    text-transform: uppercase;
-}
+        #raise-value {
+            min-width: 58px;
+            color: var(--accent);
+            text-align: right;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
 
-#raise-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 3px;
-    outline: none;
-    transition: background 0.2s ease;
-}
-/* Custom Webkit Slider Thumb (Chrome, Safari, Edge) */
-#raise-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #3d6ea5;
-    cursor: pointer;
-    transition: transform 0.15s ease;
-}
-#raise-slider::-webkit-slider-thumb:hover {
-    transform: scale(1.15);
-}
-/* Custom Firefox Slider Thumb */
-#raise-slider::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    border: none;
-    border-radius: 50%;
-    background: #3d6ea5;
-    cursor: pointer;
-    transition: transform 0.15s ease;
-}
+        .preset-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
 
-#raise-slider::-moz-range-thumb:hover {
-    transform: scale(1.15);
-}
+        .preset-btn {
+            height: 32px;
+            padding: 0 0.55rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.14s ease, color 0.14s ease;
+            white-space: nowrap;
+        }
 
-#raise-slider:disabled::-webkit-slider-thumb {
-    background: #64748b;
-    box-shadow: none;
-    cursor: not-allowed;
-    transform: none;
-}
+        .preset-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
-#raise-value {
-    min-width: 62px;
-    color: #3d6ea5;
-    text-align: right;
-    font-size: .82rem;
-}
+        .preset-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
 
-.action-row {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
-}
+        .action-row {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 6px;
+        }
 
-.btn {
-    min-width: 0;
-    min-height: 38px;
-    padding: .45rem .55rem;
-    border-radius: 10px;
-    color: #f8fafc;
-    background: rgba(255,255,255,.055);
-    border: 1px solid rgba(255,255,255,.10);
-    cursor: pointer;
-    font-weight: 800;
-    font-size: .78rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+        .btn {
+            min-width: 0;
+            min-height: 36px;
+            padding: 0.4rem 0.5rem;
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            cursor: pointer;
+            font-family: var(--font-body);
+            font-weight: 800;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+        }
 
-.btn:hover {
-    border-color: rgba(61,110,165,.65);
-    background: rgba(255,255,255,.09);
-}
+        .btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
-.btn.primary {
-    border: 0;
-    background: #3d6ea5;
-}
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
 
-.btn:disabled {
-    opacity: .36;
-    cursor: not-allowed;
-}
+        .btn.primary:hover:not(:disabled) {
+            filter: brightness(1.07);
+            color: var(--accent-fg);
+        }
 
-.history-panel {
-    position: fixed;
-    z-index: 50;
-    top: calc(var(--header-h) + var(--safe-top));
-    right: 0;
-    bottom: calc(var(--controls-h) + var(--safe-bottom));
-    width: min(420px, 94vw);
-    display: flex;
-    flex-direction: column;
-    background: rgba(5,8,16,.98);
-    border-left: 1px solid rgba(255,255,255,.10);
-    box-shadow: -24px 0 60px rgba(0,0,0,.45);
-    transform: translateX(102%);
-    transition: transform .25s ease;
-}
+        .btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
 
-.history-panel.open { transform: translateX(0); }
+        /* Hand History Drawer */
+        .history-panel {
+            position: fixed;
+            z-index: 140;
+            top: max(12px, var(--safe-top));
+            right: max(12px, var(--safe-right));
+            bottom: max(12px, var(--safe-bottom));
+            width: min(390px, calc(100vw - 24px));
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
+            transform: translateX(calc(100% + 28px));
+            transition: transform 0.24s ease;
+            color: var(--ink);
+        }
 
-.history-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px;
-    border-bottom: 1px solid rgba(255,255,255,.08);
-}
+        .history-panel.open {
+            transform: translateX(0);
+        }
 
-.history-list {
-    overflow: auto;
-    padding: 12px;
-}
+        .history-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--line-soft);
+        }
 
-.history-item {
-    padding: 11px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(255,255,255,.07);
-    border-radius: 12px;
-    background: rgba(255,255,255,.035);
-}
+        .history-head strong {
+            font-family: var(--font-display);
+            font-size: 0.96rem;
+        }
 
-.history-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 5px;
-}
+        .history-list {
+            overflow-y: auto;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
 
-.history-item small {
-    display: block;
-    margin-top: 3px;
-    color: #94a3b8;
-    font-size: .72rem;
-}
+        .history-item {
+            padding: 0.7rem 0.8rem;
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+        }
 
-.history-actions {
-    margin-top: 7px;
-    color: #cbd5e1;
-    font-size: .74rem;
-    line-height: 1.35;
-}
+        .history-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            font-size: 0.84rem;
+        }
 
-.history-result.win { color: #4d7a50; }
-.history-result.loss { color: #b3423b; }
-.history-result.push { color: #b08a3e; }
+        .history-item small {
+            display: block;
+            margin-top: 2px;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+        }
 
-/* Device orientation notice */
-.orientation-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: rgba(5, 8, 16, 0.95);
-    backdrop-filter: blur(16px);
-    text-align: center;
-    opacity: 1;
-    transition: opacity 0.25s ease;
-}
+        .history-actions {
+            margin-top: 5px;
+            color: var(--ink-muted);
+            font-size: 0.74rem;
+            line-height: 1.35;
+        }
 
-.orientation-overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-}
+        .history-result.win { color: var(--correct-green); }
+        .history-result.loss { color: var(--wrong-red); }
+        .history-result.push { color: var(--partial-yellow); }
 
-.orientation-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 320px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-}
+        .rank-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.8rem;
+        }
 
-.orientation-icon {
-    font-size: 2.2rem;
-    color: #67e8f9;
-    animation: rotateHint 2s infinite ease-in-out;
-}
+        .rank-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.35rem 0.55rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
 
-.orientation-card h3 {
-    font-size: 1.1rem;
-    color: #f8fafc;
-}
+        .rank-row strong { color: var(--ink); }
+        .rank-row span { color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.72rem; }
 
-.orientation-card p {
-    font-size: 0.85rem;
-    color: #94a3b8;
-    line-height: 1.4;
-}
+        @media (max-width: 720px) {
+            .cg-hud-tl {
+                gap: 0.32rem;
+                max-width: calc(100vw - 185px);
+            }
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.5rem;
+                font-size: 0.68rem;
+            }
+            .cg-seg-pill {
+                height: 32px;
+            }
+            .controls {
+                left: 6px;
+                right: 6px;
+                bottom: max(6px, var(--safe-bottom));
+                padding: 6px 7px;
+                gap: 5px;
+            }
+            .raise-panel {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            .hand-badge {
+                max-width: 100%;
+                font-size: 0.68rem;
+                padding: 0.18rem 0.48rem;
+            }
+            .action-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 5px;
+            }
+            .btn {
+                min-height: 33px;
+                font-size: 0.72rem;
+            }
+        }
 
-@keyframes rotateHint {
-    0%, 100% { transform: rotate(0deg); }
-    50% { transform: rotate(-90deg); }
-}
-
-@media (max-width: 700px) {
-    :root {
-        --header-h: 48px;
-        --controls-h: 118px;
-    }
-
-    .header {
-        padding: 0 8px;
-    }
-
-    .header h2 { font-size: .84rem; }
-    .back { font-size: .76rem; }
-    .hud-btn { padding: 6px 8px; font-size: .72rem; }
-
-    .controls {
-        padding: 7px 7px 9px;
-        grid-template-rows: 34px 1fr;
-    }
-
-    .action-row {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-    }
-
-    .btn {
-        min-height: 34px;
-        font-size: .74rem;
-        padding: .35rem .4rem;
-    }
-
-    .history-panel {
-        width: 100%;
-    }
-}
-
-@media (max-width: 420px) {
-    :root {
-        --controls-h: 124px;
-    }
-
-    .back span { display: none; }
-    .header h2 { font-size: .78rem; }
-
-    .raise-panel {
-        grid-template-columns: 40px 1fr 58px;
-        gap: 7px;
-    }
-
-    #raise-value { min-width: 58px; font-size: .74rem; }
-    .btn { font-size: .70rem; }
-}
-/* Adjust game container layout when header is auto-hidden in landscape */
-@media (orientation: landscape) and (max-height: 520px) {
-    #game-container {
-        top: var(--safe-top);
-    }
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-    :root {
-        --header-h: 42px;
-        --controls-h: 78px;
-    }
-
-    .controls {
-        grid-template-rows: 28px 1fr;
-        padding: 5px 8px;
-    }
-
-    /* Keep all 6 action buttons in a single row in landscape so Call,
-       Raise and All-In are never clipped by the short controls bar. */
-    .action-row {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .btn {
-        min-height: 28px;
-        font-size: .68rem;
-        padding: .25rem .4rem;
-    }
-}
-</style>
+        @media (orientation: landscape) and (max-height: 520px) {
+            .controls {
+                padding: 5px 8px;
+                gap: 4px;
+            }
+            .action-row {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+            .btn {
+                min-height: 29px;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
 </head>
 <body>
-    
-<div id="orientation-overlay" class="orientation-overlay hidden" aria-hidden="true">
-    <div class="orientation-card">
-        <i class="fa-solid fa-mobile-screen-button orientation-icon"></i>
-        <h3>Rotate Your Device</h3>
-        <p>For the best gameplay experience on mobile, please turn your device sideways to landscape mode.</p>
-        <button class="btn primary" id="dismiss-orientation-btn">Continue Anyway</button>
-    </div>
-</div>
-    
-<header class="header">
-    <a href="../index.html" class="back">
-        <i class="fa-solid fa-arrow-left"></i><span>Hub</span>
-    </a>
-    <h2>Texas Hold'em</h2>
-    <div style="display:flex; gap:6px; justify-self:end;">
-        <button class="hud-btn" id="volume-btn" aria-label="Toggle sound">
-            <i class="fa-solid fa-volume-high" id="volume-icon"></i>
-        </button>
-        <button class="hud-btn" id="hand-history-btn">
-            <i class="fa-solid fa-clock-rotate-left"></i> History
-        </button>
-    </div>
-</header>
 
-<main id="game-container">
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="result-overlay" class="overlay hidden">
-        <h1 id="result-title"><i class="fa-solid fa-trophy"></i> You Win!</h1>
-        <p id="result-desc">You won the pot!</p>
-        <button class="btn primary" id="result-new-game">Play Again</button>
-    </div>
-</main>
-
-<section class="controls" aria-label="Poker controls">
-    <div class="raise-panel">
-        <span class="raise-label">Raise</span>
-        <input id="raise-slider" type="range" min="0" max="100" step="1" value="0" disabled>
-        <strong id="raise-value">—</strong>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
     </div>
 
-    <div class="action-row">
-        <button class="btn primary" id="new-game">New Hand</button>
-        <button class="btn" id="fold-btn" disabled>Fold</button>
-        <button class="btn" id="check-btn" disabled>Check</button>
-        <button class="btn" id="call-btn" disabled>Call</button>
-        <button class="btn" id="raise-slider-btn" disabled>Raise</button>
-        <button class="btn" id="raise-all-btn" disabled>All-In</button>
-    </div>
-</section>
-
-<aside class="history-panel" id="history-panel" aria-hidden="true">
-    <div class="history-head">
-        <strong>Hand History</strong>
-        <button class="hud-btn" id="history-close" aria-label="Close history">
-            <i class="fa-solid fa-xmark"></i>
+    <div class="cg-hud-tl" id="hud-tl">
+        <div class="cg-hud-pill" title="Your Chip Stack">
+            <span>Chips</span>
+            <strong id="hud-chips">1000</strong>
+        </div>
+        <div class="cg-hud-pill" title="Personal Best Stack">
+            <span>Best</span>
+            <strong id="hud-best">1000</strong>
+        </div>
+        <div class="cg-hud-pill" title="Blinds & Current Pot">
+            <span>Blinds</span>
+            <strong id="hud-blinds">10/20</strong>
+            <span>· Pot</span>
+            <strong id="hud-pot">0</strong>
+        </div>
+        <div class="cg-seg-pill" role="group" aria-label="Table Format">
+            <button type="button" class="cg-seg-btn active" id="mode-cash-btn">Cash</button>
+            <button type="button" class="cg-seg-btn" id="mode-tourney-btn">Sit-n-Go</button>
+        </div>
+        <button type="button" class="cg-pill-btn" id="rebuy-hud-btn" title="Rebuy +1000 Chips" hidden style="height:36px;">
+            <i class="fa-solid fa-coins"></i><span>Rebuy</span>
         </button>
     </div>
-    <div class="history-list" id="history-list"></div>
-</aside>
 
-<script src="poker.js"></script>
+    <div class="cg-topbar-actions" id="topbar-actions"></div>
+
+    <section class="controls" id="poker-controls" aria-label="Poker controls">
+        <div class="raise-panel">
+            <span class="hand-badge" id="hand-strength-badge">Ready</span>
+            <div class="slider-wrap">
+                <input id="raise-slider" type="range" min="0" max="100" step="1" value="0" disabled>
+                <strong id="raise-value">—</strong>
+            </div>
+            <div class="preset-group">
+                <button type="button" class="preset-btn" id="bet-half-btn" disabled>½ Pot</button>
+                <button type="button" class="preset-btn" id="bet-pot-btn" disabled>Pot</button>
+            </div>
+        </div>
+
+        <div class="action-row">
+            <button type="button" class="btn primary" id="new-game">New Hand</button>
+            <button type="button" class="btn" id="fold-btn" disabled>Fold</button>
+            <button type="button" class="btn" id="check-btn" disabled>Check</button>
+            <button type="button" class="btn" id="call-btn" disabled>Call</button>
+            <button type="button" class="btn" id="raise-slider-btn" disabled>Raise</button>
+            <button type="button" class="btn" id="raise-all-btn" disabled>All-In</button>
+        </div>
+    </section>
+
+    <!-- Hand Result Overlay -->
+    <div id="result-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title" id="result-title"><i class="fa-solid fa-trophy"></i> You Win!</div>
+            <p class="cg-card-sub" id="result-desc">You won the pot!</p>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="result-new-game">Next Hand</button>
+                <button type="button" class="cg-btn-ghost" id="result-rebuy-btn" hidden>Rebuy 1,000</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hand Rankings Help Overlay -->
+    <div id="help-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> Texas Hold'em Rankings</div>
+            <p class="cg-card-sub">Best 5-card hand from your 2 hole cards + 5 community cards. Switch between <strong>Cash</strong> (fixed 10/20 blinds + rebuy) and <strong>Sit-n-Go</strong> (blinds double up every 4 hands).</p>
+            <div class="rank-grid">
+                <div class="rank-row"><strong>1. Royal Flush</strong><span>A-K-Q-J-10 suited</span></div>
+                <div class="rank-row"><strong>2. Straight Flush</strong><span>5 consecutive suited</span></div>
+                <div class="rank-row"><strong>3. Four of a Kind</strong><span>4 equal ranks</span></div>
+                <div class="rank-row"><strong>4. Full House</strong><span>Three + Pair</span></div>
+                <div class="rank-row"><strong>5. Flush</strong><span>Any 5 same suit</span></div>
+                <div class="rank-row"><strong>6. Straight</strong><span>5 consecutive ranks</span></div>
+                <div class="rank-row"><strong>7. Three of a Kind</strong><span>3 equal ranks</span></div>
+                <div class="rank-row"><strong>8. Two Pair</strong><span>2 distinct pairs</span></div>
+                <div class="rank-row"><strong>9. One Pair</strong><span>2 equal ranks</span></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="help-close-btn">Back to Table</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hand History Drawer -->
+    <aside class="history-panel" id="history-panel" aria-hidden="true">
+        <div class="history-head">
+            <strong>Hand History</strong>
+            <button type="button" class="cg-icon-btn" id="history-close" aria-label="Close history">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+    </aside>
+
+    <script src="poker.js"></script>
 </body>
 </html>

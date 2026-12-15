@@ -3,322 +3,306 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Solitaire · Classic</title>
+    <title>Solitaire · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/solitaire.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        * {
+        html, body {
+            width: 100vw;
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-        }
-        :root {
-            /* ---- DARK THEME (default) ---- */
-            --bg: #191a1e;
-            --text: #e8e6e0;
-            --back-hover: #7aa7d6;
-            --felt: #143128;
-            --felt-border: rgba(255, 255, 255, 0.10);
-            --felt-shadow: rgba(0, 0, 0, 0.55);
-            --btn-bg: #2a2c33;
-            --btn-border: rgba(255, 255, 255, 0.10);
-            --btn-fg: #e8e6e0;
-            --btn-hover-bg: #34373f;
-            --btn-hover-border: #7aa7d6;
-            --overlay-bg: rgba(18, 19, 22, 0.93);
-            --overlay-title: #efece4;
-            --overlay-sub: #9aa0a8;
-            --orientation-bg: rgba(18, 19, 22, 0.95);
-            --card-bg: #232429;
-            --card-border: rgba(255, 255, 255, 0.10);
-            --slot-stroke: rgba(255, 255, 255, 0.10);
-            --slot-suit: rgba(255, 255, 255, 0.06);
-        }
-
-        :root[data-theme="light"] {
-            /* ---- LIGHT THEME ---- */
-            --bg: #efece4;
-            --text: #2b2b29;
-            --back-hover: #3d6ea5;
-            --felt: #425f4a;
-            --felt-border: rgba(32, 32, 28, 0.15);
-            --felt-shadow: rgba(52, 48, 40, 0.28);
-            --btn-bg: #ffffff;
-            --btn-border: #d5d1c6;
-            --btn-fg: #2b2b29;
-            --btn-hover-bg: #e7e3d9;
-            --btn-hover-border: #3d6ea5;
-            --overlay-bg: rgba(240, 237, 228, 0.92);
-            --overlay-title: #20201f;
-            --overlay-sub: #7d7a72;
-            --orientation-bg: rgba(239, 236, 228, 0.95);
-            --card-bg: #ffffff;
-            --card-border: #e2ded4;
-            --slot-stroke: rgba(0, 0, 0, 0.12);
-            --slot-suit: rgba(0, 0, 0, 0.08);
-        }
-
-        body {
-            background: var(--bg);
-            height: 100vh;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.5rem 1rem;
-            color: var(--text);
-            overflow: hidden;
-        }
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 1600px;
-            margin-bottom: 0.25rem;
-        }
-        .back {
-            color: var(--text);
-            text-decoration: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: 0.2s;
-        }
-        .back:hover { color: var(--back-hover); }
-
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .theme-toggle {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border: 1px solid var(--btn-border);
-            background: var(--btn-bg);
-            color: var(--btn-fg);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-            transition: 0.2s;
-            flex-shrink: 0;
-        }
-        .theme-toggle:hover { border-color: var(--btn-hover-border); color: var(--btn-hover-border); }
-        .icon-sun { display: none; }
-        [data-theme="dark"] .icon-moon { display: none; }
-        [data-theme="dark"] .icon-sun { display: inline; }
-        
-        #game-container {
-            position: relative;
-            width: 100%;
-            max-width: 1600px;
-            flex: 1;
-            min-height: 0;
-            background: var(--felt);
-            border-radius: 16px;
-            border: 1px solid var(--felt-border);
-            box-shadow: 0 20px 50px var(--felt-shadow);
             overflow: hidden;
             user-select: none;
-            margin-bottom: 0.5rem;
+            -webkit-user-select: none;
         }
 
-        canvas {
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        canvas#gameCanvas {
             display: block;
             width: 100%;
             height: 100%;
             touch-action: none;
         }
 
-        .win-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
+        .cg-seg-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 36px;
+            padding: 3px;
+            gap: 3px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .cg-seg-pill {
+                background: color-mix(in srgb, var(--bg-1) 86%, transparent);
+            }
+        }
+
+        .cg-seg-btn {
             height: 100%;
-            background: var(--overlay-bg);
-            backdrop-filter: blur(8px);
+            padding: 0 0.55rem;
+            border: none;
+            border-radius: calc(var(--r-sm) - 2px);
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+            white-space: nowrap;
+        }
+
+        .cg-seg-btn:hover {
+            color: var(--ink);
+        }
+
+        .cg-seg-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .cg-hud-bl {
+            gap: 0.42rem;
+        }
+
+        .cg-dock-btn {
+            height: 36px;
+            padding: 0 0.75rem;
+            font-size: 0.78rem;
+        }
+
+        .cg-dock-btn.accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .cg-dock-btn.accent:hover {
+            filter: brightness(1.06);
+            color: var(--accent-fg);
+        }
+
+        .cg-dock-btn[hidden] {
+            display: none !important;
+        }
+
+        .cg-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.65rem 0.75rem;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 1rem;
-            z-index: 10;
-            opacity: 1;
-            transition: opacity 0.3s ease;
+            gap: 0.2rem;
         }
 
-        .win-overlay.hidden {
-            opacity: 0;
-            pointer-events: none;
+        .cg-stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--ink-muted);
         }
 
-        .win-overlay h1 {
-            font-size: clamp(1.8rem, 6vw, 3rem);
-            color: var(--overlay-title);
-            text-align: center;
+        .cg-stat-val {
+            font-family: var(--font-mono);
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--ink);
         }
 
-        .win-overlay p {
-            color: var(--overlay-sub);
-            font-size: 1rem;
-        }
-
-        .controls {
-            width: 100%;
-            max-width: 1600px;
+        .cg-help-list {
             display: flex;
-            justify-content: center;
-            margin-top: 0;
-            margin-bottom: 0.25rem;
-            gap: 1rem;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.84rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
         }
 
-        .btn {
-            background: var(--btn-bg);
-            border: 1px solid var(--btn-border);
-            color: var(--btn-fg);
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: 0.2s;
+        .cg-help-list strong {
+            color: var(--ink);
         }
 
-        .btn:hover {
-            background: var(--btn-hover-bg);
-            border-color: var(--btn-hover-border);
+        .cg-kbd {
+            display: inline-block;
+            padding: 0.1rem 0.4rem;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: var(--bg-2);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--ink);
         }
 
-        /* Device orientation notice */
-.orientation-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: var(--orientation-bg);
-    backdrop-filter: blur(16px);
-    text-align: center;
-    opacity: 1;
-    transition: opacity 0.25s ease;
-}
-
-.orientation-overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.orientation-card {
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 320px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-}
-
-.orientation-icon {
-    font-size: 2.2rem;
-    color: var(--back-hover);
-    animation: rotateHint 2s infinite ease-in-out;
-}
-
-.orientation-card h3 {
-    font-size: 1.1rem;
-    color: var(--text);
-}
-
-.orientation-card p {
-    font-size: 0.85rem;
-    color: var(--overlay-sub);
-    line-height: 1.4;
-}
-@keyframes rotateHint {
-    0%, 100% { transform: rotate(0deg); }
-    50% { transform: rotate(-90deg); }
-}
-
-        /* Adjust game container layout when header is auto-hidden in landscape */
-@media (orientation: landscape) and (max-height: 520px) {
-    #game-container {
-        top: var(--safe-top);
-    }
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-    :root {
-        --header-h: 42px;
-        --controls-h: 78px;
-    }
-        
-        }        
+        @media (max-width: 720px) {
+            .cg-hud-tl {
+                gap: 0.32rem;
+                max-width: calc(100vw - 175px);
+            }
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.5rem;
+                font-size: 0.68rem;
+            }
+            .cg-seg-pill {
+                height: 32px;
+            }
+            .cg-seg-btn {
+                padding: 0 0.42rem;
+                font-size: 0.66rem;
+            }
+            .cg-dock-btn {
+                height: 34px;
+                padding: 0 0.6rem;
+                font-size: 0.72rem;
+            }
+        }
     </style>
 </head>
-<body>
+<body data-cg-no-stars>
 
-<div id="orientation-overlay" class="orientation-overlay hidden" aria-hidden="true">
-    <div class="orientation-card">
-        <i class="fa-solid fa-mobile-screen-button orientation-icon"></i>
-        <h3>Rotate Your Device</h3>
-        <p>For the best gameplay experience on mobile, please turn your device sideways to landscape mode.</p>
-        <button class="btn primary" id="dismiss-orientation-btn">Continue Anyway</button>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
     </div>
-</div>
 
-<div class="header">
-    <a href="../index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-    <h2 style="font-weight: 600; font-size: 1.2rem; letter-spacing: 0.5px;">Solitaire</h2>
-    <button id="theme-toggle" class="theme-toggle" title="Toggle light / dark mode" aria-label="Toggle theme">
-        <i class="fa-solid fa-sun icon-sun"></i>
-        <i class="fa-solid fa-moon icon-moon"></i>
-    </button>
-</div>
-
-<div id="game-container">
-    <canvas id="gameCanvas"></canvas>
-    <div id="win-overlay" class="win-overlay hidden">
-        <h1><i class="fa-solid fa-trophy" style="color:#facc15;"></i> You Won!</h1>
-        <p>All four foundations complete. Great game!</p>
-        <button class="btn" id="win-new-game">Play Again</button>
+    <div class="cg-hud-tl" id="hud-tl">
+        <div class="cg-hud-pill" title="Score">
+            <span>Score</span>
+            <strong id="hud-score">0</strong>
+        </div>
+        <div class="cg-hud-pill" title="Moves">
+            <span>Moves</span>
+            <strong id="hud-moves">0</strong>
+        </div>
+        <div class="cg-hud-pill" title="Elapsed Time">
+            <span>Time</span>
+            <strong id="hud-time">0:00</strong>
+        </div>
+        <div class="cg-seg-pill" role="group" aria-label="Draw mode">
+            <button type="button" class="cg-seg-btn active" id="draw1-btn">Draw 1</button>
+            <button type="button" class="cg-seg-btn" id="draw3-btn">Draw 3</button>
+        </div>
+        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="height:36px;">Vegas</button>
     </div>
-</div>
 
-<div class="controls">
-    <button class="btn" id="new-game">New Game</button>
-    <button class="btn" id="undo-btn">Undo</button>
-</div>
+    <div class="cg-hud-bl" id="hud-bl">
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="undo-btn" title="Undo (Z)">
+            <i class="fa-solid fa-rotate-left"></i><span>Undo</span>
+        </button>
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="hint-btn" title="Smart Hint (H)">
+            <i class="fa-regular fa-lightbulb"></i><span>Hint</span>
+        </button>
+        <button type="button" class="cg-pill-btn cg-dock-btn accent" id="auto-complete-btn" title="Auto-Complete Foundations" hidden>
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Auto-Complete</span>
+        </button>
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="new-game" title="Deal New Game (N)">
+            <i class="fa-solid fa-shuffle"></i><span>New Game</span>
+        </button>
+    </div>
 
-<script>
-        // Theme toggle — dark is the default, persisted across all games
-        (function () {
-            var KEY = 'cg_theme';
-            var theme = 'dark';
-            try { theme = localStorage.getItem(KEY) || 'dark'; } catch (e) {}
-            document.documentElement.setAttribute('data-theme', theme);
-            var btn = document.getElementById('theme-toggle');
-            if (btn) btn.addEventListener('click', function () {
-                theme = theme === 'dark' ? 'light' : 'dark';
-                try { localStorage.setItem(KEY, theme); } catch (e) {}
-                document.documentElement.setAttribute('data-theme', theme);
-            });
-        })();
-    </script>
+    <div class="cg-topbar-actions" id="topbar-actions"></div>
+
+    <!-- Victory Overlay -->
+    <div id="win-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> Victory!</div>
+            <p class="cg-card-sub" id="win-summary">All four foundations complete.</p>
+            <div class="cg-stats-grid">
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Final Score</span>
+                    <span class="cg-stat-val" id="win-score">0</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Time</span>
+                    <span class="cg-stat-val" id="win-time">0:00</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Moves</span>
+                    <span class="cg-stat-val" id="win-moves">0</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Best Time</span>
+                    <span class="cg-stat-val" id="win-best-time">—</span>
+                </div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="win-new-game">Play Again</button>
+                <button type="button" class="cg-btn-ghost" id="win-close-btn">Admire Table</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Overlay -->
+    <div id="stats-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> Solitaire Stats</div>
+            <div class="cg-stats-grid">
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Wins</span>
+                    <span class="cg-stat-val" id="stat-wins">0</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Games Played</span>
+                    <span class="cg-stat-val" id="stat-games">0</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Best Time</span>
+                    <span class="cg-stat-val" id="stat-best-time">—</span>
+                </div>
+                <div class="cg-stat-box">
+                    <span class="cg-stat-label">Best Score</span>
+                    <span class="cg-stat-val" id="stat-best-score">0</span>
+                </div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="stats-close-btn">Close</button>
+                <button type="button" class="cg-btn-ghost" id="stats-reset-btn">Reset Stats</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Overlay -->
+    <div id="help-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> How to Play Solitaire</div>
+            <div class="cg-help-list">
+                <div><strong>Goal:</strong> Build all four foundation piles up by suit from <strong>Ace to King</strong>.</div>
+                <div><strong>Tableau:</strong> Stack cards in <strong>descending rank</strong> with <strong>alternating colors</strong> (Red on Black). Only Kings may fill empty columns.</div>
+                <div><strong>Quick Actions:</strong> Double-click or double-tap any playable card to send it straight to its foundation.</div>
+                <div><strong>Modes:</strong> Switch between <strong>Draw 1</strong> and <strong>Draw 3</strong>, or toggle <strong>Vegas</strong> ($-52 buy-in, +$5 per foundation card, limited stock passes).</div>
+                <div><strong>Shortcuts:</strong> <span class="cg-kbd">Z</span> Undo · <span class="cg-kbd">H</span> Hint · <span class="cg-kbd">Space</span> Draw Stock · <span class="cg-kbd">N</span> New Game</div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="help-close-btn">Got It</button>
+            </div>
+        </div>
+    </div>
 
     <script src="solitaire.js"></script>
 </body>

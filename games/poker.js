@@ -1,5 +1,5 @@
 // =============================================================================
-// TEXAS HOLD'EM POKER — Production build
+// TEXAS HOLD'EM POKER — Fullscreen CG Shell Edition
 // =============================================================================
 'use strict';
 
@@ -7,11 +7,153 @@ const canvas = (typeof document !== 'undefined') ? document.getElementById('game
 const ctx = canvas ? canvas.getContext('2d') : null;
 
 // ---------------------------------------------------------------------------
+// Theme & CG Helpers
+// ---------------------------------------------------------------------------
+const TABLE_PALETTES = {
+    stars: {
+        railOuter: '#142033',
+        railBorder: 'rgba(190, 215, 242, 0.25)',
+        feltCenter: '#14444a',
+        feltMid: '#0d2e35',
+        feltEdge: '#071b22',
+        panelBg: 'rgba(10, 18, 30, 0.80)',
+        panelBorder: 'rgba(190, 215, 242, 0.20)',
+        textMain: '#eef3f8',
+        textMuted: '#a2afc0',
+        cardFace: '#ffffff',
+        cardBorder: '#cbd5e1',
+        cardBack: '#142544',
+        potText: '#facc15',
+        suitWatermark: 'rgba(255, 255, 255, 0.05)'
+    },
+    charcoal: {
+        railOuter: '#1e1e24',
+        railBorder: 'rgba(255, 255, 255, 0.16)',
+        feltCenter: '#184237',
+        feltMid: '#102e26',
+        feltEdge: '#091b16',
+        panelBg: 'rgba(16, 16, 18, 0.84)',
+        panelBorder: 'rgba(255, 255, 255, 0.16)',
+        textMain: '#f2f0eb',
+        textMuted: '#9f9c95',
+        cardFace: '#f8f7f3',
+        cardBorder: '#d4d1c9',
+        cardBack: '#1d2430',
+        potText: '#facc15',
+        suitWatermark: 'rgba(255, 255, 255, 0.05)'
+    },
+    oled: {
+        railOuter: '#141418',
+        railBorder: 'rgba(255, 255, 255, 0.18)',
+        feltCenter: '#10352a',
+        feltMid: '#09221b',
+        feltEdge: '#030d0a',
+        panelBg: 'rgba(6, 6, 7, 0.88)',
+        panelBorder: 'rgba(255, 255, 255, 0.18)',
+        textMain: '#f5f4f0',
+        textMuted: '#85837d',
+        cardFace: '#ffffff',
+        cardBorder: '#d4d4d8',
+        cardBack: '#111827',
+        potText: '#facc15',
+        suitWatermark: 'rgba(255, 255, 255, 0.05)'
+    },
+    slate: {
+        railOuter: '#272d37',
+        railBorder: 'rgba(255, 255, 255, 0.18)',
+        feltCenter: '#1e4a47',
+        feltMid: '#163736',
+        feltEdge: '#0e2425',
+        panelBg: 'rgba(34, 39, 48, 0.84)',
+        panelBorder: 'rgba(255, 255, 255, 0.18)',
+        textMain: '#ecece8',
+        textMuted: '#a8a6a0',
+        cardFace: '#f8f8f6',
+        cardBorder: '#cbd5e1',
+        cardBack: '#243447',
+        potText: '#fde047',
+        suitWatermark: 'rgba(255, 255, 255, 0.05)'
+    },
+    editorial: {
+        railOuter: '#1c1d1f',
+        railBorder: 'rgba(28, 29, 31, 0.45)',
+        feltCenter: '#2e6a4b',
+        feltMid: '#215038',
+        feltEdge: '#153826',
+        panelBg: 'rgba(255, 255, 255, 0.92)',
+        panelBorder: '#1c1d1f',
+        textMain: '#17181a',
+        textMuted: '#57595d',
+        cardFace: '#ffffff',
+        cardBorder: '#1c1d1f',
+        cardBack: '#1e293b',
+        potText: '#b45309',
+        suitWatermark: 'rgba(23, 24, 26, 0.06)'
+    },
+    sepia: {
+        railOuter: '#5b462c',
+        railBorder: 'rgba(70, 55, 30, 0.45)',
+        feltCenter: '#48603c',
+        feltMid: '#374b2e',
+        feltEdge: '#273620',
+        panelBg: 'rgba(240, 230, 205, 0.92)',
+        panelBorder: '#8c7a56',
+        textMain: '#2b2418',
+        textMuted: '#6f6350',
+        cardFace: '#fcf8ee',
+        cardBorder: '#8c7a56',
+        cardBack: '#4a3525',
+        potText: '#92400e',
+        suitWatermark: 'rgba(43, 36, 24, 0.06)'
+    },
+    grain: {
+        railOuter: '#3a3426',
+        railBorder: 'rgba(58, 52, 38, 0.45)',
+        feltCenter: '#335d46',
+        feltMid: '#264836',
+        feltEdge: '#193326',
+        panelBg: 'rgba(253, 250, 242, 0.92)',
+        panelBorder: '#3a3426',
+        textMain: '#262219',
+        textMuted: '#6b6352',
+        cardFace: '#fdfaf2',
+        cardBorder: '#3a3426',
+        cardBack: '#2c3d34',
+        potText: '#a16207',
+        suitWatermark: 'rgba(38, 34, 25, 0.06)'
+    }
+};
+
+function getTheme() {
+    if (typeof window !== 'undefined' && window.CG && typeof window.CG.getTheme === 'function') {
+        return window.CG.getTheme();
+    }
+    return { bg: 'stars', accent: '#e4572e', accentFg: '#ffffff', radius: 'sharp', motion: 'on', isLight: false };
+}
+
+function getTablePalette() {
+    const t = getTheme();
+    return TABLE_PALETTES[t.bg] || TABLE_PALETTES.stars;
+}
+
+function playSfx(type) {
+    if (typeof window !== 'undefined' && window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(type);
+    }
+}
+
+function showToast(msg, icon) {
+    if (typeof window !== 'undefined' && window.CG && typeof window.CG.toast === 'function') {
+        window.CG.toast(msg, icon);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Cards & Deck
 // ---------------------------------------------------------------------------
 const SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-const COLORS = { hearts: '#ff4d4d', diamonds: '#ff4d4d', clubs: '#2d3436', spades: '#2d3436' };
+const COLORS = { hearts: '#dc2626', diamonds: '#dc2626', clubs: '#18181b', spades: '#18181b' };
 const SUIT_ICONS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
 
 class Card {
@@ -19,9 +161,9 @@ class Card {
         this.suit = suit;
         this.rank = rank;
         this.faceUp = false;
-        this.x = 0; this.y = 0;       // current position
-        this.tx = 0; this.ty = 0;     // target position
-        this.flipStart = -1;          // flip animation start timestamp
+        this.x = 0; this.y = 0;
+        this.tx = 0; this.ty = 0;
+        this.flipStart = -1;
         this.flipDur = 400;
     }
     get color() { return COLORS[this.suit]; }
@@ -30,6 +172,8 @@ class Card {
 
     draw(x, y, opts = {}) {
         if (!ctx) return;
+        const pal = getTablePalette();
+        const theme = getTheme();
         const scale = opts.scale || 1;
         const w = CARD_WIDTH * scale;
         const h = CARD_HEIGHT * scale;
@@ -37,29 +181,24 @@ class Card {
         const glow = opts.glow || false;
         const dim = opts.dim || false;
 
-        // Face orientation for flip animation
         let faceUp = this.faceUp;
         let sx = 1;
-        if (opts.flipT !== undefined && opts.flipT >= 0) {
+        if (opts.flipT !== undefined && opts.flipT >= 0 && theme.motion === 'on') {
             faceUp = opts.flipT < 0.5 ? !this.faceUp : this.faceUp;
             sx = Math.max(0.05, Math.abs(Math.cos(opts.flipT * Math.PI)));
         }
 
         ctx.save();
-        // x/y are always the card CENTER. This keeps all seats and animations
-        // in the same coordinate system and prevents top-left drift.
         ctx.translate(x, y);
         ctx.scale(sx, 1);
         ctx.translate(-w / 2, -h / 2);
 
-        // Shadow
-        ctx.shadowColor = glow ? 'rgba(250,204,21,0.8)' : 'rgba(0,0,0,0.35)';
-        ctx.shadowBlur = glow ? 16 : 5;
-        ctx.shadowOffsetX = 2;
-        ctx.shadowOffsetY = 2;
+        ctx.shadowColor = glow ? theme.accent : 'rgba(0,0,0,0.34)';
+        ctx.shadowBlur = glow ? (theme.motion === 'on' ? 16 : 0) : 6;
+        ctx.shadowOffsetX = 1.5;
+        ctx.shadowOffsetY = 2.5;
 
-        // Card base
-        ctx.fillStyle = faceUp ? '#ffffff' : '#1e3799';
+        ctx.fillStyle = faceUp ? pal.cardFace : pal.cardBack;
         ctx.beginPath();
         ctx.roundRect(0, 0, w, h, r);
         ctx.fill();
@@ -73,25 +212,37 @@ class Card {
 
         if (!faceUp) {
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 1.5;
             ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.05)';
-            ctx.fillRect(w * 0.125, h * 0.083, w * 0.75, h * 0.834);
-            // small diamond motif
-            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+
+            const inset = Math.max(3, w * 0.1);
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
             ctx.beginPath();
-            ctx.moveTo(w * 0.5, h * 0.3);
-            ctx.lineTo(w * 0.62, h * 0.5);
-            ctx.lineTo(w * 0.5, h * 0.7);
-            ctx.lineTo(w * 0.38, h * 0.5);
+            ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, Math.max(2, r - 2));
+            ctx.fill();
+
+            ctx.strokeStyle = theme.accent;
+            ctx.globalAlpha = 0.72;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.fillStyle = theme.accent;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5, h * 0.30);
+            ctx.lineTo(w * 0.64, h * 0.50);
+            ctx.lineTo(w * 0.5, h * 0.70);
+            ctx.lineTo(w * 0.36, h * 0.50);
             ctx.closePath();
             ctx.fill();
+            ctx.globalAlpha = 1;
         } else {
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = '#dfe6e9';
-            ctx.lineWidth = 1;
-            ctx.stroke();
+            if (!glow) {
+                ctx.strokeStyle = pal.cardBorder;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
 
             const rankFont = Math.max(9, w * 0.22);
             const smallSuitFont = Math.max(8, w * 0.19);
@@ -99,16 +250,16 @@ class Card {
 
             ctx.fillStyle = this.color;
             ctx.globalAlpha = dim ? 0.45 : 1;
-            ctx.font = `bold ${rankFont}px Outfit`;
+            ctx.font = `800 ${rankFont}px Inter, sans-serif`;
             ctx.textAlign = 'left';
-            ctx.fillText(this.rank, w * 0.1, h * 0.185);
+            ctx.fillText(this.rank, w * 0.1, h * 0.195);
 
             ctx.font = `${smallSuitFont}px serif`;
-            ctx.fillText(SUIT_ICONS[this.suit], w * 0.1, h * 0.335);
+            ctx.fillText(SUIT_ICONS[this.suit], w * 0.1, h * 0.345);
 
             ctx.font = `${bigSuitFont}px serif`;
             ctx.textAlign = 'center';
-            ctx.fillText(SUIT_ICONS[this.suit], w / 2, h / 2 + bigSuitFont * 0.35);
+            ctx.fillText(SUIT_ICONS[this.suit], w / 2, h * 0.54 + bigSuitFont * 0.32);
             ctx.globalAlpha = 1;
         }
         ctx.restore();
@@ -116,79 +267,7 @@ class Card {
 }
 
 // ---------------------------------------------------------------------------
-// Web Audio Synthesizer
-// ---------------------------------------------------------------------------
-let audioCtx = null;
-let soundMuted = false;
-
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-const Sound = {
-    _play(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
-        if (!audioCtx || soundMuted) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + dur);
-    },
-    _noise(dur, vol = 0.12, filterFreq = 700, filterType = 'bandpass') {
-        if (!audioCtx || soundMuted) return;
-        const bufferSize = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-        }
-        const src = audioCtx.createBufferSource();
-        src.buffer = buffer;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = filterType;
-        filter.frequency.value = filterFreq;
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-        src.start();
-    },
-    card() {
-        // Low "shuffle" whoosh — filtered noise + soft low thump like cards sliding
-        this._noise(0.10, 0.12, 650, 'lowpass');
-        this._play(300, 0.05, 'triangle', 0.05, 180);
-    },
-    chip() {
-        // Mellow "clink" for chips going into the pot
-        this._play(900, 0.08, 'triangle', 0.10, 600);
-    },
-    raise() {
-        // Soft rising "swoosh" for a raise
-        this._play(200, 0.18, 'sawtooth', 0.08, 500);
-    },
-    win() {
-        // Ascending arpeggio (lower octave) for a win
-        [262, 330, 392, 523].forEach((f, i) => {
-            setTimeout(() => this._play(f, 0.18, 'triangle', 0.14), i * 90);
-        });
-    },
-    lose() {
-        // Descending tone for a loss
-        this._play(300, 0.4, 'sawtooth', 0.10, 100);
-    },
-    showdown() {
-        // Dramatic reveal
-        this._play(150, 0.5, 'sine', 0.13, 500);
-    }
-};
-
-// ---------------------------------------------------------------------------
-// Hand evaluation — best 5 of 7
+// Hand evaluation — best 5 of N (5, 6, or 7 cards)
 // ---------------------------------------------------------------------------
 function compareEval(a, b) {
     if (a.rank !== b.rank) return a.rank - b.rank;
@@ -200,7 +279,6 @@ function compareEval(a, b) {
 
 function straightHigh5(uniqDesc) {
     if (uniqDesc.length < 5) return 0;
-    // Wheel: A-2-3-4-5
     if (uniqDesc.includes(14) && uniqDesc.includes(2) && uniqDesc.includes(3) && uniqDesc.includes(4) && uniqDesc.includes(5)) return 5;
     for (let i = 0; i <= uniqDesc.length - 5; i++) {
         if (uniqDesc[i] - uniqDesc[i + 4] === 4) return uniqDesc[i];
@@ -213,7 +291,7 @@ function evaluate5(cards) {
     const cnt = {};
     vals.forEach(v => cnt[v] = (cnt[v] || 0) + 1);
     const uniq = Object.keys(cnt).map(Number).sort((a, b) => b - a);
-    const flush = cards.every(c => c.suit === cards[0].suit);
+    const flush = cards.length >= 5 && cards.every(c => c.suit === cards[0].suit);
     const sh = flush ? straightHigh5(uniq) : 0;
 
     if (sh) {
@@ -250,14 +328,15 @@ function evaluate5(cards) {
 }
 
 function evaluateCards(cards) {
-    if (cards.length !== 7) return evaluate5(cards);
-    // Best 5 of 7 — all 21 combinations
+    if (cards.length < 5) return evaluate5(cards);
+    if (cards.length === 5) return evaluate5(cards);
+    const n = cards.length;
     let best = null;
-    for (let a = 0; a < 3; a++)
-        for (let b = a + 1; b < 4; b++)
-            for (let c = b + 1; c < 5; c++)
-                for (let d = c + 1; d < 6; d++)
-                    for (let e = d + 1; e < 7; e++) {
+    for (let a = 0; a < n - 4; a++)
+        for (let b = a + 1; b < n - 3; b++)
+            for (let c = b + 1; c < n - 2; c++)
+                for (let d = c + 1; d < n - 1; d++)
+                    for (let e = d + 1; e < n; e++) {
                         const combo = [cards[a], cards[b], cards[c], cards[d], cards[e]];
                         const ev = evaluate5(combo);
                         if (!best || compareEval(ev, best) > 0) best = ev;
@@ -269,6 +348,7 @@ const RANK_LABEL = { 14: 'A', 13: 'K', 12: 'Q', 11: 'J', 10: '10', 9: '9', 8: '8
 const RANK_PLURAL = { 14: 'Aces', 13: 'Kings', 12: 'Queens', 11: 'Jacks', 10: 'Tens', 9: 'Nines', 8: 'Eights', 7: 'Sevens', 6: 'Sixes', 5: 'Fives', 4: 'Fours', 3: 'Threes', 2: 'Twos' };
 
 function handLabel(ev) {
+    if (!ev) return 'High Card';
     switch (ev.rank) {
         case 9: return 'Royal Flush';
         case 8: return `Straight Flush, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
@@ -277,48 +357,136 @@ function handLabel(ev) {
         case 5: return `Flush, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
         case 4: return `Straight, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
         case 3: return `Three of a Kind, ${RANK_PLURAL[ev.tiebreakers[0]]}`;
-        case 2: return `Two Pair, ${RANK_PLURAL[ev.tiebreakers[0]]} and ${RANK_PLURAL[ev.tiebreakers[1]]}`;
+        case 2: return `Two Pair, ${RANK_PLURAL[ev.tiebreakers[0]]} & ${RANK_PLURAL[ev.tiebreakers[1]]}`;
         case 1: return `Pair of ${RANK_PLURAL[ev.tiebreakers[0]]}`;
-        default: return `High Card, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
+        default: return `High Card, ${RANK_LABEL[ev.tiebreakers[0]]}`;
     }
 }
 
+function getLiveHandSummary() {
+    if (!seats[0] || seats[0].hand.length < 2) return { text: 'Waiting…', tier: 'neutral' };
+    if (seats[0].folded) return { text: 'Folded', tier: 'neutral' };
+
+    const hole = seats[0].hand;
+    if (community.length === 0) {
+        const v1 = hole[0].rankValue;
+        const v2 = hole[1].rankValue;
+        const hi = Math.max(v1, v2);
+        const lo = Math.min(v1, v2);
+        const suited = hole[0].suit === hole[1].suit;
+        if (v1 === v2) {
+            return {
+                text: `Pocket ${RANK_PLURAL[v1]}`,
+                tier: hi >= 10 ? 'strong' : 'draw'
+            };
+        }
+        if (hi >= 12 && lo >= 10) {
+            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}${suited ? 's' : ''} · Strong`, tier: 'strong' };
+        }
+        if (suited && Math.abs(v1 - v2) <= 2) {
+            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}s · Suited Conn.`, tier: 'draw' };
+        }
+        if (suited) {
+            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}s · Suited`, tier: 'neutral' };
+        }
+        return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]} High`, tier: 'neutral' };
+    }
+
+    const all = [...hole, ...community];
+    const ev = evaluateCards(all);
+    let label = handLabel(ev);
+    let tier = ev.rank >= 2 ? 'strong' : (ev.rank === 1 ? 'draw' : 'neutral');
+
+    // Check flush / straight draws on flop & turn
+    if (community.length < 5 && ev.rank < 5) {
+        const suitCounts = {};
+        all.forEach(c => { suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1; });
+        const hasFlushDraw = Object.values(suitCounts).some(n => n === 4);
+
+        const uniq = [...new Set(all.map(c => c.rankValue))];
+        if (uniq.includes(14)) uniq.push(1);
+        uniq.sort((a, b) => a - b);
+        let hasStraightDraw = false;
+        for (let i = 0; i <= uniq.length - 4; i++) {
+            if (uniq[i + 3] - uniq[i] <= 4) {
+                hasStraightDraw = true;
+                break;
+            }
+        }
+
+        if (hasFlushDraw && ev.rank < 4) {
+            label += ' · Flush Draw';
+            if (tier === 'neutral') tier = 'draw';
+        } else if (hasStraightDraw && ev.rank < 4) {
+            label += ' · Straight Draw';
+            if (tier === 'neutral') tier = 'draw';
+        }
+    }
+
+    return { text: label, tier };
+}
+
+function updateHandStrengthBadge() {
+    if (typeof document === 'undefined') return;
+    const badge = document.getElementById('hand-strength-badge');
+    if (!badge) return;
+    const info = getLiveHandSummary();
+    badge.textContent = info.text;
+    badge.classList.remove('strong', 'draw');
+    if (info.tier === 'strong') badge.classList.add('strong');
+    else if (info.tier === 'draw') badge.classList.add('draw');
+}
+
 // ---------------------------------------------------------------------------
-// Responsive layout
+// Responsive Layout (100vw x 100dvh aware of corner HUDs & bottom bar)
 // ---------------------------------------------------------------------------
 let CARD_WIDTH = 70;
 let CARD_HEIGHT = 100;
 let CARD_RADIUS = 8;
 
 function viewportSize() {
+    if (!canvas) return { w: 800, h: 600 };
     const rect = canvas.getBoundingClientRect();
     return {
-        w: Math.max(1, rect.width),
-        h: Math.max(1, rect.height)
+        w: Math.max(1, rect.width || window.innerWidth),
+        h: Math.max(1, rect.height || window.innerHeight)
     };
+}
+
+function getSafeZones() {
+    let topSafe = 54;
+    let bottomSafe = 112;
+    if (typeof document !== 'undefined') {
+        const hudTl = document.getElementById('hud-tl');
+        const topbar = document.getElementById('topbar-actions');
+        const ctrl = document.getElementById('poker-controls');
+        if (hudTl) topSafe = Math.max(topSafe, hudTl.getBoundingClientRect().bottom + 8);
+        if (topbar) topSafe = Math.max(topSafe, topbar.getBoundingClientRect().bottom + 8);
+        if (ctrl) {
+            const cr = ctrl.getBoundingClientRect();
+            if (cr.height > 0) bottomSafe = Math.max(96, (window.innerHeight - cr.top) + 8);
+        }
+    }
+    return { topSafe, bottomSafe };
 }
 
 function computeLayout() {
     if (!canvas) return;
-
     const { w, h } = viewportSize();
-    const portrait = h > w * 1.08;
-    const veryShort = h < 480;
+    const { topSafe, bottomSafe } = getSafeZones();
+    const playH = Math.max(220, h - topSafe - bottomSafe);
+    const portrait = h > w * 1.05;
+    const veryShort = playH < 360;
 
-    // Five community cards are the hardest horizontal constraint.
-    const communityCap = (w - 28 - 4 * 7) / 5;
-    const widthCap = portrait ? w * 0.115 : w * 0.075;
-    const heightCap = portrait ? h * 0.135 : h * 0.18;
+    const communityCap = (w - 36 - 4 * 7) / 5;
+    const widthCap = portrait ? w * 0.12 : w * 0.072;
+    const heightCap = playH * (portrait ? 0.18 : 0.22);
 
-    CARD_WIDTH = Math.max(
-        30,
-        Math.min(communityCap, widthCap, heightCap / 1.45, portrait ? 58 : 86)
-    );
+    CARD_WIDTH = Math.max(32, Math.min(communityCap, widthCap, heightCap / 1.45, portrait ? 58 : 82));
     CARD_HEIGHT = CARD_WIDTH * 1.45;
-    CARD_RADIUS = Math.max(5, CARD_WIDTH * 0.095);
+    CARD_RADIUS = Math.max(4, CARD_WIDTH * 0.09);
 
-    // Store the values on the canvas for debugging/inspection.
-    canvas.__pokerViewport = { w, h, portrait, veryShort };
+    canvas.__pokerViewport = { w, h, portrait, veryShort, topSafe, bottomSafe, playH };
 }
 
 function resize() {
@@ -336,7 +504,6 @@ function resize() {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     computeLayout();
-    updateHeaderVisibility();
 }
 
 function clamp(v, min, max) {
@@ -346,7 +513,7 @@ function clamp(v, min, max) {
 function seatCardScale(seatIdx) {
     const v = canvas.__pokerViewport || viewportSize();
     if (seatIdx === 0) return v.portrait ? 1.05 : 1.08;
-    return v.portrait ? 0.86 : 0.92;
+    return v.portrait ? 0.84 : 0.90;
 }
 
 function cardSizeForSeat(seatIdx) {
@@ -356,80 +523,58 @@ function cardSizeForSeat(seatIdx) {
 
 function layout() {
     const { w, h } = viewportSize();
-    const v = canvas.__pokerViewport || { portrait: h > w * 1.08, veryShort: h < 480 };
+    const zones = getSafeZones();
+    const v = canvas.__pokerViewport || { portrait: h > w * 1.05, veryShort: false, ...zones };
     const portrait = v.portrait;
-    const veryShort = v.veryShort;
+    const topSafe = v.topSafe ?? zones.topSafe;
+    const bottomSafe = v.bottomSafe ?? zones.bottomSafe;
+    const playTop = topSafe;
+    const playBottom = h - bottomSafe;
+    const playH = Math.max(220, playBottom - playTop);
 
     const playerCard = cardSizeForSeat(0);
     const aiCard = cardSizeForSeat(1);
 
-    // Dynamic top safe boundary depending on whether header is currently hidden
-    const headerEl = document.querySelector('.header');
-    const isHeaderHidden = headerEl && headerEl.classList.contains('hidden-landscape');
-    
-    // In landscape with hidden header, start content below screen notches (safe-area)
-    const topOffset = (!portrait && isHeaderHidden) ? 20 : 12;
-
-    const left = Math.max(12, w * 0.035);
+    const left = Math.max(14, w * 0.035);
     const right = w - left;
 
-    // Worst-case AI info panel (name + chips + bet badge) is drawn ABOVE the
-    // AI cards. Compute a minimum AI card Y so that panel stays fully on-screen.
-    const aiPanelHeight = 62;
-    const aiPanelGap = 16;
-
-    // Adjust Opponent Band Y position to stay fully visible on screen
-    const aiNameY = portrait 
-        ? Math.max(28, h * 0.075) 
-        : Math.max(topOffset + 14, h * 0.12);
-
-    const aiCardY = portrait
-        ? clamp(h * 0.255, aiNameY + aiCard.h * 0.72, h * 0.31)
-        : clamp(
-            Math.max(h * 0.30, topOffset + aiPanelHeight + aiPanelGap + aiCard.h * 0.5),
-            aiNameY + aiCard.h * 0.70,
-            h * 0.42
-        );
+    const aiPanelHeight = 58;
+    const aiCardY = clamp(
+        playTop + aiPanelHeight + 18 + aiCard.h * 0.5,
+        playTop + 62,
+        playTop + playH * 0.30
+    );
 
     const playerCardY = clamp(
-        h * (portrait ? 0.80 : 0.84),
-        h * 0.68,
-        h - playerCard.h * 0.55 - 8
+        playBottom - playerCard.h * 0.5 - 12,
+        playTop + playH * 0.65,
+        playBottom - playerCard.h * 0.52
     );
 
     const boardY = clamp(
-        (aiCardY + playerCardY) * 0.52,
-        aiCardY + CARD_HEIGHT * 0.95,
-        playerCardY - CARD_HEIGHT * 1.15
+        (aiCardY + playerCardY) * 0.50,
+        aiCardY + aiCard.h * 0.5 + CARD_HEIGHT * 0.62,
+        playerCardY - playerCard.h * 0.5 - CARD_HEIGHT * 0.58
     );
 
-    const potY = clamp(boardY - CARD_HEIGHT * 0.95, aiNameY + 20, h * 0.54);
+    const potY = clamp(boardY - CARD_HEIGHT * 0.84, aiCardY + aiCard.h * 0.45, boardY - CARD_HEIGHT * 0.55 - 24);
 
-    const sideX = clamp(w * (portrait ? 0.20 : 0.18), aiCard.w * 0.72 + 8, w * 0.30);
+    const sideX = clamp(w * (portrait ? 0.19 : 0.17), aiCard.w * 0.72 + 12, w * 0.29);
     const centerX = w * 0.5;
     const sideRightX = w - sideX;
 
     return {
-        w, h, portrait, veryShort,
+        w, h, portrait, playTop, playBottom, playH,
         left, right,
-        AI_NAME_Y: aiNameY,
-        AI_CHIPS_Y: aiNameY + (portrait ? 16 : 18),
         AI_CARDS_Y: aiCardY,
         COMMUNITY_Y: boardY,
         POT_Y: potY,
         PLAYER_CARDS_Y: playerCardY,
-        PLAYER_LABEL_Y: playerCardY - playerCard.h * 0.5 - 16,
-        FEED_Y: aiCardY + aiCard.h * 0.5 + 12,
-
-        deck: { x: left + 10, y: potY },
-        // In landscape the pot is docked to the bottom-right corner, just
-        // above the player's chip panel, so it is never hidden behind the
-        // AI cards. Portrait stays centered.
+        deck: { x: left + CARD_WIDTH * 0.4, y: boardY },
         pot: portrait
             ? { x: centerX, y: potY }
-            : { x: w - 100, y: h - 62 - 10 - 21 - 8 },
+            : { x: w - Math.min(115, w * 0.14), y: playerCardY - 12 },
         community: { x: centerX, y: boardY },
-
         seats: [
             { x: centerX, y: playerCardY },
             { x: sideX, y: aiCardY },
@@ -440,56 +585,6 @@ function layout() {
 }
 
 // ---------------------------------------------------------------------------
-// Header Auto-Hide & Gesture Controls
-// ---------------------------------------------------------------------------
-let headerManuallyRevealed = false;
-let headerTouchStartY = 0;
-let headerHideTimeout = null;
-
-function updateHeaderVisibility() {
-    const header = document.querySelector('.header');
-    if (!header) return;
-
-    const isLandscape = window.innerWidth > window.innerHeight;
-    const isGameActive = mode === 'dealing' || mode === 'betting' || mode === 'street' || mode === 'showdown';
-
-    const shouldHide = isLandscape && isGameActive && !headerManuallyRevealed;
-
-    if (shouldHide !== header.classList.contains('hidden-landscape')) {
-        header.classList.toggle('hidden-landscape', shouldHide);
-        
-        // Trigger resize and re-layout immediately after header state changes
-        setTimeout(() => {
-            resize();
-            repositionActiveCards();
-        }, 50);
-    }
-}
-
-// Touch gesture listener to swipe header down
-window.addEventListener('touchstart', (e) => {
-    headerTouchStartY = e.touches[0].clientY;
-}, { passive: true });
-
-window.addEventListener('touchmove', (e) => {
-    const touchY = e.touches[0].clientY;
-    const deltaY = touchY - headerTouchStartY;
-
-    // Detect pull-down from top edge (< 40px)
-    if (headerTouchStartY < 40 && deltaY > 30) {
-        headerManuallyRevealed = true;
-        updateHeaderVisibility();
-
-        // Auto-hide header again after 4 seconds of inactivity
-        clearTimeout(headerHideTimeout);
-        headerHideTimeout = setTimeout(() => {
-            headerManuallyRevealed = false;
-            updateHeaderVisibility();
-        }, 4000);
-    }
-}, { passive: true });
-
-// ---------------------------------------------------------------------------
 // Game state
 // ---------------------------------------------------------------------------
 const AI_PERSONALITIES = {
@@ -498,7 +593,17 @@ const AI_PERSONALITIES = {
     Ace: { raiseAgg: 0.5, bluffFreq: 0.22, foldTight: 0.4 }
 };
 
-let seats = [];           // seat 0 = player
+const BLIND_LEVELS = [
+    [10, 20],
+    [15, 30],
+    [25, 50],
+    [40, 80],
+    [60, 120],
+    [100, 200],
+    [150, 300]
+];
+
+let seats = [];
 let community = [];
 let deck = [];
 let pot = 0;
@@ -508,8 +613,10 @@ let actionQueue = [];
 let dealerPos = 0;
 let smallBlind = 10;
 let bigBlind = 20;
+let tableFormat = 'cash'; // 'cash' | 'tourney'
+let tourneyHands = 0;
 let handNumber = 0;
-let mode = 'idle';        // idle | dealing | betting | street | showdown | payout | gameover
+let mode = 'idle'; // idle | dealing | betting | street | showdown | payout | gameover
 let phaseLabel = '';
 let playerTurn = false;
 let pendingAIPlayer = -1;
@@ -528,20 +635,17 @@ let bestSeatIdx = -1;
 let actionFeed = [];
 let confetti = [];
 let floatingChips = [];
-let lastNow = performance.now();
+let lastNow = typeof performance !== 'undefined' ? performance.now() : 0;
 let resultShown = false;
 let gameOverMsg = '';
 let handHistory = [];
 
-
 function makeSeat(name, isPlayer, personality) {
     return { name, isPlayer, personality, chips: 1000, bet: 0, totalBet: 0, folded: false, hand: [] };
 }
-function seat(i) { return seats[i]; }
 function playerSeat() { return seats[0]; }
 function activeActors() { return seats.map((s, i) => i).filter(i => !seats[i].folded && seats[i].chips > 0); }
 function activeContenders() { return seats.map((s, i) => i).filter(i => !seats[i].folded); }
-function allInSeats() { return seats.map((s, i) => i).filter(i => !seats[i].folded && seats[i].chips <= 0); }
 
 function createDeck() {
     deck = [];
@@ -553,12 +657,21 @@ function createDeck() {
 }
 
 function loadChips() {
-    try { const v = parseInt(localStorage.getItem('poker_chips'), 10); if (v && v > 0) return v; } catch (e) { /* ignore */ }
+    try {
+        const v = parseInt(localStorage.getItem('poker_chips'), 10);
+        if (Number.isFinite(v) && v >= 0) return v === 0 ? 0 : v;
+    } catch (e) { /* ignore */ }
     return 1000;
 }
+
+function getBestChips() {
+    try { return parseInt(localStorage.getItem('poker_best_chips'), 10) || 1000; } catch (e) { return 1000; }
+}
+
 function saveChips() {
     try { localStorage.setItem('poker_chips', String(playerSeat().chips)); } catch (e) { /* ignore */ }
 }
+
 function saveBestChips() {
     try {
         const best = parseInt(localStorage.getItem('poker_best_chips'), 10) || 0;
@@ -566,24 +679,101 @@ function saveBestChips() {
     } catch (e) { /* ignore */ }
 }
 
+function updateTopHUD() {
+    if (typeof document === 'undefined' || !seats[0]) return;
+    const cEl = document.getElementById('hud-chips');
+    const bEl = document.getElementById('hud-best');
+    const blEl = document.getElementById('hud-blinds');
+    const pEl = document.getElementById('hud-pot');
+    const cashBtn = document.getElementById('mode-cash-btn');
+    const tourBtn = document.getElementById('mode-tourney-btn');
+    const rebuyHud = document.getElementById('rebuy-hud-btn');
+
+    if (cEl) cEl.textContent = String(playerSeat().chips);
+    if (bEl) bEl.textContent = String(Math.max(getBestChips(), playerSeat().chips));
+    if (blEl) blEl.textContent = `${smallBlind}/${bigBlind}`;
+    if (pEl) pEl.textContent = String(pot);
+    if (cashBtn) cashBtn.classList.toggle('active', tableFormat === 'cash');
+    if (tourBtn) tourBtn.classList.toggle('active', tableFormat === 'tourney');
+    if (rebuyHud) {
+        const canRebuy = tableFormat === 'cash' && playerSeat().chips <= 0 && mode !== 'dealing' && mode !== 'betting';
+        rebuyHud.hidden = !canRebuy;
+    }
+}
+
+function updateBlindsForFormat() {
+    if (tableFormat === 'cash') {
+        smallBlind = 10;
+        bigBlind = 20;
+    } else {
+        const lvl = Math.min(BLIND_LEVELS.length - 1, Math.floor(tourneyHands / 4));
+        const prevBB = bigBlind;
+        smallBlind = BLIND_LEVELS[lvl][0];
+        bigBlind = BLIND_LEVELS[lvl][1];
+        if (bigBlind > prevBB && tourneyHands > 0) {
+            showToast(`Blinds up! ${smallBlind}/${bigBlind}`, 'fa-arrow-trend-up');
+        }
+    }
+}
+
+function performRebuy() {
+    playerSeat().chips = 1000;
+    saveChips();
+    hideOverlay();
+    playSfx('score');
+    showToast('Rebuy +1,000 chips', 'fa-coins');
+    updateTopHUD();
+    newHand();
+}
+
 // ---------------------------------------------------------------------------
 // Game flow
 // ---------------------------------------------------------------------------
 function newHand() {
     if (mode === 'dealing' || mode === 'betting' || mode === 'street') return;
+
+    if (playerSeat().chips <= 0) {
+        if (tableFormat === 'cash') {
+            performRebuy();
+            return;
+        }
+        // Tournament reset
+        seats.forEach(s => s.chips = 1000);
+        tourneyHands = 0;
+        saveChips();
+    }
+
+    // In cash mode, busted AI players auto-rebuy so table stays 4-handed
+    if (tableFormat === 'cash') {
+        seats.slice(1).forEach(s => {
+            if (s.chips <= 0) s.chips = 1000;
+        });
+    }
+
     hideOverlay();
     createDeck();
     community = [];
     pot = 0; displayPot = 0; currentBet = 0;
     winningKeys = []; winningEval = null; bestSeatIdx = -1;
     actionFeed = []; floatingChips = []; confetti = [];
-    seats.forEach(s => { s.hand = []; s.bet = 0; s.totalBet = 0; s.folded = false; });
+    seats.forEach(s => { s.hand = []; s.bet = 0; s.totalBet = 0; s.folded = s.chips <= 0; });
+
     handNumber++;
+    if (tableFormat === 'tourney') {
+        updateBlindsForFormat();
+        tourneyHands++;
+    } else {
+        smallBlind = 10;
+        bigBlind = 20;
+    }
+
+    phaseLabel = tableFormat === 'tourney' ? `Sit-n-Go · ${smallBlind}/${bigBlind}` : 'Preflop';
     dealHoleCards();
     mode = 'dealing';
     dealingT = 0;
     updateOverlay();
-    updateHeaderVisibility();
+    updateTopHUD();
+    updateHandStrengthBadge();
 }
 
 function dealHoleCards() {
@@ -592,6 +782,7 @@ function dealHoleCards() {
     let delay = 0;
     for (let r = 0; r < 2; r++) {
         for (let i = 0; i < 4; i++) {
+            if (seats[i].folded) continue;
             const card = deck.pop();
             card.faceUp = (i === 0);
             card.x = L.deck.x; card.y = L.deck.y;
@@ -600,11 +791,11 @@ function dealHoleCards() {
             card.flipStart = -1;
             card.arrived = false;
             card.dealDelay = delay;
-            card.dealDur = 650;
+            card.dealDur = getTheme().motion === 'on' ? 480 : 10;
             seats[i].hand.push(card);
             dealingCards.push(card);
-            Sound.card();
-            delay += 140;
+            playSfx('move');
+            delay += getTheme().motion === 'on' ? 110 : 10;
         }
     }
     dealDurTotal = delay;
@@ -629,7 +820,6 @@ function startBettingRound(firstToAct) {
     mode = 'betting';
     buildActionQueue(firstToAct);
     runTurn();
-    updateHeaderVisibility();
 }
 
 function buildActionQueue(firstToAct) {
@@ -638,8 +828,6 @@ function buildActionQueue(firstToAct) {
     if (!active.length) return;
     let idx = active.indexOf(firstToAct);
     if (idx === -1) {
-        // first-to-act isn't active; find next active going around
-        idx = -1;
         for (let k = 1; k <= 4; k++) {
             const cand = (firstToAct + k) % 4;
             if (active.includes(cand)) { idx = active.indexOf(cand); break; }
@@ -662,7 +850,7 @@ function runTurn() {
         playerTurn = false;
         updateButtons();
         pendingAIPlayer = idx;
-        aiThinkUntil = performance.now() + 500 + Math.random() * 700;
+        aiThinkUntil = performance.now() + 450 + Math.random() * 550;
         return;
     }
     endBettingRound();
@@ -670,13 +858,13 @@ function runTurn() {
 
 function advanceAfterAction() {
     if (mode !== 'betting') return;
-    // If only one non-folded player remains, they win immediately
+    updateTopHUD();
     const contenders = activeContenders();
     if (contenders.length === 1) {
         awardPot(contenders[0], 'everyone folded');
         return;
     }
-    if (contenders.length === 0) return; // should not happen
+    if (contenders.length === 0) return;
     actionQueue.shift();
     runTurn();
 }
@@ -688,7 +876,6 @@ function endBettingRound() {
         awardPot(contenders[0], 'everyone folded');
         return;
     }
-    // Reset round bets, keep totalBet
     seats.forEach(s => { s.bet = 0; });
     currentBet = 0;
     if (community.length === 0) {
@@ -705,8 +892,8 @@ function endBettingRound() {
 function burnAndStreet(count, label) {
     mode = 'street';
     phaseLabel = label;
-    deck.pop(); // burn
-    Sound.card();
+    deck.pop();
+    playSfx('move');
     const L = layout();
     const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * 0.10);
     const startX = L.community.x - ((community.length + count - 1) * spacing) / 2;
@@ -721,12 +908,13 @@ function burnAndStreet(count, label) {
         const idx = community.length;
         card.tx = startX + idx * spacing;
         card.ty = L.community.y;
-        card.flipStart = performance.now() + i * 250;
-        card.flipDur = 420;
+        card.flipStart = performance.now() + i * 200;
+        card.flipDur = 360;
         card.arrived = true;
         community.push(card);
     }
-    streetUntil = performance.now() + count * 250 + 500;
+    updateHandStrengthBadge();
+    streetUntil = performance.now() + count * 200 + 420;
     afterStreet = () => {
         mode = 'betting';
         logAction(`${label} dealt`);
@@ -737,25 +925,23 @@ function burnAndStreet(count, label) {
 function startShowdown() {
     mode = 'showdown';
     phaseLabel = 'Showdown';
-    Sound.showdown();
-    let base = performance.now() + 400;
+    playSfx('open');
+    let base = performance.now() + 300;
     seats.forEach((s, i) => {
         if (i > 0 && !s.folded) {
-            s.hand.forEach(c => { c.flipStart = base + (i - 1) * 300; c.flipDur = 420; });
+            s.hand.forEach(c => { c.flipStart = base + (i - 1) * 240; c.flipDur = 360; });
         }
     });
-    showdownUntil = base + 3 * 300 + 500;
+    showdownUntil = base + 3 * 240 + 450;
     logAction('Showdown!');
 }
 
 function computeWinnerAndAward() {
-    // Evaluate best hand for every non-folded seat
     const evals = activeContenders().map(i => ({
         i,
         ev: evaluateCards([...seats[i].hand, ...community])
     }));
 
-    // Overall strongest hand (for highlight & message)
     let bestE = evals[0].ev;
     let bestList = [evals[0]];
     for (const e2 of evals.slice(1)) {
@@ -767,21 +953,20 @@ function computeWinnerAndAward() {
     winningKeys = (bestE.cards || []).map(c => c.key());
     bestSeatIdx = bestList[0].i;
 
-    // Payout via side pots
     const before = playerSeat().chips;
     payoutSidePots();
     const won = playerSeat().chips - before;
 
-    // Floating chip animation pot -> winner(s bestSeat)
-    spawnPayoutChips(bestSeatIdx);
+    if (getTheme().motion === 'on') {
+        spawnPayoutChips(bestSeatIdx);
+    }
 
-    // Determine outcome message
     const playerIsBest = bestList.some(b => b.i === 0);
     const aiChipsLeft = seats.slice(1).filter(s => s.chips > 0).length;
 
     if (playerSeat().chips <= 0) {
         gameOverMsg = 'busted';
-    } else if (aiChipsLeft === 0) {
+    } else if (tableFormat === 'tourney' && aiChipsLeft === 0) {
         gameOverMsg = 'cleared';
     } else if (playerIsBest) {
         gameOverMsg = 'win';
@@ -790,10 +975,11 @@ function computeWinnerAndAward() {
     }
 
     mode = 'payout';
-    payoutUntil = performance.now() + 1500;
+    payoutUntil = performance.now() + (getTheme().motion === 'on' ? 1200 : 350);
     afterPayout = () => finishHand(won);
     saveChips();
     saveBestChips();
+    updateTopHUD();
 }
 
 function payoutSidePots() {
@@ -830,28 +1016,24 @@ function awardPot(seatIdx, reason) {
     winningKeys = [];
     winningEval = null;
     bestSeatIdx = seatIdx;
-    logAction(`${name} wins the pot! (${reason})`);
-    spawnPayoutChips(seatIdx);
+    logAction(`${name} wins ${amount}! (${reason})`);
+    if (getTheme().motion === 'on') {
+        spawnPayoutChips(seatIdx);
+    }
 
     const won = playerSeat().chips - playerBefore;
 
     const aiChipsLeft = seats.slice(1).filter(s => s.chips > 0).length;
     if (playerSeat().chips <= 0) gameOverMsg = 'busted';
-    else if (aiChipsLeft === 0) gameOverMsg = 'cleared';
+    else if (tableFormat === 'tourney' && aiChipsLeft === 0) gameOverMsg = 'cleared';
     else gameOverMsg = seatIdx === 0 ? 'win' : 'lose';
 
     mode = 'payout';
-    payoutUntil = performance.now() + 1400;
+    payoutUntil = performance.now() + (getTheme().motion === 'on' ? 1100 : 350);
     afterPayout = () => finishHand(won);
     saveChips();
     saveBestChips();
-}
-
-function finishHand(wonAmount) {
-    dealerPos = (dealerPos + 1) % 4;
-    showResultOverlay(wonAmount);
-    updateButtons();
-    updateHeaderVisibility();
+    updateTopHUD();
 }
 
 function showResultOverlay(wonAmount) {
@@ -859,69 +1041,88 @@ function showResultOverlay(wonAmount) {
     const titleEl = document.getElementById('result-title');
     const descEl = document.getElementById('result-desc');
     const btn = document.getElementById('result-new-game');
+    const rebuyBtn = document.getElementById('result-rebuy-btn');
     if (!overlay || !titleEl || !descEl || !btn) return;
 
     resultShown = true;
 
     if (gameOverMsg === 'win' || gameOverMsg === 'cleared') {
-        Sound.win();
+        playSfx('win');
     } else if (gameOverMsg === 'lose' || gameOverMsg === 'busted') {
-        Sound.lose();
+        playSfx('fail');
     }
 
+    if (rebuyBtn) rebuyBtn.hidden = true;
+
     if (gameOverMsg === 'win') {
-        launchConfetti();
-        titleEl.innerHTML = `<i class="fa-solid fa-trophy" style="color:#facc15;"></i> You Win!`;
-        descEl.textContent = `You take ${wonAmount} chips with ${handLabel(winningEval)}!`;
+        if (getTheme().motion === 'on') launchConfetti();
+        titleEl.innerHTML = `<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> You Win!`;
+        descEl.textContent = winningEval
+            ? `You take ${wonAmount} chips with ${handLabel(winningEval)}!`
+            : `You take the pot (${wonAmount} chips)!`;
+        btn.textContent = 'Next Hand';
     } else if (gameOverMsg === 'lose') {
-        titleEl.innerHTML = `<i class="fa-solid fa-robot" style="color:#b3423b;"></i> ${seats[bestSeatIdx].name} Wins!`;
-        descEl.textContent = `${seats[bestSeatIdx].name} takes the pot with ${handLabel(winningEval)}.`;
+        titleEl.innerHTML = `<i class="fa-solid fa-robot" style="color:var(--wrong-red);"></i> ${seats[bestSeatIdx].name} Wins`;
+        descEl.textContent = winningEval
+            ? `${seats[bestSeatIdx].name} takes the pot with ${handLabel(winningEval)}.`
+            : `${seats[bestSeatIdx].name} takes the pot.`;
+        btn.textContent = 'Next Hand';
     } else if (gameOverMsg === 'busted') {
-        titleEl.innerHTML = `<i class="fa-solid fa-skull" style="color:#b3423b;"></i> You Busted!`;
-        descEl.textContent = `You're out of chips. Your bankroll has been reset.`;
-        btn.textContent = 'Restart Game';
+        titleEl.innerHTML = `<i class="fa-solid fa-skull" style="color:var(--wrong-red);"></i> Out of Chips`;
+        if (tableFormat === 'cash') {
+            descEl.textContent = `Your stack hit 0. Rebuy 1,000 chips to keep playing!`;
+            btn.textContent = 'Rebuy 1,000';
+        } else {
+            descEl.textContent = `Eliminated from the Sit-n-Go. Start a fresh tournament!`;
+            btn.textContent = 'New Tournament';
+        }
     } else if (gameOverMsg === 'cleared') {
-        launchConfetti();
-        titleEl.innerHTML = `<i class="fa-solid fa-crown" style="color:#facc15;"></i> You Cleared the Table!`;
-        descEl.textContent = `All opponents are out. You are the champion!`;
+        if (getTheme().motion === 'on') launchConfetti();
+        titleEl.innerHTML = `<i class="fa-solid fa-crown" style="color:var(--star-color);"></i> Champion!`;
+        descEl.textContent = `All opponents eliminated! Bankroll: ${playerSeat().chips} chips.`;
         btn.textContent = 'New Tournament';
     } else {
-        titleEl.innerHTML = `<i class="fa-solid fa-handshake" style="color:#3d6ea5;"></i> Hand Complete`;
+        titleEl.innerHTML = `<i class="fa-solid fa-handshake" style="color:var(--accent);"></i> Hand Complete`;
         descEl.textContent = `Bankroll: ${playerSeat().chips} chips.`;
         btn.textContent = 'Next Hand';
     }
-    overlay.classList.remove('hidden');
+
+    overlay.classList.add('active');
+    overlay.setAttribute('aria-hidden', 'false');
 }
 
 function hideOverlay() {
     resultShown = false;
     const overlay = document.getElementById('result-overlay');
-    if (overlay) overlay.classList.add('hidden');
+    if (overlay) {
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+    }
 }
 
 // ---------------------------------------------------------------------------
 // Player actions
 // ---------------------------------------------------------------------------
 function playerFoldAct() {
-    initAudio();
     if (!playerTurn || mode !== 'betting') return;
     seats[0].folded = true;
-    logAction(`You fold.`);
+    playSfx('hit');
+    logAction('You fold.');
     playerTurn = false;
+    updateHandStrengthBadge();
     advanceAfterAction();
 }
 
 function playerCheckAct() {
-    initAudio();
     if (!playerTurn || mode !== 'betting') return;
     if (seats[0].bet < currentBet) return;
-    logAction(`You check.`);
+    playSfx('click');
+    logAction('You check.');
     playerTurn = false;
     advanceAfterAction();
 }
 
 function playerCallAct() {
-    initAudio();
     if (!playerTurn || mode !== 'betting') return;
     const toCall = Math.min(currentBet - seats[0].bet, seats[0].chips);
     const p = seats[0];
@@ -929,19 +1130,17 @@ function playerCallAct() {
     p.bet += toCall;
     p.totalBet += toCall;
     pot += toCall;
-    Sound.chip();
+    playSfx('pop');
     logAction(`You call ${toCall}.`);
     playerTurn = false;
     advanceAfterAction();
 }
 
 function playerRaiseTo(raiseTo) {
-    initAudio();
     if (!playerTurn || mode !== 'betting') return;
     const p = seats[0];
     const capped = Math.min(raiseTo, p.chips + p.bet);
     if (capped <= currentBet) {
-        // Can't raise above current bet — fall back to call
         playerCallAct();
         return;
     }
@@ -951,10 +1150,9 @@ function playerRaiseTo(raiseTo) {
     p.totalBet += amount;
     pot += amount;
     currentBet = capped;
-    Sound.raise();
+    playSfx('combo');
     logAction(`You raise to ${capped}.`);
     playerTurn = false;
-    // Everyone after raiser must re-act
     rebuildAfterRaise(0);
     advanceAfterAction();
 }
@@ -979,12 +1177,9 @@ function aiAct(idx) {
         return;
     }
     const pers = AI_PERSONALITIES[ai.name] || AI_PERSONALITIES.Ace;
-    const ev = evaluateCards([...ai.hand, ...community]);
-    const strength = ev.rank;
     const toCall = Math.min(currentBet - ai.bet, ai.chips);
     const rand = Math.random();
 
-    // Preflop: strength from 2-card eval is weak; use hole "hand rank" heuristic
     if (community.length === 0) {
         const h1 = ai.hand[0].rankValue, h2 = ai.hand[1].rankValue;
         const paired = h1 === h2;
@@ -998,7 +1193,8 @@ function aiAct(idx) {
         return;
     }
 
-    decideAI(idx, strength / 9, toCall, pers, rand);
+    const ev = evaluateCards([...ai.hand, ...community]);
+    decideAI(idx, ev.rank / 9, toCall, pers, rand);
 }
 
 function decideAI(idx, strength01, toCall, pers, rand) {
@@ -1006,7 +1202,6 @@ function decideAI(idx, strength01, toCall, pers, rand) {
     const potOdds = pot + toCall > 0 ? toCall / (pot + toCall) : 0;
 
     if (toCall === 0) {
-        // Option: check or bet
         if (strength01 >= 0.55 || rand < pers.raiseAgg) {
             const bet = betSizeAI(ai);
             applyAIBet(idx, bet);
@@ -1019,7 +1214,6 @@ function decideAI(idx, strength01, toCall, pers, rand) {
     }
 
     if (strength01 >= 0.6 || (strength01 >= 0.4 && rand < 0.5)) {
-        // Strong: call or raise
         if (rand < pers.raiseAgg * 0.6) {
             const bet = betSizeAI(ai);
             applyAIBet(idx, bet);
@@ -1029,21 +1223,21 @@ function decideAI(idx, strength01, toCall, pers, rand) {
             ai.bet += callAmount;
             ai.totalBet += callAmount;
             pot += callAmount;
+            playSfx('pop');
             logAction(`${ai.name} calls ${callAmount}.`);
             pendingAIPlayer = -1;
             advanceAfterAction();
         }
     } else if (rand < pers.bluffFreq && strength01 >= 0.15) {
-        // Bluff raise
         const bet = betSizeAI(ai, true);
         applyAIBet(idx, bet);
     } else if (potOdds > 0.18 && rand < 0.5) {
-        // Cheap to call
         const callAmount = Math.min(toCall, ai.chips);
         ai.chips -= callAmount;
         ai.bet += callAmount;
         ai.totalBet += callAmount;
         pot += callAmount;
+        playSfx('pop');
         logAction(`${ai.name} calls ${callAmount}.`);
         pendingAIPlayer = -1;
         advanceAfterAction();
@@ -1058,6 +1252,7 @@ function decideAI(idx, strength01, toCall, pers, rand) {
         ai.bet += callAmount;
         ai.totalBet += callAmount;
         pot += callAmount;
+        playSfx('pop');
         logAction(`${ai.name} calls ${callAmount}.`);
         pendingAIPlayer = -1;
         advanceAfterAction();
@@ -1082,12 +1277,12 @@ function applyAIBet(idx, raiseTo) {
     const ai = seats[idx];
     const capped = Math.min(raiseTo, ai.chips + ai.bet);
     if (capped <= currentBet) {
-        // can't raise; call instead
         const toCall = Math.min(currentBet - ai.bet, ai.chips);
         ai.chips -= toCall;
         ai.bet += toCall;
         ai.totalBet += toCall;
         pot += toCall;
+        playSfx('pop');
         logAction(`${ai.name} calls ${toCall}.`);
         pendingAIPlayer = -1;
         advanceAfterAction();
@@ -1099,6 +1294,7 @@ function applyAIBet(idx, raiseTo) {
     ai.totalBet += amount;
     pot += amount;
     currentBet = capped;
+    playSfx('combo');
     logAction(`${ai.name} raises to ${capped}.`);
     pendingAIPlayer = -1;
     rebuildAfterRaise(idx);
@@ -1106,7 +1302,7 @@ function applyAIBet(idx, raiseTo) {
 }
 
 // ---------------------------------------------------------------------------
-// Animation / update loop (frame-rate independent)
+// Animation / update loop
 // ---------------------------------------------------------------------------
 function logAction(text) {
     actionFeed.push({ text, t: lastNow });
@@ -1116,8 +1312,8 @@ function logAction(text) {
 function update(now) {
     const dt = Math.min(now - lastNow, 50);
     lastNow = now;
+    const motionOn = getTheme().motion === 'on';
 
-    // 1. Dealing animation
     if (mode === 'dealing') {
         dealingT += dt;
         let allArrived = true;
@@ -1125,7 +1321,7 @@ function update(now) {
             if (!card.arrived) {
                 if (dealingT >= card.dealDelay) {
                     const t = Math.min(1, (dealingT - card.dealDelay) / card.dealDur);
-                    const e = 1 - Math.pow(1 - t, 3); // easeOutCubic
+                    const e = motionOn ? (1 - Math.pow(1 - t, 3)) : 1;
                     const from = layout().deck;
                     card.x = from.x + (card.tx - from.x) * e;
                     card.y = from.y + (card.ty - from.y) * e;
@@ -1138,25 +1334,23 @@ function update(now) {
         }
         if (allArrived) {
             mode = 'betting';
-            // Post blinds after deal (blinds accumulate into pot)
             const sb = (dealerPos + 1) % 4;
             const bb = (dealerPos + 2) % 4;
             postBlind(sb, smallBlind);
             postBlind(bb, bigBlind);
             currentBet = bigBlind;
             logAction(`Blinds: ${seats[sb].name} ${smallBlind} / ${seats[bb].name} ${bigBlind}`);
+            updateTopHUD();
             startBettingRound((bb + 1) % 4);
         }
     }
 
-    // 2. Street dealing (community cards flip)
     if (mode === 'street' && now >= streetUntil) {
         const cb = afterStreet;
         afterStreet = null;
         if (cb) cb();
     }
 
-    // 3. AI thinking
     if (mode === 'betting' && pendingAIPlayer >= 0) {
         if (now >= aiThinkUntil) {
             const idx = pendingAIPlayer;
@@ -1165,20 +1359,17 @@ function update(now) {
         }
     }
 
-    // 4. Showdown reveal -> evaluate
     if (mode === 'showdown' && now >= showdownUntil) {
         computeWinnerAndAward();
     }
 
-    // 5. Payout -> finish
     if (mode === 'payout' && now >= payoutUntil) {
         const cb = afterPayout;
         afterPayout = null;
         if (cb) cb();
     }
 
-    // 6. Smooth position lerp for all active cards to their targets
-    const k = 1 - Math.exp(-dt * 0.014);
+    const k = motionOn ? (1 - Math.exp(-dt * 0.014)) : 1;
     if (mode !== 'dealing') {
         const allCards = [...seats.flatMap(s => s.hand), ...community];
         for (const c of allCards) {
@@ -1192,42 +1383,43 @@ function update(now) {
         }
     }
 
-    // 7. Floating chips
-    floatingChips = floatingChips.filter(ch => now < ch.end);
-    // 8. Confetti
-    if (confetti.length > 0) updateConfetti(now);
-    // 9. Pot display tween
+    floatingChips = motionOn ? floatingChips.filter(ch => now < ch.end) : [];
+    if (confetti.length > 0 && motionOn) updateConfetti(now);
+    else if (!motionOn) confetti = [];
+
     displayPot += (pot - displayPot) * Math.min(1, dt * 0.008);
     if (Math.abs(pot - displayPot) < 0.5) displayPot = pot;
-    // 10. Feed decay handled in draw
 }
 
 function postBlind(idx, amt) {
     const s = seats[idx];
+    if (s.folded || s.chips <= 0) return;
     const paid = Math.min(amt, s.chips);
     s.chips -= paid;
     s.bet += paid;
     s.totalBet += paid;
     pot += paid;
-    Sound.chip();
+    playSfx('pop');
 }
 
 function spawnPayoutChips(seatIdx) {
+    if (getTheme().motion !== 'on') return;
     const L = layout();
     const fromX = L.pot.x, fromY = L.pot.y;
     const to = L.seats[seatIdx];
-    const colors = ['#d9a441', '#3d6ea5', '#b3423b', '#e8e6e0', '#4d7a50'];
-    const n = Math.min(10, 4 + Math.floor(Math.random() * 4));
+    const theme = getTheme();
+    const colors = [theme.accent, '#eab308', '#22c55e', '#38bdf8', '#f8fafc'];
+    const n = Math.min(10, 5 + Math.floor(Math.random() * 4));
     for (let i = 0; i < n; i++) {
         floatingChips.push({
             x: fromX + (Math.random() - 0.5) * 40,
             y: fromY + (Math.random() - 0.5) * 30,
             tx: to.x + (Math.random() - 0.5) * 80,
             ty: to.y + CARD_HEIGHT * 0.5 + 14 + Math.random() * 10,
-            start: performance.now() + i * 60,
-            dur: 700,
+            start: performance.now() + i * 55,
+            dur: 650,
             color: colors[i % colors.length],
-            end: performance.now() + i * 60 + 700
+            end: performance.now() + i * 55 + 650
         });
     }
 }
@@ -1240,11 +1432,13 @@ function cardFlipT(card, now) {
 }
 
 // ---------------------------------------------------------------------------
-// Confetti
+// Confetti (motion-gated)
 // ---------------------------------------------------------------------------
 function launchConfetti() {
-    const colors = ['#3d6ea5', '#8874a8', '#b3423b', '#d9a441', '#4d7a50', '#8a877f'];
-    for (let i = 0; i < 140; i++) {
+    if (getTheme().motion !== 'on') return;
+    const theme = getTheme();
+    const colors = [theme.accent, '#facc15', '#22c55e', '#38bdf8', '#f472b6', '#ffffff'];
+    for (let i = 0; i < 120; i++) {
         confetti.push({
             x: Math.random() * canvas.width,
             y: -Math.random() * canvas.height * 0.5,
@@ -1258,8 +1452,9 @@ function launchConfetti() {
         });
     }
 }
+
 function updateConfetti(now) {
-    confetti = confetti.filter(p => p.y < canvas.height + 40 && now - p.born < 8000);
+    confetti = confetti.filter(p => p.y < canvas.height + 40 && now - p.born < 7000);
     confetti.forEach(p => {
         p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.rotation += p.rotSpeed;
     });
@@ -1283,7 +1478,7 @@ function roundedPanel(x, y, w, h, r, fill, stroke = null, lineWidth = 1) {
 function fitText(text, maxWidth, startSize, minSize = 9, weight = 700) {
     let size = startSize;
     while (size > minSize) {
-        ctx.font = `${weight} ${size}px Outfit`;
+        ctx.font = `${weight} ${size}px Inter, sans-serif`;
         if (ctx.measureText(text).width <= maxWidth) return size;
         size -= 1;
     }
@@ -1291,412 +1486,268 @@ function fitText(text, maxWidth, startSize, minSize = 9, weight = 700) {
 }
 
 function drawTable(L) {
-    const { w, h, portrait } = L;
+    const { w, h, portrait, playTop, playH } = L;
+    const pal = getTablePalette();
+    const theme = getTheme();
 
-    // Full-viewport background.
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#070d19');
-    bg.addColorStop(0.48, '#0d1627');
-    bg.addColorStop(1, '#070b14');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    const tableRx = Math.min(w * 0.46, portrait ? w * 0.47 : w * 0.44);
+    const tableRy = Math.min(playH * 0.44, h * 0.36);
+    const tableCy = playTop + playH * 0.49;
 
-    // Main table is sized from BOTH dimensions so it never touches the edges.
-    const tableRx = Math.min(w * 0.46, portrait ? w * 0.46 : w * 0.44);
-    const tableRy = Math.min(h * 0.44, portrait ? h * 0.39 : h * 0.40);
-    // In landscape the table sits lower to balance the AI band at the top
-    // and the player cards at the bottom.
-    const tableCy = portrait ? h * 0.51 : h * 0.55;
-
-    // Outer glow.
+    // Outer table rail
     ctx.save();
-    ctx.shadowColor = 'rgba(0,242,254,.16)';
-    ctx.shadowBlur = 28;
-    ctx.fillStyle = '#10243a';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = 26;
+    ctx.fillStyle = pal.railOuter;
     ctx.beginPath();
-    ctx.ellipse(w / 2, tableCy, tableRx, tableRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(w / 2, tableCy, tableRx + 10, tableRy + 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Felt.
+    // Felt surface
     const felt = ctx.createRadialGradient(w / 2, tableCy, 20, w / 2, tableCy, Math.max(tableRx, tableRy));
-    felt.addColorStop(0, '#183a48');
-    felt.addColorStop(0.58, '#102c39');
-    felt.addColorStop(1, '#0b1a29');
+    felt.addColorStop(0, pal.feltCenter);
+    felt.addColorStop(0.58, pal.feltMid);
+    felt.addColorStop(1, pal.feltEdge);
 
     ctx.fillStyle = felt;
     ctx.beginPath();
     ctx.ellipse(w / 2, tableCy, tableRx, tableRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(0,242,254,.24)';
+    ctx.strokeStyle = theme.accent;
+    ctx.globalAlpha = 0.55;
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    ctx.strokeStyle = 'rgba(255,255,255,.07)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(w / 2, tableCy, tableRx * .90, tableRy * .88, 0, 0, Math.PI * 2);
+    ctx.ellipse(w / 2, tableCy, tableRx * 0.90, tableRy * 0.88, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Phase pill. In short landscape it's placed at the bottom-left so it never
-    // overlaps the top AI info panel (which sits directly above the AI cards).
-    const phase = phaseLabel ? phaseLabel.toUpperCase() : 'TEXAS HOLD’EM';
-    const phaseW = Math.min(190, w * (portrait ? 0.42 : 0.30));
-    let phaseX = w / 2 - phaseW / 2;
-    let phaseY = 10;
-    if (!portrait && h < 400) {
-        phaseX = 10;
-        phaseY = h - 40;
-    }
-    roundedPanel(
-        phaseX, phaseY, phaseW, 26, 13,
-        'rgba(5,10,18,.72)', 'rgba(255,255,255,.10)'
-    );
-    ctx.fillStyle = '#dbeafe';
-    ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.max(10, Math.min(12, w * .016))}px Outfit`;
-    ctx.fillText(phase, phaseX + phaseW / 2, phaseY + 18);
+    // Phase pill centered near top of play area
+    const phase = phaseLabel ? phaseLabel.toUpperCase() : "TEXAS HOLD'EM";
+    const phaseW = Math.min(200, w * (portrait ? 0.44 : 0.28));
+    const phaseX = w / 2 - phaseW / 2;
+    const phaseY = playTop + 2;
 
-    // Subtle suit decoration, safely inside the viewport.
-    ctx.globalAlpha = .055;
-    ctx.fillStyle = '#fff';
-    ctx.font = `${Math.max(34, Math.min(72, w * .08))}px serif`;
-    ctx.fillText('♠', w * .07, h * .88);
-    ctx.fillText('♥', w * .93, h * .88);
-    ctx.fillText('♣', w * .07, h * .15);
-    ctx.fillText('♦', w * .93, h * .15);
-    ctx.globalAlpha = 1;
+    roundedPanel(phaseX, phaseY, phaseW, 24, 12, pal.panelBg, pal.panelBorder);
+    ctx.fillStyle = pal.textMain;
+    ctx.textAlign = 'center';
+    ctx.font = `800 ${Math.max(10, Math.min(11.5, w * 0.015))}px JetBrains Mono, monospace`;
+    ctx.fillText(phase, phaseX + phaseW / 2, phaseY + 16);
+
+    // Subtle corner suit marks
+    ctx.fillStyle = pal.suitWatermark;
+    ctx.font = `${Math.max(28, Math.min(58, w * 0.06))}px serif`;
+    ctx.fillText('♠', w * 0.06, L.playBottom - 16);
+    ctx.fillText('♥', w * 0.94, L.playBottom - 16);
 }
 
-function drawPot(L, now) {
-    const w = Math.min(180, L.w * .34);
-    const h = 42;
+function drawPot(L) {
+    const pal = getTablePalette();
+    const theme = getTheme();
+    const w = Math.min(176, L.w * 0.34);
+    const h = 38;
     const x = L.pot.x - w / 2;
     const y = L.pot.y - h / 2;
 
-    roundedPanel(x, y, w, h, 21, 'rgba(5,10,18,.78)', 'rgba(250,204,21,.20)');
-    ctx.fillStyle = '#facc15';
+    roundedPanel(x, y, w, h, 19, pal.panelBg, theme.accent, 1.5);
+    ctx.fillStyle = pal.potText;
     ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.max(12, Math.min(17, L.w * .022))}px Outfit`;
-    ctx.fillText(`POT  ${Math.round(displayPot)}`, L.pot.x, y + 27);
+    ctx.font = `800 ${Math.max(12, Math.min(16, L.w * 0.021))}px JetBrains Mono, monospace`;
+    ctx.fillText(`POT ${Math.round(displayPot)}`, L.pot.x, y + 25);
 }
 
 function drawCommunity(L, now) {
-    const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * .10);
+    const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * 0.10);
     const total = 5;
     const startX = L.community.x - ((total - 1) * spacing) / 2;
+    const pal = getTablePalette();
 
     for (let i = 0; i < total; i++) {
         const x = startX + i * spacing;
-        ctx.fillStyle = 'rgba(255,255,255,.025)';
-        ctx.strokeStyle = 'rgba(255,255,255,.12)';
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.strokeStyle = pal.panelBorder;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(
-            x - CARD_WIDTH / 2,
-            L.community.y - CARD_HEIGHT / 2,
-            CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS
-        );
+        ctx.roundRect(x - CARD_WIDTH / 2, L.community.y - CARD_HEIGHT / 2, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS);
         ctx.fill();
         ctx.stroke();
     }
 
     community.forEach(card => {
-        card.draw(card.x, card.y, { flipT: cardFlipT(card, now) });
+        const glow = winningKeys.includes(card.key());
+        card.draw(card.x, card.y, { flipT: cardFlipT(card, now), glow });
     });
 }
 
-function drawSeat(idx, L, now) {
+function drawSeat(idx, L) {
     const s = seats[idx];
     const pos = L.seats[idx];
     const isPlayer = idx === 0;
     const scale = seatCardScale(idx);
     const dims = cardSizeForSeat(idx);
-    const acting = (
-        mode === 'betting' &&
-        ((playerTurn && isPlayer) || pendingAIPlayer === idx)
-    ) && !s.folded;
-    const winner = bestSeatIdx === idx &&
-        (mode === 'payout' || mode === 'gameover' || resultShown);
-    const pulse = 0.5 + 0.5 * Math.sin(now * .005);
+    const pal = getTablePalette();
+    const theme = getTheme();
+    const acting = (mode === 'betting' && ((playerTurn && isPlayer) || pendingAIPlayer === idx)) && !s.folded;
 
-    // Player information — floating ABOVE the cards
-    // -----------------------------------------------------------------------
-// Floating player information panel — ABOVE the cards
-// -----------------------------------------------------------------------
-const panelGap = isPlayer ? 20 : 16;
+    const panelGap = isPlayer ? 16 : 14;
+    const cardTop = pos.y - dims.h / 2;
 
-// Card dimensions
-const cardTop = pos.y - dims.h / 2;
+    const infoWidth = isPlayer ? Math.min(220, L.w * 0.56) : Math.min(148, L.w * 0.30);
+    const infoHeight = s.bet > 0 && !s.folded ? 58 : 42;
 
-// Panel dimensions
-const infoWidth = isPlayer
-    ? Math.min(250, L.w * 0.68)
-    : Math.min(155, L.w * 0.32);
+    const panelX = isPlayer && !L.portrait
+        ? L.left + 6
+        : pos.x - infoWidth / 2;
+    const panelY = isPlayer && !L.portrait
+        ? pos.y - infoHeight / 2
+        : cardTop - panelGap - infoHeight;
 
-const infoHeight = s.bet > 0 && !s.folded ? 62 : 46;
-
-// On mobile landscape, the player's chip window sits in the bottom-right
-// corner so it doesn't cover the table. On portrait/desktop it stays
-// centered above the player's cards.
-const panelX = isPlayer && !L.portrait
-    ? L.w - infoWidth - 12
-    : pos.x - infoWidth / 2;
-const panelY = isPlayer && !L.portrait
-    ? L.h - infoHeight - 10
-    : cardTop - panelGap - infoHeight;
-
-// Text is centered within the panel (which may differ from the card center
-// when the panel is docked to the bottom-right corner in landscape).
-const panelCenterX = panelX + infoWidth / 2;
-
-// Panel background
-roundedPanel(
-    panelX,
-    panelY,
-    infoWidth,
-    infoHeight,
-    14,
-    isPlayer
-        ? 'rgba(0,242,254,.065)'
-        : 'rgba(255,255,255,.045)',
-    isPlayer
-        ? 'rgba(0,242,254,.28)'
-        : 'rgba(255,255,255,.14)',
-    1
-);
-
-// Subtle inner highlight
-ctx.strokeStyle = isPlayer
-    ? 'rgba(0,242,254,.08)'
-    : 'rgba(255,255,255,.05)';
-ctx.lineWidth = 1;
-
-ctx.beginPath();
-ctx.roundRect(
-    panelX + 1,
-    panelY + 1,
-    infoWidth - 2,
-    infoHeight - 2,
-    13
-);
-ctx.stroke();
-
-ctx.textAlign = 'center';
-
-// -----------------------------------------------------------------------
-// Turn indicator
-// -----------------------------------------------------------------------
-if (acting) {
-    ctx.fillStyle = isPlayer
-        ? '#67e8f9'
-        : '#f472b6';
-
-    ctx.font = `800 ${Math.max(
-        9,
-        Math.min(11, L.w * .014)
-    )}px Outfit`;
-
-    ctx.fillText(
-        isPlayer ? 'YOUR TURN' : 'THINKING…',
-        panelCenterX,
-        panelY - 7
-    );
-}
-
-// -----------------------------------------------------------------------
-// Player name
-// -----------------------------------------------------------------------
-const nameMax = infoWidth - 18;
-
-const nameSize = fitText(
-    s.name,
-    nameMax,
-    isPlayer ? 16 : 13,
-    9,
-    800
-);
-
-ctx.fillStyle = s.folded
-    ? '#64748b'
-    : (isPlayer ? '#67e8f9' : '#f8fafc');
-
-ctx.font = `800 ${nameSize}px Outfit`;
-
-ctx.fillText(
-    s.name,
-    panelCenterX,
-    panelY + 20
-);
-
-// -----------------------------------------------------------------------
-// Chip count
-// -----------------------------------------------------------------------
-ctx.fillStyle = '#facc15';
-
-ctx.font = `700 ${Math.max(
-    10,
-    Math.min(12, infoWidth * .07)
-)}px Outfit`;
-
-ctx.fillText(
-    `${s.chips} chips`,
-    panelCenterX,
-    panelY + 37
-);
-
-// -----------------------------------------------------------------------
-// Current bet
-// -----------------------------------------------------------------------
-if (s.bet > 0 && !s.folded) {
-    const badgeW = Math.min(
-        82,
-        infoWidth * .48
-    );
+    const panelCenterX = panelX + infoWidth / 2;
 
     roundedPanel(
-        panelCenterX - badgeW / 2,
-        panelY + 42,
-        badgeW,
-        18,
-        9,
-        'rgba(250,204,21,.10)',
-        'rgba(250,204,21,.20)',
-        1
+        panelX, panelY, infoWidth, infoHeight, 10,
+        pal.panelBg,
+        acting ? theme.accent : (isPlayer ? theme.accent : pal.panelBorder),
+        acting ? 2 : 1
     );
 
-    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'center';
 
-    ctx.font = `800 ${Math.max(
-        9,
-        Math.min(10, badgeW * .13)
-    )}px Outfit`;
-
-    ctx.fillText(
-            `Bet ${s.bet}`,
-            panelCenterX,
-            panelY + 55
-        );
+    if (acting) {
+        ctx.fillStyle = theme.accent;
+        ctx.font = `800 ${Math.max(9, Math.min(11, L.w * 0.014))}px JetBrains Mono, monospace`;
+        ctx.fillText(isPlayer ? 'YOUR TURN' : 'THINKING…', panelCenterX, panelY - 6);
     }
 
-    // FIX: Render the hole cards for this seat
+    const nameMax = infoWidth - 16;
+    const nameSize = fitText(s.name, nameMax, isPlayer ? 14 : 12, 9, 800);
+    ctx.fillStyle = s.folded ? pal.textMuted : (isPlayer ? theme.accent : pal.textMain);
+    ctx.font = `800 ${nameSize}px Inter, sans-serif`;
+    ctx.fillText(s.name, panelCenterX, panelY + 18);
+
+    ctx.fillStyle = pal.potText;
+    ctx.font = `700 ${Math.max(10, Math.min(11.5, infoWidth * 0.075))}px JetBrains Mono, monospace`;
+    ctx.fillText(`${s.chips} chips`, panelCenterX, panelY + 34);
+
+    if (s.bet > 0 && !s.folded) {
+        const badgeW = Math.min(82, infoWidth * 0.52);
+        roundedPanel(panelCenterX - badgeW / 2, panelY + 38, badgeW, 16, 8, theme.accentSoft, theme.accent, 1);
+        ctx.fillStyle = pal.textMain;
+        ctx.font = `800 ${Math.max(8.5, Math.min(10, badgeW * 0.13))}px JetBrains Mono, monospace`;
+        ctx.fillText(`Bet ${s.bet}`, panelCenterX, panelY + 50);
+    }
+
     s.hand.forEach(card => {
         const glow = winningKeys.includes(card.key());
         const dim = s.folded;
         card.draw(card.x, card.y, {
-            scale: scale,
-            glow: glow,
-            dim: dim,
-            flipT: cardFlipT(card, now)
+            scale,
+            glow,
+            dim,
+            flipT: cardFlipT(card, performance.now())
         });
     });
 }
 
-
 function drawDealerButton(L, now) {
     const pos = L.seats[dealerPos];
-    const scale = seatCardScale(dealerPos);
     const dims = cardSizeForSeat(dealerPos);
-    const r = Math.max(9, Math.min(14, CARD_WIDTH * .18));
+    const theme = getTheme();
+    const r = Math.max(9, Math.min(13, CARD_WIDTH * 0.18));
 
-    const x = clamp(
-        pos.x - dims.w * .62,
-        r + 4,
-        L.w - r - 4
-    );
-    const y = clamp(
-        pos.y - dims.h * .60,
-        r + 4,
-        L.h - r - 4
-    );
+    const x = clamp(pos.x - dims.w * 0.62, r + 4, L.w - r - 4);
+    const y = clamp(pos.y - dims.h * 0.55, r + 4, L.h - r - 4);
 
-    const pulse = 0.5 + 0.5 * Math.sin(now * .004);
+    const pulse = theme.motion === 'on' ? 0.5 + 0.5 * Math.sin(now * 0.004) : 0.8;
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = `rgba(0,242,254,${.45 + pulse * .5})`;
+    ctx.strokeStyle = theme.accent;
+    ctx.globalAlpha = 0.65 + pulse * 0.35;
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#111827';
-    ctx.font = `800 ${Math.max(9, r * .9)}px Outfit`;
+    ctx.font = `800 ${Math.max(9, r * 0.9)}px Inter, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('D', x, y + r * .32);
+    ctx.fillText('D', x, y + r * 0.32);
 }
 
 function drawActionFeed(L, now) {
-    if (L.portrait) return; // Mobile has too little spare space; history owns this.
+    if (L.portrait) return;
+    const pal = getTablePalette();
     const shown = actionFeed.slice(-3);
-    const feedX = Math.max(12, L.w * .035);
-    const feedY = L.h * .48;
-    const maxWidth = Math.min(250, L.w * .27);
+    const feedX = Math.max(14, L.w * 0.035);
+    const feedY = L.playTop + L.playH * 0.44;
+    const maxWidth = Math.min(240, L.w * 0.25);
 
     shown.forEach((item, i) => {
         const age = now - item.t;
-        let alpha = age > 2600 ? Math.max(0, 1 - (age - 2600) / 900) : 1;
+        const alpha = age > 2600 ? Math.max(0, 1 - (age - 2600) / 900) : 1;
         ctx.globalAlpha = alpha;
-        const size = fitText(item.text, maxWidth, 11, 8, 600);
-        ctx.font = `600 ${size}px Outfit`;
+        const size = fitText(item.text, maxWidth, 11, 8.5, 600);
+        ctx.font = `600 ${size}px Inter, sans-serif`;
         ctx.textAlign = 'left';
-        ctx.fillStyle = 'rgba(226,232,240,.82)';
-        ctx.fillText(item.text, feedX, feedY + i * 18);
+        ctx.fillStyle = pal.textMain;
+        ctx.fillText(item.text, feedX, feedY + i * 17);
     });
     ctx.globalAlpha = 1;
 }
 
 function drawFloatingChips(now) {
+    if (getTheme().motion !== 'on') return;
     floatingChips.forEach(ch => {
         if (now < ch.start) return;
         const t = Math.min(1, (now - ch.start) / ch.dur);
         const e = 1 - Math.pow(1 - t, 3);
         const x = ch.x + (ch.tx - ch.x) * e;
-        const y = ch.y + (ch.ty - ch.y) * e - Math.sin(t * Math.PI) * 40;
+        const y = ch.y + (ch.ty - ch.y) * e - Math.sin(t * Math.PI) * 38;
         ctx.save();
         ctx.translate(x, y);
         for (let k = 0; k < 3; k++) {
             ctx.fillStyle = ch.color;
             ctx.beginPath();
-            ctx.ellipse(0, -k * 3, 8, 11, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, -k * 3, 8, 10, 0, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,.3)';
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
             ctx.lineWidth = 1;
             ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,.35)';
-            ctx.beginPath();
-            ctx.ellipse(0, -k * 3, 8, 3.5, 0, 0, Math.PI * 2);
-            ctx.fill();
         }
         ctx.restore();
     });
 }
 
 function drawConfetti() {
+    if (getTheme().motion !== 'on') return;
     confetti.forEach(p => {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .6);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
         ctx.restore();
     });
 }
 
 function draw(now) {
     if (!ctx || !canvas) return;
-
     const L = layout();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    // All game drawing is in CSS-pixel coordinates.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     drawTable(L);
     drawCommunity(L, now);
-    for (let i = 0; i < 4; i++) drawSeat(i, L, now);
-    drawPot(L, now);
+    for (let i = 0; i < 4; i++) drawSeat(i, L);
+    drawPot(L);
     drawDealerButton(L, now);
     drawActionFeed(L, now);
     drawFloatingChips(now);
@@ -1706,7 +1757,7 @@ function draw(now) {
 }
 
 // ---------------------------------------------------------------------------
-// Raise slider + hand history UI
+// Raise slider, quick bet presets, & hand history UI
 // ---------------------------------------------------------------------------
 function getRaiseBounds() {
     const p = seats[0];
@@ -1722,6 +1773,8 @@ function updateRaiseSlider() {
     const slider = document.getElementById('raise-slider');
     const value = document.getElementById('raise-value');
     const raiseBtn = document.getElementById('raise-slider-btn');
+    const halfBtn = document.getElementById('bet-half-btn');
+    const potBtn = document.getElementById('bet-pot-btn');
     if (!slider || !value || !raiseBtn || !seats[0]) return;
 
     const canAct = playerTurn && mode === 'betting' && !seats[0].folded;
@@ -1730,9 +1783,12 @@ function updateRaiseSlider() {
 
     slider.disabled = !canRaise;
     raiseBtn.disabled = !canRaise;
+    if (halfBtn) halfBtn.disabled = !canRaise;
+    if (potBtn) potBtn.disabled = !canRaise;
 
     if (!canRaise) {
         value.textContent = '—';
+        raiseBtn.textContent = 'Raise';
         return;
     }
 
@@ -1746,7 +1802,18 @@ function updateRaiseSlider() {
     }
 
     value.textContent = `to ${current}`;
-    raiseBtn.textContent = current >= bounds.max ? 'All-In' : 'Raise';
+    raiseBtn.textContent = current >= bounds.max ? 'All-In' : `Raise ${current}`;
+}
+
+function setPresetRaise(mult) {
+    const slider = document.getElementById('raise-slider');
+    if (!slider || slider.disabled) return;
+    const bounds = getRaiseBounds();
+    const base = Math.max(bigBlind, pot);
+    const target = clamp(Math.round(currentBet + base * mult), bounds.min, bounds.max);
+    slider.value = String(target);
+    playSfx('click');
+    updateRaiseSlider();
 }
 
 function commitSliderRaise() {
@@ -1788,7 +1855,7 @@ function renderHandHistory() {
                     <strong>Hand #${h.number}</strong>
                     <strong class="history-result ${cls}">${h.result} ${signed}</strong>
                 </div>
-                <small>${h.time} · ${h.hand.join(' ')}</small>
+                <small>${h.time} · ${h.hand.join(' ') || '—'}</small>
                 <small>Board: ${h.board.join(' ') || '—'}</small>
                 <div class="history-actions">${h.actions.join(' · ')}</div>
             </div>
@@ -1798,15 +1865,15 @@ function renderHandHistory() {
 
 function finishHand(wonAmount) {
     dealerPos = (dealerPos + 1) % 4;
-
     let result = 'Push';
-    if (gameOverMsg === 'win') result = 'Win';
-    else if (gameOverMsg === 'lose') result = 'Loss';
+    if (gameOverMsg === 'win' || gameOverMsg === 'cleared') result = 'Win';
+    else if (gameOverMsg === 'lose' || gameOverMsg === 'busted') result = 'Loss';
 
     recordCompletedHand(result, wonAmount);
     showResultOverlay(wonAmount);
     updateButtons();
-    updateHeaderVisibility();
+    updateTopHUD();
+    updateHandStrengthBadge();
 }
 
 // ---------------------------------------------------------------------------
@@ -1816,6 +1883,7 @@ function updateButtons() {
     const fold = document.getElementById('fold-btn');
     const check = document.getElementById('check-btn');
     const call = document.getElementById('call-btn');
+    const allInBtn = document.getElementById('raise-all-btn');
     const newGame = document.getElementById('new-game');
     if (!fold) return;
 
@@ -1828,8 +1896,12 @@ function updateButtons() {
         ? 'Call'
         : `Call ${Math.min(currentBet - seats[0].bet, seats[0].chips)}`;
 
-    newGame.disabled = (mode === 'dealing' || mode === 'betting' || mode === 'street');
+    if (allInBtn) allInBtn.disabled = !canAct || seats[0].chips <= 0;
+    if (newGame) newGame.disabled = (mode === 'dealing' || mode === 'betting' || mode === 'street');
+
     updateRaiseSlider();
+    updateTopHUD();
+    updateHandStrengthBadge();
 }
 
 function updateOverlay() {
@@ -1837,12 +1909,71 @@ function updateOverlay() {
     if (btn) btn.textContent = 'Next Hand';
 }
 
+function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('active');
+    el.setAttribute('aria-hidden', 'false');
+    playSfx('open');
+}
+
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('active');
+    el.setAttribute('aria-hidden', 'true');
+    playSfx('close');
+}
+
 // ---------------------------------------------------------------------------
 // Bootstrapping (browser only)
 // ---------------------------------------------------------------------------
 if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
     (function boot() {
-        window.addEventListener('resize', resize);
+        if (window.CG) {
+            CG.mountActions({
+                container: '#topbar-actions',
+                extraButtons: [
+                    {
+                        id: 'hand-history-btn',
+                        title: 'Hand History',
+                        iconHtml: '<i class="fa-solid fa-clock-rotate-left"></i>',
+                        onClick: () => {
+                            const panel = document.getElementById('history-panel');
+                            if (panel) {
+                                panel.classList.add('open');
+                                panel.setAttribute('aria-hidden', 'false');
+                                renderHandHistory();
+                                playSfx('open');
+                            }
+                        }
+                    },
+                    {
+                        id: 'poker-help-btn',
+                        title: 'Hand Rankings & Rules',
+                        iconHtml: '<i class="fa-regular fa-circle-question"></i>',
+                        onClick: () => openModal('help-overlay')
+                    }
+                ]
+            });
+
+            CG.onThemeChange(() => {
+                computeLayout();
+                repositionActiveCards();
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            resize();
+            repositionActiveCards();
+        });
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                resize();
+                repositionActiveCards();
+            }, 90);
+        });
+
         resize();
 
         document.getElementById('new-game').addEventListener('click', newHand);
@@ -1852,56 +1983,76 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
 
         const raiseSlider = document.getElementById('raise-slider');
         const raiseSliderBtn = document.getElementById('raise-slider-btn');
+        const halfBtn = document.getElementById('bet-half-btn');
+        const potBtn = document.getElementById('bet-pot-btn');
+
         if (raiseSlider) raiseSlider.addEventListener('input', updateRaiseSlider);
         if (raiseSliderBtn) raiseSliderBtn.addEventListener('click', commitSliderRaise);
+        if (halfBtn) halfBtn.addEventListener('click', () => setPresetRaise(0.5));
+        if (potBtn) potBtn.addEventListener('click', () => setPresetRaise(1.0));
 
         document.getElementById('raise-all-btn').addEventListener('click', () => {
             playerRaiseTo(seats[0].chips + seats[0].bet);
         });
 
+        document.getElementById('mode-cash-btn').addEventListener('click', () => {
+            if (tableFormat === 'cash') return;
+            tableFormat = 'cash';
+            playSfx('click');
+            showToast('Cash Table · Blinds 10/20', 'fa-coins');
+            updateTopHUD();
+        });
+
+        document.getElementById('mode-tourney-btn').addEventListener('click', () => {
+            if (tableFormat === 'tourney') return;
+            tableFormat = 'tourney';
+            tourneyHands = 0;
+            seats.forEach(s => s.chips = 1000);
+            saveChips();
+            playSfx('click');
+            showToast('Sit-n-Go · Blinds escalate every 4 hands', 'fa-trophy');
+            mode = 'idle';
+            newHand();
+        });
+
+        document.getElementById('rebuy-hud-btn').addEventListener('click', performRebuy);
+        document.getElementById('result-rebuy-btn').addEventListener('click', performRebuy);
+
         const historyPanel = document.getElementById('history-panel');
-        const historyBtn = document.getElementById('hand-history-btn');
         const historyClose = document.getElementById('history-close');
-
-        if (historyBtn) {
-            historyBtn.addEventListener('click', () => {
-                historyPanel.classList.add('open');
-                historyPanel.setAttribute('aria-hidden', 'false');
-                renderHandHistory();
-            });
-        }
-
-        if (historyClose) {
+        if (historyClose && historyPanel) {
             historyClose.addEventListener('click', () => {
                 historyPanel.classList.remove('open');
                 historyPanel.setAttribute('aria-hidden', 'true');
+                playSfx('close');
             });
         }
 
-        // Volume toggle (mute/unmute)
-        const volumeBtn = document.getElementById('volume-btn');
-        const volumeIcon = document.getElementById('volume-icon');
-        if (volumeBtn && volumeIcon) {
-            volumeBtn.addEventListener('click', () => {
-                initAudio();
-                soundMuted = !soundMuted;
-                volumeIcon.className = soundMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-                if (!soundMuted) Sound.chip();
+        const helpOverlay = document.getElementById('help-overlay');
+        document.getElementById('help-close-btn').addEventListener('click', () => closeModal('help-overlay'));
+        if (helpOverlay) {
+            helpOverlay.addEventListener('click', e => {
+                if (e.target === helpOverlay) closeModal('help-overlay');
             });
         }
+
         const resultBtn = document.getElementById('result-new-game');
         if (resultBtn) {
             resultBtn.addEventListener('click', () => {
                 if (gameOverMsg === 'busted' || gameOverMsg === 'cleared') {
-                    // Reset tournament: everyone back to 1000
-                    seats.forEach(s => s.chips = 1000);
-                    try { localStorage.setItem('poker_chips', '1000'); } catch (e) { /* ignore */ }
+                    if (tableFormat === 'tourney') {
+                        seats.forEach(s => s.chips = 1000);
+                        tourneyHands = 0;
+                        saveChips();
+                    } else {
+                        performRebuy();
+                        return;
+                    }
                 }
                 newHand();
             });
         }
 
-        // Fresh session: load player bankroll
         seats = [
             makeSeat('You', true, null),
             makeSeat('Sage', false, AI_PERSONALITIES.Sage),
@@ -1909,6 +2060,11 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
             makeSeat('Ace', false, AI_PERSONALITIES.Ace)
         ];
         playerSeat().chips = loadChips();
+        if (playerSeat().chips <= 0) {
+            playerSeat().chips = 1000;
+            saveChips();
+        }
+        updateTopHUD();
 
         lastNow = performance.now();
         newHand();
@@ -1921,46 +2077,14 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
     })();
 }
 
-// ---------------------------------------------------------------------------
-// Device Orientation & Screen Size Detector
-// ---------------------------------------------------------------------------
-let orientationDismissed = false;
-
-function checkOrientation() {
-    const overlay = document.getElementById('orientation-overlay');
-
-    // Detect small device in portrait mode
-    const isSmallDevice = window.innerWidth <= 768;
-    const isPortrait = window.innerHeight > window.innerWidth;
-
-    if (overlay) {
-        if (isSmallDevice && isPortrait && !orientationDismissed) {
-            overlay.classList.remove('hidden');
-            overlay.setAttribute('aria-hidden', 'false');
-        } else {
-            overlay.classList.add('hidden');
-            overlay.setAttribute('aria-hidden', 'true');
-        }
-    }
-
-    // 1. Recalculate canvas and layout dimensions
-    resize();
-    updateHeaderVisibility();
-    // 2. Reposition dealt cards to match updated table coordinates
-    repositionActiveCards();
-}
-
 function repositionActiveCards() {
+    if (!seats.length) return;
     const L = layout();
-
-    // Recalculate player and AI hole card targets
     seats.forEach((seat, seatIdx) => {
         seat.hand.forEach((card, cardIdx) => {
             const tgt = seatCardPos(seatIdx, cardIdx);
             card.tx = tgt.x;
             card.ty = tgt.y;
-            
-            // Instantly snap cards if dealing animation isn't in progress
             if (mode !== 'dealing') {
                 card.x = tgt.x;
                 card.y = tgt.y;
@@ -1968,15 +2092,12 @@ function repositionActiveCards() {
         });
     });
 
-    // Recalculate community cards
     if (community.length > 0) {
         const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * 0.10);
         const startX = L.community.x - ((community.length - 1) * spacing) / 2;
-        
         community.forEach((card, i) => {
             card.tx = startX + i * spacing;
             card.ty = L.community.y;
-            
             if (mode !== 'dealing') {
                 card.x = card.tx;
                 card.y = card.ty;
@@ -1984,23 +2105,6 @@ function repositionActiveCards() {
         });
     }
 }
-
-// Listen to window size and orientation shifts
-window.addEventListener('resize', checkOrientation);
-window.addEventListener('orientationchange', checkOrientation);
-
-// Screen Orientation API fallback for modern browsers
-if (screen.orientation) {
-    screen.orientation.addEventListener('change', checkOrientation);
-}
-
-document.getElementById('dismiss-orientation-btn')?.addEventListener('click', () => {
-    orientationDismissed = true;
-    checkOrientation();
-});
-
-// Run detection on page initialization
-checkOrientation();
 
 // ---------------------------------------------------------------------------
 // Node testability
