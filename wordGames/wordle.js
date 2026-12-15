@@ -1,95 +1,90 @@
-// --- Web Audio Synthesizer ---
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+/* ============================================================
+   WORDLE — Daily & Endless 5-letter word puzzle
+   Preserves: wordle_stats, wordle_streak, wordle_save_${TODAY},
+              wordle_wordlist_v1, wordle_wallpaper
+   ============================================================ */
+'use strict';
+
+// ---- Audio (synced with CG.sfx & CG.isMuted) ----
+function playSfx(type) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(type);
+    }
 }
 
-const Sound = {
-    key() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
-    },
-    flip() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(250, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(500, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-    },
-    win() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.1);
-        osc.frequency.setValueAtTime(783, now + 0.2);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-    },
-    fail() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.3);
-    }
-};
+function isMotionEnabled() {
+    return !window.CG || typeof window.CG.getTheme !== 'function' || window.CG.getTheme().motion === 'on';
+}
 
-// Expanded Word Bank for Daily Targets
+// ---- Expanded Word Bank for Daily & Endless Targets ----
 const TARGET_WORDS = [
     "APPLE", "BEACH", "BRAIN", "BREAD", "CHAIR", "CHEST", "CLOCK", "CLOUD",
     "CROWN", "DANCE", "DREAM", "DRIVE", "EARTH", "FAITH", "FIELD", "FLAME",
     "FRUIT", "GLASS", "GREEN", "HEART", "HOUSE", "LIGHT", "MONEY", "MUSIC",
     "OCEAN", "PARTY", "PHONE", "PLANT", "POWER", "RADIO", "RIVER", "SMILE",
-    "SPACE", "STONE", "TABLE", "TIGER", "WATER", "WORLD", "YOUTH", "NIGHT"
+    "SPACE", "STONE", "TABLE", "TIGER", "WATER", "WORLD", "YOUTH", "NIGHT",
+    "AMBER", "ANGEL", "BRAVE", "BRICK", "CARGO", "CHARM", "CORAL", "CRAFT",
+    "EAGLE", "EMBER", "FROST", "GIANT", "GLOBE", "GRACE", "GRAPE", "HONEY",
+    "IVORY", "JOKER", "KARMA", "LEMON", "LUNAR", "MAGIC", "MAPLE", "NOBLE",
+    "OLIVE", "PEARL", "PIANO", "PRISM", "QUEST", "ROBIN", "SCALE", "SPARK",
+    "STORM", "SUGAR", "SWIFT", "TORCH", "TRAIL", "UNITY", "VIVID", "WHALE"
 ];
 
 // Local dictionary fallback cache
-const VALID_GUESSES_CACHE = new Set([...TARGET_WORDS, 
+const VALID_GUESSES_CACHE = new Set([
+    ...TARGET_WORDS,
     "ABACK", "ABUSE", "ACTOR", "ACUTE", "ADAPT", "ADMIT", "ADOPT", "ADULT", "AFTER", "AGAIN",
     "AGENT", "AGREE", "AHEAD", "ALARM", "ALBUM", "ALERT", "ALIEN", "ALIGN", "ALIKE", "ALIVE",
     "ALLOW", "ALONE", "ALONG", "ALTER", "AMONG", "ANGER", "ANGLE", "ANGRY", "APART", "APPLY",
     "ARENA", "ARGUE", "ARISE", "ARRAY", "ASIDE", "ASSET", "AUDIO", "AUDIT", "AVOID", "AWAKE",
-    "AWARE", "BADLY", "BAKER", "BASES", "BASIC", "BASIS", "BEACH", "BEGAN", "BEGIN", "BEGUN",
-    "BEING", "BELOW", "BENCH", "BILLY", "BIRTH", "BLACK", "BLAME", "BLIND", "BLOCK", "BLOOD",
-    "BOARD", "BOOST", "BOOTH", "BOUND", "BRAIN", "BRAND", "BREAD", "BREAK", "BREED", "BRIEF",
-    "BRING", "BROAD", "BROKE", "BROWN", "BUILD", "BUILT", "BUYER", "CABLE", "CALIF", "CARRY",
-    "CATCH", "CAUSE", "CHAIN", "CHAIR", "CHART", "CHASE", "CHEAP", "CHECK", "CHEST", "CHIEF"
+    "AWARE", "BADLY", "BAKER", "BASES", "BASIC", "BASIS", "BEGAN", "BEGIN", "BEGUN", "BEING",
+    "BELOW", "BENCH", "BIRTH", "BLACK", "BLAME", "BLIND", "BLOCK", "BLOOD", "BOARD", "BOOST",
+    "BOOTH", "BOUND", "BRAND", "BREAK", "BREED", "BRIEF", "BRING", "BROAD", "BROKE", "BROWN",
+    "BUILD", "BUILT", "BUYER", "CABLE", "CARRY", "CATCH", "CAUSE", "CHAIN", "CHART", "CHASE",
+    "CHEAP", "CHECK", "CHIEF", "CHILD", "CLAIM", "CLASS", "CLEAN", "CLEAR", "CLIMB", "CLOSE",
+    "COACH", "COAST", "COULD", "COUNT", "COURT", "COVER", "CRASH", "CREAM", "CRIME", "CROSS",
+    "CROWD", "CURVE", "CYCLE", "DAILY", "DATED", "DEALT", "DEATH", "DEBUT", "DELAY", "DEPTH",
+    "DOING", "DOUBT", "DOZEN", "DRAFT", "DRAMA", "DRAWN", "DRESS", "DRINK", "DROVE", "DYING",
+    "EAGER", "EARLY", "EIGHT", "ELITE", "EMPTY", "ENEMY", "ENJOY", "ENTER", "ENTRY", "EQUAL",
+    "ERROR", "EVENT", "EVERY", "EXACT", "EXIST", "EXTRA", "FALSE", "FAULT", "FIBER", "FIFTH",
+    "FIFTY", "FIGHT", "FINAL", "FIRST", "FIXED", "FLASH", "FLEET", "FLOOR", "FLUID", "FOCUS",
+    "FORCE", "FORTH", "FORTY", "FORUM", "FOUND", "FRAME", "FRANK", "FRAUD", "FRESH", "FRONT",
+    "FULLY", "FUNNY", "GIVEN", "GOING", "GRAND", "GRANT", "GRASS", "GREAT", "GROSS", "GROUP",
+    "GROWN", "GUARD", "GUESS", "GUEST", "GUIDE", "HAPPY", "HARRY", "HEAVY", "HENCE", "HORSE",
+    "HOTEL", "HUMAN", "IDEAL", "IMAGE", "INDEX", "INNER", "INPUT", "ISSUE", "JOINT", "JONES",
+    "JUDGE", "KNOWN", "LABEL", "LARGE", "LASER", "LATER", "LAUGH", "LAYER", "LEARN", "LEASE",
+    "LEAST", "LEAVE", "LEGAL", "LEVEL", "LIMIT", "LINKS", "LIVES", "LOCAL", "LOGIC", "LOOSE",
+    "LOWER", "LUCKY", "LUNCH", "LYING", "MAJOR", "MAKER", "MARCH", "MATCH", "MAYBE", "MAYOR",
+    "MEANT", "MEDIA", "METAL", "MIGHT", "MINOR", "MINUS", "MIXED", "MODEL", "MONTH", "MORAL",
+    "MOTOR", "MOUNT", "MOUSE", "MOUTH", "MOVIE", "NEEDS", "NEVER", "NEWLY", "NOISE", "NORTH",
+    "NOTED", "NOVEL", "NURSE", "OCCUR", "OFFER", "OFTEN", "ORDER", "OTHER", "OUGHT", "PAINT",
+    "PANEL", "PAPER", "PEACE", "PETER", "PHASE", "PHOTO", "PIECE", "PILOT", "PITCH", "PLACE",
+    "PLAIN", "PLANE", "PLATE", "POINT", "POUND", "PRESS", "PRICE", "PRIDE", "PRIME", "PRINT",
+    "PRIOR", "PRIZE", "PROOF", "PROUD", "PROVE", "QUEEN", "QUICK", "QUIET", "QUITE", "RAISE",
+    "RANGE", "RAPID", "RATIO", "REACH", "REACT", "READY", "REFER", "RIGHT", "RIVAL", "ROMAN",
+    "ROUGH", "ROUND", "ROUTE", "ROYAL", "RURAL", "SCENE", "SCOPE", "SCORE", "SENSE", "SERVE",
+    "SEVEN", "SHALL", "SHAPE", "SHARE", "SHARP", "SHEET", "SHELF", "SHELL", "SHIFT", "SHIRT",
+    "SHOCK", "SHOOT", "SHORT", "SHOWN", "SIGHT", "SINCE", "SIXTH", "SIXTY", "SIZED", "SKILL",
+    "SLEEP", "SLIDE", "SMALL", "SMART", "SMITH", "SOLID", "SOLVE", "SORRY", "SOUND", "SOUTH",
+    "SPARE", "SPEAK", "SPEED", "SPEND", "SPENT", "SPLIT", "SPOKE", "SPORT", "STAFF", "STAGE",
+    "STAKE", "STAND", "START", "STATE", "STEAM", "STEEL", "STICK", "STILL", "STOCK", "STOOD",
+    "STORE", "STORY", "STRIP", "STUCK", "STUDY", "STUFF", "STYLE", "SUITE", "SUPER", "SWEET",
+    "TAKEN", "TASTE", "TAXES", "TEACH", "TEETH", "TEXAS", "THANK", "THEFT", "THEIR", "THEME",
+    "THERE", "THESE", "THICK", "THING", "THINK", "THIRD", "THOSE", "THREE", "THREW", "THROW",
+    "TIGHT", "TIMES", "TIRED", "TITLE", "TODAY", "TOPIC", "TOTAL", "TOUCH", "TOUGH", "TOWER",
+    "TRACK", "TRADE", "TRAIN", "TREAT", "TREND", "TRIAL", "TRIED", "TRIES", "TRUCK", "TRULY",
+    "TRUST", "TRUTH", "TWICE", "UNDER", "UNDUE", "UNION", "UNTIL", "UPPER", "UPSET", "URBAN",
+    "USAGE", "USUAL", "VALID", "VALUE", "VIDEO", "VIRUS", "VISIT", "VITAL", "VOICE", "WASTE",
+    "WATCH", "WHEEL", "WHERE", "WHICH", "WHILE", "WHITE", "WHOLE", "WHOSE", "WOMAN", "WOMEN",
+    "WORRY", "WORSE", "WORST", "WORTH", "WOULD", "WOUND", "WRITE", "WRONG", "WROTE", "YIELD",
+    "YOUNG"
 ]);
 
-// Deterministic Daily Seed (resets every midnight)
-// Use the LOCAL date for both the seed and the save key so the saved game
-// always corresponds to the word currently on the board (fixes midnight
-// mismatch between UTC ISO string and local date components).
 const TODAY_DATE_STR = (() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 })();
 
-// Prune old daily saves so localStorage doesn't grow forever
 function pruneOldSaves() {
     try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -100,32 +95,73 @@ function pruneOldSaves() {
         }
     } catch (e) { /* ignore */ }
 }
+
 function getDailyWord() {
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
     return TARGET_WORDS[seed % TARGET_WORDS.length];
 }
 
-const TARGET_WORD = getDailyWord();
+const DAILY_TARGET = getDailyWord();
 const MAX_ATTEMPTS = 6;
 const WORD_LENGTH = 5;
 
+let gameMode = 'daily'; // 'daily' | 'endless'
+let hardMode = false;
+let targetWord = DAILY_TARGET;
 let currentAttempt = 0;
-let currentGuess = "";
+let currentGuess = '';
 let gameOver = false;
 let boardStateHistory = [];
-let isSubmitting = false; // guards against double-submit while awaiting the dictionary API
-let isRevealing = false;  // blocks input during flip animations
+let lastWinAttempt = null;
+let endlessStreak = 0;
+let isSubmitting = false;
+let isRevealing = false;
+let toastTimer = null;
 
 const boardEl = document.getElementById('board');
 const toastEl = document.getElementById('toast');
+const hudStreakEl = document.getElementById('hud-streak');
+const modeDailyBtn = document.getElementById('mode-daily');
+const modeEndlessBtn = document.getElementById('mode-endless');
+const hardToggleBtn = document.getElementById('hard-toggle');
+const hardLabelEl = document.getElementById('hard-label');
+const endlessBanner = document.getElementById('endless-banner');
+const endlessStatusEl = document.getElementById('endless-status');
+const nextWordBtn = document.getElementById('next-word-btn');
+const confettiCanvas = document.getElementById('confetti-canvas');
 
-// --- Initialization & LocalStorage Restore ---
-function initBoard() {
+function readStats() {
+    let stats = null;
+    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
+    if (!stats || typeof stats !== 'object') {
+        stats = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, dist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 } };
+    }
+    if (!stats.dist) {
+        stats.dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+    }
+    return stats;
+}
+
+function syncStreakHud() {
+    if (gameMode === 'daily') {
+        const stats = readStats();
+        hudStreakEl.textContent = String(stats.currentStreak || 0);
+    } else {
+        hudStreakEl.textContent = String(endlessStreak);
+    }
+}
+
+function resetKeyboardUI() {
+    document.querySelectorAll('.key').forEach(k => k.removeAttribute('data-state'));
+}
+
+function buildBoardGrid() {
     boardEl.innerHTML = '';
     for (let r = 0; r < MAX_ATTEMPTS; r++) {
         const row = document.createElement('div');
         row.className = 'row';
+        row.id = `row-${r}`;
         for (let c = 0; c < WORD_LENGTH; c++) {
             const tile = document.createElement('div');
             tile.className = 'tile';
@@ -134,9 +170,59 @@ function initBoard() {
         }
         boardEl.appendChild(row);
     }
+}
 
-    restoreDailyProgress();
-    pruneOldSaves();
+function initBoard() {
+    buildBoardGrid();
+    resetKeyboardUI();
+    currentAttempt = 0;
+    currentGuess = '';
+    gameOver = false;
+    lastWinAttempt = null;
+
+    if (gameMode === 'daily') {
+        targetWord = DAILY_TARGET;
+        endlessBanner.classList.remove('visible');
+        restoreDailyProgress();
+        pruneOldSaves();
+    } else {
+        pickEndlessWord();
+        endlessBanner.classList.add('visible');
+        endlessStatusEl.textContent = `Endless Practice · Streak ${endlessStreak}`;
+        nextWordBtn.style.display = 'inline-flex';
+    }
+    syncStreakHud();
+}
+
+function pickEndlessWord() {
+    let next = TARGET_WORDS[Math.floor(Math.random() * TARGET_WORDS.length)];
+    if (TARGET_WORDS.length > 1 && next === targetWord) {
+        next = TARGET_WORDS[(TARGET_WORDS.indexOf(next) + 1) % TARGET_WORDS.length];
+    }
+    targetWord = next;
+    boardStateHistory = [];
+    currentAttempt = 0;
+    currentGuess = '';
+    gameOver = false;
+    lastWinAttempt = null;
+}
+
+function startNextEndless() {
+    if (isRevealing) return;
+    buildBoardGrid();
+    resetKeyboardUI();
+    pickEndlessWord();
+    endlessStatusEl.textContent = `Endless Practice · Streak ${endlessStreak}`;
+    playSfx('click');
+}
+
+function applyKeyState(char, state) {
+    const keyBtn = document.querySelector(`.key[data-key="${char}"]`);
+    if (!keyBtn) return;
+    const prev = keyBtn.getAttribute('data-state');
+    if (prev === 'correct') return;
+    if (prev === 'present' && state === 'absent') return;
+    keyBtn.setAttribute('data-state', state);
 }
 
 function restoreDailyProgress() {
@@ -146,75 +232,127 @@ function restoreDailyProgress() {
 
     boardStateHistory = savedData.history || [];
     currentAttempt = boardStateHistory.length;
-    gameOver = savedData.gameOver;
+    gameOver = Boolean(savedData.gameOver);
+    if (savedData.hardMode) {
+        hardMode = true;
+        syncHardButton();
+    }
 
-    // Re-render past guesses onto the board
     boardStateHistory.forEach((item, r) => {
         const guessArr = item.guess.split('');
         guessArr.forEach((char, c) => {
             const tile = document.getElementById(`tile-${r}-${c}`);
+            if (!tile) return;
             tile.textContent = char;
             tile.setAttribute('data-state', item.states[c]);
-
-            const keyBtn = document.querySelector(`.key[data-key="${char}"]`);
-            if (keyBtn) keyBtn.setAttribute('data-state', item.states[c]);
+            applyKeyState(char, item.states[c]);
         });
     });
 
     if (gameOver) {
-        const passed = savedData.passed;
-        showToast(passed ? "Daily Wordle Complete!" : `Word was: ${TARGET_WORD}`);
+        const passed = Boolean(savedData.passed);
+        if (passed) lastWinAttempt = boardStateHistory.length;
+        showToast(passed ? 'Daily Wordle Complete!' : `Word was: ${targetWord}`);
     }
 }
 
 function saveDailyProgress(passed) {
+    if (gameMode !== 'daily') return;
     const data = {
         date: TODAY_DATE_STR,
         history: boardStateHistory,
         gameOver: gameOver,
-        passed: passed
+        passed: passed,
+        hardMode: hardMode
     };
     try { localStorage.setItem(`wordle_save_${TODAY_DATE_STR}`, JSON.stringify(data)); } catch (e) { /* ignore */ }
 }
 
-function updateStats(passed) {
-    let stats = null;
-    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
-    if (!stats) {
-        stats = {
-            played: 0,
-            wins: 0,
-            currentStreak: 0,
-            maxStreak: 0
-        };
-    }
-
+function updateStats(passed, attemptsUsed) {
+    if (gameMode !== 'daily') return;
+    const stats = readStats();
     stats.played++;
     if (passed) {
         stats.wins++;
         stats.currentStreak++;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+        if (attemptsUsed >= 1 && attemptsUsed <= 6) {
+            stats.dist[attemptsUsed] = (stats.dist[attemptsUsed] || 0) + 1;
+        }
     } else {
         stats.currentStreak = 0;
     }
 
     try {
         localStorage.setItem('wordle_stats', JSON.stringify(stats));
-        localStorage.setItem('wordle_streak', stats.currentStreak); // Syncs with Arcade Hub Leaderboard
+        localStorage.setItem('wordle_streak', stats.currentStreak);
     } catch (e) { /* ignore */ }
+    syncStreakHud();
 }
 
 function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
-    setTimeout(() => toastEl.classList.remove('show'), 2500);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
 }
 
-// --- Word List Loading ---
-// Loads the full Wordle guess list (~15k five-letter words) once at startup
-// and caches it in localStorage so guess validation works fully offline after
-// the first load. No external dictionary API is used — it lacks CORS support,
-// which caused console errors on every rejected guess.
+function shakeCurrentRow() {
+    if (!isMotionEnabled()) return;
+    const row = document.getElementById(`row-${currentAttempt}`);
+    if (!row) return;
+    row.classList.remove('shake');
+    void row.offsetWidth;
+    row.classList.add('shake');
+}
+
+// ---- Confetti (gated on CG.getTheme().motion === 'on') ----
+function launchConfetti() {
+    if (!isMotionEnabled() || !confettiCanvas) return;
+    const ctx = confettiCanvas.getContext('2d');
+    if (!ctx) return;
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+    const theme = window.CG ? window.CG.getTheme() : { accent: '#2e9e4f' };
+    const colors = [theme.accent, '#2e9e4f', '#eab308', '#38bdf8', '#f472b6'];
+    const pieces = Array.from({ length: 70 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.2,
+        color: colors[(Math.random() * colors.length) | 0]
+    }));
+
+    let frames = 0;
+    function tick() {
+        frames++;
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        for (let i = 0; i < pieces.length; i++) {
+            const p = pieces[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.08;
+            p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+        }
+        if (frames < 110) {
+            requestAnimationFrame(tick);
+        } else {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+    }
+    requestAnimationFrame(tick);
+}
+
+// ---- Word List Loading ----
 const WORD_LIST_URL = 'https://cdn.jsdelivr.net/gh/tabatkins/wordle-list@main/words';
 const WORD_LIST_STORAGE_KEY = 'wordle_wordlist_v1';
 
@@ -229,7 +367,7 @@ function loadCachedWordList() {
     try {
         const cached = localStorage.getItem(WORD_LIST_STORAGE_KEY);
         if (cached) addWordsToCache(cached);
-    } catch (e) { /* localStorage unavailable: use built-in list */ }
+    } catch (e) { /* ignore */ }
 }
 
 async function fetchWordList() {
@@ -238,30 +376,51 @@ async function fetchWordList() {
         if (res.ok) {
             const text = await res.text();
             addWordsToCache(text);
-            try {
-                localStorage.setItem(WORD_LIST_STORAGE_KEY, text);
-            } catch (e) { /* storage full: list still active in memory */ }
+            try { localStorage.setItem(WORD_LIST_STORAGE_KEY, text); } catch (e) { /* ignore */ }
         }
-    } catch (e) {
-        // Offline: the cached/built-in list is used; nothing else to do.
-    }
+    } catch (e) { /* offline fallback */ }
 }
 
-// --- Word Verification ---
-// Checks against the local VALID_GUESSES_CACHE only (built-in list + the
-// loaded/cached full word list). No network call per guess, so no CORS
-// console errors — and unknown garbage is always rejected.
 async function isValidEnglishWord(word) {
     return VALID_GUESSES_CACHE.has(word);
 }
 
-// --- Key Input Handling ---
+// ---- Hard Mode Validation ----
+function validateHardMode(guess) {
+    if (!hardMode || boardStateHistory.length === 0) return null;
+    const prev = boardStateHistory[boardStateHistory.length - 1];
+    const mustInclude = [];
+    for (let i = 0; i < WORD_LENGTH; i++) {
+        if (prev.states[i] === 'correct') {
+            if (guess[i] !== prev.guess[i]) {
+                return `Hard Mode: Position ${i + 1} must be ${prev.guess[i]}`;
+            }
+        } else if (prev.states[i] === 'present') {
+            mustInclude.push(prev.guess[i]);
+        }
+    }
+    for (const ch of mustInclude) {
+        if (!guess.includes(ch)) {
+            return `Hard Mode: Guess must contain ${ch}`;
+        }
+    }
+    return null;
+}
+
+// ---- Key Input Handling ----
 async function handleKey(key) {
     if (gameOver || isSubmitting || isRevealing) return;
-    initAudio();
+    if (statsModal.classList.contains('active') || helpModal.classList.contains('active')) return;
 
     if (key === 'ENTER') {
         if (currentGuess.length === WORD_LENGTH) {
+            const hardErr = validateHardMode(currentGuess);
+            if (hardErr) {
+                showToast(hardErr);
+                shakeCurrentRow();
+                playSfx('hit');
+                return;
+            }
             isSubmitting = true;
             let isValid = false;
             try {
@@ -272,22 +431,26 @@ async function handleKey(key) {
             if (isValid) {
                 submitGuess();
             } else {
-                showToast("Not in word list");
+                showToast('Not in word list');
+                shakeCurrentRow();
+                playSfx('hit');
             }
         } else {
-            showToast("Not enough letters");
+            showToast('Not enough letters');
+            shakeCurrentRow();
+            playSfx('hit');
         }
     } else if (key === 'BACKSPACE' || key === 'BACK') {
         if (currentGuess.length > 0) {
             currentGuess = currentGuess.slice(0, -1);
             updateRowUI();
-            Sound.key();
+            playSfx('move');
         }
     } else if (/^[A-Z]$/.test(key)) {
         if (currentGuess.length < WORD_LENGTH) {
             currentGuess += key;
             updateRowUI();
-            Sound.key();
+            playSfx('move');
         }
     }
 }
@@ -295,6 +458,7 @@ async function handleKey(key) {
 function updateRowUI() {
     for (let c = 0; c < WORD_LENGTH; c++) {
         const tile = document.getElementById(`tile-${currentAttempt}-${c}`);
+        if (!tile) continue;
         if (c < currentGuess.length) {
             tile.textContent = currentGuess[c];
             tile.setAttribute('data-state', 'active');
@@ -305,14 +469,13 @@ function updateRowUI() {
     }
 }
 
-// --- Submit & Process Guess ---
+// ---- Submit & Process Guess ----
 function submitGuess() {
     const guess = currentGuess;
     const guessArr = guess.split('');
-    const targetArr = TARGET_WORD.split('');
+    const targetArr = targetWord.split('');
     const letterStates = Array(WORD_LENGTH).fill('absent');
 
-    // Pass 1: Correct letters (Green)
     guessArr.forEach((char, i) => {
         if (char === targetArr[i]) {
             letterStates[i] = 'correct';
@@ -320,7 +483,6 @@ function submitGuess() {
         }
     });
 
-    // Pass 2: Present letters (Yellow)
     guessArr.forEach((char, i) => {
         if (letterStates[i] !== 'correct' && targetArr.includes(char)) {
             letterStates[i] = 'present';
@@ -330,90 +492,183 @@ function submitGuess() {
 
     const rowIndex = currentAttempt;
     boardStateHistory.push({ guess: guess, states: letterStates });
-
-    // Advance state IMMEDIATELY (before the flip animation) so a refresh
-    // mid-animation can't desync the restored board. The animation targets
-    // the saved row index instead of the now-advanced currentAttempt.
     currentAttempt++;
-    currentGuess = "";
+    currentGuess = '';
     isRevealing = true;
 
-    // Flip Animations
+    const motion = isMotionEnabled();
+    const stepDelay = motion ? 180 : 0;
+
     guessArr.forEach((char, i) => {
         setTimeout(() => {
             const tile = document.getElementById(`tile-${rowIndex}-${i}`);
-            tile.setAttribute('data-state', letterStates[i]); // overwrites 'active'
-
-            const keyBtn = document.querySelector(`.key[data-key="${char}"]`);
-            if (keyBtn) {
-                const currentState = keyBtn.getAttribute('data-state');
-                if (currentState !== 'correct') {
-                    keyBtn.setAttribute('data-state', letterStates[i]);
+            if (tile) {
+                tile.setAttribute('data-state', letterStates[i]);
+                if (motion) {
+                    tile.classList.add('flip-reveal');
+                    setTimeout(() => tile.classList.remove('flip-reveal'), 480);
                 }
             }
-            Sound.flip();
-        }, i * 200);
+            applyKeyState(char, letterStates[i]);
+            if (motion || i === 0) playSfx('pop');
+        }, i * stepDelay);
     });
 
     setTimeout(() => {
         isRevealing = false;
-        if (guess === TARGET_WORD) {
+        if (guess === targetWord) {
             gameOver = true;
-            showToast("Genius! Daily Wordle Passed!");
-            Sound.win();
-            updateStats(true);
-            saveDailyProgress(true);
+            lastWinAttempt = rowIndex + 1;
+            if (motion) {
+                for (let c = 0; c < WORD_LENGTH; c++) {
+                    const tile = document.getElementById(`tile-${rowIndex}-${c}`);
+                    if (tile) {
+                        setTimeout(() => tile.classList.add('win-bounce'), c * 65);
+                    }
+                }
+                launchConfetti();
+            }
+            playSfx('win');
+            if (gameMode === 'daily') {
+                showToast('Genius! Daily Wordle Solved!');
+                updateStats(true, rowIndex + 1);
+                saveDailyProgress(true);
+            } else {
+                endlessStreak++;
+                endlessStatusEl.textContent = `Solved "${targetWord}"! · Streak ${endlessStreak}`;
+                syncStreakHud();
+                showToast(`Nice! Solved in ${rowIndex + 1}/6!`);
+            }
         } else if (rowIndex === MAX_ATTEMPTS - 1) {
             gameOver = true;
-            showToast(`Game Over! Word was: ${TARGET_WORD}`);
-            Sound.fail();
-            updateStats(false);
-            saveDailyProgress(false);
+            playSfx('fail');
+            showToast(`Game Over! Word was: ${targetWord}`);
+            if (gameMode === 'daily') {
+                updateStats(false, 0);
+                saveDailyProgress(false);
+            } else {
+                endlessStreak = 0;
+                endlessStatusEl.textContent = `Word was ${targetWord} · Streak reset`;
+                syncStreakHud();
+            }
         } else {
             saveDailyProgress(false);
         }
-    }, WORD_LENGTH * 200);
+    }, WORD_LENGTH * stepDelay + 40);
 }
 
-// Input Listeners
-window.addEventListener('keydown', e => {
-    // Ignore key presses with modifiers (e.g. Ctrl+R would otherwise type "R")
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    handleKey(e.key.toUpperCase());
+// ---- Mode & Hard Mode Controls ----
+function setMode(mode) {
+    if (gameMode === mode || isRevealing) return;
+    gameMode = mode;
+    modeDailyBtn.classList.toggle('active', mode === 'daily');
+    modeEndlessBtn.classList.toggle('active', mode === 'endless');
+    playSfx('click');
+    initBoard();
+}
+
+function syncHardButton() {
+    hardToggleBtn.classList.toggle('active', hardMode);
+    hardToggleBtn.setAttribute('aria-pressed', String(hardMode));
+    hardLabelEl.textContent = hardMode ? 'Hard: On' : 'Hard: Off';
+}
+
+modeDailyBtn.addEventListener('click', () => setMode('daily'));
+modeEndlessBtn.addEventListener('click', () => setMode('endless'));
+nextWordBtn.addEventListener('click', startNextEndless);
+
+hardToggleBtn.addEventListener('click', () => {
+    if (gameMode === 'daily' && !gameOver && boardStateHistory.length > 0 && !hardMode) {
+        showToast('Hard Mode can only be enabled at the start of a round');
+        playSfx('hit');
+        return;
+    }
+    hardMode = !hardMode;
+    syncHardButton();
+    playSfx('click');
+    showToast(hardMode ? 'Hard Mode enabled' : 'Hard Mode off');
 });
+
+// ---- Input Listeners ----
+window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toUpperCase();
+    if (k === 'ENTER' && gameMode === 'endless' && gameOver && !statsModal.classList.contains('active') && !helpModal.classList.contains('active')) {
+        startNextEndless();
+        return;
+    }
+    handleKey(k);
+});
+
 document.querySelectorAll('.key').forEach(btn => {
     btn.addEventListener('click', () => handleKey(btn.dataset.key));
 });
 
-// --- Stats Modal & Share ---
-loadCachedWordList(); // instant: populate from localStorage if we've run before
-fetchWordList();      // background refresh of the full guess list
+// ---- Stats Modal & Share ----
+loadCachedWordList();
+fetchWordList();
 
 const statsModal = document.getElementById('stats-modal');
-document.getElementById('stats-btn').addEventListener('click', () => {
-    let stats = null;
-    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
-    if (!stats) {
-        stats = {
-            played: 0, wins: 0, currentStreak: 0, maxStreak: 0
-        };
-    }
+const guessDistEl = document.getElementById('guess-dist');
+
+function renderStatsModal() {
+    const stats = readStats();
     const winPct = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
     document.getElementById('stat-played').textContent = stats.played;
     document.getElementById('stat-win-pct').textContent = winPct;
     document.getElementById('stat-streak').textContent = stats.currentStreak;
     document.getElementById('stat-max-streak').textContent = stats.maxStreak;
+
+    const maxCount = Math.max(1, ...[1, 2, 3, 4, 5, 6].map(n => stats.dist[n] || 0));
+    guessDistEl.innerHTML = '';
+    for (let n = 1; n <= 6; n++) {
+        const count = stats.dist[n] || 0;
+        const pct = Math.max(8, Math.round((count / maxCount) * 100));
+        const row = document.createElement('div');
+        row.className = 'dist-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'dist-label';
+        lbl.textContent = String(n);
+        const track = document.createElement('div');
+        track.className = 'dist-track';
+        const bar = document.createElement('div');
+        bar.className = 'dist-bar' + (lastWinAttempt === n ? ' highlight' : '');
+        bar.style.width = `${pct}%`;
+        bar.textContent = String(count);
+        track.appendChild(bar);
+        row.appendChild(lbl);
+        row.appendChild(track);
+        guessDistEl.appendChild(row);
+    }
+}
+
+document.getElementById('stats-btn').addEventListener('click', () => {
+    renderStatsModal();
     statsModal.classList.add('active');
+    playSfx('open');
 });
-document.getElementById('stats-close').addEventListener('click', () => statsModal.classList.remove('active'));
+document.getElementById('stats-close').addEventListener('click', () => {
+    statsModal.classList.remove('active');
+    playSfx('close');
+});
 statsModal.addEventListener('click', e => {
     if (e.target === statsModal) statsModal.classList.remove('active');
 });
 
-// --- Help Modal ---
+// ---- Help Modal ----
 const helpModal = document.getElementById('help-modal');
-document.getElementById('help-btn').addEventListener('click', () => helpModal.classList.add('active'));
-document.getElementById('help-close').addEventListener('click', () => helpModal.classList.remove('active'));
+document.getElementById('help-btn').addEventListener('click', () => {
+    helpModal.classList.add('active');
+    playSfx('open');
+});
+document.getElementById('help-close').addEventListener('click', () => {
+    helpModal.classList.remove('active');
+    playSfx('close');
+});
+document.getElementById('help-ok').addEventListener('click', () => {
+    helpModal.classList.remove('active');
+    playSfx('close');
+});
 helpModal.addEventListener('click', e => {
     if (e.target === helpModal) helpModal.classList.remove('active');
 });
@@ -426,22 +681,30 @@ function buildShareGrid() {
         .join('\n');
 }
 
-document.getElementById('share-btn').addEventListener('click', async () => {
+async function copyShareResult() {
     if (boardStateHistory.length === 0) {
-        showToast("Make a guess first!");
+        showToast('Make a guess first!');
         return;
     }
-    const text = `Daily Wordle (Chromium Games) ${TODAY_DATE_STR}\n` +
-        `${boardStateHistory.length}/${MAX_ATTEMPTS}\n\n${buildShareGrid()}`;
+    const label = gameMode === 'daily' ? `Daily Wordle ${TODAY_DATE_STR}` : 'Wordle Endless';
+    const scoreStr = gameOver && !boardStateHistory.some(g => g.guess === targetWord)
+        ? `X/${MAX_ATTEMPTS}`
+        : `${boardStateHistory.length}/${MAX_ATTEMPTS}`;
+    const hardMark = hardMode ? '*' : '';
+    const text = `${label} (Chromium Games) ${scoreStr}${hardMark}\n\n${buildShareGrid()}`;
     try {
         await navigator.clipboard.writeText(text);
-        showToast("Result copied to clipboard!");
+        showToast('Result copied to clipboard!');
+        playSfx('score');
     } catch (e) {
         showToast("Couldn't copy result");
     }
-});
+}
 
-// --- Wallpaper & Particle Interactions ---
+document.getElementById('share-btn').addEventListener('click', copyShareResult);
+document.getElementById('modal-share-btn').addEventListener('click', copyShareResult);
+
+// ---- Wallpaper & Particle Interactions ----
 let particlesActive = true;
 try { particlesActive = localStorage.getItem('wordle_wallpaper') !== 'false'; } catch (e) { /* ignore */ }
 const btnWallpaper = document.getElementById('btn-wallpaper');
@@ -450,81 +713,68 @@ const particles = document.querySelectorAll('.particle');
 function syncWallpaperButton() {
     if (!btnWallpaper) return;
     btnWallpaper.classList.toggle('active', particlesActive);
-    btnWallpaper.title = particlesActive ? 'Hide particles' : 'Show particles';
+    btnWallpaper.title = particlesActive ? 'Hide floating tiles' : 'Show floating tiles';
     const icon = btnWallpaper.querySelector('i');
     if (icon) icon.className = particlesActive ? 'fa-solid fa-image' : 'fa-regular fa-image';
 }
 syncWallpaperButton();
 
-// 1. Apply the initial state on page load
 if (!particlesActive) {
     particles.forEach(p => p.style.display = 'none');
 }
 
-// 2. Wallpaper toggle button logic
 if (btnWallpaper) {
     btnWallpaper.addEventListener('click', () => {
         particlesActive = !particlesActive;
         try { localStorage.setItem('wordle_wallpaper', particlesActive); } catch (e) { /* ignore */ }
-        syncWallpaperButton(); 
-        
+        syncWallpaperButton();
+        playSfx('click');
+
         if (!particlesActive) {
-            // Pop all particles in place and hide them
+            if (!isMotionEnabled()) {
+                particles.forEach(p => p.style.display = 'none');
+                return;
+            }
             particles.forEach(p => {
                 const rect = p.getBoundingClientRect();
-                p.dataset.origStyle = p.style.cssText; // Save original styling
-                
-                // Freeze exact current on-screen position
+                p.dataset.origStyle = p.style.cssText;
                 p.style.left = rect.left + 'px';
                 p.style.top = rect.top + 'px';
                 p.style.bottom = 'auto';
-                
                 p.classList.add('popping');
                 setTimeout(() => {
-                    if (!particlesActive) p.style.display = 'none'; 
+                    if (!particlesActive) p.style.display = 'none';
                 }, 400);
             });
         } else {
-            // Restore original styles and restart animations
             particles.forEach(p => {
-                if (p.dataset.origStyle) {
-                    p.style.cssText = p.dataset.origStyle;
-                }
+                if (p.dataset.origStyle) p.style.cssText = p.dataset.origStyle;
                 p.style.display = 'block';
                 p.classList.remove('popping');
-                
                 p.style.animationName = 'none';
-                p.offsetHeight; // Force reflow
-                p.style.animationName = ''; 
+                void p.offsetHeight;
+                p.style.animationName = '';
             });
         }
     });
 }
 
-// 3. Individual particle click (pop in place and seamlessly reset)
-document.addEventListener('click', function(e) {
-    if (e.target.classList.contains('particle') && particlesActive) {
+document.addEventListener('click', function (e) {
+    if (e.target.classList.contains('particle') && particlesActive && isMotionEnabled()) {
         const p = e.target;
-        
-        // Freeze particle exactly where it is on the screen
         const rect = p.getBoundingClientRect();
         const originalCssText = p.style.cssText;
-        
         p.style.left = rect.left + 'px';
         p.style.top = rect.top + 'px';
         p.style.bottom = 'auto';
-        
         p.classList.add('popping');
-        
-        // Reset the clicked particle to the bottom after the pop finishes
+        playSfx('pop');
         setTimeout(() => {
             if (particlesActive) {
                 p.classList.remove('popping');
-                p.style.cssText = originalCssText; // Restores original % left positioning
-                
-                // Safely restart the animation
+                p.style.cssText = originalCssText;
                 p.style.animationName = 'none';
-                p.offsetHeight; // trigger reflow
+                void p.offsetHeight;
                 p.style.animationName = '';
             }
         }, 400);

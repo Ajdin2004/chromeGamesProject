@@ -2,157 +2,291 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily Wordle | Chromium Games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wordle | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/wordle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        /* Daily Wordle — page identity + board/keyboard layout. The shared
-           Atelier shell (header, panel, modals, responsive) lives in
-           atelier-shared.css. Identity: grass-green accent. */
-        /* Identity & Animated Gradient Background */
         :root {
-            --accent: #2e9e4f;
-            --accent-fg: #0f0f11;
-            --accent-soft: rgba(46, 158, 79, 0.15);
-            /* Legacy tokens → Atelier */
-            --primary-cyan: var(--accent);
-            --bg-color: var(--bg-0);
-            --card-bg: var(--bg-1);
-            --card-border: var(--line);
-            --text-main: var(--ink);
-            --text-muted: var(--ink-muted);
-            --correct-green: #2e9e4f;
-            --present-yellow: #eab308;
-            --absent-gray: #34343a;
+            --absent-bg: #2c313c;
+            --absent-border: #3d4452;
+            --absent-ink: #cbd5e1;
+            --tile-size: clamp(42px, min(12.5vw, 7.6dvh), 58px);
+            --key-h: clamp(40px, 6.2dvh, 52px);
         }
 
-        body {
-            /* Smooth transitioning dark aesthetic gradient */
-            background: linear-gradient(-45deg, #0d0d10, #161622, #0d0d10, #131e17);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            position: relative;
+        body[data-theme-mode="light"] {
+            --absent-bg: #78716c;
+            --absent-border: #57534e;
+            --absent-ink: #ffffff;
         }
 
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
+        html, body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: 0;
         }
 
-        .header-bar, .game-panel {
-            position: relative;
-            z-index: 10;
-        }
-
-        /* Update the particle container and base particles */
+        /* Floating background particles (toggled by wallpaper button, gated on motion) */
         .bg-particles {
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; /* Lets clicks pass through empty space to the board */
+            inset: 0;
+            pointer-events: none;
             z-index: 0;
             overflow: hidden;
         }
 
         .particle {
             position: absolute;
-            width: 45px; height: 45px;
-            background: rgba(46, 158, 79, 0.05);
-            border: 2px solid rgba(46, 158, 79, 0.15);
+            width: 42px;
+            height: 42px;
+            background: var(--accent-soft);
+            border: var(--b-w) solid color-mix(in srgb, var(--accent) 28%, transparent);
             border-radius: var(--r-sm);
             bottom: -60px;
             animation: floatUp linear infinite;
-            pointer-events: auto; /* Makes the particles themselves clickable */
+            pointer-events: auto;
             cursor: pointer;
             transition: background 0.2s ease, transform 0.1s ease;
         }
 
         .particle:hover {
-            background: rgba(46, 158, 79, 0.15);
-            transform: scale(1.1);
+            background: color-mix(in srgb, var(--accent) 24%, transparent);
+            transform: scale(1.08);
         }
 
-        /* Smooth single particle pop animation */
+        body[data-anim="off"] .bg-particles {
+            display: none !important;
+        }
+
         @keyframes popOut {
             0% { transform: scale(1) rotate(0deg); opacity: 1; }
             40% { opacity: 0.8; }
-            100% { transform: scale(2.2) rotate(45deg); opacity: 0; }
+            100% { transform: scale(2.1) rotate(45deg); opacity: 0; }
         }
 
         .particle.popping {
-            /* Using a custom cubic-bezier for a buttery smooth deceleration */
-            animation: popOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; 
+            animation: popOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
             pointer-events: none;
         }
 
         @keyframes floatUp {
-            to {
-                transform: translateY(-110vh) rotate(360deg);
-            }
+            to { transform: translateY(-110vh) rotate(360deg); }
         }
 
-        
+        /* HUD controls inside .cg-hud-tl */
+        .cg-seg {
+            display: inline-flex;
+            align-items: center;
+            height: 36px;
+            padding: 3px;
+            gap: 2px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
 
-        /* Centered Wordle Grid */
-        .wordle-panel { 
-            max-width: 520px; 
-            margin: 0 auto; /* Centers the entire panel horizontally */
+        .cg-seg-btn {
+            height: 100%;
+            padding: 0 0.62rem;
+            border: none;
+            border-radius: calc(var(--r-sm) - 2px);
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .cg-seg-btn:hover {
+            color: var(--ink);
+        }
+
+        .cg-seg-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* Fullscreen Wordle Workspace */
+        .wordle-workspace {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100dvh;
+            max-width: 560px;
+            margin: 0 auto;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 48px)
+                     max(0.65rem, env(safe-area-inset-right))
+                     max(0.75rem, env(safe-area-inset-bottom))
+                     max(0.65rem, env(safe-area-inset-left));
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+        }
+
+        .endless-bar {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            padding: 0.36rem 0.75rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--ink);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+        }
+
+        .endless-bar.visible {
+            display: flex;
+        }
+
+        .endless-next-btn {
+            padding: 0.3rem 0.72rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-family: var(--font-body);
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .endless-next-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .board-stage {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
 
         .board-container {
             display: grid;
-            grid-template-rows: repeat(6, 1fr);
-            gap: 6px;
-            margin-bottom: 1.5rem;
-            justify-content: center; /* Centers the rows inside the container */
+            grid-template-rows: repeat(6, var(--tile-size));
+            gap: clamp(4px, 0.9dvh, 7px);
+            justify-content: center;
         }
 
         .row {
             display: grid;
-            grid-template-columns: repeat(5, 54px); /* Fixed widths ensure true centering instead of stretching */
-            gap: 6px;
+            grid-template-columns: repeat(5, var(--tile-size));
+            gap: clamp(4px, 0.9dvh, 7px);
             justify-content: center;
         }
 
+        .row.shake {
+            animation: wordleShake 0.42s ease-in-out;
+        }
+
+        @keyframes wordleShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-7px); }
+            40%, 80% { transform: translateX(7px); }
+        }
+
         .tile {
-            width: 54px;
-            height: 54px;
-            border: 2px solid var(--line-soft);
+            width: var(--tile-size);
+            height: var(--tile-size);
+            border: var(--b-w) solid var(--line);
             border-radius: var(--r-sm);
             display: flex;
             align-items: center;
-            justify-content: center; /* Centers text horizontally */
+            justify-content: center;
             text-align: center;
-            line-height: 1; /* Eliminates vertical font baseline offset */
-            font-size: 1.8rem;
+            line-height: 1;
+            font-size: clamp(1.25rem, 3.2dvh, 1.75rem);
             font-weight: 800;
             text-transform: uppercase;
             font-family: var(--font-body);
-            background: var(--bg-2);
+            background: var(--bg-1);
             color: var(--ink);
-            transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.14);
+            transition: transform 0.1s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
         }
 
-        .tile[data-state="active"] { border-color: var(--accent); transform: scale(1.05); }
-        .tile[data-state="correct"] { background: var(--correct-green); border-color: var(--correct-green); color: var(--correct-ink); }
-        .tile[data-state="present"] { background: var(--present-yellow); border-color: var(--present-yellow); color: var(--partial-ink); }
-        .tile[data-state="absent"] { background: var(--absent-gray); border-color: var(--absent-gray); color: var(--ink-muted); }
+        .tile[data-state="active"] {
+            border-color: var(--accent);
+            background: var(--bg-2);
+            transform: scale(1.04);
+        }
+
+        .tile[data-state="correct"] {
+            background: var(--correct-green);
+            border-color: var(--correct-green);
+            color: #ffffff;
+        }
+
+        .tile[data-state="present"] {
+            background: var(--partial-yellow);
+            border-color: var(--partial-yellow);
+            color: #14120a;
+        }
+
+        body[data-theme-mode="light"] .tile[data-state="present"] {
+            color: #ffffff;
+        }
+
+        .tile[data-state="absent"] {
+            background: var(--absent-bg);
+            border-color: var(--absent-border);
+            color: var(--absent-ink);
+        }
+
+        .tile.flip-reveal {
+            animation: tileFlip 0.46s ease;
+        }
+
+        .tile.win-bounce {
+            animation: tileBounce 0.55s ease;
+        }
+
+        @keyframes tileFlip {
+            0% { transform: rotateX(0deg) scale(1); }
+            45% { transform: rotateX(90deg) scale(0.96); }
+            100% { transform: rotateX(0deg) scale(1); }
+        }
+
+        @keyframes tileBounce {
+            0%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            70% { transform: translateY(3px); }
+        }
 
         /* Virtual Keyboard */
         .keyboard {
+            flex-shrink: 0;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
             width: 100%;
-            max-width: 480px;
+            max-width: 500px;
+            padding-bottom: 0.15rem;
         }
 
         .key-row {
@@ -162,56 +296,113 @@
         }
 
         .key {
+            height: var(--key-h);
             background: var(--bg-2);
-            border: 1px solid var(--line-soft);
+            border: var(--b-w) solid var(--line);
             color: var(--ink);
             border-radius: var(--r-sm);
-            padding: 0.8rem 0.6rem;
-            font-weight: 700;
-            font-size: 0.9rem;
+            padding: 0 0.25rem;
+            font-weight: 800;
+            font-size: clamp(0.76rem, 2.2vw, 0.92rem);
             cursor: pointer;
             flex: 1;
-            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-family: var(--font-body);
-            transition: all 0.15s ease;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+            transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
         }
 
-        .key:hover { border-color: var(--accent); color: var(--accent); }
-        .key.wide { flex: 1.5; font-size: 0.75rem; }
-        .key[data-state="correct"] { background: var(--correct-dim); border-color: transparent; color: var(--correct-ink); }
-        .key[data-state="present"] { background: var(--partial-dim); border-color: transparent; color: var(--partial-ink); }
-        .key[data-state="absent"] { opacity: 0.35; }
+        .key:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
-        /* Floating toast (game UI; overrides the shell's inline .toast) */
-        .toast {
+        .key:active {
+            transform: translateY(1px);
+        }
+
+        .key.wide {
+            flex: 1.55;
+            font-size: clamp(0.68rem, 1.8vw, 0.78rem);
+            letter-spacing: 0.4px;
+        }
+
+        .key[data-state="correct"] {
+            background: var(--correct-green);
+            border-color: var(--correct-green);
+            color: #ffffff;
+        }
+
+        .key[data-state="present"] {
+            background: var(--partial-yellow);
+            border-color: var(--partial-yellow);
+            color: #14120a;
+        }
+
+        body[data-theme-mode="light"] .key[data-state="present"] {
+            color: #ffffff;
+        }
+
+        .key[data-state="absent"] {
+            background: var(--absent-bg);
+            border-color: var(--absent-border);
+            color: var(--absent-ink);
+            opacity: 0.58;
+        }
+
+        /* Floating Wordle Status Toast */
+        .wordle-toast {
             position: fixed;
-            top: 16%;
-            background: var(--accent);
-            color: var(--accent-fg);
-            padding: 0.75rem 1.5rem;
-            border-radius: var(--r-lg);
+            top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-6px);
+            background: var(--bg-1);
+            color: var(--ink);
+            padding: 0.58rem 1.1rem;
+            border-radius: var(--r-sm);
             font-weight: 800;
+            font-size: 0.85rem;
             border: var(--b-w) solid var(--accent);
             box-shadow: 4px 4px 0 var(--accent-contrast);
             opacity: 0;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.2s ease, transform 0.2s ease;
             pointer-events: none;
-            z-index: 150;
+            z-index: 220;
+            white-space: nowrap;
+            max-width: calc(100vw - 24px);
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .toast.show { opacity: 1; }
 
-        /* Modal close (x) button — shell .modal-card is position:relative */
+        .wordle-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Stats & Help Modals */
         .modal-close {
             position: absolute;
-            top: 0.6rem;
-            right: 0.7rem;
-            background: none;
-            border: none;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 30px;
+            height: 30px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
             color: var(--ink-muted);
-            font-size: 1.05rem;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
         }
-        .modal-close:hover { color: var(--accent); }
+
+        .modal-close:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
         .stats-grid {
             display: grid;
@@ -224,128 +415,236 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.4rem;
-            padding: 0.6rem 0.4rem;
+            gap: 0.25rem;
+            padding: 0.55rem 0.35rem;
             background: var(--bg-2);
             border: 1px solid var(--line-soft);
             border-radius: var(--r-sm);
         }
 
         .stat-num {
-            font-size: 1.6rem;
+            font-size: 1.35rem;
             font-weight: 800;
             color: var(--accent);
             font-variant-numeric: tabular-nums;
         }
 
         .stat-label {
-            font-size: 0.68rem;
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
             color: var(--ink-muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.5px;
+        }
+
+        .dist-heading {
+            width: 100%;
+            text-align: left;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--ink-muted);
+            margin-top: 0.25rem;
+        }
+
+        .guess-distribution {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .dist-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+        }
+
+        .dist-label {
+            width: 14px;
+            font-weight: 800;
+            color: var(--ink-muted);
+            text-align: right;
+        }
+
+        .dist-track {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .dist-bar {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 2px 8px;
+            font-weight: 800;
+            color: var(--ink);
+            min-width: 26px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dist-bar.highlight {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            pointer-events: none;
+            z-index: 180;
+        }
+
+        @media (max-width: 600px) {
+            .wordle-workspace {
+                padding-top: calc(max(10px, env(safe-area-inset-top)) + 88px);
+            }
+            .cg-hud-tl {
+                max-width: calc(100vw - 24px);
+            }
         }
     </style>
 </head>
-<body>
+<body data-cg-fullscreen="1">
 
-<!-- Floating background animation elements -->
-    <div class="bg-particles">
+    <!-- Floating background particles -->
+    <div class="bg-particles" aria-hidden="true">
         <div class="particle" style="left: 15%; animation-duration: 14s; animation-delay: 0s;"></div>
-        <div class="particle" style="left: 35%; animation-duration: 18s; animation-delay: 3s; background: rgba(234, 179, 8, 0.05); border-color: rgba(234, 179, 8, 0.15);"></div>
+        <div class="particle" style="left: 35%; animation-duration: 18s; animation-delay: 3s;"></div>
         <div class="particle" style="left: 55%; animation-duration: 15s; animation-delay: 1s;"></div>
-        <div class="particle" style="left: 75%; animation-duration: 20s; animation-delay: 4s; background: rgba(234, 179, 8, 0.05); border-color: rgba(234, 179, 8, 0.15);"></div>
+        <div class="particle" style="left: 75%; animation-duration: 20s; animation-delay: 4s;"></div>
         <div class="particle" style="left: 85%; animation-duration: 16s; animation-delay: 2s;"></div>
     </div>
 
-    <header class="header-bar">
-        <div class="header-left">
-            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-            <h1 class="header-title"><i class="fa-solid fa-keyboard"></i> Daily Wordle</h1>
-        </div>
-        <div class="header-controls">
-            <button id="btn-wallpaper" class="icon-btn" title="Show wallpaper"><i class="fa-regular fa-image"></i></button>
-            <button id="share-btn" class="icon-btn" title="Share result"><i class="fa-solid fa-share-nodes"></i></button>
-            <button id="stats-btn" class="icon-btn" title="Stats"><i class="fa-solid fa-chart-simple"></i></button>
-            <button id="help-btn" class="icon-btn" title="How to play"><i class="fa-solid fa-circle-question"></i></button>
-        </div>
-    </header>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-    <div id="stats-modal" class="modal-overlay">
-        <div class="modal-card">
-            <button id="stats-close" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-title">Statistics</div>
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl">
+        <div class="cg-seg" role="group" aria-label="Game Mode">
+            <button id="mode-daily" type="button" class="cg-seg-btn active">Daily</button>
+            <button id="mode-endless" type="button" class="cg-seg-btn">Endless</button>
+        </div>
+        <button id="hard-toggle" type="button" class="cg-pill-btn" title="Hard Mode: revealed hints must be reused" aria-pressed="false">
+            <i class="fa-solid fa-fire"></i>
+            <span id="hard-label">Hard: Off</span>
+        </button>
+        <div class="cg-hud-pill" title="Current Streak">
+            <span>Streak</span>
+            <strong id="hud-streak">0</strong>
+        </div>
+    </div>
+
+    <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles"><i class="fa-regular fa-image"></i></button>
+        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result"><i class="fa-solid fa-share-nodes"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <div id="toast" class="wordle-toast" role="status" aria-live="polite"></div>
+
+    <!-- Centered Zero-Scroll Wordle Arena -->
+    <main class="wordle-workspace">
+        <div id="endless-banner" class="endless-bar">
+            <span id="endless-status">Endless Practice</span>
+            <button id="next-word-btn" type="button" class="endless-next-btn"><i class="fa-solid fa-forward"></i> Next Word</button>
+        </div>
+
+        <div class="board-stage">
+            <div id="board" class="board-container" aria-label="Wordle board"></div>
+        </div>
+
+        <div id="keyboard" class="keyboard" aria-label="On-screen keyboard">
+            <div class="key-row">
+                <button type="button" class="key" data-key="Q">Q</button>
+                <button type="button" class="key" data-key="W">W</button>
+                <button type="button" class="key" data-key="E">E</button>
+                <button type="button" class="key" data-key="R">R</button>
+                <button type="button" class="key" data-key="T">T</button>
+                <button type="button" class="key" data-key="Y">Y</button>
+                <button type="button" class="key" data-key="U">U</button>
+                <button type="button" class="key" data-key="I">I</button>
+                <button type="button" class="key" data-key="O">O</button>
+                <button type="button" class="key" data-key="P">P</button>
+            </div>
+            <div class="key-row">
+                <button type="button" class="key" data-key="A">A</button>
+                <button type="button" class="key" data-key="S">S</button>
+                <button type="button" class="key" data-key="D">D</button>
+                <button type="button" class="key" data-key="F">F</button>
+                <button type="button" class="key" data-key="G">G</button>
+                <button type="button" class="key" data-key="H">H</button>
+                <button type="button" class="key" data-key="J">J</button>
+                <button type="button" class="key" data-key="K">K</button>
+                <button type="button" class="key" data-key="L">L</button>
+            </div>
+            <div class="key-row">
+                <button type="button" class="key wide" data-key="ENTER">ENTER</button>
+                <button type="button" class="key" data-key="Z">Z</button>
+                <button type="button" class="key" data-key="X">X</button>
+                <button type="button" class="key" data-key="C">C</button>
+                <button type="button" class="key" data-key="V">V</button>
+                <button type="button" class="key" data-key="B">B</button>
+                <button type="button" class="key" data-key="N">N</button>
+                <button type="button" class="key" data-key="M">M</button>
+                <button type="button" class="key wide" data-key="BACKSPACE"><i class="fa-solid fa-delete-left"></i></button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+        <div class="cg-card modal-card">
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">Statistics</div>
             <div class="stats-grid">
                 <div class="stat"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Played</span></div>
                 <div class="stat"><span class="stat-num" id="stat-win-pct">0</span><span class="stat-label">Win %</span></div>
                 <div class="stat"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Streak</span></div>
                 <div class="stat"><span class="stat-num" id="stat-max-streak">0</span><span class="stat-label">Max</span></div>
             </div>
+            <div class="dist-heading">Guess Distribution</div>
+            <div id="guess-dist" class="guess-distribution"></div>
+            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> Share Emoji Grid</button>
         </div>
     </div>
 
-    <!-- Help modal -->
-    <div id="help-modal" class="modal-overlay">
-        <div class="modal-card">
-            <div class="modal-title">How to Play</div>
+    <!-- Help Modal -->
+    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+        <div class="cg-card modal-card">
+            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">How to Play</div>
             <div class="help-content">
                 <h3>Objective</h3>
-                <p>Guess today's <strong>5-letter word</strong> in <strong>6 attempts</strong> or less.</p>
-                <h3>Colours</h3>
+                <p>Guess the <strong>5-letter word</strong> in <strong>6 attempts</strong> or less.</p>
+                <h3>Colors</h3>
                 <div class="color-demo">
-                    <span class="demo-correct">Correct letter + spot</span>
-                    <span class="demo-partial">Right letter, wrong spot</span>
+                    <span class="demo-correct">Correct spot</span>
+                    <span class="demo-partial">Wrong spot</span>
                     <span class="demo-wrong">Not in word</span>
                 </div>
-                <h3>⌨️ Shortcuts</h3>
+                <h3>Modes</h3>
+                <ul>
+                    <li><strong>Daily:</strong> One shared word per day; saves progress and daily streak.</li>
+                    <li><strong>Endless:</strong> Unlimited practice words without affecting your Daily streak.</li>
+                    <li><strong>Hard Mode:</strong> Revealed green &amp; yellow hints must be used in later guesses.</li>
+                </ul>
                 <div class="help-shortcuts">
-                    <p><kbd>Enter</kbd> Submit &nbsp; <kbd>Backspace</kbd> Undo &nbsp; Type or tap keys to guess</p>
+                    <p><kbd>Enter</kbd> Submit &nbsp; <kbd>Backspace</kbd> Undo &nbsp; Type or tap keys</p>
                 </div>
             </div>
-            <button id="help-close" class="btn-close-win">GOT IT</button>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
         </div>
-    </div>
-
-    <div id="toast" class="toast">Not in word list</div>
-
-    <div class="game-panel wordle-panel">
-    <div id="board" class="board-container"></div>
-
-    <div id="keyboard" class="keyboard">
-        <div class="key-row">
-            <button class="key" data-key="Q">Q</button>
-            <button class="key" data-key="W">W</button>
-            <button class="key" data-key="E">E</button>
-            <button class="key" data-key="R">R</button>
-            <button class="key" data-key="T">T</button>
-            <button class="key" data-key="Y">Y</button>
-            <button class="key" data-key="U">U</button>
-            <button class="key" data-key="I">I</button>
-            <button class="key" data-key="O">O</button>
-            <button class="key" data-key="P">P</button>
-        </div>
-        <div class="key-row">
-            <button class="key" data-key="A">A</button>
-            <button class="key" data-key="S">S</button>
-            <button class="key" data-key="D">D</button>
-            <button class="key" data-key="F">F</button>
-            <button class="key" data-key="G">G</button>
-            <button class="key" data-key="H">H</button>
-            <button class="key" data-key="J">J</button>
-            <button class="key" data-key="K">K</button>
-            <button class="key" data-key="L">L</button>
-        </div>
-        <div class="key-row">
-            <button class="key wide" data-key="ENTER">ENTER</button>
-            <button class="key" data-key="Z">Z</button>
-            <button class="key" data-key="X">X</button>
-            <button class="key" data-key="C">C</button>
-            <button class="key" data-key="V">V</button>
-            <button class="key" data-key="B">B</button>
-            <button class="key" data-key="N">N</button>
-            <button class="key" data-key="M">M</button>
-            <button class="key wide" data-key="BACKSPACE">BACK</button>
-        </div>
-    </div>
     </div>
 
     <script src="atelier-shell.js"></script>

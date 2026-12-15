@@ -1,111 +1,75 @@
 /* ============================================================
-   TYPING RUSH — progressively harder dictionary words.
-   Rush mode: 3 lives, per-word timer, wrong key / timeout costs a heart.
-   Practice mode: no timer, no lives, WPM tracking.
-   Words load from ../data/typingrush_words.json (12 escalating tiers)
-   with a built-in offline fallback list.
+   TYPING RUSH — Rush 3-Lives, Zen 60s Sprint, & Sudden Death.
+   Preserves: typingrush_highscore, typingrush_stats,
+              ../data/typingrush_words.json
+   Features: Live WPM & Accuracy HUD, Pause (Esc) overlay,
+             CG.sfx synced with CG.isMuted(), motion-gated FX
    ============================================================ */
 'use strict';
 
-// ---- Web Audio Synthesizer (mirrors wordle.js conventions) ----
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+function playSfx(type) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(type);
+    }
 }
 
-let soundOn = true;
-const Sound = {
-    _tone(freq, type, dur, vol) {
-        if (!audioCtx || !soundOn) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + dur);
-    },
-    key() { this._tone(340 + Math.random() * 60, 'sine', 0.05, 0.05); },
-    wrong() { this._tone(130, 'sawtooth', 0.18, 0.12); },
-    word() {
-        if (!audioCtx || !soundOn) return;
-        const now = audioCtx.currentTime;
-        [392, 523, 659].forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + i * 0.07);
-            gain.gain.setValueAtTime(0.12, now + i * 0.07);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.2);
-        });
-    },
-    tier() {
-        if (!audioCtx || !soundOn) return;
-        const now = audioCtx.currentTime;
-        [523, 659, 784, 1047].forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(f, now + i * 0.08);
-            gain.gain.setValueAtTime(0.07, now + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.28);
-        });
-    },
-    life() { this._tone(880, 'sine', 0.25, 0.1); },
-    over() {
-        if (!audioCtx || !soundOn) return;
-        const now = audioCtx.currentTime;
-        [330, 262, 196, 131].forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(f, now + i * 0.18);
-            gain.gain.setValueAtTime(0.1, now + i * 0.18);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.3);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.18); osc.stop(now + i * 0.18 + 0.32);
-        });
+function isMotionEnabled() {
+    return !window.CG || typeof window.CG.getTheme !== 'function' || window.CG.getTheme().motion === 'on';
+}
+
+function showToast(msg) {
+    if (window.CG && typeof window.CG.toast === 'function') {
+        window.CG.toast(msg);
     }
-};
+}
 
 // ---- Config ----
 const DATA_URL = '../data/typingrush_words.json';
 const HIGHSCORE_KEY = 'typingrush_highscore';
 const STATS_KEY = 'typingrush_stats';
 const TIER_COUNT = 12;
-const WORDS_PER_TIER = 3;       // words completed to advance a tier
+const WORDS_PER_TIER = 3;
 const START_LIVES = 3;
 const MAX_LIVES = 5;
-const EXTRA_LIFE_EVERY = 8;     // words -> +1 heart in Rush
+const EXTRA_LIFE_EVERY = 8;
+const ZEN_DURATION_MS = 60000;
 
 // ---- DOM ----
 const els = {
-    scoreVal: document.getElementById('score-val'),
+    hudMode: document.getElementById('hud-mode'),
+    wpmVal: document.getElementById('wpm-val'),
+    accVal: document.getElementById('acc-val'),
     bestVal: document.getElementById('best-val'),
+    scoreVal: document.getElementById('score-val'),
     comboVal: document.getElementById('combo-val'),
     tierVal: document.getElementById('tier-val'),
     wordsVal: document.getElementById('words-val'),
     livesRow: document.getElementById('lives-row'),
     livesVal: document.getElementById('lives-val'),
+    zenClock: document.getElementById('zen-clock'),
+    zenTime: document.getElementById('zen-time'),
     modeTag: document.getElementById('mode-tag'),
     wordArea: document.getElementById('word-area'),
     wordTiles: document.getElementById('word-tiles'),
     timerWrap: document.getElementById('timer-wrap'),
     timerFill: document.getElementById('timer-fill'),
     feedback: document.getElementById('feedback'),
+    keyboard: document.getElementById('keyboard'),
+    kbToggleBtn: document.getElementById('kb-toggle-btn'),
     skipBtn: document.getElementById('skip-btn'),
     keyCapture: document.getElementById('key-capture'),
     startOverlay: document.getElementById('start-overlay'),
     modeRush: document.getElementById('mode-rush'),
-    modePractice: document.getElementById('mode-practice'),
+    modeZen: document.getElementById('mode-zen'),
+    modeSudden: document.getElementById('mode-sudden'),
     startBtn: document.getElementById('start-btn'),
+    pauseBtn: document.getElementById('pause-btn'),
+    pauseOverlay: document.getElementById('pause-overlay'),
+    resumeBtn: document.getElementById('resume-btn'),
+    pauseRestartBtn: document.getElementById('pause-restart-btn'),
+    pauseMenuBtn: document.getElementById('pause-menu-btn'),
     gameoverOverlay: document.getElementById('gameover-overlay'),
+    goTitle: document.getElementById('go-title'),
     goNewBest: document.getElementById('go-newbest'),
     goScore: document.getElementById('go-score'),
     goWords: document.getElementById('go-words'),
@@ -118,9 +82,11 @@ const els = {
     menuBtn: document.getElementById('menu-btn'),
     statsModal: document.getElementById('stats-modal'),
     statsClose: document.getElementById('stats-close'),
-    toast: document.getElementById('toast'),
-    soundBtn: document.getElementById('sound-btn'),
     statsBtn: document.getElementById('stats-btn'),
+    helpModal: document.getElementById('help-modal'),
+    helpBtn: document.getElementById('help-btn'),
+    helpClose: document.getElementById('help-close'),
+    helpOk: document.getElementById('help-ok'),
     statGames: document.getElementById('stat-games'),
     statBestScore: document.getElementById('stat-best-score'),
     statBestWpm: document.getElementById('stat-best-wpm'),
@@ -128,15 +94,16 @@ const els = {
     statCombo: document.getElementById('stat-combo'),
     statAcc: document.getElementById('stat-acc')
 };
+
 // ---- State ----
-let mode = 'rush';
-let state = 'idle';             // idle | playing | paused | over
+let mode = 'rush'; // 'rush' | 'zen' | 'sudden'
+let state = 'idle'; // 'idle' | 'playing' | 'paused' | 'over'
 let tier = 1;
 let maxTierReached = 1;
 let score = 0;
 let startBest = 0;
 let bestScore = 0;
-try { bestScore = parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10); } catch (e) { /* ignore */ }
+try { bestScore = parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10) || 0; } catch (e) { /* ignore */ }
 let combo = 0;
 let largestCombo = 0;
 let lives = START_LIVES;
@@ -148,130 +115,34 @@ let mistakeThisWord = false;
 let totalKeys = 0;
 let totalCorrectKeys = 0;
 let gameStartTime = 0;
+let pausedAt = 0;
+let totalPausedMs = 0;
 let wordStart = 0;
 let budgetMs = 0;
 let remainingMs = 0;
+let zenEndTime = 0;
+let zenRemainingMs = ZEN_DURATION_MS;
 let timerInterval = null;
 let lock = false;
 let transitionTimer = null;
 let lastKeyProcess = 0;
-let toastTimer = null;
 let WORD_TIERS = null;
 
-// ---- Offline fallback word bank (used only if the JSON fetch fails) ----
+// ---- Offline fallback word bank ----
 const FALLBACK_TIERS = [
-    // Tier 1 — 3-letter
-    ["the", "and", "you", "for", "not", "all", "can", "get", "new", "now",
-     "one", "out", "say", "see", "two", "way", "who", "why", "cat", "dog",
-     "sun", "red", "box", "key", "top", "map", "sky", "hat", "cup", "bug",
-     "jet", "fan", "ice", "pen", "fox", "egg", "bee", "ant", "cow", "pig",
-     "hen", "rat", "bat", "car", "bus", "bed", "log", "net", "jam", "zip"],
-    // Tier 2 — 4-letter common
-    ["able", "back", "ball", "bank", "bear", "beat", "bill", "bird", "blue",
-     "boat", "body", "bone", "book", "boot", "both", "burn", "cake", "call",
-     "calm", "camp", "card", "care", "case", "cash", "chat", "city", "club",
-     "coal", "coat", "code", "coin", "cold", "come", "cook", "cool", "cost",
-     "dark", "date", "dawn", "deal", "deep", "desk", "door", "down", "draw",
-     "drop", "drum", "duck", "dust", "each"],
-    // Tier 3 — 5-letter
-    ["about", "above", "actor", "admit", "adult", "after", "again", "agent",
-     "agree", "ahead", "alarm", "album", "alert", "alien", "alive", "allow",
-     "alone", "along", "anger", "angle", "angry", "apart", "apple", "apply",
-     "arena", "argue", "arise", "array", "aside", "asset", "audio", "audit",
-     "avoid", "awake", "aware", "basic", "basis", "beach", "begin", "being",
-     "below", "bench", "berry", "birth", "black", "blade", "blame", "blank",
-     "blast", "blaze"],
-    // Tier 4 — 5-letter harder
-    ["bleed", "blend", "blind", "block", "blood", "bloom", "board", "boast",
-     "bonus", "boost", "bound", "brain", "brand", "brave", "bread", "break",
-     "breed", "brick", "bride", "brief", "bring", "broad", "brook", "brown",
-     "brush", "build", "built", "bunch", "burst", "cabin", "cable", "camel",
-     "candy", "cargo", "carry", "cause", "cease", "chain", "chalk", "charm",
-     "chart", "chase", "cheat", "check", "cheek", "cheer", "chest", "chief",
-     "child", "chill"],
-    // Tier 5 — 6-letter
-    ["vision", "camera", "candle", "canvas", "carbon", "career", "carpet",
-     "castle", "center", "chance", "change", "charge", "choice", "choose",
-     "circle", "client", "clinic", "coffee", "colony", "combat", "comedy",
-     "common", "corner", "cosmic", "cotton", "council", "course", "crystal",
-     "custom", "damage", "danger", "debate", "decade", "decide", "defeat",
-     "defend", "define", "degree", "demand", "depart", "depend", "desert",
-     "design", "desire", "detail", "detect", "device", "devote", "dinner",
-     "direct"],
-    // Tier 6 — 6-letter harder
-    ["divide", "dollar", "domain", "double", "dragon", "during", "easily",
-     "economy", "effort", "empire", "employ", "enable", "energy", "engage",
-     "engine", "enough", "ensure", "entire", "entity", "escape", "estate",
-     "evolve", "exceed", "except", "excite", "expand", "expect", "expert",
-     "export", "expose", "extend", "fabric", "factor", "famous", "farmer",
-     "feature", "figure", "filter", "final", "finance", "finger", "finish",
-     "flavor", "flight", "flower", "formal", "format", "freedom", "freeze",
-     "friend"],
-    // Tier 7 — 7-letter
-    ["history", "hollow", "honest", "horizon", "hostile", "hunger", "hunter",
-     "imagine", "impact", "import", "income", "indeed", "indoor", "infant",
-     "inform", "injury", "insect", "insert", "insist", "intact", "intend",
-     "invest", "invite", "island", "jacket", "jungle", "junior", "kayak",
-     "kernel", "kettle", "kingdom", "kitten", "knight", "label", "labor",
-     "latter", "launch", "lawyer", "leader", "leather", "lecture", "legend",
-     "leisure", "letter", "library", "license", "likely", "linear", "liquid",
-     "listen"],
-    // Tier 8 — 7-letter harder
-    ["machine", "magnet", "manner", "manual", "marble", "margin", "marine",
-     "market", "master", "matter", "mature", "maximum", "measure", "medical",
-     "medium", "member", "memory", "mental", "mention", "mentor", "metal",
-     "method", "middle", "mighty", "minute", "miracle", "mirror", "mission",
-     "mobile", "modern", "modest", "module", "moment", "monitor", "monkey",
-     "mountain", "movement", "museum", "musical", "mutual", "mystery", "nature",
-     "nectar", "needle", "nerve", "network", "neutral", "notice", "notion",
-     "novel"],
-    // Tier 9 — 8-letter
-    ["nuclear", "nursery", "obstacle", "obvious", "occupy", "offend", "operate",
-     "opinion", "oppose", "optical", "orange", "orbit", "organic", "origin",
-     "outcome", "outline", "pacific", "package", "palace", "parade", "parcel",
-     "passage", "passion", "pattern", "payment", "pencil", "pepper", "perfect",
-     "perform", "period", "permit", "personal", "petition", "phrase", "physics",
-     "picture", "planets", "plastic", "pocket", "poetry", "police", "policy",
-     "popular", "portion", "position", "pottery", "poverty", "prayer", "precise",
-     "predict"],
-    // Tier 10 — 8-9-letter
-    ["preserve", "pressure", "prevent", "primary", "prison", "privacy", "private",
-     "problem", "process", "produce", "product", "profile", "program", "progress",
-     "project", "promise", "promote", "prospect", "protect", "provide", "publish",
-     "quantum", "quarter", "question", "radical", "reality", "realize", "receive",
-     "recent", "recover", "reflect", "regular", "relaxed", "remember", "removal",
-     "republic", "request", "require", "research", "reserve", "resolve", "respect",
-     "respond", "restore", "retrieve", "reveal", "reverse", "revision", "rhythm",
-     "sanctuary"],
-    // Tier 11 — 10-letter
-    ["scholarship", "scientific", "sculpture", "secondary", "sensation", "sentence",
-     "separately", "settlement", "significant", "silhouette", "simplicity",
-     "situation", "skyscraper", "spaceship", "spectacular", "spontaneous",
-     "strawberry", "subsequent", "substance", "substitute", "suggestion",
-     "supermarket", "surprising", "surrounding", "suspicious", "technology",
-     "telephone", "television", "temperature", "temporary", "tenderness",
-     "territory", "themselves", "threshold", "throughout", "tradition", "transition",
-     "transparent", "tremendous", "triangular", "troublesome", "ultimately",
-     "unbelievable", "undertaking", "understanding", "unfortunate", "university",
-     "unnecessary", "utensils"],
-    // Tier 12 — 11+ letters
-    ["unpredictable", "conglomerate", "pharmaceutical", "implementation",
-     "miscommunication", "disqualification", "cyberpunk", "counterclockwise",
-     "intellectualize", "conservatorship", "acknowledgement", "disproportionate",
-     "extraterrestrial", "infrastructure", "intercontinental", "jurisdictional",
-     "knowledgeable", "merchandising", "neuropsychology", "overcomplicate",
-     "perpendicular", "polypropylene", "quadrilateral", "reconciliation",
-     "representative", "simultaneously", "stethoscope", "transcendental",
-     "ultraviolet", "unmistakable", "verisimilitude", "vocabulary"]
+    ['the', 'and', 'you', 'for', 'not', 'all', 'can', 'get', 'new', 'now', 'one', 'out', 'say', 'see', 'two', 'way', 'who', 'why', 'cat', 'dog', 'sun', 'red', 'box', 'key', 'top', 'map', 'sky', 'hat', 'cup', 'bug'],
+    ['able', 'back', 'ball', 'bank', 'bear', 'beat', 'bill', 'bird', 'blue', 'boat', 'body', 'bone', 'book', 'boot', 'both', 'burn', 'cake', 'call', 'calm', 'camp', 'card', 'care', 'case', 'cash', 'chat', 'city', 'club', 'coal', 'coat', 'code'],
+    ['about', 'above', 'actor', 'admit', 'adult', 'after', 'again', 'agent', 'agree', 'ahead', 'alarm', 'album', 'alert', 'alien', 'alive', 'allow', 'alone', 'along', 'anger', 'angle', 'angry', 'apart', 'apple', 'apply', 'arena', 'argue', 'arise', 'array', 'aside', 'asset'],
+    ['bleed', 'blend', 'blind', 'block', 'blood', 'bloom', 'board', 'boast', 'bonus', 'boost', 'bound', 'brain', 'brand', 'brave', 'bread', 'break', 'breed', 'brick', 'bride', 'brief', 'bring', 'broad', 'brook', 'brown', 'brush', 'build', 'built', 'bunch', 'burst', 'cabin'],
+    ['vision', 'camera', 'candle', 'canvas', 'carbon', 'career', 'carpet', 'castle', 'center', 'chance', 'change', 'charge', 'choice', 'choose', 'circle', 'client', 'clinic', 'coffee', 'colony', 'combat', 'comedy', 'common', 'corner', 'cosmic', 'cotton', 'council', 'course', 'crystal', 'custom', 'damage'],
+    ['divide', 'dollar', 'domain', 'double', 'dragon', 'during', 'easily', 'effort', 'empire', 'employ', 'enable', 'energy', 'engage', 'engine', 'enough', 'ensure', 'entire', 'entity', 'escape', 'estate', 'evolve', 'exceed', 'except', 'excite', 'expand', 'expect', 'expert', 'export', 'expose', 'extend'],
+    ['history', 'hollow', 'honest', 'horizon', 'hostile', 'hunger', 'hunter', 'imagine', 'impact', 'import', 'income', 'indeed', 'indoor', 'infant', 'inform', 'injury', 'insect', 'insert', 'insist', 'intact', 'intend', 'invest', 'invite', 'island', 'jacket', 'jungle', 'junior', 'kernel', 'kettle', 'kingdom'],
+    ['machine', 'magnet', 'manner', 'manual', 'marble', 'margin', 'marine', 'market', 'master', 'matter', 'mature', 'maximum', 'measure', 'medical', 'medium', 'member', 'memory', 'mental', 'mention', 'mentor', 'metal', 'method', 'middle', 'mighty', 'minute', 'miracle', 'mirror', 'mission', 'mobile', 'modern'],
+    ['nuclear', 'nursery', 'obstacle', 'obvious', 'occupy', 'offend', 'operate', 'opinion', 'oppose', 'optical', 'orange', 'orbit', 'organic', 'origin', 'outcome', 'outline', 'pacific', 'package', 'palace', 'parade', 'parcel', 'passage', 'passion', 'pattern', 'payment', 'pencil', 'pepper', 'perfect', 'perform', 'period'],
+    ['preserve', 'pressure', 'prevent', 'primary', 'prison', 'privacy', 'private', 'problem', 'process', 'produce', 'product', 'profile', 'program', 'progress', 'project', 'promise', 'promote', 'prospect', 'protect', 'provide', 'publish', 'quantum', 'quarter', 'question', 'radical', 'reality', 'realize', 'receive', 'recent', 'recover'],
+    ['scholarship', 'scientific', 'sculpture', 'secondary', 'sensation', 'sentence', 'separately', 'settlement', 'significant', 'silhouette', 'simplicity', 'situation', 'skyscraper', 'spaceship', 'spectacular', 'spontaneous', 'strawberry', 'subsequent', 'substance', 'substitute', 'suggestion', 'supermarket', 'surprising', 'surrounding', 'suspicious', 'technology', 'telephone', 'television', 'temperature', 'temporary'],
+    ['unpredictable', 'conglomerate', 'pharmaceutical', 'implementation', 'miscommunication', 'disqualification', 'counterclockwise', 'intellectualize', 'acknowledgement', 'disproportionate', 'extraterrestrial', 'infrastructure', 'intercontinental', 'jurisdictional', 'knowledgeable', 'merchandising', 'neuropsychology', 'overcomplicate', 'perpendicular', 'polypropylene', 'quadrilateral', 'reconciliation', 'representative', 'simultaneously', 'transcendental', 'ultraviolet', 'unmistakable', 'verisimilitude', 'vocabulary']
 ];
-
-// ---- Helpers ----
-function showToast(msg, ms = 1800) {
-    els.toast.textContent = msg;
-    els.toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => els.toast.classList.remove('show'), ms);
-}
 
 function showFeedback(msg, isBad = false) {
     els.feedback.textContent = msg;
@@ -279,24 +150,26 @@ function showFeedback(msg, isBad = false) {
 }
 
 function focusInput() {
-    try { els.keyCapture.focus({ preventScroll: true }); } catch (e) { /* older browsers */ }
+    try { els.keyCapture.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
 }
 
 function shake() {
+    if (!isMotionEnabled()) return;
     els.wordArea.classList.remove('shake');
     void els.wordArea.offsetWidth;
     els.wordArea.classList.add('shake');
 }
 
 function floatScore(text) {
+    if (!isMotionEnabled()) return;
     const div = document.createElement('div');
     div.className = 'score-float';
     div.textContent = text;
     els.wordArea.appendChild(div);
-    setTimeout(() => div.remove(), 900);
+    setTimeout(() => div.remove(), 860);
 }
 
-// ---- Word data loading ----
+// ---- Word Data Loading ----
 async function ensureWords() {
     if (WORD_TIERS) return;
     try {
@@ -304,40 +177,58 @@ async function ensureWords() {
         if (res.ok) {
             const data = await res.json();
             if (data && Array.isArray(data.tiers) && data.tiers.length === TIER_COUNT) {
-                WORD_TIERS = data.tiers.map(tier => tier.map(w => w.toLowerCase()));
+                WORD_TIERS = data.tiers.map(t => t.map(w => w.toLowerCase()));
             }
         }
-    } catch (e) {
-        // offline / file:// — fall back below
-    }
+    } catch (e) { /* fallback */ }
     if (!WORD_TIERS) {
         WORD_TIERS = FALLBACK_TIERS.slice();
-        showToast('Offline: using built-in word list');
     }
 }
 
-// ---- Rendering ----
+// ---- Live WPM & Accuracy ----
+function computeLiveMetrics() {
+    const now = state === 'paused' ? pausedAt : performance.now();
+    const activeMs = state === 'idle' ? 0 : Math.max(0, now - gameStartTime - totalPausedMs);
+    const minutes = activeMs / 60000;
+    const wpm = minutes > 0.02 ? Math.max(0, Math.round((totalCorrectKeys / 5) / minutes)) : 0;
+    const acc = totalKeys > 0 ? Math.round((totalCorrectKeys / totalKeys) * 100) : 100;
+    return { wpm, acc };
+}
+
 function renderHUD() {
+    const { wpm, acc } = computeLiveMetrics();
+    els.wpmVal.textContent = String(wpm);
+    els.accVal.textContent = acc + '%';
     els.scoreVal.textContent = score.toLocaleString();
     els.bestVal.textContent = bestScore.toLocaleString();
     els.comboVal.textContent = '×' + Math.max(combo, 1);
     els.tierVal.textContent = tier + '/' + TIER_COUNT;
-    els.wordsVal.textContent = wordsCompleted;
+    els.wordsVal.textContent = String(wordsCompleted);
 }
 
 function renderHearts() {
     els.livesVal.innerHTML = '';
-    for (let i = 0; i < MAX_LIVES; i++) {
+    const maxSlots = mode === 'sudden' ? 1 : MAX_LIVES;
+    for (let i = 0; i < maxSlots; i++) {
         const icon = document.createElement('i');
         icon.className = 'fa-solid fa-heart ' + (i < lives ? 'filled' : 'empty');
         els.livesVal.appendChild(icon);
     }
-    els.livesRow.classList.toggle('hidden', mode !== 'rush');
+    els.livesVal.style.display = mode === 'zen' ? 'none' : 'flex';
+    els.zenClock.classList.toggle('visible', mode === 'zen');
 }
 
 function renderModeTag() {
-    els.modeTag.textContent = mode === 'rush' ? 'Rush' : 'Practice';
+    const labels = {
+        rush: { tag: 'Rush 3-Lives', hud: 'Rush' },
+        zen: { tag: 'Zen 60s Sprint', hud: 'Zen 60s' },
+        sudden: { tag: 'Sudden Death', hud: 'Sudden' }
+    };
+    const info = labels[mode] || labels.rush;
+    els.modeTag.textContent = info.tag;
     els.modeTag.className = 'mode-tag ' + mode;
+    els.hudMode.textContent = info.hud;
 }
 
 function renderWord() {
@@ -354,7 +245,6 @@ function renderWord() {
     mistakeThisWord = false;
 }
 
-// ---- Word picking ----
 function pickWord() {
     const bucket = (WORD_TIERS && WORD_TIERS[tier - 1]) || FALLBACK_TIERS[tier - 1];
     if (!bucket || bucket.length === 0) return 'type';
@@ -370,9 +260,30 @@ function pickWord() {
 // ---- Timer ----
 function startTimer(budgetOverride) {
     stopTimer();
+    if (mode === 'zen') {
+        if (budgetOverride != null) {
+            zenRemainingMs = budgetOverride;
+        }
+        zenEndTime = performance.now() + zenRemainingMs;
+        updateTimerBar(zenRemainingMs / ZEN_DURATION_MS);
+        els.zenTime.textContent = (zenRemainingMs / 1000).toFixed(1) + 's';
+        timerInterval = setInterval(() => {
+            if (state !== 'playing') return;
+            zenRemainingMs = Math.max(0, zenEndTime - performance.now());
+            els.zenTime.textContent = (zenRemainingMs / 1000).toFixed(1) + 's';
+            updateTimerBar(zenRemainingMs / ZEN_DURATION_MS);
+            renderHUD();
+            if (zenRemainingMs <= 0) {
+                stopTimer();
+                endGame();
+            }
+        }, 60);
+        return;
+    }
+
     const base = budgetOverride != null
         ? budgetOverride
-        : (Math.max(2600, 8000 - tier * 420) + currentWord.length * 140);
+        : Math.round((Math.max(2600, 8000 - tier * 420) + currentWord.length * 140) * (mode === 'sudden' ? 0.82 : 1));
     budgetMs = base;
     wordStart = performance.now();
     remainingMs = base;
@@ -382,6 +293,7 @@ function startTimer(budgetOverride) {
         const elapsed = performance.now() - wordStart;
         remainingMs = Math.max(0, budgetMs - elapsed);
         updateTimerBar(remainingMs / budgetMs);
+        renderHUD();
         if (remainingMs <= 0) {
             stopTimer();
             onTimeout();
@@ -390,14 +302,49 @@ function startTimer(budgetOverride) {
 }
 
 function updateTimerBar(frac) {
-    els.timerFill.style.width = Math.round(frac * 100) + '%';
+    els.timerFill.style.width = Math.max(0, Math.min(100, Math.round(frac * 100))) + '%';
     els.timerFill.classList.toggle('danger', frac < 0.3);
 }
 
 function stopTimer() {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
 }
-// ---- Input handling ----
+
+// ---- Pause / Resume ----
+function pauseGame() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    pausedAt = performance.now();
+    stopTimer();
+    if (mode === 'zen') {
+        zenRemainingMs = Math.max(0, zenEndTime - pausedAt);
+    } else {
+        remainingMs = Math.max(0, budgetMs - (pausedAt - wordStart));
+    }
+    els.wordArea.classList.add('blurred');
+    els.pauseOverlay.classList.add('active');
+    playSfx('open');
+}
+
+function resumeGame() {
+    if (state !== 'paused') return;
+    const pauseDur = performance.now() - pausedAt;
+    totalPausedMs += pauseDur;
+    state = 'playing';
+    els.wordArea.classList.remove('blurred');
+    els.pauseOverlay.classList.remove('active');
+    if (mode === 'zen') {
+        if (zenRemainingMs > 0) startTimer(zenRemainingMs);
+        else endGame();
+    } else {
+        if (remainingMs > 0) startTimer(remainingMs);
+        else onTimeout();
+    }
+    playSfx('close');
+    focusInput();
+}
+
+// ---- Input Handling ----
 function handleChar(ch) {
     if (state !== 'playing' || lock) return;
     if (!/^[a-z]$/.test(ch)) return;
@@ -408,13 +355,14 @@ function handleChar(ch) {
 
     if (ch === expected) {
         totalCorrectKeys++;
-        Sound.key();
+        playSfx('move');
         const tile = tiles[progress];
         tile.classList.remove('active');
         tile.classList.add('correct');
         progress++;
         if (progress < currentWord.length) {
             tiles[progress].classList.add('active');
+            renderHUD();
         } else {
             wordComplete();
         }
@@ -425,27 +373,28 @@ function handleChar(ch) {
         const tile = tiles[progress];
         tile.classList.remove('active');
         tile.classList.add('wrong');
-        Sound.wrong();
+        playSfx('hit');
         setTimeout(() => {
-            tile.classList.remove('wrong');
-            tile.classList.add('active');
+            if (tile) {
+                tile.classList.remove('wrong');
+                tile.classList.add('active');
+            }
         }, 160);
-        if (mode === 'rush') {
+        if (mode === 'rush' || mode === 'sudden') {
             loseLife('wrong');
         } else {
-            showFeedback('Wrong letter — try again!', true);
+            showFeedback('Typo — combo reset!', true);
             shake();
         }
     }
 }
 
-// ---- Word complete ----
 function wordComplete() {
-    stopTimer();
+    if (mode !== 'zen') stopTimer();
     lock = true;
 
     const elapsed = performance.now() - wordStart;
-    const frac = mode === 'rush' ? Math.max(0, 1 - elapsed / budgetMs) : 1;
+    const frac = mode === 'zen' ? 0.5 : Math.max(0, 1 - elapsed / budgetMs);
 
     wordsCompleted++;
     wordsInTier++;
@@ -458,8 +407,9 @@ function wordComplete() {
     const base = currentWord.length * 10;
     const tierMult = 1 + (tier - 1) * 0.15;
     const comboMult = 1 + Math.min(combo, 15) * 0.08;
-    const timeBonus = mode === 'rush' ? Math.round(base * frac * 0.6) : 0;
-    const gain = Math.round(base * tierMult * comboMult) + timeBonus;
+    const modeMult = mode === 'sudden' ? 1.5 : 1.0;
+    const timeBonus = Math.round(base * frac * 0.6);
+    const gain = Math.round((base * tierMult * comboMult + timeBonus) * modeMult);
     score += gain;
 
     if (score > bestScore) {
@@ -469,41 +419,40 @@ function wordComplete() {
 
     maxTierReached = Math.max(maxTierReached, tier);
     renderHUD();
-    floatScore('+' + gain.toLocaleString() + (timeBonus > 0 ? ' ⚡' : ''));
-    Sound.word();
+    floatScore('+' + gain.toLocaleString() + (combo >= 5 ? ' 🔥' : ''));
+    playSfx(combo > 0 && combo % 5 === 0 ? 'combo' : 'score');
 
-    // Extra life every few words (Rush only)
     let extraMsg = '';
     if (mode === 'rush' && wordsCompleted % EXTRA_LIFE_EVERY === 0 && lives < MAX_LIVES) {
         lives++;
         renderHearts();
-        Sound.life();
+        playSfx('xp');
         extraMsg = ' ♥ Extra life!';
     }
 
-    // Tier progression
     if (wordsInTier >= WORDS_PER_TIER && tier < TIER_COUNT) {
         tier++;
         wordsInTier = 0;
-        Sound.tier();
-        showFeedback('⚡ Tier ' + tier + ' — words get faster!' + extraMsg);
+        playSfx('xp');
+        showFeedback(`⚡ Tier ${tier} — faster words!${extraMsg}`);
+    } else if (combo > 0 && combo % 5 === 0) {
+        showFeedback(`🔥 ${combo}× Combo Streak!${extraMsg}`);
     } else {
-        showFeedback('Nice! ✨' + extraMsg);
+        showFeedback(`Nice! ✨${extraMsg}`);
     }
 
     clearTimeout(transitionTimer);
     transitionTimer = setTimeout(() => {
         lock = false;
-        startWord();
-    }, 750);
+        if (state === 'playing') startWord();
+    }, mode === 'zen' ? 280 : 620);
 }
 
-// ---- Lifes / progression ----
 function loseLife(reason) {
     lives--;
     renderHearts();
     shake();
-    Sound.wrong();
+    playSfx('hit');
     if (lives <= 0) {
         endGame();
         return;
@@ -517,7 +466,6 @@ function onTimeout() {
     mistakeThisWord = true;
     combo = 0;
     renderHUD();
-    Sound.wrong();
     loseLife('timeout');
     if (state !== 'over') advanceToNext();
 }
@@ -527,11 +475,11 @@ function skipWord() {
     mistakeThisWord = true;
     combo = 0;
     renderHUD();
-    if (mode === 'rush') {
-        Sound.wrong();
+    if (mode === 'rush' || mode === 'sudden') {
         loseLife('skip');
         if (state === 'over') return;
     } else {
+        playSfx('move');
         showFeedback('Skipped.', true);
     }
     advanceToNext();
@@ -539,29 +487,25 @@ function skipWord() {
 
 function advanceToNext() {
     lock = true;
-    stopTimer();
+    if (mode !== 'zen') stopTimer();
     clearTimeout(transitionTimer);
     transitionTimer = setTimeout(() => {
         lock = false;
-        startWord();
-    }, 450);
+        if (state === 'playing') startWord();
+    }, 350);
 }
 
 function startWord() {
     currentWord = pickWord();
     renderWord();
-    if (mode === 'rush') {
-        els.timerWrap.classList.remove('practice');
-        startTimer();
-    } else {
-        els.timerWrap.classList.add('practice');
-        updateTimerBar(1);
-    }
     wordStart = performance.now();
+    if (mode !== 'zen') {
+        startTimer();
+    }
 }
-// ---- Game lifecycle ----
+
+// ---- Game Lifecycle ----
 async function startGame(selectedMode) {
-    initAudio();
     await ensureWords();
     mode = selectedMode;
     tier = 1;
@@ -569,48 +513,55 @@ async function startGame(selectedMode) {
     score = 0;
     combo = 0;
     largestCombo = 0;
-    lives = START_LIVES;
+    lives = mode === 'sudden' ? 1 : START_LIVES;
     wordsCompleted = 0;
     wordsInTier = 0;
     totalKeys = 0;
     totalCorrectKeys = 0;
+    totalPausedMs = 0;
+    zenRemainingMs = ZEN_DURATION_MS;
     lock = false;
     clearTimeout(transitionTimer);
     stopTimer();
     startBest = bestScore;
     gameStartTime = performance.now();
 
-    els.startOverlay.classList.add('hidden');
-    els.gameoverOverlay.classList.add('hidden');
-    els.statsModal.classList.add('hidden');
+    els.startOverlay.classList.remove('active');
+    els.pauseOverlay.classList.remove('active');
+    els.gameoverOverlay.classList.remove('active');
+    els.statsModal.classList.remove('active');
+    els.wordArea.classList.remove('blurred');
 
     renderModeTag();
     renderHearts();
-    renderHUD();
     state = 'playing';
+    renderHUD();
     showFeedback('');
     startWord();
+    if (mode === 'zen') {
+        startTimer(ZEN_DURATION_MS);
+    }
     focusInput();
+    playSfx('click');
 }
 
 function endGame() {
     state = 'over';
     stopTimer();
-    Sound.over();
+    clearTimeout(transitionTimer);
+    els.wordArea.classList.remove('blurred');
+    els.pauseOverlay.classList.remove('active');
 
-    const elapsed = (performance.now() - gameStartTime) / 1000;
-    const minutes = elapsed / 60;
-    const wpm = minutes > 0 ? Math.max(0, Math.round((totalCorrectKeys / 5) / minutes)) : 0;
-    const acc = totalKeys > 0 ? Math.round((totalCorrectKeys / totalKeys) * 100) : 100;
-
-    const isNewBest = mode === 'rush' && score > startBest;
+    const { wpm, acc } = computeLiveMetrics();
+    const isNewBest = score > startBest;
     try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     saveStats(wpm, acc);
 
+    els.goTitle.textContent = mode === 'zen' ? '60s Sprint Complete!' : 'Game Over';
     els.goScore.textContent = score.toLocaleString();
-    els.goWords.textContent = wordsCompleted;
+    els.goWords.textContent = String(wordsCompleted);
     els.goTier.textContent = maxTierReached + '/' + TIER_COUNT;
-    els.goWpm.textContent = wpm;
+    els.goWpm.textContent = String(wpm);
     els.goAcc.textContent = acc + '%';
     els.goCombo.textContent = '×' + Math.max(largestCombo, 1);
     els.goBest.textContent = bestScore.toLocaleString();
@@ -618,14 +569,15 @@ function endGame() {
 
     els.wordTiles.classList.remove('len9', 'len12');
     els.feedback.textContent = '';
-    els.gameoverOverlay.classList.remove('hidden');
+    els.gameoverOverlay.classList.add('active');
+    playSfx(mode === 'zen' ? 'win' : 'fail');
 }
 
-function saveStats(finalWpm, finalAccuracy) {
+function saveStats(finalWpm) {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null') || {}; } catch (e) { /* fresh */ }
     s.plays = (s.plays || 0) + 1;
-    if (mode === 'rush') s.bestScore = Math.max(s.bestScore || 0, score);
+    s.bestScore = Math.max(s.bestScore || 0, score, bestScore);
     s.bestWpm = Math.max(s.bestWpm || 0, finalWpm);
     s.bestTier = Math.max(s.bestTier || 1, maxTierReached);
     s.longestCombo = Math.max(s.longestCombo || 1, largestCombo);
@@ -636,18 +588,20 @@ function saveStats(finalWpm, finalAccuracy) {
 }
 
 function openStats() {
+    if (state === 'playing') pauseGame();
     let s = {};
     try { s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null') || {}; } catch (e) { /* fresh */ }
     const acc = (s.totalKeys || 0) > 0
         ? Math.round(((s.totalKeys - (s.totalWrong || 0)) / s.totalKeys) * 100)
         : 100;
-    els.statGames.textContent = s.plays || 0;
-    els.statBestScore.textContent = (s.bestScore || 0).toLocaleString();
-    els.statBestWpm.textContent = s.bestWpm || 0;
-    els.statBestTier.textContent = s.bestTier || 1;
+    els.statGames.textContent = String(s.plays || 0);
+    els.statBestScore.textContent = Math.max(s.bestScore || 0, bestScore).toLocaleString();
+    els.statBestWpm.textContent = String(s.bestWpm || 0);
+    els.statBestTier.textContent = String(s.bestTier || 1);
     els.statCombo.textContent = '×' + (s.longestCombo || 1);
     els.statAcc.textContent = acc + '%';
-    els.statsModal.classList.remove('hidden');
+    els.statsModal.classList.add('active');
+    playSfx('open');
 }
 
 function resetToMenu() {
@@ -655,68 +609,87 @@ function resetToMenu() {
     stopTimer();
     lock = false;
     clearTimeout(transitionTimer);
-    els.startOverlay.classList.remove('hidden');
-    els.gameoverOverlay.classList.add('hidden');
-    els.statsModal.classList.add('hidden');
+    els.wordArea.classList.remove('blurred');
+    els.startOverlay.classList.add('active');
+    els.pauseOverlay.classList.remove('active');
+    els.gameoverOverlay.classList.remove('active');
+    els.statsModal.classList.remove('active');
     els.wordTiles.innerHTML = '';
     els.wordTiles.className = 'word-tiles';
     els.feedback.textContent = 'Ready when you are…';
-    els.timerWrap.classList.remove('practice');
     updateTimerBar(1);
     renderHUD();
     renderHearts();
 }
 
-// ---- Pause / resume on tab switch ----
+// ---- Visibility Auto-Pause ----
 document.addEventListener('visibilitychange', () => {
     if (state === 'playing' && document.hidden) {
-        stopTimer();
-        remainingMs = Math.max(0, budgetMs - (performance.now() - wordStart));
-        state = 'paused';
-        showToast('Paused');
-    } else if (state === 'paused' && !document.hidden) {
-        state = 'playing';
-        if (mode === 'rush') {
-            if (remainingMs > 0) {
-                startTimer(remainingMs);
-            } else {
-                onTimeout();
-            }
-        }
-        document.getElementById('toast').classList.remove('show');
+        pauseGame();
     }
 });
-// ---- Mode selection ----
+
+// ---- Mode Selection ----
 function selectMode(m) {
     mode = m;
     els.modeRush.classList.toggle('active', m === 'rush');
-    els.modePractice.classList.toggle('active', m === 'practice');
+    els.modeZen.classList.toggle('active', m === 'zen');
+    els.modeSudden.classList.toggle('active', m === 'sudden');
+    renderModeTag();
+    renderHearts();
+    playSfx('click');
 }
+
 els.modeRush.addEventListener('click', () => selectMode('rush'));
-els.modePractice.addEventListener('click', () => selectMode('practice'));
+els.modeZen.addEventListener('click', () => selectMode('zen'));
+els.modeSudden.addEventListener('click', () => selectMode('sudden'));
 
 els.startBtn.addEventListener('click', () => startGame(mode));
 els.playAgainBtn.addEventListener('click', () => startGame(mode));
 els.menuBtn.addEventListener('click', resetToMenu);
 
-// ---- Stats modal ----
+els.pauseBtn.addEventListener('click', () => {
+    if (state === 'playing') pauseGame();
+    else if (state === 'paused') resumeGame();
+});
+els.resumeBtn.addEventListener('click', resumeGame);
+els.pauseRestartBtn.addEventListener('click', () => startGame(mode));
+els.pauseMenuBtn.addEventListener('click', resetToMenu);
+
+els.kbToggleBtn.addEventListener('click', () => {
+    els.keyboard.classList.toggle('force-show');
+    playSfx('click');
+    focusInput();
+});
+
+// ---- Stats & Help Modals ----
 els.statsBtn.addEventListener('click', openStats);
-els.statsClose.addEventListener('click', () => els.statsModal.classList.add('hidden'));
+els.statsClose.addEventListener('click', () => {
+    els.statsModal.classList.remove('active');
+    playSfx('close');
+});
 els.statsModal.addEventListener('click', e => {
-    if (e.target === els.statsModal) els.statsModal.classList.add('hidden');
+    if (e.target === els.statsModal) els.statsModal.classList.remove('active');
 });
 
-// ---- Sound toggle ----
-els.soundBtn.addEventListener('click', () => {
-    initAudio();
-    soundOn = !soundOn;
-    els.soundBtn.classList.toggle('off', !soundOn);
-    els.soundBtn.innerHTML = soundOn
-        ? '<i class="fa-solid fa-volume-high"></i>'
-        : '<i class="fa-solid fa-volume-xmark"></i>';
+els.helpBtn.addEventListener('click', () => {
+    if (state === 'playing') pauseGame();
+    els.helpModal.classList.add('active');
+    playSfx('open');
+});
+els.helpClose.addEventListener('click', () => {
+    els.helpModal.classList.remove('active');
+    playSfx('close');
+});
+els.helpOk.addEventListener('click', () => {
+    els.helpModal.classList.remove('active');
+    playSfx('close');
+});
+els.helpModal.addEventListener('click', e => {
+    if (e.target === els.helpModal) els.helpModal.classList.remove('active');
 });
 
-// ---- On-screen keyboard ----
+// ---- On-screen Keyboard ----
 document.querySelectorAll('#keyboard .key').forEach(btn => {
     btn.addEventListener('pointerdown', e => e.preventDefault());
     btn.addEventListener('click', () => {
@@ -732,16 +705,32 @@ els.skipBtn.addEventListener('click', () => {
     if (state === 'playing') { skipWord(); focusInput(); }
 });
 
-// ---- Physical / mobile keyboard ----
+// ---- Physical / Mobile Keyboard ----
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
 
-    if (k === 'Escape' && !els.statsModal.classList.contains('hidden')) {
-        els.statsModal.classList.add('hidden');
+    if (k === 'Escape') {
+        if (els.statsModal.classList.contains('active')) {
+            els.statsModal.classList.remove('active');
+            return;
+        }
+        if (els.helpModal.classList.contains('active')) {
+            els.helpModal.classList.remove('active');
+            return;
+        }
+        if (state === 'playing') {
+            pauseGame();
+            return;
+        }
+        if (state === 'paused') {
+            resumeGame();
+            return;
+        }
         return;
     }
-    if (!els.statsModal.classList.contains('hidden')) return;
+
+    if (els.statsModal.classList.contains('active') || els.helpModal.classList.contains('active')) return;
 
     if (k === 'Enter' && (state === 'idle' || state === 'over')) {
         startGame(mode);
@@ -761,7 +750,7 @@ els.keyCapture.addEventListener('input', () => {
     const v = els.keyCapture.value;
     els.keyCapture.value = '';
     if (!v) return;
-    if (Date.now() - lastKeyProcess < 120) return; // desktop: keydown already handled it
+    if (Date.now() - lastKeyProcess < 120) return;
     for (const ch of v) {
         const lc = ch.toLowerCase();
         if (/^[a-z]$/.test(lc)) handleChar(lc);
@@ -769,13 +758,12 @@ els.keyCapture.addEventListener('input', () => {
 });
 
 document.body.addEventListener('click', e => {
-    if (state === 'playing' && !e.target.closest('.overlay')) focusInput();
+    if (state === 'playing' && !e.target.closest('.cg-overlay')) focusInput();
 });
 
 // ---- Init ----
-initAudio();
 els.bestVal.textContent = bestScore.toLocaleString();
-renderHearts();
 renderModeTag();
+renderHearts();
 renderHUD();
 ensureWords();

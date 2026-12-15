@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Typing Rush | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/typingrush.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,184 +10,247 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        /* Typing Rush — page identity + arcade typing layout. The shared
-           Atelier shell (header, chrome, responsive) lives in atelier-shared.css.
-           Identity: violet accent. */
         :root {
-            --accent: #7c3aed;
-            --accent-fg: #ffffff;
-            --accent-soft: rgba(124, 58, 237, 0.15);
             --wallpaper: url('../assets/wallpapers/typingrush.jpg');
-
-            /* Legacy tokens → Atelier so the game's own layout CSS resolves */
-            --bg-color: var(--bg-0);
-            --card-bg: var(--bg-1);
-            --card-border: var(--line);
-            --violet: #7c3aed;
-            --violet-soft: #a78bfa;
-            --cyan: #22d3ee;
-            --correct: #2e9e4f;
-            --wrong: #ef4444;
-            --text-main: var(--ink);
-            --text-muted: var(--ink-muted);
+            --tile-w: clamp(34px, 7.2vw, 50px);
+            --tile-h: clamp(42px, 7.4dvh, 58px);
         }
 
-        /* Game layout below — shell provides body/header chrome. */
-        .icon-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 10%;
-            border: 1px solid var(--card-border);
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-main);
-            cursor: pointer;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        html, body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: 0;
         }
-        .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
-        .icon-btn.off { color: var(--text-muted); opacity: 0.55; }
-        .game-card {
-            width: min(720px, 100%);
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 1.4rem 1.5rem 1.6rem;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+
+        body[data-cg-fullscreen="1"][data-theme-mode="light"].wallpaper-on::before {
+            background-image: linear-gradient(
+                color-mix(in srgb, var(--bg-0) 86%, transparent),
+                color-mix(in srgb, var(--bg-0) 94%, transparent)
+            ), var(--wallpaper, none);
+        }
+
+        /* Fullscreen Workspace */
+        .rush-workspace {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100dvh;
+            max-width: 780px;
+            margin: 0 auto;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 48px)
+                     max(0.85rem, env(safe-area-inset-right))
+                     max(0.85rem, env(safe-area-inset-bottom))
+                     max(0.85rem, env(safe-area-inset-left));
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
+        }
+
+        .game-card {
+            width: 100%;
+            max-height: 100%;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(0.85rem, 2.2vw, 1.35rem);
+            box-shadow: 7px 7px 0 var(--accent-contrast), var(--shadow-1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(0.55rem, 1.3dvh, 0.85rem);
+        }
+
+        body[data-theme-mode="light"] .game-card {
+            box-shadow: 7px 7px 0 var(--line), var(--shadow-1);
         }
 
         .hud {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 0.5rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.48rem;
             width: 100%;
         }
+
         .hud-item {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--card-border);
-            border-radius: 12px;
-            padding: 0.55rem 0.3rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.45rem 0.3rem;
             text-align: center;
-            overflow: hidden;
         }
+
         .hud-label {
+            font-family: var(--font-mono);
             font-size: 0.62rem;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
+            letter-spacing: 0.6px;
+            color: var(--ink-muted);
             display: block;
+            font-weight: 700;
         }
+
         .hud-num {
-            font-size: 1.25rem;
+            font-family: var(--font-mono);
+            font-size: clamp(1rem, 2.4vw, 1.25rem);
             font-weight: 800;
             display: block;
             line-height: 1.2;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
         }
-        .hud-num.score { color: var(--cyan); }
-        .hud-num.best { color: #facc15; }
-        .hud-num.combo { color: var(--violet-soft); }
-        .hud-num.tier { color: #fb923c; }
-        .hud-num.words { color: #4ade80; }
+
+        .hud-num.score { color: var(--accent); }
+        .hud-num.combo { color: var(--correct-green); }
+        .hud-num.tier { color: var(--partial-yellow); }
+        .hud-num.words { color: var(--ink); }
+
+        body[data-theme-mode="light"] .hud-num.score { color: var(--accent); }
 
         .lives-row {
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.8rem;
-            margin-top: 0.7rem;
-            min-height: 1.6rem;
+            gap: 0.75rem;
+            min-height: 1.65rem;
+            flex-wrap: wrap;
         }
-        .lives-row.hidden { visibility: hidden; }
-        .hearts { display: flex; gap: 6px; font-size: 1.15rem; }
-        .hearts i.filled { color: #f43f5e; text-shadow: 0 0 12px rgba(244, 63, 94, 0.7); }
-        .hearts i.empty { color: rgba(255, 255, 255, 0.14); }
+
+        .hearts {
+            display: flex;
+            gap: 6px;
+            font-size: 1.1rem;
+        }
+
+        .hearts i.filled { color: var(--wrong-red); }
+        .hearts i.empty { color: var(--line); opacity: 0.6; }
+
+        .zen-clock {
+            display: none;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: var(--font-mono);
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+        .zen-clock.visible { display: inline-flex; }
 
         .mode-tag {
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 0.22rem 0.8rem;
-            border-radius: 99px;
-            letter-spacing: 0.05em;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.2rem 0.65rem;
+            border-radius: var(--r-sm);
+            letter-spacing: 0.5px;
             text-transform: uppercase;
+            border: 1px solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink);
         }
-        .mode-tag.rush { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.35); }
-        .mode-tag.practice { background: rgba(74, 222, 128, 0.14); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
+
+        .mode-tag.rush { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .mode-tag.zen { border-color: var(--correct-green); background: var(--correct-dim); color: var(--correct-ink); }
+        .mode-tag.sudden { border-color: var(--wrong-red); background: var(--wrong-dim); color: var(--wrong-ink); }
+
+        body[data-theme-mode="light"] .mode-tag.rush { color: var(--ink); }
 
         .word-area {
             position: relative;
             width: 100%;
-            margin-top: 1.1rem;
             display: flex;
             flex-direction: column;
             align-items: center;
+            gap: 0.55rem;
+            padding: 0.25rem 0;
         }
+
+        .word-area.blurred .word-tiles {
+            filter: blur(10px);
+            opacity: 0.25;
+        }
+
         .word-tiles {
             display: flex;
             justify-content: center;
             flex-wrap: nowrap;
-            gap: 6px;
-            min-height: 64px;
+            gap: 5px;
+            min-height: var(--tile-h);
         }
+
         .word-tile {
-            width: 50px;
-            height: 58px;
-            border: 2px solid var(--card-border);
-            border-radius: 10px;
+            width: var(--tile-w);
+            height: var(--tile-h);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.75rem;
+            font-family: var(--font-body);
+            font-size: clamp(1.25rem, 3.2vw, 1.7rem);
             font-weight: 800;
             text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.35);
-            background: rgba(255, 255, 255, 0.04);
-            transition: all 0.12s ease;
+            color: var(--ink-muted);
+            background: var(--bg-2);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+            transition: transform 0.1s ease, border-color 0.1s ease, background 0.1s ease, color 0.1s ease;
         }
+
         .word-tile.active {
-            border-color: var(--cyan);
-            box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
-            color: rgba(255, 255, 255, 0.92);
+            border-color: var(--accent);
+            color: var(--ink);
+            background: var(--bg-1);
             transform: translateY(-2px);
         }
+
         .word-tile.correct {
-            border-color: var(--correct);
-            background: var(--correct);
-            color: #fff;
-            box-shadow: 0 0 16px rgba(34, 197, 94, 0.5);
+            border-color: var(--correct-green);
+            background: var(--correct-green);
+            color: #ffffff;
         }
+
         .word-tile.wrong {
-            border-color: var(--wrong);
-            background: var(--wrong);
-            color: #fff;
+            border-color: var(--wrong-red);
+            background: var(--wrong-red);
+            color: #ffffff;
         }
-        .word-tiles.len9 .word-tile { width: 42px; height: 52px; font-size: 1.45rem; }
-        .word-tiles.len12 .word-tile { width: 34px; height: 44px; font-size: 1.05rem; }
+
+        .word-tiles.len9 .word-tile {
+            width: clamp(28px, 6.2vw, 42px);
+            height: clamp(38px, 6.5dvh, 50px);
+            font-size: clamp(1.05rem, 2.6vw, 1.4rem);
+        }
+
+        .word-tiles.len12 .word-tile {
+            width: clamp(21px, 5.1vw, 34px);
+            height: clamp(34px, 5.8dvh, 44px);
+            font-size: clamp(0.82rem, 2.1vw, 1.08rem);
+        }
 
         .score-float {
             position: absolute;
-            top: -6px;
+            top: -12px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 1.1rem;
+            font-family: var(--font-mono);
+            font-size: 1rem;
             font-weight: 800;
-            color: #4ade80;
+            color: var(--correct-green);
             pointer-events: none;
-            animation: floatUp 0.9s ease forwards;
-            text-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
-            z-index: 5;
+            animation: floatUpScore 0.85s ease forwards;
+            z-index: 6;
         }
-        @keyframes floatUp {
+
+        @keyframes floatUpScore {
             from { opacity: 1; transform: translate(-50%, 0); }
-            to { opacity: 0; transform: translate(-50%, -34px); }
+            to { opacity: 0; transform: translate(-50%, -30px); }
         }
+
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
             20% { transform: translateX(-7px); }
@@ -195,79 +258,147 @@
             60% { transform: translateX(-5px); }
             80% { transform: translateX(5px); }
         }
-        .shake { animation: shake 0.3s ease; }
+
+        .shake { animation: shake 0.28s ease; }
+
         .timer-wrap {
             width: 100%;
-            max-width: 560px;
+            max-width: 540px;
             height: 8px;
-            background: rgba(255, 255, 255, 0.08);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
             border-radius: 99px;
             overflow: hidden;
-            margin-top: 0.9rem;
         }
-        .timer-wrap.practice { visibility: hidden; }
+
         .timer-fill {
             height: 100%;
             width: 100%;
             border-radius: 99px;
-            background: linear-gradient(90deg, var(--correct), #eab308);
-            transition: width 0.12s linear;
+            background: var(--correct-green);
+            transition: width 0.1s linear, background 0.15s ease;
         }
-        .timer-fill.danger { background: linear-gradient(90deg, #fbbf24, var(--wrong)); }
+
+        .timer-fill.danger {
+            background: var(--wrong-red);
+        }
 
         .feedback {
-            min-height: 2rem;
-            margin-top: 0.55rem;
+            min-height: 1.4rem;
             font-weight: 700;
-            font-size: 0.95rem;
-            color: var(--cyan);
+            font-size: 0.88rem;
+            color: var(--accent);
             text-align: center;
-            letter-spacing: 0.02em;
         }
-        .feedback.bad { color: #fb7185; }
 
+        body[data-theme-mode="light"] .feedback {
+            color: var(--ink);
+        }
+
+        .feedback.bad {
+            color: var(--wrong-red);
+        }
+
+        /* On-screen keyboard: compact on desktop, full on touch */
         .keyboard {
             width: 100%;
-            max-width: 640px;
-            margin-top: 0.8rem;
+            max-width: 600px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
         }
-        .key-row { display: flex; justify-content: center; gap: 6px; }
+
+        .keyboard.compact-desktop {
+            display: none;
+        }
+
+        @media (pointer: coarse), (max-width: 768px) {
+            .keyboard.compact-desktop {
+                display: flex;
+            }
+        }
+
+        .keyboard.force-show {
+            display: flex !important;
+        }
+
+        .key-row {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+        }
+
         .key {
-            min-width: 40px;
-            height: 46px;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text-main);
-            font-family: inherit;
-            font-size: 1.02rem;
-            font-weight: 700;
+            flex: 1;
+            max-width: 48px;
+            height: clamp(36px, 5.2dvh, 44px);
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.92rem;
+            font-weight: 800;
             cursor: pointer;
-            transition: all 0.09s ease;
             display: flex;
             align-items: center;
             justify-content: center;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+            transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
         }
-        .key:hover { background: rgba(255, 255, 255, 0.14); }
-        .key:active, .key.pressed { transform: scale(0.93); background: rgba(34, 211, 238, 0.28); }
+
+        .key:hover { border-color: var(--accent); color: var(--accent); }
+        .key:active, .key.pressed {
+            transform: scale(0.94);
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .arena-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
 
         .skip-btn {
-            margin-top: 0.9rem;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            color: var(--text-muted);
-            font-family: inherit;
-            font-weight: 700;
-            font-size: 0.85rem;
-            padding: 0.5rem 1.3rem;
-            border-radius: 5px;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-weight: 800;
+            font-size: 0.78rem;
+            padding: 0.42rem 0.95rem;
+            border-radius: var(--r-sm);
             cursor: pointer;
-            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: border-color 0.14s ease, color 0.14s ease;
         }
-        .skip-btn:hover { color: #fff; border-color: #fb7185; background: rgba(244, 63, 94, 0.12); }
+
+        .skip-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .foot-hint {
+            color: var(--ink-muted);
+            font-size: 0.74rem;
+            text-align: center;
+        }
+
+        .foot-hint kbd {
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--ink);
+        }
 
         .key-capture {
             position: fixed;
@@ -281,325 +412,291 @@
             padding: 0;
         }
 
-        .overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(11, 13, 25, 0.85);
-            backdrop-filter: blur(10px);
-            padding: 1rem;
-        }
-        .overlay.hidden { display: none; }
-        .overlay-card {
-            position: relative;
-            background: rgba(22, 27, 46, 0.98);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 2rem;
-            max-width: 580px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-            animation: pop 0.25s ease;
-        }
-        @keyframes pop {
-            from { transform: scale(0.92); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
-        }
-        .overlay-card h2 {
-            font-size: 2rem;
-            font-weight: 800;
-            background: linear-gradient(90deg, var(--violet-soft), var(--cyan));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .overlay-card .subtitle {
-            color: var(--text-muted);
-            font-size: 0.92rem;
-            margin: 0.4rem 0 1rem;
-            line-height: 1.5;
-        }
+        /* Overlays using cg-overlay / cg-card */
         .mode-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.8rem;
-            margin: 0 0 1.3rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.55rem;
+            width: 100%;
         }
+
         .mode-card {
-            border: 2px solid var(--card-border);
-            border-radius: 6px;
-            padding: 1rem 0.9rem;
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.7rem 0.65rem;
             cursor: pointer;
-            background: rgba(255, 255, 255, 0.03);
-            transition: all 0.15s ease;
+            background: var(--bg-2);
             text-align: left;
-        }
-        .mode-card h4 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-        .mode-card h4 i { margin-right: 0.4rem; }
-        .mode-card p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
-        .mode-card.active {
-            border-color: var(--cyan);
-            background: rgba(34, 211, 238, 0.08);
-            box-shadow: 0 0 22px rgba(34, 211, 238, 0.18);
+            transition: border-color 0.14s ease, background 0.14s ease;
         }
 
-        .btn-primary {
-            background: linear-gradient(135deg, var(--violet), var(--cyan));
-            border: none;
-            color: #fff;
-            padding: 0.85rem 2.4rem;
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: 1.05rem;
+        .mode-card h4 {
+            font-size: 0.88rem;
             font-weight: 800;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 26px rgba(124, 58, 237, 0.45);
+            color: var(--ink);
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
         }
 
-        .btn-ghost {
-            background: transparent;
-            border: 1px solid var(--card-border);
-            color: var(--text-muted);
-            font-family: inherit;
-            font-weight: 700;
-            padding: 0.75rem 1.6rem;
-            border-radius: 14px;
-            cursor: pointer;
-            transition: all 0.15s ease;
+        .mode-card p {
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+            line-height: 1.35;
         }
-        .btn-ghost:hover { color: #fff; border-color: var(--cyan); }
+
+        .mode-card.active {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
 
         .results-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.6rem;
-            margin: 1.3rem 0;
-        }
-        .stat-cell {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--card-border);
-            border-radius: 14px;
-            padding: 0.85rem 0.3rem;
-        }
-        .stat-num { display: block; font-size: 1.45rem; font-weight: 800; color: var(--cyan); }
-        .stat-label {
-            font-size: 0.66rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-muted);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.45rem;
+            width: 100%;
         }
 
         .newbest-badge {
             display: inline-block;
-            margin-bottom: 0.4rem;
-            background: linear-gradient(135deg, #f59e0b, #f43f5e);
-            color: #fff;
-            font-size: 0.75rem;
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            padding: 0.35rem 1rem;
-            border-radius: 99px;
-            box-shadow: 0 4px 18px rgba(244, 63, 94, 0.45);
-            animation: pop 0.4s ease;
+            letter-spacing: 0.7px;
+            padding: 0.25rem 0.7rem;
+            border-radius: var(--r-sm);
+            align-self: center;
+        }
+
+        .newbest-badge.hidden {
+            display: none;
         }
 
         .best-line {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            margin-bottom: 1.1rem;
+            color: var(--ink-muted);
+            font-size: 0.82rem;
+            text-align: center;
         }
-        .best-line strong { color: #facc15; }
 
-        .go-actions {
-            display: flex;
-            gap: 0.7rem;
+        .best-line strong { color: var(--accent); }
+
+        .modal-close {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 30px;
+            height: 30px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-muted);
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-            flex-wrap: wrap;
+            cursor: pointer;
         }
+        .modal-close:hover { border-color: var(--accent); color: var(--accent); }
 
-        .toast {
-            position: fixed;
-            bottom: 26px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(22, 27, 46, 0.97);
-            border: 1px solid var(--card-border);
-            color: var(--text-main);
-            padding: 0.7rem 1.4rem;
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 0.92rem;
-            z-index: 300;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s ease;
-            max-width: 90vw;
-            text-align: center;
-        }
-        .toast.show { opacity: 1; }
-
-        .foot-hint {
-            margin-top: 1.1rem;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            text-align: center;
-        }
-        .foot-hint kbd {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid var(--card-border);
-            border-radius: 6px;
-            padding: 0.1rem 0.5rem;
-            font-family: inherit;
-            font-size: 0.75rem;
-        }
-
-        @media (max-width: 560px) {
-            .game-card { padding: 1rem 0.9rem 1.2rem; }
-            .word-tile { width: 36px; height: 46px; font-size: 1.3rem; }
-            .word-tiles.len9 .word-tile { width: 32px; height: 42px; font-size: 1.1rem; }
-            .word-tiles.len12 .word-tile { width: 26px; height: 38px; font-size: 0.85rem; }
-            .hud { gap: 0.35rem; }
-            .key { min-width: 30px; height: 42px; font-size: 0.9rem; }
+        @media (max-width: 640px) {
+            .rush-workspace {
+                padding-top: calc(max(10px, env(safe-area-inset-top)) + 88px);
+            }
+            .cg-hud-tl { max-width: calc(100vw - 24px); }
             .mode-grid { grid-template-columns: 1fr; }
-            .results-grid { grid-template-columns: repeat(3, 1fr); }
         }
     </style>
 </head>
-<body>
-    <header class="header-bar">
-        <div class="header-left">
-            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-            <h1 class="header-title"><i class="fa-solid fa-keyboard"></i> Typing Rush</h1>
-        </div>
-        <div class="header-controls">
-            <button id="btn-wallpaper" class="icon-btn" title="Show wallpaper"><i class="fa-regular fa-image"></i></button>
-            <button id="sound-btn" class="icon-btn" title="Toggle sound"><i class="fa-solid fa-volume-high"></i></button>
-            <button id="stats-btn" class="icon-btn" title="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        </div>
-    </header>
+<body data-cg-fullscreen="1">
 
-    <div class="game-card">
-        <div class="hud">
-            <div class="hud-item"><span class="hud-label">Score</span><span id="score-val" class="hud-num score">0</span></div>
-            <div class="hud-item"><span class="hud-label">Best</span><span id="best-val" class="hud-num best">0</span></div>
-            <div class="hud-item"><span class="hud-label">Combo</span><span id="combo-val" class="hud-num combo">×1</span></div>
-            <div class="hud-item"><span class="hud-label">Tier</span><span id="tier-val" class="hud-num tier">1/12</span></div>
-            <div class="hud-item"><span class="hud-label">Words</span><span id="words-val" class="hud-num words">0</span></div>
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill" title="Current Mode">
+            <strong id="hud-mode">Rush</strong>
         </div>
-
-        <div class="lives-row" id="lives-row">
-            <span id="mode-tag" class="mode-tag rush">Rush</span>
-            <span class="hearts" id="lives-val"></span>
+        <div class="cg-hud-pill" title="Live Words Per Minute">
+            <span>WPM</span>
+            <strong id="wpm-val">0</strong>
         </div>
-
-        <div class="word-area" id="word-area">
-            <div class="word-tiles" id="word-tiles"></div>
-            <div class="timer-wrap" id="timer-wrap">
-                <div class="timer-fill" id="timer-fill"></div>
-            </div>
-            <div class="feedback" id="feedback">Ready when you are…</div>
+        <div class="cg-hud-pill" title="Live Accuracy">
+            <span>Acc</span>
+            <strong id="acc-val">100%</strong>
         </div>
-
-        <div class="keyboard" id="keyboard">
-            <div class="key-row">
-                <button class="key" data-key="q">Q</button>
-                <button class="key" data-key="w">W</button>
-                <button class="key" data-key="e">E</button>
-                <button class="key" data-key="r">R</button>
-                <button class="key" data-key="t">T</button>
-                <button class="key" data-key="y">Y</button>
-                <button class="key" data-key="u">U</button>
-                <button class="key" data-key="i">I</button>
-                <button class="key" data-key="o">O</button>
-                <button class="key" data-key="p">P</button>
-            </div>
-            <div class="key-row">
-                <button class="key" data-key="a">A</button>
-                <button class="key" data-key="s">S</button>
-                <button class="key" data-key="d">D</button>
-                <button class="key" data-key="f">F</button>
-                <button class="key" data-key="g">G</button>
-                <button class="key" data-key="h">H</button>
-                <button class="key" data-key="j">J</button>
-                <button class="key" data-key="k">K</button>
-                <button class="key" data-key="l">L</button>
-            </div>
-            <div class="key-row">
-                <button class="key" data-key="z">Z</button>
-                <button class="key" data-key="x">X</button>
-                <button class="key" data-key="c">C</button>
-                <button class="key" data-key="v">V</button>
-                <button class="key" data-key="b">B</button>
-                <button class="key" data-key="n">N</button>
-                <button class="key" data-key="m">M</button>
-            </div>
+        <div class="cg-hud-pill" title="Personal Best">
+            <span>Best</span>
+            <strong id="best-val">0</strong>
         </div>
-
-        <button id="skip-btn" class="skip-btn"><i class="fa-solid fa-forward"></i> Skip Word</button>
-        <div class="foot-hint">Type on your keyboard or tap the on-screen keys · <kbd>Space</kbd> to skip</div>
     </div>
+
+    <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="pause-btn" type="button" class="cg-icon-btn" title="Pause (Esc)" aria-label="Pause game"><i class="fa-solid fa-pause"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <main class="rush-workspace">
+        <div class="game-card">
+            <div class="hud">
+                <div class="hud-item"><span class="hud-label">Score</span><span id="score-val" class="hud-num score">0</span></div>
+                <div class="hud-item"><span class="hud-label">Combo</span><span id="combo-val" class="hud-num combo">×1</span></div>
+                <div class="hud-item"><span class="hud-label">Tier</span><span id="tier-val" class="hud-num tier">1/12</span></div>
+                <div class="hud-item"><span class="hud-label">Words</span><span id="words-val" class="hud-num words">0</span></div>
+            </div>
+
+            <div class="lives-row" id="lives-row">
+                <span id="mode-tag" class="mode-tag rush">Rush 3-Lives</span>
+                <span class="hearts" id="lives-val"></span>
+                <span class="zen-clock" id="zen-clock"><i class="fa-solid fa-stopwatch"></i> <span id="zen-time">60.0s</span></span>
+            </div>
+
+            <div class="word-area" id="word-area">
+                <div class="word-tiles" id="word-tiles"></div>
+                <div class="timer-wrap" id="timer-wrap">
+                    <div class="timer-fill" id="timer-fill"></div>
+                </div>
+                <div class="feedback" id="feedback">Ready when you are…</div>
+            </div>
+
+            <div class="keyboard compact-desktop" id="keyboard" aria-label="On-screen keyboard">
+                <div class="key-row">
+                    <button type="button" class="key" data-key="q">Q</button>
+                    <button type="button" class="key" data-key="w">W</button>
+                    <button type="button" class="key" data-key="e">E</button>
+                    <button type="button" class="key" data-key="r">R</button>
+                    <button type="button" class="key" data-key="t">T</button>
+                    <button type="button" class="key" data-key="y">Y</button>
+                    <button type="button" class="key" data-key="u">U</button>
+                    <button type="button" class="key" data-key="i">I</button>
+                    <button type="button" class="key" data-key="o">O</button>
+                    <button type="button" class="key" data-key="p">P</button>
+                </div>
+                <div class="key-row">
+                    <button type="button" class="key" data-key="a">A</button>
+                    <button type="button" class="key" data-key="s">S</button>
+                    <button type="button" class="key" data-key="d">D</button>
+                    <button type="button" class="key" data-key="f">F</button>
+                    <button type="button" class="key" data-key="g">G</button>
+                    <button type="button" class="key" data-key="h">H</button>
+                    <button type="button" class="key" data-key="j">J</button>
+                    <button type="button" class="key" data-key="k">K</button>
+                    <button type="button" class="key" data-key="l">L</button>
+                </div>
+                <div class="key-row">
+                    <button type="button" class="key" data-key="z">Z</button>
+                    <button type="button" class="key" data-key="x">X</button>
+                    <button type="button" class="key" data-key="c">C</button>
+                    <button type="button" class="key" data-key="v">V</button>
+                    <button type="button" class="key" data-key="b">B</button>
+                    <button type="button" class="key" data-key="n">N</button>
+                    <button type="button" class="key" data-key="m">M</button>
+                </div>
+            </div>
+
+            <div class="arena-controls">
+                <button id="skip-btn" type="button" class="skip-btn"><i class="fa-solid fa-forward"></i> Skip Word</button>
+                <button id="kb-toggle-btn" type="button" class="skip-btn"><i class="fa-solid fa-keyboard"></i> Keys</button>
+            </div>
+            <div class="foot-hint">Type directly · <kbd>Space</kbd> skip · <kbd>Esc</kbd> pause</div>
+        </div>
+    </main>
 
     <input id="key-capture" class="key-capture" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-    <div id="toast" class="toast"></div>
-    <div id="start-overlay" class="overlay">
-        <div class="overlay-card">
-            <h2>Typing Rush</h2>
-            <p class="subtitle">Spell progressively harder words from the dictionary before the clock runs out. Every word gets longer, rarer, and faster — how far can you go?</p>
+
+    <!-- Start / Mode Selector Overlay -->
+    <div id="start-overlay" class="cg-overlay active" role="dialog" aria-modal="true" aria-label="Choose Typing Rush Mode">
+        <div class="cg-card" style="max-width:560px;">
+            <div class="cg-card-title">Typing Rush</div>
+            <p class="cg-card-sub">Spell escalating dictionary words across 12 tiers. Build streaks for combo multipliers and climb the speed tiers.</p>
             <div class="mode-grid">
-                <div class="mode-card active" data-mode="rush" id="mode-rush">
-                    <h4><i class="fa-solid fa-bolt" style="color:#f43f5e"></i>Rush</h4>
-                    <p>3 lives. Each word has a timer. Wrong key or timeout costs a heart — earn one back every 8 words. High scores count!</p>
+                <div class="mode-card active" data-mode="rush" id="mode-rush" role="button" tabindex="0">
+                    <h4><i class="fa-solid fa-bolt" style="color:var(--accent)"></i> Rush 3-Lives</h4>
+                    <p>3 hearts, per-word timer. Earn +1 heart every 8 words. High scores count.</p>
                 </div>
-                <div class="mode-card" data-mode="practice" id="mode-practice">
-                    <h4><i class="fa-solid fa-mug-hot" style="color:#4ade80"></i>Practice</h4>
-                    <p>No timer, no lives. Relaxed typing at your own pace, still tracks words, accuracy and WPM.</p>
+                <div class="mode-card" data-mode="zen" id="mode-zen" role="button" tabindex="0">
+                    <h4><i class="fa-solid fa-stopwatch" style="color:var(--correct-green)"></i> Zen 60s</h4>
+                    <p>60-second sprint. No lives lost on typos — pure WPM and combo flow.</p>
+                </div>
+                <div class="mode-card" data-mode="sudden" id="mode-sudden" role="button" tabindex="0">
+                    <h4><i class="fa-solid fa-skull" style="color:var(--wrong-red)"></i> Sudden Death</h4>
+                    <p>1 life, faster clock, ×1.5 score bonus. One mistake ends the run.</p>
                 </div>
             </div>
-            <button class="btn-primary" id="start-btn"><i class="fa-solid fa-play"></i> Start</button>
+            <button type="button" class="cg-btn-primary" id="start-btn" style="width:100%;"><i class="fa-solid fa-play"></i> Start Run</button>
         </div>
     </div>
 
-    <div id="gameover-overlay" class="overlay hidden">
-        <div class="overlay-card">
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Game Paused">
+        <div class="cg-card" style="max-width:380px; text-align:center;">
+            <div class="cg-card-title">Paused</div>
+            <p class="cg-card-sub">Timers and WPM tracking are paused. Words are hidden to keep runs fair.</p>
+            <div class="cg-btn-row" style="width:100%;">
+                <button id="resume-btn" type="button" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
+                <button id="pause-restart-btn" type="button" class="cg-btn-ghost" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+            </div>
+            <button id="pause-menu-btn" type="button" class="cg-btn-ghost" style="width:100%;"><i class="fa-solid fa-house"></i> Mode Menu</button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Run Complete">
+        <div class="cg-card" style="max-width:480px;">
             <div id="go-newbest" class="newbest-badge hidden">★ New Best Score!</div>
-            <h2>Game Over</h2>
+            <div id="go-title" class="cg-card-title" style="text-align:center;">Run Complete</div>
             <div class="results-grid">
                 <div class="stat-cell"><span class="stat-num" id="go-score">0</span><span class="stat-label">Score</span></div>
                 <div class="stat-cell"><span class="stat-num" id="go-words">0</span><span class="stat-label">Words</span></div>
                 <div class="stat-cell"><span class="stat-num" id="go-tier">1/12</span><span class="stat-label">Best Tier</span></div>
                 <div class="stat-cell"><span class="stat-num" id="go-wpm">0</span><span class="stat-label">WPM</span></div>
                 <div class="stat-cell"><span class="stat-num" id="go-acc">100%</span><span class="stat-label">Accuracy</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-combo">×1</span><span class="stat-label">Combo</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-combo">×1</span><span class="stat-label">Max Combo</span></div>
             </div>
             <p class="best-line">Personal best: <strong id="go-best">0</strong></p>
-            <div class="go-actions">
-                <button class="btn-primary" id="playagain-btn"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
-                <button class="btn-ghost" id="menu-btn"><i class="fa-solid fa-house"></i> Menu</button>
+            <div class="cg-btn-row" style="width:100%;">
+                <button type="button" class="cg-btn-primary" id="playagain-btn" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+                <button type="button" class="cg-btn-ghost" id="menu-btn" style="flex:1;"><i class="fa-solid fa-house"></i> Menu</button>
             </div>
         </div>
     </div>
 
-    <div id="stats-modal" class="overlay hidden">
-        <div class="overlay-card">
-            <button id="stats-close" class="icon-btn" style="position:absolute;top:1rem;right:1rem" title="Close"><i class="fa-solid fa-xmark"></i></button>
-            <h2>Statistics</h2>
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+        <div class="cg-card" style="max-width:460px;">
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">Statistics</div>
             <div class="results-grid">
                 <div class="stat-cell"><span class="stat-num" id="stat-games">0</span><span class="stat-label">Games</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label">Rush Best</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label">Best Score</span></div>
                 <div class="stat-cell"><span class="stat-num" id="stat-best-wpm">0</span><span class="stat-label">Best WPM</span></div>
                 <div class="stat-cell"><span class="stat-num" id="stat-best-tier">1</span><span class="stat-label">Best Tier</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-combo">×1</span><span class="stat-label">Longest Combo</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-combo">×1</span><span class="stat-label">Best Combo</span></div>
                 <div class="stat-cell"><span class="stat-num" id="stat-acc">100%</span><span class="stat-label">Accuracy</span></div>
             </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+        <div class="cg-card" style="max-width:460px;">
+            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">How to Play</div>
+            <div class="help-content">
+                <p>Type the displayed word letter-by-letter to advance through <strong>12 escalating tiers</strong>.</p>
+                <ul>
+                    <li><strong>Rush 3-Lives:</strong> Per-word timer; wrong key or timeout costs 1 heart (+1 heart every 8 words).</li>
+                    <li><strong>Zen 60s:</strong> 60-second sprint without life loss — chase peak WPM &amp; accuracy.</li>
+                    <li><strong>Sudden Death:</strong> 1 heart, tighter timer, ×1.5 score bonus. Zero margin for error!</li>
+                </ul>
+                <div class="help-shortcuts">
+                    <p><kbd>A-Z</kbd> Type &nbsp; <kbd>Space</kbd> Skip word &nbsp; <kbd>Esc</kbd> Pause</p>
+                </div>
+            </div>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
         </div>
     </div>
 

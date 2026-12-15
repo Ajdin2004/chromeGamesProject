@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Riddler | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/riddler.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,40 +10,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
-            --accent: #2bb8a3;
-            --accent-fg: #0a241f;
-            --accent-soft: rgba(43, 184, 163, 0.15);
-
-            --primary-cyan: var(--accent);
-            --correct-green: #2e9e4f;
-            --present-yellow: #eab308;
-            --absent-gray: #34343a;
-            --card-bg: var(--bg-1);
-            --card-border: var(--line);
-            --text-main: var(--ink);
-            --text-muted: var(--ink-muted);
+            --absent-bg: #2c313c;
+            --absent-border: #3d4452;
+            --absent-ink: #cbd5e1;
+            --r-tile: clamp(32px, min(10.5vw, 6.2dvh), 48px);
+            --r-key-h: clamp(36px, 5.4dvh, 46px);
         }
 
-        /* Animated Gradient Background */
-        body {
-            background: linear-gradient(-45deg, #0d0d10, #0a1f1b, #0d0d10, #0c1816);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            position: relative;
+        body[data-theme-mode="light"] {
+            --absent-bg: #78716c;
+            --absent-border: #57534e;
+            --absent-ink: #ffffff;
         }
 
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
+        html, body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: 0;
         }
 
         /* Floating Background Particles */
         .bg-particles {
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
+            inset: 0;
             pointer-events: none;
             z-index: 0;
             overflow: hidden;
@@ -51,10 +45,11 @@
 
         .particle {
             position: absolute;
-            width: 40px; height: 40px;
-            background: rgba(43, 184, 163, 0.05);
-            border: 2px solid rgba(43, 184, 163, 0.15);
-            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            background: var(--accent-soft);
+            border: var(--b-w) solid color-mix(in srgb, var(--accent) 28%, transparent);
+            border-radius: var(--r-sm);
             bottom: -60px;
             animation: floatUp linear infinite;
             pointer-events: auto;
@@ -62,9 +57,8 @@
             transition: background 0.2s ease, transform 0.1s ease;
         }
 
-        .particle:hover {
-            background: rgba(43, 184, 163, 0.15);
-            transform: scale(1.1);
+        body[data-anim="off"] .bg-particles {
+            display: none !important;
         }
 
         @keyframes floatUp {
@@ -74,160 +68,322 @@
         @keyframes popOut {
             0% { transform: scale(1) rotate(0deg); opacity: 1; }
             40% { opacity: 0.8; }
-            100% { transform: scale(2.2) rotate(45deg); opacity: 0; }
+            100% { transform: scale(2.1) rotate(45deg); opacity: 0; }
         }
 
         .particle.popping {
-            animation: popOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; 
+            animation: popOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
             pointer-events: none;
         }
 
-        .header-bar, .riddler-panel {
+        .cg-seg {
+            display: inline-flex;
+            align-items: center;
+            height: 36px;
+            padding: 3px;
+            gap: 2px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .cg-seg-btn {
+            height: 100%;
+            padding: 0 0.6rem;
+            border: none;
+            border-radius: calc(var(--r-sm) - 2px);
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .cg-seg-btn:hover { color: var(--ink); }
+        .cg-seg-btn.active { background: var(--accent); color: var(--accent-fg); }
+
+        /* 3-Zone Responsive Layout inside 100dvh */
+        .riddler-workspace {
             position: relative;
-            z-index: 10;
-        }
-
-        /* --- 3-Column Responsive Layout Wrapper --- */
-        .riddler-panel {
+            z-index: 2;
             width: 100%;
-            max-width: 1250px; /* Widened for 3 columns */
+            height: 100dvh;
+            max-width: 1120px;
             margin: 0 auto;
-            display: flex;
-            flex-direction: column;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 48px)
+                     max(0.85rem, env(safe-area-inset-right))
+                     max(0.75rem, env(safe-area-inset-bottom))
+                     max(0.85rem, env(safe-area-inset-left));
+            display: grid;
+            grid-template-columns: minmax(250px, 310px) minmax(320px, 1fr) minmax(240px, 290px);
+            gap: var(--cg-gap, 0.9rem);
             align-items: center;
         }
 
-        .panel {
-            width: 100%;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: clamp(1rem, 3vw, 2.25rem);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(20px);
-            
-            /* Desktop Layout Default */
+        .r-card {
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(0.75rem, 1.6vw, 1.05rem);
+            box-shadow: 5px 5px 0 var(--accent-contrast), var(--shadow-1);
             display: flex;
-            flex-direction: row;
-            align-items: flex-start;
+            flex-direction: column;
+            gap: 0.65rem;
+            min-height: 0;
+        }
+
+        body[data-theme-mode="light"] .r-card {
+            box-shadow: 5px 5px 0 var(--line), var(--shadow-1);
+        }
+
+        .center-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             justify-content: center;
-            gap: 2.5rem;
+            gap: 0.6rem;
+            min-height: 0;
         }
 
-        .layout-col {
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-        }
-
-        .left-col, .right-col {
-            flex: 1;
-            max-width: 320px;
-            width: 100%;
-        }
-
-        .center-col {
-            flex: 1.5;
-            max-width: 500px;
-            width: 100%;
-            align-items: center;
-        }
-
-        /* Integrated Clue Display */
-        .clue-display {
-            width: 100%;
-            background: rgba(2, 18, 15, 0.85);
-            border: 1px solid rgba(43, 184, 163, 0.2);
-            border-radius: 16px;
-            padding: 1.25rem;
-            text-align: center;
-        }
-
+        /* Clue Card */
         .clue-header {
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 0.75rem;
+            gap: 0.4rem;
+            flex-wrap: wrap;
         }
 
         .clue-badge {
-            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            color: var(--ink-muted);
             font-weight: 700;
         }
 
         .length-badge {
-            font-size: 0.75rem;
-            padding: 0.3rem 0.7rem;
-            border-radius: 999px;
-            font-weight: 700;
-            background: rgba(43, 184, 163, 0.15);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: var(--r-sm);
+            font-weight: 800;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
             color: var(--accent);
         }
 
-        .clue-text {
-            font-size: clamp(1.1rem, 3vw, 1.35rem);
-            line-height: 1.5;
-            color: var(--text-main);
+        body[data-theme-mode="light"] .length-badge {
+            color: var(--ink);
         }
 
-        .panel-label {
-            font-size: clamp(0.75rem, 0.9vw, 0.95rem);
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: 700;
-            width: 100%;
-            text-align: center;
+        .clue-text {
+            font-family: var(--font-display);
+            font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+            line-height: 1.45;
+            color: var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
         }
+
+        .filter-controls {
+            display: none;
+            flex-direction: column;
+            gap: 0.45rem;
+            padding-top: 0.45rem;
+            border-top: 1px solid var(--line-soft);
+        }
+
+        .filter-controls.visible {
+            display: flex;
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+        }
+
+        .filter-label {
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--ink-muted);
+        }
+
+        .r-select {
+            flex: 1;
+            max-width: 175px;
+            height: 32px;
+            padding: 0 0.5rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .progressive-clues {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .clue-chip {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-left: 3px solid var(--accent);
+            border-radius: var(--r-sm);
+            padding: 0.38rem 0.55rem;
+            font-size: 0.76rem;
+            color: var(--ink);
+            line-height: 1.35;
+        }
+
+        .clue-chip.locked {
+            opacity: 0.55;
+            border-left-color: var(--line);
+            color: var(--ink-muted);
+        }
+
+        .r-action-row {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .r-btn {
+            flex: 1;
+            min-height: 36px;
+            padding: 0.35rem 0.65rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.38rem;
+            transition: border-color 0.14s ease, color 0.14s ease;
+        }
+
+        .r-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .r-btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+        .r-btn-accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .r-btn-accent:hover { color: var(--accent-fg); opacity: 0.92; }
 
         /* Board Grid & Tiles */
         .board-grid {
             display: grid;
-            gap: 6px;
-            width: 100%;
-            max-width: 500px;
+            gap: clamp(4px, 0.8dvh, 6px);
             justify-content: center;
+        }
+
+        .board-grid.shake {
+            animation: riddlerShake 0.38s ease-in-out;
+        }
+
+        @keyframes riddlerShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-7px); }
+            40%, 80% { transform: translateX(7px); }
         }
 
         .board-row {
             display: grid;
-            gap: 6px;
+            gap: clamp(4px, 0.8dvh, 6px);
             justify-content: center;
         }
 
         .tile {
-            width: clamp(35px, 9vw, 54px);
-            height: clamp(35px, 9vw, 54px);
-            border-radius: 10px;
-            background: rgba(255,255,255,0.02);
-            border: 2px solid rgba(255,255,255,0.1);
+            width: var(--r-tile);
+            height: var(--r-tile);
+            border-radius: var(--r-sm);
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            font-size: clamp(1.05rem, 2.7dvh, 1.5rem);
             font-weight: 800;
             text-transform: uppercase;
-            color: var(--text-main);
-            transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);
+            transition: transform 0.1s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
             line-height: 1;
         }
 
-        .tile.empty { opacity: 0.5; }
-        .tile.correct { background: var(--correct-green); border-color: var(--correct-green); color: #fff; opacity: 1; }
-        .tile.present { background: var(--present-yellow); border-color: var(--present-yellow); color: #000; opacity: 1; }
-        .tile.absent { background: var(--absent-gray); border-color: var(--absent-gray); color: #cbd5e1; opacity: 1; }
+        .tile.empty {
+            opacity: 0.72;
+        }
+
+        .tile.active {
+            border-color: var(--accent);
+            background: var(--bg-2);
+            transform: scale(1.04);
+            opacity: 1;
+        }
+
+        .tile.correct {
+            background: var(--correct-green);
+            border-color: var(--correct-green);
+            color: #ffffff;
+            opacity: 1;
+        }
+
+        .tile.present {
+            background: var(--partial-yellow);
+            border-color: var(--partial-yellow);
+            color: #14120a;
+            opacity: 1;
+        }
+
+        body[data-theme-mode="light"] .tile.present {
+            color: #ffffff;
+        }
+
+        .tile.absent {
+            background: var(--absent-bg);
+            border-color: var(--absent-border);
+            color: var(--absent-ink);
+            opacity: 1;
+        }
+
+        .tile.flip-reveal {
+            animation: rTileFlip 0.44s ease;
+        }
+
+        @keyframes rTileFlip {
+            0% { transform: rotateX(0deg) scale(1); }
+            45% { transform: rotateX(90deg) scale(0.95); }
+            100% { transform: rotateX(0deg) scale(1); }
+        }
 
         /* Virtual Keyboard */
         .keyboard {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
             width: 100%;
-            max-width: 500px;
+            max-width: 470px;
         }
 
         .key-row {
@@ -237,200 +393,277 @@
         }
 
         .key {
-            background: rgba(255,255,255,0.06);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: var(--text-main);
-            border-radius: 6px;
-            padding: clamp(0.6rem, 1.5vw, 0.9rem) clamp(0.4rem, 1vw, 0.6rem);
-            font-weight: 700;
-            font-size: clamp(0.8rem, 2vw, 0.95rem);
+            height: var(--r-key-h);
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            color: var(--ink);
+            border-radius: var(--r-sm);
+            padding: 0 0.25rem;
+            font-weight: 800;
+            font-size: clamp(0.74rem, 1.8vw, 0.88rem);
             cursor: pointer;
             flex: 1;
-            text-align: center;
-            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
         }
 
         .key:hover { border-color: var(--accent); color: var(--accent); }
-        .key.wide { flex: 1.5; font-size: clamp(0.7rem, 1.5vw, 0.8rem); }
-        
-        .key.correct { background: var(--correct-green); border-color: transparent; color: #fff; }
-        .key.present { background: var(--present-yellow); border-color: transparent; color: #000; }
-        .key.absent { background: var(--absent-gray); opacity: 0.4; border-color: transparent; }
+        .key.wide { flex: 1.55; font-size: clamp(0.66rem, 1.5vw, 0.76rem); }
 
-        /* Stats & Messaging */
-        .hint-panel {
-            display: grid;
-            gap: 0.75rem;
-            width: 100%;
-        }
+        .key.correct { background: var(--correct-green); border-color: var(--correct-green); color: #ffffff; }
+        .key.present { background: var(--partial-yellow); border-color: var(--partial-yellow); color: #14120a; }
+        body[data-theme-mode="light"] .key.present { color: #ffffff; }
+        .key.absent { background: var(--absent-bg); border-color: var(--absent-border); color: var(--absent-ink); opacity: 0.56; }
 
+        /* Right Status / Related Panel */
         .hint-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 1rem;
-            flex-wrap: wrap; /* Allows text to wrap neatly in narrow side columns */
-            padding: 0.9rem 1rem;
-            border-radius: 16px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            font-size: clamp(0.85rem, 3vw, 1.05rem);
+            gap: 0.5rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            font-size: 0.78rem;
         }
 
-        .hint-row span { color: var(--text-muted); }
-        .hint-row strong { color: var(--text-main); text-align: right; }
+        .hint-row span { color: var(--ink-muted); font-weight: 600; }
+        .hint-row strong { color: var(--ink); font-family: var(--font-mono); text-align: right; }
 
         .message {
             width: 100%;
-            padding: 0.95rem 1rem;
-            background: rgba(255,255,255,0.06);
-            border-radius: 16px;
-            border: 1px solid rgba(255,255,255,0.08);
-            color: var(--text-main);
-            font-size: clamp(0.95rem, 1.05vw, 1.15rem);
-            min-height: 3rem;
+            padding: 0.6rem 0.75rem;
+            background: var(--bg-2);
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            color: var(--ink);
+            font-size: 0.82rem;
+            font-weight: 600;
+            min-height: 2.7rem;
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
+            line-height: 1.35;
         }
 
-        .message.success { background: rgba(34, 197, 94, 0.15); color: #dbffdb; }
-        .message.error { background: rgba(248, 113, 113, 0.15); color: #ffe5e5; }
-        .message.warning { background: rgba(251, 191, 36, 0.15); color: #fff6d1; }
+        .message.success { background: var(--correct-dim); border-color: var(--correct-green); color: var(--correct-ink); }
+        .message.error { background: var(--wrong-dim); border-color: var(--wrong-red); color: var(--wrong-ink); }
+        .message.warning { background: var(--partial-dim); border-color: var(--partial-yellow); color: var(--partial-ink); }
 
-        /* Modal Overrides */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
-            display: none; justify-content: center; align-items: center;
-            z-index: 200; opacity: 0; transition: opacity 0.2s ease;
-        }
-        .modal-overlay.active { display: flex; opacity: 1; }
-        .modal-card {
-            background: var(--bg-1); border: 1px solid var(--line);
-            border-radius: 20px; padding: 2rem; max-width: 420px; width: 90%;
-            position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-        }
         .modal-close {
-            position: absolute; top: 1.2rem; right: 1.2rem;
-            background: none; border: none; color: var(--ink-muted);
-            font-size: 1.2rem; cursor: pointer;
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 30px;
+            height: 30px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
         }
-        .modal-close:hover { color: var(--accent); }
-        .modal-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 1rem; }
-        .btn-close-win {
-            background: var(--accent); color: var(--accent-fg);
-            border: none; border-radius: 12px; padding: 0.85rem 1.5rem;
-            font-weight: 800; cursor: pointer; width: 100%; margin-top: 1rem;
+        .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            pointer-events: none;
+            z-index: 180;
         }
 
-        /* --- Tablet & Mobile Fallback --- */
-        @media (max-width: 1050px) {
-            .riddler-panel { max-width: 600px; }
-            .panel {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 1.25rem;
+        @media (max-width: 960px) {
+            .riddler-workspace {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                align-content: space-between;
+                padding-top: calc(max(10px, env(safe-area-inset-top)) + 88px);
+                gap: 0.45rem;
+                max-width: 560px;
             }
-            .left-col, .right-col, .center-col { max-width: 100%; }
-            .hint-row { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
-            .hint-row strong { text-align: left; }
-        }
-
-        @media (max-width: 600px) {
-            body { padding: 0.75rem; }
-            .panel { border-radius: 16px; padding: 1rem; }
-            .board-grid { gap: 4px; }
-            .board-row { gap: 4px; }
-            .key { border-radius: 4px; padding: 0.8rem 0.2rem; }
-            .hint-row { font-size: 0.8rem; padding: 0.75rem; }
+            .cg-hud-tl { max-width: calc(100vw - 24px); }
+            .r-card { padding: 0.6rem 0.75rem; gap: 0.4rem; }
+            .progressive-clues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .status-card-mobile-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.4rem;
+            }
+            :root {
+                --r-tile: clamp(28px, min(10.5vw, 4.9dvh), 40px);
+                --r-key-h: clamp(32px, 4.6dvh, 42px);
+            }
         }
     </style>
 </head>
-<body>
+<body data-cg-fullscreen="1">
 
-    <div class="bg-particles">
+    <div class="bg-particles" aria-hidden="true">
         <div class="particle" style="left: 10%; animation-duration: 14s; animation-delay: 0s;"></div>
-        <div class="particle" style="left: 30%; animation-duration: 18s; animation-delay: 3s; background: rgba(234, 179, 8, 0.05); border-color: rgba(234, 179, 8, 0.15);"></div>
+        <div class="particle" style="left: 30%; animation-duration: 18s; animation-delay: 3s;"></div>
         <div class="particle" style="left: 50%; animation-duration: 15s; animation-delay: 1s;"></div>
-        <div class="particle" style="left: 70%; animation-duration: 20s; animation-delay: 4s; background: rgba(234, 179, 8, 0.05); border-color: rgba(234, 179, 8, 0.15);"></div>
+        <div class="particle" style="left: 70%; animation-duration: 20s; animation-delay: 4s;"></div>
         <div class="particle" style="left: 90%; animation-duration: 16s; animation-delay: 2s;"></div>
     </div>
 
-    <header class="header-bar">
-        <div class="header-left">
-            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-            <h1 class="header-title"><i class="fa-solid fa-question"></i> Riddler</h1>
-        </div>
-        <div class="header-controls">
-            <button id="btn-wallpaper" class="icon-btn" title="Show wallpaper"><i class="fa-regular fa-image"></i></button>
-            <button id="help-btn" class="icon-btn" title="How to play"><i class="fa-solid fa-circle-question"></i></button>
-        </div>
-    </header>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-    <!-- Help Modal -->
-    <div id="help-modal" class="modal-overlay">
-        <div class="modal-card">
-            <button id="help-close" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-title">How to Play</div>
-            <div class="help-content">
-                <p style="color: var(--text-main); margin-bottom: 1rem; line-height: 1.5;">Solve the riddle to reveal the secret word. You have 5 attempts.</p>
-                <ul style="margin-left: 1.25rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; display: flex; flex-direction: column; gap: 0.5rem;">
-                    <li>Each guess reveals correct letters.</li>
-                    <li>You can guess shorter words (5+ letters) to test related clues.</li>
-                    <li><strong>Tip:</strong> Words with matching meanings to the clue are more likely to show up as "related" in the tracker below the board.</li>
-                </ul>
-                <button class="btn-close-win" id="help-ok">GOT IT</button>
-            </div>
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl">
+        <div class="cg-seg" role="group" aria-label="Game Mode">
+            <button id="mode-daily" type="button" class="cg-seg-btn active">Daily</button>
+            <button id="mode-endless" type="button" class="cg-seg-btn">Endless</button>
+        </div>
+        <div class="cg-hud-pill" title="Attempts">
+            <span>Try</span>
+            <strong id="attempts-info">0 / 5</strong>
+        </div>
+        <div class="cg-hud-pill" title="Solve Streak &amp; Multiplier">
+            <span>Streak</span>
+            <strong id="hud-streak">0 · ×1.0</strong>
         </div>
     </div>
 
-    <div class="riddler-panel">
-        <section class="panel board-panel">
-            
-            <!-- LEFT COLUMN (Clue) -->
-            <div class="layout-col left-col">
-                <div class="clue-display">
-                    <div class="clue-header">
-                        <span class="clue-badge">Today's clue</span>
-                        <span class="length-badge" id="length-badge">7 letters</span>
-                    </div>
-                    <p id="riddle-text" class="clue-text">Solve the riddle to reveal the secret word.</p>
-                </div>
+    <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles"><i class="fa-regular fa-image"></i></button>
+        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result"><i class="fa-solid fa-share-nodes"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <main class="riddler-workspace">
+        <!-- LEFT ZONE: Clue + Filters + Progressive Reveal -->
+        <section class="r-card">
+            <div class="clue-header">
+                <span id="clue-mode-label" class="clue-badge">Today's Clue</span>
+                <span class="length-badge" id="length-badge">7 letters</span>
             </div>
-            
-            <!-- CENTER COLUMN (Board & Keyboard) -->
-            <div class="layout-col center-col">
-                <div class="panel-label">Your Guesses</div>
-                <div id="board" class="board-grid"></div>
-                
-                <div id="keyboard" class="keyboard">
-                    <div class="key-row">
-                        <button class="key" data-key="Q">Q</button><button class="key" data-key="W">W</button><button class="key" data-key="E">E</button><button class="key" data-key="R">R</button><button class="key" data-key="T">T</button><button class="key" data-key="Y">Y</button><button class="key" data-key="U">U</button><button class="key" data-key="I">I</button><button class="key" data-key="O">O</button><button class="key" data-key="P">P</button>
-                    </div>
-                    <div class="key-row">
-                        <button class="key" data-key="A">A</button><button class="key" data-key="S">S</button><button class="key" data-key="D">D</button><button class="key" data-key="F">F</button><button class="key" data-key="G">G</button><button class="key" data-key="H">H</button><button class="key" data-key="J">J</button><button class="key" data-key="K">K</button><button class="key" data-key="L">L</button>
-                    </div>
-                    <div class="key-row">
-                        <button class="key wide" data-key="ENTER">ENTER</button>
-                        <button class="key" data-key="Z">Z</button><button class="key" data-key="X">X</button><button class="key" data-key="C">C</button><button class="key" data-key="V">V</button><button class="key" data-key="B">B</button><button class="key" data-key="N">N</button><button class="key" data-key="M">M</button>
-                        <button class="key wide" data-key="BACKSPACE"><i class="fa-solid fa-delete-left"></i></button>
-                    </div>
+            <p id="riddle-text" class="clue-text">Solve the riddle to reveal the secret word.</p>
+
+            <div id="filter-controls" class="filter-controls">
+                <div class="filter-row">
+                    <label for="difficulty-select" class="filter-label">Difficulty</label>
+                    <select id="difficulty-select" class="r-select">
+                        <option value="casual">Casual (6 tries · ×1.0)</option>
+                        <option value="normal" selected>Normal (5 tries · ×1.25)</option>
+                        <option value="hard">Hard (4 tries · ×1.6)</option>
+                    </select>
+                </div>
+                <div class="filter-row">
+                    <label for="category-select" class="filter-label">Category</label>
+                    <select id="category-select" class="r-select">
+                        <option value="all">All Topics</option>
+                        <option value="nature">Nature &amp; Science</option>
+                        <option value="mind">Mind &amp; Ideas</option>
+                        <option value="action">Action &amp; Motion</option>
+                        <option value="craft">Craft &amp; Everyday</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN (Stats & Message) -->
-            <div class="layout-col right-col">
-                <div class="hint-panel">
-                    <div class="hint-row"><span>Attempts</span><strong id="attempts-info">0 / 5</strong></div>
-                    <div class="hint-row"><span>Related guess status</span><strong id="related-hint">Submit a guess to see if it connects.</strong></div>
-                </div>
-                
-                <div id="message" class="message">Good luck! You can guess 5 to 7-letter words.</div>
-            </div>
+            <div id="progressive-clues" class="progressive-clues"></div>
 
+            <div class="r-action-row">
+                <button id="hint-btn" type="button" class="r-btn"><i class="fa-solid fa-lightbulb"></i> Reveal Clue</button>
+                <button id="next-riddle-btn" type="button" class="r-btn r-btn-accent" style="display:none;"><i class="fa-solid fa-forward"></i> Next Riddle</button>
+            </div>
         </section>
+
+        <!-- CENTER ZONE: Grid + Keyboard -->
+        <section class="center-zone">
+            <div id="board" class="board-grid" aria-label="Riddler guess grid"></div>
+
+            <div id="keyboard" class="keyboard" aria-label="On-screen keyboard">
+                <div class="key-row">
+                    <button type="button" class="key" data-key="Q">Q</button>
+                    <button type="button" class="key" data-key="W">W</button>
+                    <button type="button" class="key" data-key="E">E</button>
+                    <button type="button" class="key" data-key="R">R</button>
+                    <button type="button" class="key" data-key="T">T</button>
+                    <button type="button" class="key" data-key="Y">Y</button>
+                    <button type="button" class="key" data-key="U">U</button>
+                    <button type="button" class="key" data-key="I">I</button>
+                    <button type="button" class="key" data-key="O">O</button>
+                    <button type="button" class="key" data-key="P">P</button>
+                </div>
+                <div class="key-row">
+                    <button type="button" class="key" data-key="A">A</button>
+                    <button type="button" class="key" data-key="S">S</button>
+                    <button type="button" class="key" data-key="D">D</button>
+                    <button type="button" class="key" data-key="F">F</button>
+                    <button type="button" class="key" data-key="G">G</button>
+                    <button type="button" class="key" data-key="H">H</button>
+                    <button type="button" class="key" data-key="J">J</button>
+                    <button type="button" class="key" data-key="K">K</button>
+                    <button type="button" class="key" data-key="L">L</button>
+                </div>
+                <div class="key-row">
+                    <button type="button" class="key wide" data-key="ENTER">ENTER</button>
+                    <button type="button" class="key" data-key="Z">Z</button>
+                    <button type="button" class="key" data-key="X">X</button>
+                    <button type="button" class="key" data-key="C">C</button>
+                    <button type="button" class="key" data-key="V">V</button>
+                    <button type="button" class="key" data-key="B">B</button>
+                    <button type="button" class="key" data-key="N">N</button>
+                    <button type="button" class="key" data-key="M">M</button>
+                    <button type="button" class="key wide" data-key="BACKSPACE"><i class="fa-solid fa-delete-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT ZONE: Status, Related Word Tracker, Score -->
+        <section class="r-card">
+            <div class="status-card-mobile-row">
+                <div class="hint-row"><span>Topic</span><strong id="topic-label">General</strong></div>
+                <div class="hint-row"><span>Score</span><strong id="score-label">0</strong></div>
+            </div>
+            <div class="hint-row"><span>Related Check</span><strong id="related-hint">Submit a guess to check connection.</strong></div>
+            <div id="message" class="message" role="status" aria-live="polite">Good luck! Guess 5 to 7-letter words.</div>
+        </section>
+    </main>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+        <div class="cg-card modal-card">
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">Riddler Stats</div>
+            <div class="stats-grid">
+                <div class="stat-cell"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Played</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-win-pct">0%</span><span class="stat-label">Solved</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Streak</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label">Best Score</span></div>
+            </div>
+            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> Share Result</button>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+        <div class="cg-card modal-card">
+            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title">How to Play</div>
+            <div class="help-content">
+                <h3>Objective</h3>
+                <p>Solve the riddle to discover the secret 7-letter word.</p>
+                <ul>
+                    <li><strong>7-Letter Guesses:</strong> Fill a row on the board and reveal exact/misplaced letters.</li>
+                    <li><strong>5–6 Letter Probes:</strong> Test shorter words without using an attempt to check if they are <em>related</em> to the secret word!</li>
+                    <li><strong>Progressive Clues:</strong> Extra hints unlock after attempts or via <strong>Reveal Clue</strong>.</li>
+                    <li><strong>Endless Mode:</strong> Filter by Topic &amp; Difficulty and build a <strong>Streak Multiplier</strong> up to ×3.0!</li>
+                </ul>
+            </div>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
+        </div>
     </div>
 
     <script src="atelier-shell.js"></script>
