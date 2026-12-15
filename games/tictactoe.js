@@ -1,81 +1,18 @@
-// --- Web Audio Synthesizer ---
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-const Sound = {
-    move() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
-    },
-    win() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.setValueAtTime(600, now + 0.1);
-        osc.frequency.setValueAtTime(800, now + 0.2);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-    },
-    lose() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.3);
-    },
-    draw() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.setValueAtTime(300, now + 0.15);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.2);
-    }
-};
-
-// --- Game State ---
+// --- Tic-Tac-Toe Engine + Fullscreen CG Shell Integration ---
 const EMPTY = '';
 const X = 'X';
 const O = 'O';
 
-let board = Array(9).fill(EMPTY);
-let currentPlayer = X;
-let gameMode = 'ai'; // 'ai', '2p', 'puzzle'
-let aiDifficulty = 3;
-let gameOver = false;
-let winningLine = null;
-let moveLog = [];
-let currentPuzzleIdx = 0;
-let isAiThinking = false;
+const STATS_KEY = 'tictactoe_stats';
+const WINS_KEY = 'tictactoe_wins';
+const AUTOSAVE_KEY = 'tictactoe_autosave';
 
-// --- Puzzles (Win in 1 move scenarios) ---
+const WIN_LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+];
+
 const PUZZLES = [
     {
         name: "Win in 1 - Top Row Finish",
@@ -109,8 +46,26 @@ const PUZZLES = [
     }
 ];
 
+// --- Game State ---
+let board = Array(9).fill(EMPTY);
+let currentPlayer = X;
+let gameMode = 'ai'; // 'ai', '2p', 'puzzle'
+let variant = 'classic'; // 'classic' | 'infinite'
+let aiDifficulty = 3;
+let gameOver = false;
+let winningLine = null;
+let hintCell = null;
+let moveLog = [];
+let undoStack = [];
+let xQueue = [];
+let oQueue = [];
+let currentPuzzleIdx = 0;
+let isAiThinking = false;
+let aiTimeoutId = null;
+
 // --- DOM References ---
 const boardEl = document.getElementById('board');
+const winLinePath = document.getElementById('win-line-path');
 const statusEl = document.getElementById('status');
 const moveLogEl = document.getElementById('move-log');
 const diffSlider = document.getElementById('difficulty-slider');
@@ -118,26 +73,141 @@ const diffVal = document.getElementById('diff-val');
 const btnVsAi = document.getElementById('btn-vs-ai');
 const btn2p = document.getElementById('btn-2p');
 const btnPuzzles = document.getElementById('btn-puzzles');
+const btnVarClassic = document.getElementById('btn-var-classic');
+const btnVarInfinite = document.getElementById('btn-var-infinite');
+const variantBar = document.getElementById('variant-bar');
+const variantNote = document.getElementById('variant-note');
 const puzzlePanel = document.getElementById('puzzle-panel');
 const puzzleDesc = document.getElementById('puzzle-desc');
 const scoreWins = document.getElementById('score-wins');
 const scoreLosses = document.getElementById('score-losses');
 const scoreDraws = document.getElementById('score-draws');
+const scoreStreak = document.getElementById('score-streak');
+const hudWldEl = document.getElementById('hud-wld');
+const hudStreakEl = document.getElementById('hud-streak');
+const btnUndo = document.getElementById('btn-undo');
+const btnHint = document.getElementById('btn-hint');
+const statsOverlay = document.getElementById('stats-overlay');
+const helpOverlay = document.getElementById('help-overlay');
+const fxLayer = document.getElementById('fx-layer');
+
+// --- Shell & SFX Helpers ---
+function playSfx(name) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(name);
+    }
+}
+
+function showToast(msg, icon) {
+    if (window.CG && typeof window.CG.toast === 'function') {
+        window.CG.toast(msg, icon);
+    }
+}
+
+function isMotionOn() {
+    if (window.CG && typeof window.CG.getTheme === 'function') {
+        return window.CG.getTheme().motion === 'on';
+    }
+    return true;
+}
+
+function spawnConfetti() {
+    if (!isMotionOn() || !fxLayer) return;
+    const rect = boardEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const accent = window.CG ? window.CG.getTheme().accent : '#e4572e';
+    const colors = [accent, '#2e9e4f', '#f4b942', '#60a5fa'];
+    for (let i = 0; i < 24; i++) {
+        const c = document.createElement('div');
+        c.className = 'cg-confetti';
+        c.style.left = `${cx}px`;
+        c.style.top = `${cy}px`;
+        c.style.background = colors[i % colors.length];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 50 + Math.random() * 140;
+        const rot = (Math.random() - 0.5) * 360;
+        fxLayer.appendChild(c);
+        c.animate(
+            [
+                { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0.35) rotate(${rot}deg)`, opacity: 0 }
+            ],
+            { duration: 680 + Math.random() * 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+        ).onfinish = () => c.remove();
+    }
+}
 
 // --- Scoreboard Persistence ---
-const STATS_KEY = 'tictactoe_stats';
 function loadStats() {
-    try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { wins: 0, losses: 0, draws: 0 }; }
-    catch (e) { return { wins: 0, losses: 0, draws: 0 }; }
+    try {
+        const parsed = JSON.parse(localStorage.getItem(STATS_KEY));
+        return {
+            wins: Number(parsed && parsed.wins) || 0,
+            losses: Number(parsed && parsed.losses) || 0,
+            draws: Number(parsed && parsed.draws) || 0,
+            winStreak: Number(parsed && parsed.winStreak) || 0,
+            bestStreak: Number(parsed && parsed.bestStreak) || 0
+        };
+    } catch (e) {
+        return { wins: 0, losses: 0, draws: 0, winStreak: 0, bestStreak: 0 };
+    }
 }
+
 function saveStats(stats) {
-    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
+    try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+        localStorage.setItem(WINS_KEY, String(Number(stats.wins) || 0));
+    } catch (e) { /* ignore */ }
 }
+
 function updateScoreboard() {
     const stats = loadStats();
+    try {
+        localStorage.setItem(WINS_KEY, String(stats.wins));
+    } catch (e) { /* ignore */ }
     scoreWins.textContent = stats.wins;
     scoreLosses.textContent = stats.losses;
     scoreDraws.textContent = stats.draws;
+    scoreStreak.textContent = stats.bestStreak;
+    hudWldEl.textContent = `${stats.wins}/${stats.losses}/${stats.draws}`;
+    hudStreakEl.textContent = String(stats.winStreak);
+}
+
+// --- Strike-Through SVG ---
+function renderWinLine() {
+    if (!winningLine) {
+        winLinePath.classList.remove('active');
+        winLinePath.style.strokeDasharray = '';
+        winLinePath.style.strokeDashoffset = '';
+        return;
+    }
+    const startIdx = winningLine[0];
+    const endIdx = winningLine[2];
+    const coord = (idx) => ({
+        x: (idx % 3) * 100 + 50,
+        y: Math.floor(idx / 3) * 100 + 50
+    });
+    const p1 = coord(startIdx);
+    const p2 = coord(endIdx);
+    winLinePath.setAttribute('x1', String(p1.x));
+    winLinePath.setAttribute('y1', String(p1.y));
+    winLinePath.setAttribute('x2', String(p2.x));
+    winLinePath.setAttribute('y2', String(p2.y));
+    winLinePath.classList.add('active');
+
+    const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (isMotionOn()) {
+        winLinePath.style.strokeDasharray = `${len}`;
+        winLinePath.style.strokeDashoffset = `${len}`;
+        winLinePath.getBoundingClientRect();
+        winLinePath.style.transition = 'stroke-dashoffset 0.32s ease-out';
+        winLinePath.style.strokeDashoffset = '0';
+    } else {
+        winLinePath.style.transition = 'none';
+        winLinePath.style.strokeDasharray = '';
+        winLinePath.style.strokeDashoffset = '';
+    }
 }
 
 // --- Board Rendering ---
@@ -153,6 +223,12 @@ function renderBoard() {
         }
     }
 
+    let fadingIdx = -1;
+    if (variant === 'infinite' && gameMode !== 'puzzle' && !gameOver) {
+        const activeQ = currentPlayer === X ? xQueue : oQueue;
+        if (activeQ.length >= 3) fadingIdx = activeQ[0];
+    }
+
     for (let i = 0; i < 9; i++) {
         const cell = boardEl.children[i];
         const val = board[i];
@@ -160,6 +236,8 @@ function renderBoard() {
         cell.className = 'cell';
         if (val !== EMPTY) cell.classList.add('filled');
         if (winningLine && winningLine.includes(i)) cell.classList.add('winning');
+        if (hintCell === i) cell.classList.add('hint-cell');
+        if (fadingIdx === i) cell.classList.add('fading-mark');
 
         let markEl = cell.querySelector('.mark');
         if (val !== EMPTY) {
@@ -173,15 +251,11 @@ function renderBoard() {
             markEl.remove();
         }
     }
+
+    renderWinLine();
 }
 
 // --- Win Detection ---
-const WIN_LINES = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
-    [0, 4, 8], [2, 4, 6]             // diagonals
-];
-
 function checkWinner(b) {
     for (const line of WIN_LINES) {
         const [a, c, d] = line;
@@ -196,35 +270,82 @@ function isBoardFull(b) {
     return b.every(cell => cell !== EMPTY);
 }
 
+// --- Undo Snapshots ---
+function cloneSnapshot() {
+    return {
+        board: [...board],
+        currentPlayer,
+        gameOver,
+        winningLine: winningLine ? [...winningLine] : null,
+        moveLog: [...moveLog],
+        xQueue: [...xQueue],
+        oQueue: [...oQueue]
+    };
+}
+
+function restoreSnapshot(snap) {
+    board = [...snap.board];
+    currentPlayer = snap.currentPlayer;
+    gameOver = snap.gameOver;
+    winningLine = snap.winningLine ? [...snap.winningLine] : null;
+    moveLog = [...snap.moveLog];
+    xQueue = [...snap.xQueue];
+    oQueue = [...snap.oQueue];
+    hintCell = null;
+}
+
+function updateActionButtons() {
+    btnUndo.disabled = undoStack.length === 0 || isAiThinking;
+    btnHint.disabled = gameOver || isAiThinking || (gameMode === 'ai' && currentPlayer !== X);
+}
+
 // --- Game Flow ---
 function initBoard(customBoard = null) {
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
     board = customBoard ? [...customBoard] : Array(9).fill(EMPTY);
     currentPlayer = X;
     gameOver = false;
     winningLine = null;
+    hintCell = null;
     moveLog = [];
+    undoStack = [];
+    xQueue = [];
+    oQueue = [];
     isAiThinking = false;
     renderLog();
     renderBoard();
     updateStatus();
+    updateActionButtons();
 }
 
 function handleCellClick(i) {
-    initAudio();
     if (gameOver || isAiThinking) return;
     if (board[i] !== EMPTY) return;
-
-    // In AI mode, only allow X (player) to move
     if (gameMode === 'ai' && currentPlayer !== X) return;
 
     makeMove(i, currentPlayer);
 }
 
 function makeMove(i, player) {
+    undoStack.push(cloneSnapshot());
+    hintCell = null;
+
+    if (variant === 'infinite' && gameMode !== 'puzzle') {
+        const q = player === X ? xQueue : oQueue;
+        if (q.length >= 3) {
+            const oldestIdx = q.shift();
+            board[oldestIdx] = EMPTY;
+        }
+        q.push(i);
+    }
+
     board[i] = player;
     moveLog.push({ player, pos: i });
     renderLog();
-    Sound.move();
+    playSfx('pop');
     renderBoard();
 
     const result = checkWinner(board);
@@ -233,24 +354,27 @@ function makeMove(i, player) {
         winningLine = result.line;
         renderBoard();
         handleGameEnd(result.winner);
+        updateActionButtons();
         return;
     }
 
-    if (isBoardFull(board)) {
+    if (variant === 'classic' && isBoardFull(board)) {
         gameOver = true;
         handleGameEnd(null);
+        updateActionButtons();
         return;
     }
 
     currentPlayer = currentPlayer === X ? O : X;
     updateStatus();
+    updateActionButtons();
     autoSaveGame();
 
-    // Trigger AI move if in AI mode and it's O's turn
     if (gameMode === 'ai' && currentPlayer === O && !gameOver) {
         isAiThinking = true;
+        updateActionButtons();
         statusEl.textContent = "AI Thinking...";
-        setTimeout(triggerAiMove, 400);
+        aiTimeoutId = setTimeout(triggerAiMove, 320);
     }
 }
 
@@ -259,33 +383,46 @@ function handleGameEnd(winner) {
 
     if (winner === null) {
         statusEl.textContent = "Draw!";
-        Sound.draw();
+        playSfx('click');
         stats.draws++;
     } else if (gameMode === 'ai') {
         if (winner === X) {
-            statusEl.textContent = "You Win! 🎉";
-            Sound.win();
+            statusEl.textContent = "You Win!";
+            playSfx('win');
             stats.wins++;
+            stats.winStreak++;
+            if (stats.winStreak > stats.bestStreak) stats.bestStreak = stats.winStreak;
+            spawnConfetti();
         } else {
             statusEl.textContent = "AI Wins!";
-            Sound.lose();
+            playSfx('fail');
             stats.losses++;
+            stats.winStreak = 0;
         }
     } else if (gameMode === 'puzzle') {
         if (winner === X) {
-            statusEl.textContent = "Puzzle Solved! 🎉";
-            Sound.win();
+            statusEl.textContent = "Puzzle Solved!";
+            playSfx('win');
             stats.wins++;
+            stats.winStreak++;
+            if (stats.winStreak > stats.bestStreak) stats.bestStreak = stats.winStreak;
+            spawnConfetti();
         } else {
             statusEl.textContent = "Incorrect! Try Again.";
-            Sound.lose();
+            playSfx('fail');
         }
     } else {
-        // 2 Player mode
         statusEl.textContent = `${winner} Wins!`;
-        Sound.win();
-        if (winner === X) stats.wins++;
-        else stats.losses++;
+        playSfx('win');
+        if (winner === X) {
+            stats.wins++;
+            stats.winStreak++;
+            if (stats.winStreak > stats.bestStreak) stats.bestStreak = stats.winStreak;
+        } else {
+            stats.losses++;
+            stats.winStreak = 0;
+        }
+        spawnConfetti();
     }
 
     saveStats(stats);
@@ -305,25 +442,22 @@ function updateStatus() {
     }
 }
 
-// --- AI Logic ---
+// --- AI Logic (Supports Classic & Infinite 3-Piece) ---
 function getEmptyCells(b) {
     return b.map((v, i) => v === EMPTY ? i : -1).filter(i => i !== -1);
 }
 
-function minimax(b, depth, isMaximizing, alpha, beta) {
+function minimaxClassic(b, depth, isMaximizing, alpha, beta) {
     const result = checkWinner(b);
-    if (result) {
-        return result.winner === O ? 10 - depth : depth - 10;
-    }
+    if (result) return result.winner === O ? 10 - depth : depth - 10;
     if (isBoardFull(b)) return 0;
 
     const empty = getEmptyCells(b);
-
     if (isMaximizing) {
         let best = -Infinity;
         for (const i of empty) {
             b[i] = O;
-            best = Math.max(best, minimax(b, depth + 1, false, alpha, beta));
+            best = Math.max(best, minimaxClassic(b, depth + 1, false, alpha, beta));
             b[i] = EMPTY;
             alpha = Math.max(alpha, best);
             if (beta <= alpha) break;
@@ -333,7 +467,7 @@ function minimax(b, depth, isMaximizing, alpha, beta) {
         let best = Infinity;
         for (const i of empty) {
             b[i] = X;
-            best = Math.min(best, minimax(b, depth + 1, true, alpha, beta));
+            best = Math.min(best, minimaxClassic(b, depth + 1, true, alpha, beta));
             b[i] = EMPTY;
             beta = Math.min(beta, best);
             if (beta <= alpha) break;
@@ -342,16 +476,78 @@ function minimax(b, depth, isMaximizing, alpha, beta) {
     }
 }
 
-function getBestMove(b) {
+function minimaxInfinite(b, xq, oq, depth, maxDepth, isMaximizing, alpha, beta) {
+    const result = checkWinner(b);
+    if (result) return result.winner === O ? 20 - depth : depth - 20;
+    if (depth >= maxDepth) return 0;
+
     const empty = getEmptyCells(b);
-    let bestScore = -Infinity;
+    if (isMaximizing) {
+        let best = -Infinity;
+        for (const i of empty) {
+            const nb = [...b];
+            const nxq = [...xq];
+            const noq = [...oq];
+            if (noq.length >= 3) {
+                const rem = noq.shift();
+                nb[rem] = EMPTY;
+            }
+            nb[i] = O;
+            noq.push(i);
+            best = Math.max(best, minimaxInfinite(nb, nxq, noq, depth + 1, maxDepth, false, alpha, beta));
+            alpha = Math.max(alpha, best);
+            if (beta <= alpha) break;
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (const i of empty) {
+            const nb = [...b];
+            const nxq = [...xq];
+            const noq = [...oq];
+            if (nxq.length >= 3) {
+                const rem = nxq.shift();
+                nb[rem] = EMPTY;
+            }
+            nb[i] = X;
+            nxq.push(i);
+            best = Math.min(best, minimaxInfinite(nb, nxq, noq, depth + 1, maxDepth, true, alpha, beta));
+            beta = Math.min(beta, best);
+            if (beta <= alpha) break;
+        }
+        return best;
+    }
+}
+
+function getBestMoveFor(player, b, xq, oq) {
+    const empty = getEmptyCells(b);
+    if (empty.length === 0) return undefined;
+
+    const isInf = variant === 'infinite' && gameMode !== 'puzzle';
+    let bestScore = player === O ? -Infinity : Infinity;
     let bestMove = empty[0];
 
     for (const i of empty) {
-        b[i] = O;
-        const score = minimax(b, 0, false, -Infinity, Infinity);
-        b[i] = EMPTY;
-        if (score > bestScore) {
+        let score;
+        if (isInf) {
+            const nb = [...b];
+            const nxq = [...xq];
+            const noq = [...oq];
+            const q = player === O ? noq : nxq;
+            if (q.length >= 3) {
+                const rem = q.shift();
+                nb[rem] = EMPTY;
+            }
+            nb[i] = player;
+            q.push(i);
+            score = minimaxInfinite(nb, nxq, noq, 0, 5, player === X, -Infinity, Infinity);
+        } else {
+            b[i] = player;
+            score = minimaxClassic(b, 0, player === X, -Infinity, Infinity);
+            b[i] = EMPTY;
+        }
+
+        if (player === O ? score > bestScore : score < bestScore) {
             bestScore = score;
             bestMove = i;
         }
@@ -360,41 +556,47 @@ function getBestMove(b) {
 }
 
 function triggerAiMove() {
+    if (gameOver || gameMode !== 'ai' || currentPlayer !== O) {
+        isAiThinking = false;
+        updateActionButtons();
+        return;
+    }
+
     let move;
+    const empty = getEmptyCells(board);
 
     if (aiDifficulty <= 2) {
-        // Naive AI: random move, but occasionally blocks
-        const empty = getEmptyCells(board);
         if (aiDifficulty === 2 && Math.random() < 0.5) {
-            // Try to block player's win
             move = findBlockingMove();
         }
         if (move === undefined) {
             move = empty[Math.floor(Math.random() * empty.length)];
         }
     } else if (aiDifficulty === 3) {
-        // Basic strategy: win if possible, block, then center/corners
         move = findWinningMove(O) ?? findBlockingMove() ?? findStrategicMove();
     } else {
-        // Levels 4-5: Minimax (unbeatable at 5)
-        move = getBestMove([...board]);
+        move = getBestMoveFor(O, [...board], [...xQueue], [...oQueue]);
     }
 
+    isAiThinking = false;
     if (move !== undefined && !gameOver) {
         makeMove(move, O);
+    } else {
+        updateActionButtons();
     }
-    isAiThinking = false;
 }
 
 function findWinningMove(player) {
     const empty = getEmptyCells(board);
+    const isInf = variant === 'infinite' && gameMode !== 'puzzle';
     for (const i of empty) {
-        board[i] = player;
-        if (checkWinner(board)) {
-            board[i] = EMPTY;
-            return i;
+        const nb = [...board];
+        if (isInf) {
+            const q = player === X ? xQueue : oQueue;
+            if (q.length >= 3) nb[q[0]] = EMPTY;
         }
-        board[i] = EMPTY;
+        nb[i] = player;
+        if (checkWinner(nb)) return i;
     }
     return undefined;
 }
@@ -405,13 +607,54 @@ function findBlockingMove() {
 
 function findStrategicMove() {
     const empty = getEmptyCells(board);
-    // Prefer center
     if (board[4] === EMPTY) return 4;
-    // Prefer corners
     const corners = [0, 2, 6, 8].filter(i => board[i] === EMPTY);
     if (corners.length > 0) return corners[Math.floor(Math.random() * corners.length)];
-    // Any remaining
     return empty[Math.floor(Math.random() * empty.length)];
+}
+
+// --- Undo & Hint ---
+function undoMove() {
+    if (isAiThinking || undoStack.length === 0) return;
+
+    if (gameMode === 'ai') {
+        let snap = undoStack.pop();
+        while (snap && snap.currentPlayer !== X && undoStack.length > 0) {
+            snap = undoStack.pop();
+        }
+        if (snap) restoreSnapshot(snap);
+    } else {
+        const snap = undoStack.pop();
+        if (snap) restoreSnapshot(snap);
+    }
+
+    playSfx('click');
+    renderLog();
+    renderBoard();
+    updateStatus();
+    updateActionButtons();
+    autoSaveGame();
+}
+
+function showHint() {
+    if (isAiThinking || gameOver) return;
+    if (gameMode === 'ai' && currentPlayer !== X) return;
+
+    let best;
+    if (gameMode === 'puzzle') {
+        best = PUZZLES[currentPuzzleIdx].solution;
+    } else {
+        best = getBestMoveFor(currentPlayer, [...board], [...xQueue], [...oQueue]);
+    }
+
+    if (best !== undefined) {
+        hintCell = best;
+        playSfx('click');
+        renderBoard();
+        const row = Math.floor(best / 3) + 1;
+        const col = (best % 3) + 1;
+        showToast(`Hint: Row ${row}, Col ${col}`, 'fa-lightbulb');
+    }
 }
 
 // --- Move Log ---
@@ -431,45 +674,69 @@ function renderLog() {
 // --- Save / Load ---
 function autoSaveGame() {
     if (gameMode === 'puzzle') return;
-    const saveState = { board, currentPlayer, gameMode, aiDifficulty, moveLog, gameOver, winningLine };
-    try { localStorage.setItem('tictactoe_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
+    const saveState = { board, currentPlayer, gameMode, variant, aiDifficulty, moveLog, xQueue, oQueue, gameOver, winningLine };
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
-    autoSaveGame();
-    statusEl.textContent = "Game Saved Successfully!";
-}
-
-function loadSavedGame() {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('tictactoe_autosave')); } catch (e) { saved = null; }
-    if (!saved) {
-        statusEl.textContent = "No Saved Game Found!";
+    if (gameMode === 'puzzle') {
+        showToast("Saving unavailable in Puzzle Mode", 'fa-circle-info');
         return;
     }
+    autoSaveGame();
+    playSfx('click');
+    showToast("Game Saved!", 'fa-floppy-disk');
+}
 
-    board = saved.board;
-    currentPlayer = saved.currentPlayer;
-    gameMode = saved.gameMode || 'ai';
-    aiDifficulty = saved.aiDifficulty || 3;
-    moveLog = saved.moveLog || [];
-    gameOver = saved.gameOver || false;
-    winningLine = saved.winningLine || null;
-
-    diffSlider.value = aiDifficulty;
-    diffVal.textContent = aiDifficulty;
-
-    // Sync mode buttons
+function syncModeUI() {
     btnVsAi.classList.toggle('active', gameMode === 'ai');
     btn2p.classList.toggle('active', gameMode === '2p');
     btnPuzzles.classList.toggle('active', gameMode === 'puzzle');
     puzzlePanel.style.display = gameMode === 'puzzle' ? 'flex' : 'none';
-    document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'flex' : 'none';
+    document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
+    variantBar.style.display = gameMode === 'puzzle' ? 'none' : 'flex';
+    btnVarClassic.classList.toggle('active', variant === 'classic');
+    btnVarInfinite.classList.toggle('active', variant === 'infinite');
+    variantNote.textContent = variant === 'infinite' ? 'Max 3 marks each (oldest fades)' : 'Standard 3×3';
+}
 
+function loadSavedGame() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
+    if (!saved || !saved.board) {
+        showToast("No saved game found!", 'fa-circle-exclamation');
+        return;
+    }
+
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
+
+    board = saved.board;
+    currentPlayer = saved.currentPlayer || X;
+    gameMode = saved.gameMode || 'ai';
+    variant = saved.variant || 'classic';
+    aiDifficulty = saved.aiDifficulty || 3;
+    moveLog = saved.moveLog || [];
+    xQueue = saved.xQueue || [];
+    oQueue = saved.oQueue || [];
+    gameOver = Boolean(saved.gameOver);
+    winningLine = saved.winningLine || null;
+    undoStack = [];
+    hintCell = null;
+    isAiThinking = false;
+
+    diffSlider.value = aiDifficulty;
+    diffVal.textContent = aiDifficulty;
+
+    syncModeUI();
     renderLog();
     renderBoard();
     updateStatus();
-    statusEl.textContent = "Game Loaded!";
+    updateActionButtons();
+    playSfx('click');
+    showToast("Saved game loaded!", 'fa-folder-open');
 }
 
 // --- Puzzle Mode ---
@@ -483,62 +750,129 @@ function loadPuzzle(idx) {
 
 // --- Event Listeners ---
 diffSlider.addEventListener('input', (e) => {
-    aiDifficulty = parseInt(e.target.value);
+    aiDifficulty = parseInt(e.target.value, 10);
     diffVal.textContent = aiDifficulty;
 });
 
 btnVsAi.addEventListener('click', () => {
+    playSfx('click');
     gameMode = 'ai';
-    btnVsAi.classList.add('active');
-    btn2p.classList.remove('active');
-    btnPuzzles.classList.remove('active');
-    puzzlePanel.style.display = 'none';
-    document.getElementById('ai-difficulty-box').style.display = 'flex';
+    syncModeUI();
     initBoard();
 });
 
 btn2p.addEventListener('click', () => {
+    playSfx('click');
     gameMode = '2p';
-    btn2p.classList.add('active');
-    btnVsAi.classList.remove('active');
-    btnPuzzles.classList.remove('active');
-    puzzlePanel.style.display = 'none';
-    document.getElementById('ai-difficulty-box').style.display = 'none';
+    syncModeUI();
     initBoard();
 });
 
 btnPuzzles.addEventListener('click', () => {
+    playSfx('click');
     gameMode = 'puzzle';
-    btnPuzzles.classList.add('active');
-    btnVsAi.classList.remove('active');
-    btn2p.classList.remove('active');
-    puzzlePanel.style.display = 'flex';
-    document.getElementById('ai-difficulty-box').style.display = 'none';
+    syncModeUI();
     currentPuzzleIdx = 0;
     loadPuzzle(0);
 });
 
+btnVarClassic.addEventListener('click', () => {
+    playSfx('click');
+    variant = 'classic';
+    syncModeUI();
+    initBoard();
+});
+
+btnVarInfinite.addEventListener('click', () => {
+    playSfx('click');
+    variant = 'infinite';
+    syncModeUI();
+    initBoard();
+});
+
 document.getElementById('btn-next-puzzle').addEventListener('click', () => {
+    playSfx('click');
     currentPuzzleIdx = (currentPuzzleIdx + 1) % PUZZLES.length;
     loadPuzzle(currentPuzzleIdx);
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
     else initBoard();
 });
 
-document.getElementById('btn-save').addEventListener('click', () => {
-    initAudio();
-    manualSaveGame();
+btnUndo.addEventListener('click', undoMove);
+btnHint.addEventListener('click', showHint);
+
+document.getElementById('btn-close-stats').addEventListener('click', () => {
+    playSfx('click');
+    statsOverlay.classList.remove('open');
+});
+document.getElementById('btn-reset-stats').addEventListener('click', () => {
+    playSfx('click');
+    saveStats({ wins: 0, losses: 0, draws: 0, winStreak: 0, bestStreak: 0 });
+    updateScoreboard();
+    showToast("Tic-Tac-Toe stats reset", 'fa-rotate-right');
+});
+document.getElementById('btn-close-help').addEventListener('click', () => {
+    playSfx('click');
+    helpOverlay.classList.remove('open');
 });
 
-document.getElementById('btn-load').addEventListener('click', () => {
-    initAudio();
-    loadSavedGame();
+[statsOverlay, helpOverlay].forEach(ov => {
+    ov.addEventListener('click', (e) => {
+        if (e.target === ov) ov.classList.remove('open');
+    });
 });
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        statsOverlay.classList.remove('open');
+        helpOverlay.classList.remove('open');
+    }
+});
+
+// Mount top-right CG action cluster
+if (window.CG && typeof window.CG.mountActions === 'function') {
+    window.CG.mountActions({
+        extraButtons: [
+            {
+                id: 'btn-save',
+                title: 'Save Game',
+                iconHtml: '<i class="fa-solid fa-floppy-disk"></i>',
+                onClick: manualSaveGame
+            },
+            {
+                id: 'btn-load',
+                title: 'Load Game',
+                iconHtml: '<i class="fa-solid fa-folder-open"></i>',
+                onClick: loadSavedGame
+            },
+            {
+                id: 'btn-stats',
+                title: 'Statistics',
+                iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    updateScoreboard();
+                    statsOverlay.classList.add('open');
+                }
+            },
+            {
+                id: 'btn-help',
+                title: 'Help',
+                iconHtml: '<i class="fa-solid fa-circle-question"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    helpOverlay.classList.add('open');
+                }
+            }
+        ]
+    });
+}
 
 // --- Init ---
 updateScoreboard();
+syncModeUI();
 initBoard();

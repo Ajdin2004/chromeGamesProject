@@ -2,296 +2,190 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Minesweeper | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/minesweeper.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
-            /* ---- DARK THEME (default) ---- */
-            --bg-color: #16171c;
-            --card-bg: #232429;
-            --card-border: rgba(255, 255, 255, 0.08);
-            --primary-cyan: #7aa7d6;
-            --accent-fg: #101218;
-            --primary-magenta: #d97f78;
-            --text-main: #e8e6e0;
-            --text-muted: #9aa0a8;
-            --soft-bg: #1d1e23;
-            --btn-primary-bg: #eceeed;
-            --btn-primary-fg: #1c1d21;
-            --btn-primary-border: #eceeed;
-            --shadow-card: rgba(0, 0, 0, 0.35);
-            --shadow-board: rgba(0, 0, 0, 0.42);
-            --cell-bg: #4a4f5a;
-            --cell-border: #33363d;
-            --cell-hover-bg: #565c68;
-            --cell-hover-border: #14161a;
-            --cell-revealed-bg: #2d2f36;
-            --cell-revealed-border: #26282e;
-            --flag-color: #e27d72;
-            --mine-color: #d9534a;
+            --cell-bg: #273244;
+            --cell-border: #3b4b64;
+            --cell-hover-bg: #324056;
+            --cell-revealed-bg: #131a26;
+            --cell-revealed-border: #222e42;
+            --flag-color: #f87171;
+            --qmark-color: #fbbf24;
+            --mine-color: #ef4444;
             --num-1: #7ab8ff;
-            --num-2: #7ed17f;
-            --num-3: #ff8f85;
-            --num-4: #b092ff;
-            --num-5: #ffb74d;
-            --num-6: #80deea;
-            --num-7: #ececec;
-            --num-8: #b0b7bf;
+            --num-2: #6ee7b7;
+            --num-3: #fca5a5;
+            --num-4: #c4b5fd;
+            --num-5: #fcd34d;
+            --num-6: #67e8f9;
+            --num-7: #f3f4f6;
+            --num-8: #9ca3af;
         }
 
-        :root[data-theme="light"] {
-            /* ---- LIGHT THEME ---- */
-            --bg-color: #f1efe8;
-            --card-bg: #ffffff;
-            --card-border: #e2ded4;
-            --primary-cyan: #3d6ea5;
-            --accent-fg: #ffffff;
-            --primary-magenta: #b3423b;
-            --text-main: #2b2b29;
-            --text-muted: #7d7a72;
-            --soft-bg: #f4f2ec;
-            --btn-primary-bg: #20201f;
-            --btn-primary-fg: #ffffff;
-            --btn-primary-border: #20201f;
-            --shadow-card: rgba(52, 48, 40, 0.06);
-            --shadow-board: rgba(52, 48, 40, 0.12);
-            --cell-bg: #e8e5dc;
-            --cell-border: #d5d1c6;
-            --cell-hover-bg: #e0ddd3;
-            --cell-hover-border: #bfbaad;
-            --cell-revealed-bg: #f7f5ef;
-            --cell-revealed-border: #e7e3d9;
-            --flag-color: #b3423b;
-            --mine-color: #c0392b;
-            --num-1: #1976d2;
-            --num-2: #388e3c;
-            --num-3: #d32f2f;
-            --num-4: #283593;
-            --num-5: #8d3d26;
-            --num-6: #00838f;
-            --num-7: #20201f;
-            --num-8: #6d6d6d;
+        :root[data-bg="charcoal"], body[data-bg="charcoal"] {
+            --cell-bg: #2a2b32;
+            --cell-border: #3f414b;
+            --cell-hover-bg: #353740;
+            --cell-revealed-bg: #141418;
+            --cell-revealed-border: #25262c;
+        }
+        :root[data-bg="oled"], body[data-bg="oled"] {
+            --cell-bg: #1b1c22;
+            --cell-border: #30323a;
+            --cell-hover-bg: #252730;
+            --cell-revealed-bg: #08080a;
+            --cell-revealed-border: #1c1d22;
+        }
+        :root[data-bg="slate"], body[data-bg="slate"] {
+            --cell-bg: #454d5b;
+            --cell-border: #596374;
+            --cell-hover-bg: #515a6a;
+            --cell-revealed-bg: #262b33;
+            --cell-revealed-border: #39404b;
         }
 
-        * {
+        :root[data-theme-mode="light"],
+        body[data-theme-mode="light"] {
+            --cell-bg: #ddd6c5;
+            --cell-border: #bfb6a1;
+            --cell-hover-bg: #d1c8b4;
+            --cell-revealed-bg: #f9f6ee;
+            --cell-revealed-border: #e3dccb;
+            --flag-color: #b91c1c;
+            --qmark-color: #b45309;
+            --mine-color: #b91c1c;
+            --num-1: #1d4ed8;
+            --num-2: #15803d;
+            --num-3: #b91c1c;
+            --num-4: #4338ca;
+            --num-5: #9a3412;
+            --num-6: #0e7490;
+            --num-7: #1f2937;
+            --num-8: #4b5563;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
             user-select: none;
+            -webkit-user-select: none;
         }
 
         body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
-            padding: 1rem;
-            overflow-x: hidden;
-        }
-
-        .header-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 900px;
-            margin-bottom: 0.75rem;
-            z-index: 10;
-        }
-
-        .back-btn {
-            color: var(--text-main);
-            text-decoration: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: color 0.2s ease;
-        }
-
-        .back-btn:hover {
-            color: var(--primary-cyan);
-        }
-
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .theme-toggle {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            border: 1px solid var(--card-border);
-            background: var(--card-bg);
-            color: var(--text-main);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
             justify-content: center;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-            flex-shrink: 0;
+            position: relative;
         }
-        .theme-toggle:hover { border-color: var(--primary-cyan); color: var(--primary-cyan); }
-        .icon-sun { display: none; }
-        [data-theme="dark"] .icon-moon { display: none; }
-        [data-theme="dark"] .icon-sun { display: inline; }
 
-        /* Controls & Mode Bar */
-        .controls-bar {
-            display: flex;
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-            width: 100%;
-            max-width: 900px;
-            justify-content: space-between;
+        .cg-seg-group {
+            display: inline-flex;
             align-items: center;
-            flex-wrap: wrap;
+            gap: 0.2rem;
+            padding: 0.2rem;
+            height: 36px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
 
-        .mode-toggle {
-            display: flex;
-            gap: 0.4rem;
-            background: var(--card-bg);
-            padding: 0.3rem;
-            border-radius: 12px;
-            border: 1px solid var(--card-border);
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .cg-seg-group {
+                background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+            }
         }
 
         .mode-btn {
             background: transparent;
             border: none;
-            color: var(--text-muted);
-            padding: 0.45rem 0.9rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.85rem;
+            color: var(--ink-muted);
+            padding: 0.26rem 0.56rem;
+            border-radius: calc(var(--r-sm) - 1px);
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 0.74rem;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background 0.14s ease, color 0.14s ease;
+            white-space: nowrap;
         }
 
+        .mode-btn:hover { color: var(--ink); }
         .mode-btn.active {
-            background: var(--primary-cyan);
+            background: var(--accent);
             color: var(--accent-fg);
-            font-weight: 700;
         }
 
-        .btn-action {
-            padding: 0.65rem 1.2rem;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            background: var(--soft-bg);
-            color: var(--text-main);
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            transition: all 0.2s ease;
-        }
-
-        .btn-action:hover {
-            border-color: var(--primary-cyan);
-            color: var(--primary-cyan);
-        }
-
-        .btn-primary {
-            background: var(--btn-primary-bg);
-            border: 1px solid var(--btn-primary-border);
-            color: var(--btn-primary-fg);
-        }
-        .btn-primary:hover { opacity: 0.9; color: var(--btn-primary-fg); border-color: var(--btn-primary-border); }
-
-        /* Main Game Layout Grid */
-        .main-layout {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1.25rem;
-            width: 100%;
-            max-width: 1200px;
-            align-items: start;
-        }
-
-        /* Board Container */
-        .game-wrapper {
+        .arena-stage {
             position: relative;
-            box-shadow: 0 18px 44px var(--shadow-board);
-            border-radius: 20px;
-            overflow: auto;
-            border: 1px solid var(--card-border);
-            background: var(--card-bg);
-            width: 100%;
-            margin: 0 auto;
-            padding: 1rem;
+            z-index: 5;
+            width: 100vw;
+            height: 100dvh;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 52px)
+                     max(14px, env(safe-area-inset-right))
+                     calc(max(12px, env(safe-area-inset-bottom)) + 52px)
+                     max(14px, env(safe-area-inset-left));
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
         }
 
-        /* Top Info Bar (mines, timer, reset) */
-        .info-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-            padding: 0.6rem 1rem;
-            background: var(--soft-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 12px;
-            min-width: 280px;
+        .status-strip {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.24rem 0.7rem;
+            text-align: center;
+            max-width: calc(100vw - 28px);
         }
 
-        .info-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 1.1rem;
-            font-weight: 800;
-            color: var(--primary-cyan);
-        }
-
-        .info-item i {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-
-        .reset-btn {
-            width: 42px;
-            height: 42px;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-            background: var(--card-bg);
-            color: var(--text-main);
-            font-size: 1.1rem;
-            cursor: pointer;
+        .game-wrapper {
+            position: relative;
+            box-shadow: var(--shadow-1);
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-1);
+            padding: 0.65rem;
+            max-width: 100%;
+            max-height: calc(100dvh - 150px);
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.2s ease;
+            overflow: hidden;
         }
 
-        .reset-btn:hover {
-            border-color: var(--primary-cyan);
-            color: var(--primary-cyan);
+        .board-scroll {
+            max-width: 100%;
+            max-height: 100%;
+            overflow: auto;
+            display: flex;
+            justify-content: flex-start;
         }
 
-        /* Board Grid */
         #board {
             display: grid;
             gap: 2px;
-            margin: 0 auto;
             width: fit-content;
+            margin: auto;
         }
 
         .cell {
@@ -300,19 +194,21 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: calc(var(--cell-size) * 0.42);
+            font-family: var(--font-mono);
+            font-size: calc(var(--cell-size) * 0.46);
             font-weight: 800;
             cursor: pointer;
             position: relative;
-            transition: background 0.1s ease;
+            transition: background 0.1s ease, border-color 0.1s ease;
             background: var(--cell-bg);
             border: 1px solid var(--cell-border);
-            border-radius: 4px;
+            border-radius: 3px;
+            touch-action: manipulation;
         }
 
-        .cell:hover {
+        .cell:hover:not(.revealed) {
             background: var(--cell-hover-bg);
-            border-color: var(--cell-hover-border);
+            border-color: var(--accent);
         }
 
         .cell.revealed {
@@ -321,33 +217,62 @@
             cursor: default;
         }
 
-        .cell.revealed:hover {
-            background: var(--cell-revealed-bg);
-            border-color: var(--cell-revealed-border);
+        .cell.revealed[data-num]:not([data-num="0"]) {
+            cursor: pointer;
+        }
+
+        .cell.cascade-pop {
+            animation: tileFlipIn 0.22s ease backwards;
+        }
+
+        @keyframes tileFlipIn {
+            from { transform: scale(0.76); opacity: 0.45; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .game-wrapper.board-shake {
+            animation: boardShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+
+        @keyframes boardShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-6px, 3px); }
+            40% { transform: translate(6px, -4px); }
+            60% { transform: translate(-4px, -2px); }
+            80% { transform: translate(4px, 2px); }
         }
 
         .cell.flagged {
             color: var(--flag-color);
         }
 
+        .cell.question {
+            color: var(--qmark-color);
+        }
+
         .cell.mine {
             color: var(--mine-color);
-            background: rgba(192, 57, 43, 0.10);
+            background: var(--wrong-dim);
         }
 
         .cell.mine-hit {
-            background: rgba(192, 57, 43, 0.35) !important;
-            border-color: #c0392b !important;
+            background: rgba(220, 38, 38, 0.45) !important;
+            border-color: var(--wrong-red) !important;
         }
 
         .cell.wrong-flag {
-            background: rgba(192, 57, 43, 0.15) !important;
-            border-color: #b3423b !important;
+            background: var(--wrong-dim) !important;
+            border-color: var(--wrong-red) !important;
+            color: var(--wrong-red);
         }
 
         .cell.winning {
-            background: rgba(77, 122, 80, 0.12) !important;
-            border-color: #4d7a50 !important;
+            background: var(--correct-dim) !important;
+            border-color: var(--correct-green) !important;
+        }
+
+        .cell.hint-flash {
+            box-shadow: inset 0 0 0 2px var(--correct-green);
         }
 
         .num-1 { color: var(--num-1); }
@@ -359,197 +284,172 @@
         .num-7 { color: var(--num-7); }
         .num-8 { color: var(--num-8); }
 
-        /* Sidebar Info Box */
-        .sidebar {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            width: 100%;
+        /* Bottom Floating Controls */
+        .cg-hud-bl {
+            justify-content: center;
+            right: max(12px, env(safe-area-inset-right));
         }
 
-        .panel {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 1rem;
-            box-shadow: 0 10px 30px var(--shadow-card);
+        .fab-flag-active {
+            background: var(--accent) !important;
+            border-color: var(--accent) !important;
+            color: var(--accent-fg) !important;
         }
 
-        .panel h3 {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 0.5rem;
-        }
-
-        .status-msg {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--primary-cyan);
-        }
-
-        /* Scoreboard */
-        .scoreboard {
+        /* Stats & Post-Game Cards */
+        .stats-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 0.5rem;
         }
 
-        .score-item {
+        .stat-box {
             text-align: center;
             padding: 0.6rem 0.4rem;
-            background: var(--soft-bg);
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
         }
 
-        .score-item .score-label {
-            font-size: 0.7rem;
-            color: var(--text-muted);
+        .stat-box .lbl {
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            color: var(--ink-muted);
         }
 
-        .score-item .score-value {
-            font-size: 1.4rem;
+        .stat-box .val {
+            font-size: 1.3rem;
             font-weight: 800;
-            margin-top: 0.2rem;
+            color: var(--accent);
+            margin-top: 0.15rem;
         }
 
-        .score-item.wins .score-value { color: var(--primary-cyan); }
-        .score-item.losses .score-value { color: var(--primary-magenta); }
-        .score-item.best .score-value { color: var(--text-muted); }
-
-        /* How to Play */
-        .how-to-play {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.6;
+        .cg-fx-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 150;
+            overflow: hidden;
         }
 
-        .how-to-play ul {
-            list-style: none;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
+        .cg-confetti {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            pointer-events: none;
         }
 
-        .how-to-play li {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.5rem;
-        }
-
-        .how-to-play i {
-            color: var(--primary-cyan);
-            margin-top: 0.2rem;
-            font-size: 0.75rem;
-        }
-
-        /* Desktop Layout Adaptations */
-        @media (min-width: 850px) {
-            .main-layout {
-                grid-template-columns: 1fr 280px;
+        @media (max-width: 640px) {
+            .arena-stage {
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 84px);
+                padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
             }
-            .sidebar { height: 100%; }
+            .game-wrapper {
+                max-height: calc(100dvh - 185px);
+                padding: 0.45rem;
+            }
         }
-
-        /* Note: cell sizing is fully controlled by JS (inline --cell-size),
-           so no CSS override for #board is needed here. */
     </style>
 </head>
 <body>
 
-    <div class="header-bar">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <div class="header-right">
-            <h2>Minesweeper</h2>
-            <button id="theme-toggle" class="theme-toggle" title="Toggle light / dark mode" aria-label="Toggle theme">
-                <i class="fa-solid fa-sun icon-sun"></i>
-                <i class="fa-solid fa-moon icon-moon"></i>
-            </button>
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill" id="mine-counter" title="Mines Remaining">
+            <i class="fa-solid fa-bomb"></i> <span>10</span>
         </div>
-    </div>
-
-    <!-- Difficulty & Controls Bar -->
-    <div class="controls-bar">
-        <div class="mode-toggle">
+        <div class="cg-hud-pill" id="timer" title="Elapsed Time">
+            <i class="fa-solid fa-stopwatch"></i> <span>0</span>s
+        </div>
+        <div class="cg-seg-group" role="group" aria-label="Difficulty">
             <button class="mode-btn active" id="btn-beginner">Beginner</button>
-            <button class="mode-btn" id="btn-intermediate">Intermediate</button>
+            <button class="mode-btn" id="btn-intermediate">Inter</button>
             <button class="mode-btn" id="btn-expert">Expert</button>
         </div>
-
-        <button class="btn-action btn-primary" id="btn-new-game"><i class="fa-solid fa-rotate-right"></i> New Game</button>
+        <div class="cg-hud-pill" title="Best Time">
+            Best <strong id="hud-best">--</strong>
+        </div>
     </div>
 
-    <div class="main-layout">
-        <!-- Board -->
-        <div class="game-wrapper">
-            <div class="info-bar">
-                <div class="info-item" id="mine-counter"><i class="fa-solid fa-bomb"></i> <span>10</span></div>
-                <button class="reset-btn" id="btn-reset" title="Reset Game"><i class="fa-solid fa-face-smile"></i></button>
-                <div class="info-item" id="timer"><i class="fa-solid fa-stopwatch"></i> <span>0</span></div>
+    <div class="cg-topbar-actions"></div>
+
+    <main class="arena-stage">
+        <div id="status" class="status-strip">Click any cell to start!</div>
+        <div class="game-wrapper" id="game-wrapper">
+            <div class="board-scroll">
+                <div id="board"></div>
             </div>
-            <div id="board"></div>
         </div>
+    </main>
 
-        <!-- Sidebar Panel -->
-        <div class="sidebar">
-            <div class="panel">
-                <h3>STATUS</h3>
-                <div id="status" class="status-msg">Click a cell to start!</div>
+    <div class="cg-hud-bl">
+        <button class="cg-pill-btn" id="btn-touch-mode" title="Toggle Tap Mode (Reveal / Flag)">
+            <i class="fa-solid fa-magnifying-glass"></i> <span id="touch-mode-lbl">Mode: Reveal</span>
+        </button>
+        <button class="cg-pill-btn" id="btn-hint" title="Reveal Safe Cell">
+            <i class="fa-solid fa-lightbulb"></i> <span>Hint (<span id="hint-count">0</span>)</span>
+        </button>
+        <button class="cg-pill-btn" id="btn-qmark-toggle" title="Toggle Question Mark (?) Flag Cycle">
+            <i class="fa-solid fa-question"></i> <span id="qmark-lbl">?: Off</span>
+        </button>
+        <button class="cg-pill-btn" id="btn-reset" title="New Board">
+            <i class="fa-solid fa-face-smile"></i> <span>New Game</span>
+        </button>
+    </div>
+
+    <!-- Stats Modal -->
+    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Statistics">
+        <div class="cg-card">
+            <div class="cg-card-title">Minesweeper Record</div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="lbl">Wins</div><div class="val" id="score-wins">0</div></div>
+                <div class="stat-box"><div class="lbl">Losses</div><div class="val" id="score-losses">0</div></div>
+                <div class="stat-box"><div class="lbl">Best Time</div><div class="val" id="score-best">--</div></div>
             </div>
-
-            <div class="panel">
-                <h3>SCOREBOARD</h3>
-                <div class="scoreboard">
-                    <div class="score-item wins">
-                        <div class="score-label">Wins</div>
-                        <div class="score-value" id="score-wins">0</div>
-                    </div>
-                    <div class="score-item losses">
-                        <div class="score-label">Losses</div>
-                        <div class="score-value" id="score-losses">0</div>
-                    </div>
-                    <div class="score-item best">
-                        <div class="score-label">Best Time</div>
-                        <div class="score-value" id="score-best">--</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>HOW TO PLAY</h3>
-                <div class="how-to-play">
-                    <ul>
-                        <li><i class="fa-solid fa-chevron-right"></i> Left-click to reveal a cell</li>
-                        <li><i class="fa-solid fa-chevron-right"></i> Right-click to flag a mine</li>
-                        <li><i class="fa-solid fa-chevron-right"></i> Numbers show adjacent mines</li>
-                        <li><i class="fa-solid fa-chevron-right"></i> Reveal all safe cells to win</li>
-                        <li><i class="fa-solid fa-chevron-right"></i> First click is always safe</li>
-                    </ul>
-                </div>
+            <div class="cg-btn-row" style="justify-content: space-between;">
+                <button class="cg-btn-ghost" id="btn-reset-stats">Reset Stats</button>
+                <button class="cg-btn-primary" id="btn-close-stats">Close</button>
             </div>
         </div>
     </div>
 
-    <script>
-        // Theme toggle — dark is the default, persisted across all games
-        (function () {
-            var KEY = 'cg_theme';
-            var theme = 'dark';
-            try { theme = localStorage.getItem(KEY) || 'dark'; } catch (e) {}
-            document.documentElement.setAttribute('data-theme', theme);
-            var btn = document.getElementById('theme-toggle');
-            if (btn) btn.addEventListener('click', function () {
-                theme = theme === 'dark' ? 'light' : 'dark';
-                try { localStorage.setItem(KEY, theme); } catch (e) {}
-                document.documentElement.setAttribute('data-theme', theme);
-            });
-        })();
-    </script>
+    <!-- Post-Game Summary Modal -->
+    <div class="cg-overlay" id="summary-overlay" role="dialog" aria-modal="true" aria-label="Board Summary">
+        <div class="cg-card">
+            <div class="cg-card-title" id="summary-title">Board Cleared!</div>
+            <div class="cg-card-sub" id="summary-sub">3BV &amp; Efficiency breakdown</div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="lbl">Time</div><div class="val" id="sum-time">0s</div></div>
+                <div class="stat-box"><div class="lbl">3BV</div><div class="val" id="sum-3bv">0</div></div>
+                <div class="stat-box"><div class="lbl">3BV/s</div><div class="val" id="sum-3bvs">0.0</div></div>
+                <div class="stat-box"><div class="lbl">Efficiency</div><div class="val" id="sum-eff">100%</div></div>
+                <div class="stat-box"><div class="lbl">Clicks</div><div class="val" id="sum-clicks">0</div></div>
+                <div class="stat-box"><div class="lbl">Hints</div><div class="val" id="sum-hints">0</div></div>
+            </div>
+            <div class="cg-btn-row" style="justify-content: flex-end;">
+                <button class="cg-btn-ghost" id="btn-close-summary">Inspect Board</button>
+                <button class="cg-btn-primary" id="btn-summary-retry">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Help">
+        <div class="cg-card">
+            <div class="cg-card-title">How to Play Minesweeper</div>
+            <div class="cg-card-sub">
+                <strong>Reveal:</strong> Left-click (or tap in Reveal mode) to uncover safe cells. First click is always safe.<br>
+                <strong>Flag / ?:</strong> Right-click, long-press on touch, or switch to <strong>Mode: Flag</strong> to mark mines. Enable <strong>?: On</strong> to cycle 🚩 → ? → blank.<br>
+                <strong>Chord-Click:</strong> Click a revealed number once its adjacent flags match the number to auto-clear all remaining neighbors!
+            </div>
+            <div class="cg-btn-row" style="justify-content: flex-end;">
+                <button class="cg-btn-primary" id="btn-close-help">Got it</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-fx-layer" id="fx-layer" aria-hidden="true"></div>
 
     <script src="minesweeper.js"></script>
 </body>

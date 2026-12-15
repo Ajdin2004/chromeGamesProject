@@ -1,81 +1,4 @@
-// --- Web Audio Synthesizer ---
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-const Sound = {
-    move() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
-    },
-    capture() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(450, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.12);
-    },
-    win() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.setValueAtTime(600, now + 0.1);
-        osc.frequency.setValueAtTime(800, now + 0.2);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-    },
-    lose() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.3);
-    },
-    draw() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.setValueAtTime(300, now + 0.15);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.2);
-    }
-};
-
-// --- Piece Constants ---
-// 'r' = black man (AI), 'R' = black king
-// 'b' = white man (Player), 'B' = white king
+// --- Checkers Engine + Fullscreen CG Shell Integration ---
 const PIECE_SYMBOLS = {
     'r': '●', 'R': '●',
     'b': '●', 'B': '●'
@@ -86,8 +9,10 @@ const PIECE_VALUES = {
     'b': -100, 'B': -300
 };
 
-// --- Initial Board Setup ---
-// Red (AI) at top (rows 0-2), Blue (Player) at bottom (rows 5-7)
+const STATS_KEY = 'checkers_stats';
+const WINS_KEY = 'checkers_wins';
+const AUTOSAVE_KEY = 'neon_checkers_autosave';
+
 function createInitialBoard() {
     const board = Array(8).fill(null).map(() => Array(8).fill('.'));
     for (let r = 0; r < 3; r++) {
@@ -105,22 +30,27 @@ function createInitialBoard() {
 
 // --- Engine State ---
 let boardState = [];
-let turn = 'b'; // 'b' = Blue (Player) starts, 'r' = Red (AI)
+let turn = 'b'; // 'b' = White (Player) starts, 'r' = Dark (AI/P2)
 let selectedSquare = null;
 let lastMove = null;
+let hintMove = null;
 let validMoves = [];
 let moveLog = [];
+let undoStack = [];
 let gameMode = 'ai'; // 'ai' or '2p'
 let aiDifficulty = 3;
 let isAnimating = false;
 let gameOver = false;
-let noCaptureCount = 0; 
-let multiJumpPiece = null; 
-let multiJumpFrom = null; 
+let noCaptureCount = 0;
+let multiJumpPiece = null;
+let multiJumpFrom = null;
+let boardFlipped = false;
+let aiTimeoutId = null;
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
+const jumpBannerEl = document.getElementById('jump-banner');
 const moveLogEl = document.getElementById('move-log');
 const diffSlider = document.getElementById('difficulty-slider');
 const diffVal = document.getElementById('diff-val');
@@ -129,21 +59,160 @@ const btn2p = document.getElementById('btn-2p');
 const scoreWins = document.getElementById('score-wins');
 const scoreLosses = document.getElementById('score-losses');
 const scoreDraws = document.getElementById('score-draws');
+const hudTurnEl = document.getElementById('hud-turn');
+const hudWldEl = document.getElementById('hud-wld');
+const countWhiteEl = document.getElementById('count-white');
+const countRedEl = document.getElementById('count-red');
+const pieceBarWhiteEl = document.getElementById('piece-bar-white');
+const btnUndo = document.getElementById('btn-undo');
+const btnHint = document.getElementById('btn-hint');
+const statsOverlay = document.getElementById('stats-overlay');
+const helpOverlay = document.getElementById('help-overlay');
+const fxLayer = document.getElementById('fx-layer');
+
+// --- Shell & SFX Helpers ---
+function playSfx(name) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(name);
+    }
+}
+
+function showToast(msg, icon) {
+    if (window.CG && typeof window.CG.toast === 'function') {
+        window.CG.toast(msg, icon);
+    }
+}
+
+function isMotionOn() {
+    if (window.CG && typeof window.CG.getTheme === 'function') {
+        return window.CG.getTheme().motion === 'on';
+    }
+    return true;
+}
+
+function spawnBurst(sqEl, color, count = 14) {
+    if (!isMotionOn() || !sqEl || !fxLayer) return;
+    const rect = sqEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const accent = color || (window.CG ? window.CG.getTheme().accent : '#f4b942');
+    for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'cg-particle';
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.background = i % 2 === 0 ? '#f4b942' : accent;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const dist = 22 + Math.random() * 40;
+        fxLayer.appendChild(p);
+        p.animate(
+            [
+                { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0.2)`, opacity: 0 }
+            ],
+            { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+        ).onfinish = () => p.remove();
+    }
+}
 
 // --- Scoreboard Persistence ---
-const STATS_KEY = 'checkers_stats';
 function loadStats() {
-    try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { wins: 0, losses: 0, draws: 0 }; }
-    catch (e) { return { wins: 0, losses: 0, draws: 0 }; }
+    try {
+        const parsed = JSON.parse(localStorage.getItem(STATS_KEY));
+        return {
+            wins: Number(parsed && parsed.wins) || 0,
+            losses: Number(parsed && parsed.losses) || 0,
+            draws: Number(parsed && parsed.draws) || 0
+        };
+    } catch (e) {
+        return { wins: 0, losses: 0, draws: 0 };
+    }
 }
+
 function saveStats(stats) {
-    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
+    try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+        localStorage.setItem(WINS_KEY, String(Number(stats.wins) || 0));
+    } catch (e) { /* ignore */ }
 }
+
 function updateScoreboard() {
     const stats = loadStats();
+    try {
+        localStorage.setItem(WINS_KEY, String(stats.wins));
+    } catch (e) { /* ignore */ }
     scoreWins.textContent = stats.wins;
     scoreLosses.textContent = stats.losses;
     scoreDraws.textContent = stats.draws;
+    hudWldEl.textContent = `${stats.wins}/${stats.losses}/${stats.draws}`;
+}
+
+// --- Piece Count & Capture Ring Helpers ---
+function getSideCaptureSquares(board, side) {
+    const coords = [];
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const p = board[r][c];
+            if (p === '.') continue;
+            const belongs = side === 'r' ? isRedPiece(p) : isBluePiece(p);
+            if (belongs && getCaptureMovesForPiece(r, c, board).length > 0) {
+                coords.push({ r, c });
+            }
+        }
+    }
+    return coords;
+}
+
+function updatePieceCountBar() {
+    let whiteCount = 0, whiteKings = 0;
+    let redCount = 0, redKings = 0;
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const p = boardState[r][c];
+            if (p === 'b') whiteCount++;
+            else if (p === 'B') { whiteCount++; whiteKings++; }
+            else if (p === 'r') redCount++;
+            else if (p === 'R') { redCount++; redKings++; }
+        }
+    }
+    countWhiteEl.textContent = `White: ${whiteCount} (${whiteKings}K)`;
+    countRedEl.textContent = `Dark: ${redCount} (${redKings}K)`;
+    const total = whiteCount + redCount;
+    const pct = total > 0 ? Math.round((whiteCount / total) * 100) : 50;
+    pieceBarWhiteEl.style.width = `${pct}%`;
+}
+
+// --- Undo Snapshots ---
+function cloneSnapshot() {
+    return {
+        boardState: JSON.parse(JSON.stringify(boardState)),
+        turn,
+        lastMove: lastMove ? { ...lastMove } : null,
+        moveLog: [...moveLog],
+        gameOver,
+        noCaptureCount,
+        multiJumpPiece: multiJumpPiece ? { ...multiJumpPiece } : null,
+        multiJumpFrom: multiJumpFrom ? { ...multiJumpFrom } : null
+    };
+}
+
+function restoreSnapshot(snap) {
+    boardState = JSON.parse(JSON.stringify(snap.boardState));
+    turn = snap.turn;
+    lastMove = snap.lastMove ? { ...snap.lastMove } : null;
+    moveLog = [...snap.moveLog];
+    gameOver = snap.gameOver;
+    noCaptureCount = snap.noCaptureCount;
+    multiJumpPiece = snap.multiJumpPiece ? { ...snap.multiJumpPiece } : null;
+    multiJumpFrom = snap.multiJumpFrom ? { ...snap.multiJumpFrom } : null;
+    selectedSquare = null;
+    validMoves = [];
+    hintMove = null;
+}
+
+function updateActionButtons() {
+    btnUndo.disabled = undoStack.length === 0 || isAnimating;
+    btnHint.disabled = gameOver || isAnimating || (gameMode === 'ai' && turn === 'r');
 }
 
 // --- Board Rendering ---
@@ -163,6 +232,15 @@ function renderBoard() {
         }
     }
 
+    const captureSquares = !gameOver ? getSideCaptureSquares(boardState, turn) : [];
+    const showJumpAlert = !gameOver && (Boolean(multiJumpPiece) || captureSquares.length > 0);
+    jumpBannerEl.classList.toggle('visible', showJumpAlert);
+    if (multiJumpPiece) {
+        jumpBannerEl.textContent = 'Multi-Jump Required!';
+    } else if (captureSquares.length > 0) {
+        jumpBannerEl.textContent = 'Jump Available!';
+    }
+
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
             const sq = boardEl.children[r * 8 + c];
@@ -179,77 +257,91 @@ function renderBoard() {
                 if (lastMove.toR === r && lastMove.toC === c) sq.classList.add('last-move-to');
             }
 
+            if (hintMove) {
+                if (hintMove.fromR === r && hintMove.fromC === c) sq.classList.add('hint-from');
+                if (hintMove.toR === r && hintMove.toC === c) sq.classList.add('hint-to');
+            }
+
+            if (multiJumpPiece && multiJumpPiece.r === r && multiJumpPiece.c === c) {
+                sq.classList.add('must-jump');
+            } else if (captureSquares.some(cs => cs.r === r && cs.c === c)) {
+                sq.classList.add('capture-available');
+            }
+
             const isMove = validMoves.some(m => m.r === r && m.c === c);
             if (isMove) {
-                if (boardState[r][c] !== '.') sq.classList.add('valid-capture');
+                if (validMoves.find(m => m.r === r && m.c === c)?.capture) sq.classList.add('valid-capture');
                 else sq.classList.add('valid-move');
             }
 
             let pSpan = sq.querySelector('.piece');
             if (piece !== '.') {
                 const isRed = piece === 'r' || piece === 'R';
-                const isKing = piece === 'R' || piece === 'B';
+                const isKingPiece = piece === 'R' || piece === 'B';
                 if (!pSpan) {
                     pSpan = document.createElement('span');
                     sq.appendChild(pSpan);
                 }
-                // Updated CSS reference to blue-piece
-                pSpan.className = `piece ${isRed ? 'red-piece' : 'blue-piece'}${isKing ? ' king' : ''}`;
+                pSpan.className = `piece ${isRed ? 'red-piece' : 'blue-piece'}${isKingPiece ? ' king' : ''}`;
                 pSpan.textContent = PIECE_SYMBOLS[piece];
-                pSpan.style.transform = 'none';
+                pSpan.style.transform = '';
                 pSpan.style.zIndex = '1';
             } else if (pSpan) {
                 pSpan.remove();
             }
         }
     }
+
+    updatePieceCountBar();
 }
 
 // --- Animated Piece Motion Handler ---
 function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
-    isAnimating = true;
-
     const fromSq = boardEl.children[fromR * 8 + fromC];
     const toSq = boardEl.children[toR * 8 + toC];
     const pieceEl = fromSq ? fromSq.querySelector('.piece') : null;
 
-    if (!fromSq || !toSq || !pieceEl) {
+    if (!isMotionOn() || !fromSq || !toSq || !pieceEl) {
         makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
-        isAnimating = false;
+        afterMoveDispatch(toR, toC);
         return;
     }
 
+    isAnimating = true;
+    updateActionButtons();
+
     const fromRect = fromSq.getBoundingClientRect();
     const toRect = toSq.getBoundingClientRect();
-
     const deltaX = toRect.left - fromRect.left;
     const deltaY = toRect.top - fromRect.top;
 
     pieceEl.style.zIndex = '100';
-    pieceEl.style.transition = 'transform 0.2s ease-in-out';
+    pieceEl.style.transition = 'transform 0.18s ease-in-out';
     pieceEl.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
 
     setTimeout(() => {
         makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
         isAnimating = false;
+        updateActionButtons();
+        afterMoveDispatch(toR, toC);
+    }, 185);
+}
 
-        if (multiJumpPiece) {
-            selectedSquare = { r: toR, c: toC };
-            validMoves = getCaptureMovesForPiece(toR, toC, boardState);
-            renderBoard();
-            
-            // FIX: Ensure the AI continues its multi-jump sequence
-            if (gameMode === 'ai' && turn === 'r' && !gameOver) {
-                setTimeout(triggerAiMove, 250);
-            }
-            return;
-        }
+function afterMoveDispatch(toR, toC) {
+    if (multiJumpPiece) {
+        selectedSquare = { r: toR, c: toC };
+        validMoves = getCaptureMovesForPiece(toR, toC, boardState);
+        renderBoard();
 
-        // Trigger AI for a normal turn
         if (gameMode === 'ai' && turn === 'r' && !gameOver) {
-            setTimeout(triggerAiMove, 250);
+            aiTimeoutId = setTimeout(triggerAiMove, 230);
         }
-    }, 200);
+        return;
+    }
+
+    if (gameMode === 'ai' && turn === 'r' && !gameOver) {
+        aiTimeoutId = setTimeout(triggerAiMove, 230);
+    }
 }
 
 // --- Move Generation ---
@@ -273,8 +365,8 @@ function getSimpleMovesForPiece(r, c, board) {
     const king = isKing(piece);
     const dirs = [];
 
-    if (red || king) dirs.push([1, -1], [1, 1]); 
-    if (!red || king) dirs.push([-1, -1], [-1, 1]); 
+    if (red || king) dirs.push([1, -1], [1, 1]);
+    if (!red || king) dirs.push([-1, -1], [-1, 1]);
 
     for (const [dr, dc] of dirs) {
         const nr = r + dr;
@@ -294,8 +386,8 @@ function getCaptureMovesForPiece(r, c, board) {
     const king = isKing(piece);
     const dirs = [];
 
-    if (red || king) dirs.push([1, -1], [1, 1]); 
-    if (!red || king) dirs.push([-1, -1], [-1, 1]); 
+    if (red || king) dirs.push([1, -1], [1, 1]);
+    if (!red || king) dirs.push([-1, -1], [-1, 1]);
 
     for (const [dr, dc] of dirs) {
         const mr = r + dr;
@@ -317,10 +409,8 @@ function getCaptureMovesForPiece(r, c, board) {
     return moves;
 }
 
-// --- Updated Move Generation ---
 function getAllMovesForSide(board, side) {
     const allMoves = [];
-
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
             const piece = board[r][c];
@@ -328,7 +418,6 @@ function getAllMovesForSide(board, side) {
             const isSidePiece = side === 'r' ? isRedPiece(piece) : isBluePiece(piece);
             if (!isSidePiece) continue;
 
-            // Check captures and simple moves independently per piece
             const captures = getCaptureMovesForPiece(r, c, board);
             if (captures.length > 0) {
                 for (const m of captures) {
@@ -351,12 +440,18 @@ function hasCaptureMoves(r, c, board) {
 
 // --- Game Flow ---
 function initBoard() {
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
     boardState = createInitialBoard();
-    turn = 'b'; // Ensure Blue (Player) starts
+    turn = 'b';
     selectedSquare = null;
     lastMove = null;
+    hintMove = null;
     validMoves = [];
     moveLog = [];
+    undoStack = [];
     gameOver = false;
     isAnimating = false;
     noCaptureCount = 0;
@@ -365,18 +460,15 @@ function initBoard() {
     renderLog();
     renderBoard();
     updateStatus();
-    
-    // In case you ever swap to let AI start first:
+    updateActionButtons();
+
     if (gameMode === 'ai' && turn === 'r') {
-        setTimeout(triggerAiMove, 250);
+        aiTimeoutId = setTimeout(triggerAiMove, 250);
     }
 }
 
 function handleSquareClick(r, c) {
     if (isAnimating || gameOver) return;
-    initAudio();
-    
-    // Prevent player from clicking when it's AI's (Red) turn
     if (gameMode === 'ai' && turn === 'r') return;
 
     const piece = boardState[r][c];
@@ -390,15 +482,24 @@ function handleSquareClick(r, c) {
             renderBoard();
             return;
         }
-        selectedSquare = null;
-        validMoves = [];
-        renderBoard();
+        if (selectedSquare) {
+            const targetMove = validMoves.find(m => m.r === r && m.c === c);
+            if (targetMove) {
+                const fromR = selectedSquare.r;
+                const fromC = selectedSquare.c;
+                selectedSquare = null;
+                validMoves = [];
+                hintMove = null;
+                animateAndMove(fromR, fromC, r, c, targetMove.capturedR, targetMove.capturedC);
+                return;
+            }
+        }
         return;
     }
 
-    // Select own piece
     if (piece !== '.' && ((turn === 'r' && isRed) || (turn === 'b' && isBlue))) {
         selectedSquare = { r, c };
+        hintMove = null;
         validMoves = getValidMovesForPiece(r, c, boardState);
         renderBoard();
         return;
@@ -411,6 +512,7 @@ function handleSquareClick(r, c) {
             const fromC = selectedSquare.c;
             selectedSquare = null;
             validMoves = [];
+            hintMove = null;
             animateAndMove(fromR, fromC, r, c, targetMove.capturedR, targetMove.capturedC);
         } else {
             selectedSquare = null;
@@ -420,30 +522,29 @@ function handleSquareClick(r, c) {
     }
 }
 
-// Update individual piece validation so clicking a non-capturing piece works normally if it has a legal move
 function getValidMovesForPiece(r, c, board) {
     const piece = board[r][c];
     if (piece === '.') return [];
-
     const captures = getCaptureMovesForPiece(r, c, board);
-    if (captures.length > 0) {
-        return captures;
-    }
+    if (captures.length > 0) return captures;
     return getSimpleMovesForPiece(r, c, board);
 }
 
 function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
+    undoStack.push(cloneSnapshot());
+    hintMove = null;
+
     const piece = boardState[fromR][fromC];
     const isCapture = capturedR != null && capturedC != null;
 
     lastMove = { fromR, fromC, toR, toC };
 
     if (isCapture) {
-        Sound.capture();
+        playSfx('combo');
         boardState[capturedR][capturedC] = '.';
         noCaptureCount = 0;
     } else {
-        Sound.move();
+        playSfx('move');
         noCaptureCount++;
     }
 
@@ -459,6 +560,11 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
         promoted = true;
     }
 
+    if (promoted) {
+        playSfx('combo');
+        spawnBurst(boardEl.children[toR * 8 + toC], '#f4b942', 16);
+    }
+
     const colNames = ['a','b','c','d','e','f','g','h'];
     const notation = `${piece.toUpperCase()}${colNames[fromC]}${8-fromR} ${isCapture ? '×' : '→'} ${colNames[toC]}${8-toR}${promoted ? ' (King)' : ''}`;
     moveLog.push(notation);
@@ -468,7 +574,8 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
         multiJumpPiece = { r: toR, c: toC };
         multiJumpFrom = { r: fromR, c: fromC };
         renderBoard();
-        return; 
+        updateActionButtons();
+        return;
     }
 
     multiJumpPiece = null;
@@ -480,8 +587,7 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     const opponentMoves = getAllMovesForSide(boardState, opponent);
 
     if (opponentMoves.length === 0) {
-        // Reflect Blue instead of Black
-        const winner = opponent === 'r' ? 'Blue' : 'Red';
+        const winner = opponent === 'r' ? 'White' : 'Dark';
         handleGameEnd(winner);
         return;
     }
@@ -493,6 +599,7 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
 
     updateStatus();
     renderBoard();
+    updateActionButtons();
     autoSaveGame();
 }
 
@@ -502,28 +609,32 @@ function handleGameEnd(winner) {
 
     if (winner === null) {
         statusEl.textContent = "Draw!";
-        Sound.draw();
+        playSfx('click');
         stats.draws++;
     } else if (gameMode === 'ai') {
-        if (winner === 'Blue') {
-            statusEl.textContent = "You Win! 🎉";
-            Sound.win();
+        if (winner === 'White') {
+            statusEl.textContent = "You Win!";
+            playSfx('win');
             stats.wins++;
+            spawnBurst(boardEl, null, 22);
         } else {
             statusEl.textContent = "AI Wins!";
-            Sound.lose();
+            playSfx('fail');
             stats.losses++;
         }
     } else {
         statusEl.textContent = `${winner} Wins!`;
-        Sound.win();
-        if (winner === 'Blue') stats.wins++;
+        playSfx('win');
+        if (winner === 'White') stats.wins++;
         else stats.losses++;
+        spawnBurst(boardEl, null, 22);
     }
 
+    hudTurnEl.textContent = 'Done';
     saveStats(stats);
     updateScoreboard();
     renderBoard();
+    updateActionButtons();
     autoSaveGame();
 }
 
@@ -532,8 +643,10 @@ function updateStatus() {
 
     if (gameMode === 'ai') {
         statusEl.textContent = turn === 'b' ? "Your Turn (White)" : "AI Thinking...";
+        hudTurnEl.textContent = turn === 'b' ? 'White' : 'AI';
     } else {
-        statusEl.textContent = turn === 'r' ? "Black's Turn" : "White's Turn";
+        statusEl.textContent = turn === 'r' ? "Dark's Turn" : "White's Turn";
+        hudTurnEl.textContent = turn === 'r' ? 'Dark' : 'White';
     }
 }
 
@@ -570,7 +683,6 @@ function evaluateBoard(board) {
 function minimax(board, depth, isMaximizing, alpha, beta) {
     if (depth === 0) return { score: evaluateBoard(board) };
 
-    // FIX: Red ('r') wants the score to go up (Maximize), Blue ('b') wants it down
     const side = isMaximizing ? 'r' : 'b';
     const moves = getAllMovesForSide(board, side);
 
@@ -600,13 +712,13 @@ function minimax(board, depth, isMaximizing, alpha, beta) {
         boardCopy[move.fromR][move.fromC] = '.';
 
         let promoted = false;
-        if (piece === 'r' && move.toR === 7) { 
-            boardCopy[move.toR][move.toC] = 'R'; 
-            promoted = true; 
+        if (piece === 'r' && move.toR === 7) {
+            boardCopy[move.toR][move.toC] = 'R';
+            promoted = true;
         }
-        if (piece === 'b' && move.toR === 0) { 
-            boardCopy[move.toR][move.toC] = 'B'; 
-            promoted = true; 
+        if (piece === 'b' && move.toR === 0) {
+            boardCopy[move.toR][move.toC] = 'B';
+            promoted = true;
         }
 
         let result;
@@ -651,13 +763,13 @@ function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta) {
         boardCopy[r][c] = '.';
 
         let promoted = false;
-        if (piece === 'r' && cap.r === 7) { 
-            boardCopy[cap.r][cap.c] = 'R'; 
-            promoted = true; 
+        if (piece === 'r' && cap.r === 7) {
+            boardCopy[cap.r][cap.c] = 'R';
+            promoted = true;
         }
-        if (piece === 'b' && cap.r === 0) { 
-            boardCopy[cap.r][cap.c] = 'B'; 
-            promoted = true; 
+        if (piece === 'b' && cap.r === 0) {
+            boardCopy[cap.r][cap.c] = 'B';
+            promoted = true;
         }
 
         let result;
@@ -681,6 +793,7 @@ function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta) {
 }
 
 function triggerAiMove() {
+    if (gameOver || gameMode !== 'ai' || turn !== 'r') return;
     let depth;
     switch (aiDifficulty) {
         case 1: depth = 2; break;
@@ -692,8 +805,6 @@ function triggerAiMove() {
     }
 
     let finalMove = null;
-
-    // FIX: If the AI is locked into a multi-jump, it must jump again with that specific piece
     if (multiJumpPiece) {
         const captures = getCaptureMovesForPiece(multiJumpPiece.r, multiJumpPiece.c, boardState);
         if (captures.length > 0) {
@@ -708,13 +819,69 @@ function triggerAiMove() {
             };
         }
     } else {
-        // Normal minimax search
         const result = minimax(boardState, depth, true, -Infinity, Infinity);
         finalMove = result.move;
     }
 
     if (finalMove) {
         animateAndMove(finalMove.fromR, finalMove.fromC, finalMove.toR, finalMove.toC, finalMove.capturedR, finalMove.capturedC);
+    }
+}
+
+// --- Undo & Hint ---
+function undoMove() {
+    if (isAnimating || undoStack.length === 0) return;
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
+
+    if (gameMode === 'ai') {
+        let snap = undoStack.pop();
+        while (snap && snap.turn !== 'b' && undoStack.length > 0) {
+            snap = undoStack.pop();
+        }
+        if (snap) restoreSnapshot(snap);
+    } else {
+        const snap = undoStack.pop();
+        if (snap) restoreSnapshot(snap);
+    }
+
+    playSfx('click');
+    renderLog();
+    renderBoard();
+    updateStatus();
+    updateActionButtons();
+    autoSaveGame();
+}
+
+function showHint() {
+    if (isAnimating || gameOver) return;
+    if (gameMode === 'ai' && turn === 'r') return;
+
+    let bestMove = null;
+    if (multiJumpPiece) {
+        const captures = getCaptureMovesForPiece(multiJumpPiece.r, multiJumpPiece.c, boardState);
+        if (captures.length > 0) {
+            bestMove = {
+                fromR: multiJumpPiece.r,
+                fromC: multiJumpPiece.c,
+                toR: captures[0].r,
+                toC: captures[0].c
+            };
+        }
+    } else {
+        const isMax = turn === 'r';
+        const res = minimax(boardState, 4, isMax, -Infinity, Infinity);
+        bestMove = res.move;
+    }
+
+    if (bestMove) {
+        hintMove = bestMove;
+        playSfx('click');
+        renderBoard();
+        const colNames = ['a','b','c','d','e','f','g','h'];
+        showToast(`Hint: ${colNames[bestMove.fromC]}${8 - bestMove.fromR} → ${colNames[bestMove.toC]}${8 - bestMove.toR}`, 'fa-lightbulb');
     }
 }
 
@@ -733,61 +900,75 @@ function renderLog() {
 // --- Save / Load ---
 function autoSaveGame() {
     const saveState = { boardState, turn, moveLog, lastMove, aiDifficulty, gameMode, gameOver, noCaptureCount, multiJumpPiece, multiJumpFrom };
-    try { localStorage.setItem('neon_checkers_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
     autoSaveGame();
-    statusEl.textContent = "Game Saved Successfully!";
+    playSfx('click');
+    showToast("Game Saved!", 'fa-floppy-disk');
 }
 
 function loadSavedGame() {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('neon_checkers_autosave')); } catch (e) { saved = null; }
-    if (!saved) {
-        statusEl.textContent = "No Saved Game Found!";
+    try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
+    if (!saved || !saved.boardState) {
+        showToast("No saved game found!", 'fa-circle-exclamation');
         return;
     }
 
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
+
     boardState = saved.boardState;
-    turn = saved.turn;
+    turn = saved.turn || 'b';
     moveLog = saved.moveLog || [];
     lastMove = saved.lastMove || null;
     aiDifficulty = saved.aiDifficulty || 3;
     gameMode = saved.gameMode || 'ai';
-    gameOver = saved.gameOver || false;
+    gameOver = Boolean(saved.gameOver);
     noCaptureCount = saved.noCaptureCount || 0;
     multiJumpPiece = saved.multiJumpPiece || null;
     multiJumpFrom = saved.multiJumpFrom || null;
+    undoStack = [];
+    hintMove = null;
+    selectedSquare = null;
+    validMoves = [];
 
     diffSlider.value = aiDifficulty;
     diffVal.textContent = aiDifficulty;
 
     btnVsAi.classList.toggle('active', gameMode === 'ai');
     btn2p.classList.toggle('active', gameMode === '2p');
-    document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'flex' : 'none';
+    document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
 
     renderLog();
     renderBoard();
     updateStatus();
-    statusEl.textContent = "Game Loaded!";
+    updateActionButtons();
+    playSfx('click');
+    showToast("Saved game loaded!", 'fa-folder-open');
 }
 
 // --- Event Listeners ---
 diffSlider.addEventListener('input', (e) => {
-    aiDifficulty = parseInt(e.target.value);
+    aiDifficulty = parseInt(e.target.value, 10);
     diffVal.textContent = aiDifficulty;
 });
 
 btnVsAi.addEventListener('click', () => {
+    playSfx('click');
     gameMode = 'ai';
     btnVsAi.classList.add('active');
     btn2p.classList.remove('active');
-    document.getElementById('ai-difficulty-box').style.display = 'flex';
+    document.getElementById('ai-difficulty-box').style.display = 'inline-flex';
     initBoard();
 });
 
 btn2p.addEventListener('click', () => {
+    playSfx('click');
     gameMode = '2p';
     btn2p.classList.add('active');
     btnVsAi.classList.remove('active');
@@ -796,19 +977,85 @@ btn2p.addEventListener('click', () => {
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     initBoard();
 });
 
-document.getElementById('btn-save').addEventListener('click', () => {
-    initAudio();
-    manualSaveGame();
+btnUndo.addEventListener('click', undoMove);
+btnHint.addEventListener('click', showHint);
+
+document.getElementById('btn-flip').addEventListener('click', () => {
+    playSfx('click');
+    boardFlipped = !boardFlipped;
+    boardEl.classList.toggle('flipped', boardFlipped);
 });
 
-document.getElementById('btn-load').addEventListener('click', () => {
-    initAudio();
-    loadSavedGame();
+document.getElementById('btn-close-stats').addEventListener('click', () => {
+    playSfx('click');
+    statsOverlay.classList.remove('open');
 });
+document.getElementById('btn-reset-stats').addEventListener('click', () => {
+    playSfx('click');
+    saveStats({ wins: 0, losses: 0, draws: 0 });
+    updateScoreboard();
+    showToast("Checkers stats reset", 'fa-rotate-right');
+});
+document.getElementById('btn-close-help').addEventListener('click', () => {
+    playSfx('click');
+    helpOverlay.classList.remove('open');
+});
+
+[statsOverlay, helpOverlay].forEach(ov => {
+    ov.addEventListener('click', (e) => {
+        if (e.target === ov) ov.classList.remove('open');
+    });
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        statsOverlay.classList.remove('open');
+        helpOverlay.classList.remove('open');
+    }
+});
+
+// Mount top-right CG action cluster
+if (window.CG && typeof window.CG.mountActions === 'function') {
+    window.CG.mountActions({
+        extraButtons: [
+            {
+                id: 'btn-save',
+                title: 'Save Game',
+                iconHtml: '<i class="fa-solid fa-floppy-disk"></i>',
+                onClick: manualSaveGame
+            },
+            {
+                id: 'btn-load',
+                title: 'Load Game',
+                iconHtml: '<i class="fa-solid fa-folder-open"></i>',
+                onClick: loadSavedGame
+            },
+            {
+                id: 'btn-stats',
+                title: 'Statistics',
+                iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    updateScoreboard();
+                    statsOverlay.classList.add('open');
+                }
+            },
+            {
+                id: 'btn-help',
+                title: 'Help',
+                iconHtml: '<i class="fa-solid fa-circle-question"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    helpOverlay.classList.add('open');
+                }
+            }
+        ]
+    });
+}
 
 // --- Init ---
 updateScoreboard();

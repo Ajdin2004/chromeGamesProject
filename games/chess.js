@@ -1,52 +1,4 @@
-// --- Web Audio Synthesizer ---
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-const Sound = {
-    move() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
-    },
-    capture() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(450, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.12);
-    },
-    win() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.setValueAtTime(600, now + 0.1);
-        osc.frequency.setValueAtTime(800, now + 0.2);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-    }
-};
-
+// --- Chess Engine + Fullscreen CG Shell Integration ---
 const PIECE_SYMBOLS = {
     'P': '♟', 'R': '♜', 'N': '♞', 'B': '♝', 'Q': '♛', 'K': '♚',
     'p': '♟', 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚'
@@ -56,6 +8,8 @@ const PIECE_VALUES = {
     'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900,
     'P': -10, 'N': -30, 'B': -30, 'R': -50, 'Q': -90, 'K': -900
 };
+
+const MATERIAL_PTS = { 'p': 1, 'n': 3, 'b': 3, 'r': 5, 'q': 9, 'k': 0 };
 
 const INITIAL_BOARD = [
     ['r','n','b','q','k','b','n','r'],
@@ -96,24 +50,70 @@ const PUZZLES = [
             ['R','.','.','.','.','.','K','.']
         ],
         solution: { fromR: 3, fromC: 4, toR: 0, toC: 4 }
+    },
+    {
+        name: "Mate in 1 - Arabian Corner",
+        board: [
+            ['.','.','.','.','.','.','.','k'],
+            ['.','.','.','.','.','.','p','.'],
+            ['.','.','.','.','.','N','.','.'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','R'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','K','.']
+        ],
+        solution: { fromR: 4, fromC: 7, toR: 0, toC: 7 }
+    },
+    {
+        name: "Mate in 1 - Anastasia's Rook",
+        board: [
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','N','.','p','k'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','R'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','.','.'],
+            ['.','.','.','.','.','.','K','.']
+        ],
+        solution: { fromR: 4, fromC: 7, toR: 3, toC: 7 }
     }
 ];
+
+const STATS_KEY = 'chess_stats';
+const AUTOSAVE_KEY = 'neon_chess_autosave';
 
 // --- Engine State ---
 let boardState = [];
 let turn = 'w';
 let selectedSquare = null;
 let lastMove = null;
+let hintMove = null;
 let validMoves = [];
 let moveLog = [];
+let undoStack = [];
+let capturedByWhite = []; // black pieces captured by white
+let capturedByBlack = []; // white pieces captured by black
 let gameMode = 'ai'; // 'ai' | 'local' | 'puzzle'
 let currentPuzzleIdx = 0;
 let aiDifficulty = 3;
-let isAnimating = false; // Prevents click overlap during motion
+let isAnimating = false;
+let gameOver = false;
 let castlingRights = { K: true, Q: true, k: true, q: true };
-let enPassantTarget = null; // {r, c} square capturable via en passant
-let halfmoveClock = 0;      // For the 50-move rule
-let boardFlipped = false;   // 1v1 board view flip
+let enPassantTarget = null;
+let halfmoveClock = 0;
+let boardFlipped = false;
+
+// Chess Clock State
+let clockBaseSeconds = 0; // 0 = untimed
+let whiteTime = 0;
+let blackTime = 0;
+let clockInterval = null;
+let aiTimeoutId = null;
+
+// Pending promotion state
+let pendingPromotion = null;
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
@@ -126,8 +126,253 @@ const btnLocal = document.getElementById('btn-local');
 const btnPuzzles = document.getElementById('btn-puzzles');
 const puzzlePanel = document.getElementById('puzzle-panel');
 const puzzleDesc = document.getElementById('puzzle-desc');
+const clockSelect = document.getElementById('clock-select');
+const clockWhiteEl = document.getElementById('clock-white');
+const clockBlackEl = document.getElementById('clock-black');
+const stripWhite = document.getElementById('strip-white');
+const stripBlack = document.getElementById('strip-black');
+const labelWhite = document.getElementById('label-white');
+const labelBlack = document.getElementById('label-black');
+const capturedWhiteEl = document.getElementById('captured-white');
+const capturedBlackEl = document.getElementById('captured-black');
+const advWhiteEl = document.getElementById('adv-white');
+const advBlackEl = document.getElementById('adv-black');
+const btnUndo = document.getElementById('btn-undo');
+const btnHint = document.getElementById('btn-hint');
+const promoOverlay = document.getElementById('promo-overlay');
+const promoGrid = document.getElementById('promo-grid');
+const statsOverlay = document.getElementById('stats-overlay');
+const helpOverlay = document.getElementById('help-overlay');
+const statWinsEl = document.getElementById('stat-wins');
+const statLossesEl = document.getElementById('stat-losses');
+const statDrawsEl = document.getElementById('stat-draws');
+const fxLayer = document.getElementById('fx-layer');
 
+// --- Shell & SFX Helpers ---
+function playSfx(name) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(name);
+    }
+}
+
+function showToast(msg, icon) {
+    if (window.CG && typeof window.CG.toast === 'function') {
+        window.CG.toast(msg, icon);
+    }
+}
+
+function isMotionOn() {
+    if (window.CG && typeof window.CG.getTheme === 'function') {
+        return window.CG.getTheme().motion === 'on';
+    }
+    return true;
+}
+
+function spawnParticlesAtElement(el, color, count = 12) {
+    if (!isMotionOn() || !el || !fxLayer) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const themeColor = color || (window.CG ? window.CG.getTheme().accent : '#e4572e');
+    for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'cg-particle';
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.background = i % 2 === 0 ? themeColor : '#f4b942';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = 24 + Math.random() * 44;
+        const tx = Math.cos(angle) * dist;
+        const ty = Math.sin(angle) * dist;
+        fxLayer.appendChild(p);
+        p.animate(
+            [
+                { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0.2)`, opacity: 0 }
+            ],
+            { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+        ).onfinish = () => p.remove();
+    }
+}
+
+// --- Stats Persistence ---
+function loadStats() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(STATS_KEY));
+        return {
+            wins: Number(parsed && parsed.wins) || 0,
+            losses: Number(parsed && parsed.losses) || 0,
+            draws: Number(parsed && parsed.draws) || 0
+        };
+    } catch (e) {
+        return { wins: 0, losses: 0, draws: 0 };
+    }
+}
+
+function saveStats(stats) {
+    try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch (e) { /* ignore */ }
+}
+
+function renderStatsModal() {
+    const s = loadStats();
+    statWinsEl.textContent = s.wins;
+    statLossesEl.textContent = s.losses;
+    statDrawsEl.textContent = s.draws;
+}
+
+function recordOutcome(outcome) {
+    if (gameMode === 'puzzle') return;
+    const s = loadStats();
+    if (outcome === 'win') s.wins++;
+    else if (outcome === 'loss') s.losses++;
+    else if (outcome === 'draw') s.draws++;
+    saveStats(s);
+    renderStatsModal();
+}
+
+// --- Clocks ---
+function formatClock(secs) {
+    const s = Math.max(0, Math.floor(secs));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function stopClock() {
+    if (clockInterval) {
+        clearInterval(clockInterval);
+        clockInterval = null;
+    }
+}
+
+function startClockIfEnabled() {
+    stopClock();
+    if (clockBaseSeconds <= 0 || gameOver || gameMode === 'puzzle') return;
+    clockInterval = setInterval(() => {
+        if (gameOver || pendingPromotion) return;
+        if (promoOverlay.classList.contains('open') ||
+            statsOverlay.classList.contains('open') ||
+            helpOverlay.classList.contains('open')) return;
+
+        if (turn === 'w') {
+            whiteTime = Math.max(0, whiteTime - 1);
+            if (whiteTime === 0) {
+                stopClock();
+                gameOver = true;
+                statusEl.textContent = "Time Out! Black Wins!";
+                playSfx(gameMode === 'ai' ? 'fail' : 'win');
+                recordOutcome('loss');
+                renderClocks();
+                autoSaveGame();
+                return;
+            }
+        } else {
+            blackTime = Math.max(0, blackTime - 1);
+            if (blackTime === 0) {
+                stopClock();
+                gameOver = true;
+                statusEl.textContent = "Time Out! White Wins!";
+                playSfx('win');
+                recordOutcome('win');
+                renderClocks();
+                autoSaveGame();
+                return;
+            }
+        }
+        renderClocks();
+    }, 1000);
+}
+
+function renderClocks() {
+    const enabled = clockBaseSeconds > 0 && gameMode !== 'puzzle';
+    clockWhiteEl.classList.toggle('visible', enabled);
+    clockBlackEl.classList.toggle('visible', enabled);
+    if (!enabled) return;
+    clockWhiteEl.textContent = formatClock(whiteTime);
+    clockBlackEl.textContent = formatClock(blackTime);
+    clockWhiteEl.classList.toggle('low-time', whiteTime <= 20);
+    clockBlackEl.classList.toggle('low-time', blackTime <= 20);
+}
+
+function renderMaterialAndStrips() {
+    stripWhite.classList.toggle('active-turn', !gameOver && turn === 'w');
+    stripBlack.classList.toggle('active-turn', !gameOver && turn === 'b');
+
+    labelWhite.textContent = gameMode === 'ai' ? 'White (You)' : 'White';
+    labelBlack.textContent = gameMode === 'ai' ? 'Black (AI)' : (gameMode === 'puzzle' ? 'Black (Puzzle)' : 'Black');
+
+    capturedWhiteEl.textContent = capturedByWhite.map(p => PIECE_SYMBOLS[p] || '').join('');
+    capturedBlackEl.textContent = capturedByBlack.map(p => PIECE_SYMBOLS[p] || '').join('');
+
+    let whiteMat = 0;
+    let blackMat = 0;
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const p = boardState[r][c];
+            if (p === '.') continue;
+            const pts = MATERIAL_PTS[p.toLowerCase()] || 0;
+            if (p === p.toUpperCase()) whiteMat += pts;
+            else blackMat += pts;
+        }
+    }
+    const diff = whiteMat - blackMat;
+    advWhiteEl.classList.toggle('visible', diff > 0);
+    advBlackEl.classList.toggle('visible', diff < 0);
+    if (diff > 0) advWhiteEl.textContent = `+${diff}`;
+    if (diff < 0) advBlackEl.textContent = `+${Math.abs(diff)}`;
+}
+
+// --- Snapshots for Undo ---
+function cloneSnapshot() {
+    return {
+        boardState: JSON.parse(JSON.stringify(boardState)),
+        turn,
+        castlingRights: { ...castlingRights },
+        enPassantTarget: enPassantTarget ? { ...enPassantTarget } : null,
+        halfmoveClock,
+        moveLog: [...moveLog],
+        lastMove: lastMove ? { ...lastMove } : null,
+        capturedByWhite: [...capturedByWhite],
+        capturedByBlack: [...capturedByBlack],
+        whiteTime,
+        blackTime,
+        gameOver
+    };
+}
+
+function restoreSnapshot(snap) {
+    boardState = JSON.parse(JSON.stringify(snap.boardState));
+    turn = snap.turn;
+    castlingRights = { ...snap.castlingRights };
+    enPassantTarget = snap.enPassantTarget ? { ...snap.enPassantTarget } : null;
+    halfmoveClock = snap.halfmoveClock;
+    moveLog = [...snap.moveLog];
+    lastMove = snap.lastMove ? { ...snap.lastMove } : null;
+    capturedByWhite = [...snap.capturedByWhite];
+    capturedByBlack = [...snap.capturedByBlack];
+    whiteTime = snap.whiteTime;
+    blackTime = snap.blackTime;
+    gameOver = snap.gameOver;
+    selectedSquare = null;
+    validMoves = [];
+    hintMove = null;
+    pendingPromotion = null;
+    promoOverlay.classList.remove('open');
+}
+
+function updateActionButtons() {
+    btnUndo.disabled = undoStack.length === 0 || isAnimating;
+    btnHint.disabled = gameOver || isAnimating || (gameMode === 'ai' && turn === 'b');
+}
+
+// --- Board Initialization ---
 function initBoard(customBoard = null) {
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
     boardState = customBoard
         ? JSON.parse(JSON.stringify(customBoard))
         : JSON.parse(JSON.stringify(INITIAL_BOARD));
@@ -135,20 +380,34 @@ function initBoard(customBoard = null) {
     turn = 'w';
     selectedSquare = null;
     lastMove = null;
+    hintMove = null;
     validMoves = [];
     moveLog = [];
+    undoStack = [];
+    capturedByWhite = [];
+    capturedByBlack = [];
     isAnimating = false;
+    gameOver = false;
+    pendingPromotion = null;
+    promoOverlay.classList.remove('open');
     castlingRights = { K: true, Q: true, k: true, q: true };
     enPassantTarget = null;
     halfmoveClock = 0;
+
+    whiteTime = clockBaseSeconds;
+    blackTime = clockBaseSeconds;
+
     renderLog();
     renderBoard();
+    renderMaterialAndStrips();
+    renderClocks();
     updateStatus();
+    updateActionButtons();
+    startClockIfEnabled();
 }
 
-// --- Optimized Render Board Grid ---
+// --- Render Board Grid ---
 function renderBoard() {
-    // Only build the DOM elements on initial load or full reset
     if (boardEl.children.length !== 64) {
         boardEl.innerHTML = '';
         for (let r = 0; r < 8; r++) {
@@ -164,22 +423,29 @@ function renderBoard() {
         }
     }
 
-    // Smoothly update board squares without destroying DOM elements
+    const whiteInCheck = isInCheck(boardState, 'w');
+    const blackInCheck = isInCheck(boardState, 'b');
+
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
             const sq = boardEl.children[r * 8 + c];
             const piece = boardState[r][c];
 
-            // Update square selection & move highlight classes
             sq.className = `square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
 
             if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
                 sq.classList.add('selected');
             }
-
             if (lastMove) {
                 if (lastMove.fromR === r && lastMove.fromC === c) sq.classList.add('last-move-from');
                 if (lastMove.toR === r && lastMove.toC === c) sq.classList.add('last-move-to');
+            }
+            if (hintMove) {
+                if (hintMove.fromR === r && hintMove.fromC === c) sq.classList.add('hint-from');
+                if (hintMove.toR === r && hintMove.toC === c) sq.classList.add('hint-to');
+            }
+            if ((piece === 'K' && whiteInCheck) || (piece === 'k' && blackInCheck)) {
+                sq.classList.add('in-check');
             }
 
             const isMove = validMoves.some(m => m.r === r && m.c === c);
@@ -188,7 +454,6 @@ function renderBoard() {
                 else sq.classList.add('valid-move');
             }
 
-            // Sync piece contents
             let pSpan = sq.querySelector('.piece');
             if (piece !== '.') {
                 const isWhite = piece === piece.toUpperCase();
@@ -197,10 +462,8 @@ function renderBoard() {
                     sq.appendChild(pSpan);
                 }
                 pSpan.className = `piece ${isWhite ? 'white-piece' : 'black-piece'}`;
-                // Glyph wrapped in inner span so the board can be flipped
-                // without breaking the slide animation transform on .piece
                 pSpan.innerHTML = `<span class="glyph">${PIECE_SYMBOLS[piece]}</span>`;
-                pSpan.style.transform = 'none'; // Reset animation offsets
+                pSpan.style.transform = 'none';
                 pSpan.style.zIndex = '1';
             } else if (pSpan) {
                 pSpan.remove();
@@ -210,50 +473,90 @@ function renderBoard() {
 }
 
 // --- Animated Piece Motion Handler ---
-function animateAndMove(fromR, fromC, toR, toC) {
-    isAnimating = true;
+function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
+    const piece = boardState[fromR][fromC];
+    const isHumanPromo = !promoPiece &&
+        ((piece === 'P' && toR === 0) || (piece === 'p' && toR === 7)) &&
+        !(gameMode === 'ai' && turn === 'b');
+
+    if (isHumanPromo) {
+        openPromotionPicker(fromR, fromC, toR, toC, piece === 'P' ? 'w' : 'b');
+        return;
+    }
 
     const fromSq = boardEl.children[fromR * 8 + fromC];
     const toSq = boardEl.children[toR * 8 + toC];
     const pieceEl = fromSq ? fromSq.querySelector('.piece') : null;
 
-    if (!fromSq || !toSq || !pieceEl) {
-        makeMove(fromR, fromC, toR, toC);
-        isAnimating = false;
+    if (!isMotionOn() || !fromSq || !toSq || !pieceEl) {
+        makeMove(fromR, fromC, toR, toC, promoPiece);
+        if (gameMode === 'ai' && turn === 'b' && !gameOver) {
+            aiTimeoutId = setTimeout(triggerAiMove, 180);
+        }
         return;
     }
 
+    isAnimating = true;
+    updateActionButtons();
+
     const fromRect = fromSq.getBoundingClientRect();
     const toRect = toSq.getBoundingClientRect();
-
     const deltaX = toRect.left - fromRect.left;
     const deltaY = toRect.top - fromRect.top;
 
-    // Apply smooth linear sliding transition
     pieceEl.style.zIndex = '100';
-    pieceEl.style.transition = 'transform 0.2s ease-in-out';
+    pieceEl.style.transition = 'transform 0.18s ease-in-out';
     pieceEl.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
 
     setTimeout(() => {
-        makeMove(fromR, fromC, toR, toC);
+        makeMove(fromR, fromC, toR, toC, promoPiece);
         isAnimating = false;
+        updateActionButtons();
 
-        if (gameMode === 'ai' && turn === 'b') {
-            setTimeout(triggerAiMove, 250);
+        if (gameMode === 'ai' && turn === 'b' && !gameOver) {
+            aiTimeoutId = setTimeout(triggerAiMove, 220);
         }
-    }, 200);
+    }, 185);
+}
+
+function openPromotionPicker(fromR, fromC, toR, toC, side) {
+    pendingPromotion = { fromR, fromC, toR, toC, side };
+    promoGrid.innerHTML = '';
+    const choices = [
+        { code: side === 'w' ? 'Q' : 'q', label: 'Queen' },
+        { code: side === 'w' ? 'R' : 'r', label: 'Rook' },
+        { code: side === 'w' ? 'B' : 'b', label: 'Bishop' },
+        { code: side === 'w' ? 'N' : 'n', label: 'Knight' }
+    ];
+    choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'promo-btn';
+        btn.innerHTML = `<span class="${side === 'w' ? 'white-piece' : 'black-piece'}">${PIECE_SYMBOLS[ch.code]}</span><span class="promo-lbl">${ch.label}</span>`;
+        btn.addEventListener('click', () => {
+            const p = pendingPromotion;
+            pendingPromotion = null;
+            promoOverlay.classList.remove('open');
+            if (p) {
+                playSfx('click');
+                animateAndMove(p.fromR, p.fromC, p.toR, p.toC, ch.code);
+            }
+        });
+        promoGrid.appendChild(btn);
+    });
+    promoOverlay.classList.add('open');
 }
 
 function handleSquareClick(r, c) {
-    if (isAnimating) return; // Block clicks while animating
-    initAudio();
-    if (gameMode === 'ai' && turn === 'b') return; // AI's turn
+    if (isAnimating || gameOver || pendingPromotion) return;
+    if (gameMode === 'ai' && turn === 'b') return;
 
     const piece = boardState[r][c];
     const isWhite = piece !== '.' && piece === piece.toUpperCase();
 
     if (piece !== '.' && ((turn === 'w' && isWhite) || (turn === 'b' && !isWhite))) {
         selectedSquare = { r, c };
+        hintMove = null;
         validMoves = getLegalMovesForPiece(r, c, boardState);
         renderBoard();
         return;
@@ -262,9 +565,12 @@ function handleSquareClick(r, c) {
     if (selectedSquare) {
         const targetMove = validMoves.find(m => m.r === r && m.c === c);
         if (targetMove) {
-            animateAndMove(selectedSquare.r, selectedSquare.c, r, c);
+            const fromR = selectedSquare.r;
+            const fromC = selectedSquare.c;
             selectedSquare = null;
             validMoves = [];
+            hintMove = null;
+            animateAndMove(fromR, fromC, r, c);
         } else {
             selectedSquare = null;
             validMoves = [];
@@ -273,150 +579,178 @@ function handleSquareClick(r, c) {
     }
 }
 
-function makeMove(fromR, fromC, toR, toC) {
-    // Snapshot state so invalid puzzle attempts can be reverted cleanly
-    const prevBoard = JSON.parse(JSON.stringify(boardState));
-    const prevTurn = turn;
-    const prevRights = { ...castlingRights };
-    const prevEp = enPassantTarget ? { ...enPassantTarget } : null;
-    const prevHalf = halfmoveClock;
-    const prevLogLen = moveLog.length;
+function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
+    const prevSnapshot = cloneSnapshot();
 
     const piece = boardState[fromR][fromC];
     const target = boardState[toR][toC];
     const type = piece.toLowerCase();
 
+    undoStack.push(prevSnapshot);
+    hintMove = null;
     lastMove = { fromR, fromC, toR, toC };
 
-    if (target !== '.') Sound.capture();
-    else Sound.move();
+    const isEnPassant = (type === 'p' && toC !== fromC && target === '.');
+    const isCapture = target !== '.' || isEnPassant;
 
-    // --- Build notation ---
+    if (isCapture) {
+        playSfx('hit');
+        const capturedPiece = isEnPassant ? boardState[fromR][toC] : target;
+        if (capturedPiece !== '.') {
+            if (piece === piece.toUpperCase()) capturedByWhite.push(capturedPiece);
+            else capturedByBlack.push(capturedPiece);
+        }
+        const toSq = boardEl.children[toR * 8 + toC];
+        spawnParticlesAtElement(toSq, '#ef4444', 10);
+    } else {
+        playSfx('move');
+    }
+
     const colNames = ['a','b','c','d','e','f','g','h'];
     let notation;
     const isCastle = (type === 'k' && Math.abs(toC - fromC) === 2);
     if (isCastle) {
         notation = (toC > fromC) ? 'O-O' : 'O-O-O';
     } else {
-        notation = `${piece.toUpperCase()}${colNames[fromC]}${8-fromR} → ${colNames[toC]}${8-toC}`;
+        notation = `${piece.toUpperCase()}${colNames[fromC]}${8-fromR} → ${colNames[toC]}${8-toR}`;
     }
 
-    // --- Apply the move ---
     boardState[toR][toC] = piece;
     boardState[fromR][fromC] = '.';
 
-    // En passant capture: pawn moves diagonally to an empty square
-    if (type === 'p' && toC !== fromC && target === '.') {
-        boardState[fromR][toC] = '.'; // Remove the passed pawn
+    if (isEnPassant) {
+        boardState[fromR][toC] = '.';
         notation += ' (e.p.)';
     }
 
-    // Castling: also move the rook
     if (isCastle) {
         const homeRow = fromR;
-        if (toC === 6) { // King-side
+        if (toC === 6) {
             boardState[homeRow][5] = boardState[homeRow][7];
             boardState[homeRow][7] = '.';
-        } else { // Queen-side
+        } else {
             boardState[homeRow][3] = boardState[homeRow][0];
             boardState[homeRow][0] = '.';
         }
     }
 
-    // Promotion (auto-queen)
-    if (piece === 'P' && toR === 0) { boardState[toR][toC] = 'Q'; notation += ' =Q'; }
-    if (piece === 'p' && toR === 7) { boardState[toR][toC] = 'q'; notation += ' =Q'; }
+    if (piece === 'P' && toR === 0) {
+        const chosen = promoPiece && promoPiece.toUpperCase() !== 'K' ? promoPiece.toUpperCase() : 'Q';
+        boardState[toR][toC] = chosen;
+        notation += ` =${chosen}`;
+        playSfx('combo');
+    } else if (piece === 'p' && toR === 7) {
+        const chosen = promoPiece && promoPiece.toLowerCase() !== 'k' ? promoPiece.toLowerCase() : 'q';
+        boardState[toR][toC] = chosen;
+        notation += ` =${chosen.toUpperCase()}`;
+        playSfx('combo');
+    }
 
-    // --- Update castling rights ---
     if (piece === 'K') { castlingRights.K = false; castlingRights.Q = false; }
     if (piece === 'k') { castlingRights.k = false; castlingRights.q = false; }
-    if ((fromR === 7 && fromC === 0) || (toR === 7 && toC === 0)) castlingRights.Q = false; // a1 rook
-    if ((fromR === 7 && fromC === 7) || (toR === 7 && toC === 7)) castlingRights.K = false; // h1 rook
-    if ((fromR === 0 && fromC === 0) || (toR === 0 && toC === 0)) castlingRights.q = false; // a8 rook
-    if ((fromR === 0 && fromC === 7) || (toR === 0 && toC === 7)) castlingRights.k = false; // h8 rook
+    if ((fromR === 7 && fromC === 0) || (toR === 7 && toC === 0)) castlingRights.Q = false;
+    if ((fromR === 7 && fromC === 7) || (toR === 7 && toC === 7)) castlingRights.K = false;
+    if ((fromR === 0 && fromC === 0) || (toR === 0 && toC === 0)) castlingRights.q = false;
+    if ((fromR === 0 && fromC === 7) || (toR === 0 && toC === 7)) castlingRights.k = false;
 
-    // --- Update en passant target ---
     if (type === 'p' && Math.abs(toR - fromR) === 2) {
         enPassantTarget = { r: (fromR + toR) / 2, c: fromC };
     } else {
         enPassantTarget = null;
     }
 
-    // --- 50-move rule clock ---
-    if (type === 'p' || target !== '.') halfmoveClock = 0;
+    if (type === 'p' || isCapture) halfmoveClock = 0;
     else halfmoveClock++;
 
     moveLog.push(notation);
     renderLog();
 
-    // --- Puzzle mode validation ---
     if (gameMode === 'puzzle') {
         const puzzle = PUZZLES[currentPuzzleIdx];
         if (fromR === puzzle.solution.fromR && fromC === puzzle.solution.fromC &&
             toR === puzzle.solution.toR && toC === puzzle.solution.toC) {
+            gameOver = true;
             statusEl.textContent = "SOLVED! Great Job!";
-            Sound.win();
+            playSfx('win');
+            spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 18);
             renderBoard();
+            renderMaterialAndStrips();
+            updateActionButtons();
             return;
         } else {
-            // Revert the incorrect attempt completely
-            boardState = prevBoard;
-            turn = prevTurn;
-            castlingRights = prevRights;
-            enPassantTarget = prevEp;
-            halfmoveClock = prevHalf;
-            moveLog.length = prevLogLen;
-            lastMove = null;
+            restoreSnapshot(prevSnapshot);
+            undoStack.pop();
+            playSfx('fail');
             renderLog();
             statusEl.textContent = "Incorrect Solution. Try Again!";
             renderBoard();
+            renderMaterialAndStrips();
+            updateActionButtons();
             return;
         }
     }
 
     turn = turn === 'w' ? 'b' : 'w';
 
-    // Check for checkmate, stalemate, or draws
     const opponent = turn;
     const inCheck = isInCheck(boardState, opponent);
     const hasMoves = hasLegalMoves(boardState, opponent);
 
     if (!hasMoves) {
+        gameOver = true;
+        stopClock();
         if (inCheck) {
             const winner = opponent === 'w' ? 'Black' : 'White';
-            statusEl.textContent = `♛ Checkmate! ${winner} Wins! ♛`;
-            Sound.win();
-            renderBoard();
-            autoSaveGame();
-            return;
+            statusEl.textContent = `Checkmate! ${winner} Wins!`;
+            const playerWon = (gameMode === 'ai' && winner === 'White') || (gameMode === 'local' && winner === 'White');
+            playSfx(gameMode === 'ai' && winner === 'Black' ? 'fail' : 'win');
+            recordOutcome(winner === 'White' ? 'win' : 'loss');
+            spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 20);
         } else {
             statusEl.textContent = "Stalemate! It's a Draw!";
-            renderBoard();
-            autoSaveGame();
-            return;
+            playSfx('click');
+            recordOutcome('draw');
         }
+        renderBoard();
+        renderMaterialAndStrips();
+        updateActionButtons();
+        autoSaveGame();
+        return;
     }
 
-    // Draw detections
     if (isInsufficientMaterial(boardState)) {
+        gameOver = true;
+        stopClock();
         statusEl.textContent = "Draw - Insufficient Material!";
+        playSfx('click');
+        recordOutcome('draw');
         renderBoard();
+        renderMaterialAndStrips();
+        updateActionButtons();
         autoSaveGame();
         return;
     }
     if (halfmoveClock >= 100) {
+        gameOver = true;
+        stopClock();
         statusEl.textContent = "Draw - 50 Move Rule!";
+        playSfx('click');
+        recordOutcome('draw');
         renderBoard();
+        renderMaterialAndStrips();
+        updateActionButtons();
         autoSaveGame();
         return;
     }
 
-    if (inCheck) {
-        statusEl.textContent = `${opponent === 'w' ? "White" : "Black"} is in Check!`;
+    if (inCheck && !isCapture) {
+        playSfx('hit');
     }
 
     updateStatus();
     renderBoard();
+    renderMaterialAndStrips();
+    updateActionButtons();
     autoSaveGame();
 }
 
@@ -449,7 +783,7 @@ function isInCheck(board, side) {
         if (kingR !== -1) break;
     }
     if (kingR === -1) return false;
-    return isSquareAttacked(board, kingR, kingC, side === 'w' ? false : true);
+    return isSquareAttacked(board, kingR, kingC, side !== 'w');
 }
 
 function getLegalMovesForPiece(r, c, board) {
@@ -458,18 +792,15 @@ function getLegalMovesForPiece(r, c, board) {
     const side = piece === piece.toUpperCase() ? 'w' : 'b';
     const rawMoves = getValidMovesForPiece(r, c, board);
 
-    // Castling generation (only for the king on its home square)
     const type = piece.toLowerCase();
     if (type === 'k') {
         const homeRow = side === 'w' ? 7 : 0;
         if (r === homeRow && c === 4) {
             const enemyIsWhite = side !== 'w';
             const rookChar = side === 'w' ? 'R' : 'r';
-
             const kRight = side === 'w' ? castlingRights.K : castlingRights.k;
             const qRight = side === 'w' ? castlingRights.Q : castlingRights.q;
 
-            // King-side: f/g empty, rook present, king not passing through attacked squares
             if (kRight &&
                 board[homeRow][5] === '.' && board[homeRow][6] === '.' &&
                 board[homeRow][7] === rookChar &&
@@ -478,7 +809,6 @@ function getLegalMovesForPiece(r, c, board) {
                 !isSquareAttacked(board, homeRow, 6, enemyIsWhite)) {
                 rawMoves.push({ r: homeRow, c: 6 });
             }
-            // Queen-side: b/c/d empty, rook present
             if (qRight &&
                 board[homeRow][1] === '.' && board[homeRow][2] === '.' && board[homeRow][3] === '.' &&
                 board[homeRow][0] === rookChar &&
@@ -490,12 +820,10 @@ function getLegalMovesForPiece(r, c, board) {
         }
     }
 
-    // Filter out moves that would leave our own king in check
     return rawMoves.filter(move => {
         const boardCopy = JSON.parse(JSON.stringify(board));
         boardCopy[move.r][move.c] = piece;
         boardCopy[r][c] = '.';
-        // En passant removes the captured pawn too
         if (type === 'p' && move.c !== c && board[move.r][move.c] === '.') {
             boardCopy[r][move.c] = '.';
         }
@@ -525,10 +853,9 @@ function isInsufficientMaterial(board) {
             if (piece === '.' || piece.toLowerCase() === 'k') continue;
             const type = piece.toLowerCase();
             if (type === 'p' || type === 'r' || type === 'q') return false;
-            minors.push(type); // bishop or knight
+            minors.push(type);
         }
     }
-    // K vs K, K+N vs K, K+B vs K
     return minors.length <= 1;
 }
 
@@ -562,7 +889,7 @@ function getValidMovesForPiece(r, c, board) {
 
         if (board[r + dir] && board[r + dir][c] === '.') {
             moves.push({ r: r + dir, c });
-            if (r === startRow && board[r + 2 * dir][c] === '.') {
+            if (r === startRow && board[r + 2 * dir] && board[r + 2 * dir][c] === '.') {
                 moves.push({ r: r + 2 * dir, c });
             }
         }
@@ -571,9 +898,7 @@ function getValidMovesForPiece(r, c, board) {
                 const target = board[r + dir][c + dc];
                 if (target !== '.' && isEnemy(target)) {
                     moves.push({ r: r + dir, c: c + dc });
-                }
-                // En passant: diagonal onto the tracked target square
-                else if (target === '.' && enPassantTarget &&
+                } else if (target === '.' && enPassantTarget &&
                          enPassantTarget.r === r + dir && enPassantTarget.c === c + dc) {
                     moves.push({ r: r + dir, c: c + dc });
                 }
@@ -633,10 +958,11 @@ function minimax(board, depth, isMaximizing, alpha, beta, ply = 0) {
                     const boardCopy = JSON.parse(JSON.stringify(board));
                     boardCopy[move.r][move.c] = piece;
                     boardCopy[r][c] = '.';
-                    // Handle en passant capture in simulation
                     if (piece.toLowerCase() === 'p' && move.c !== c && board[move.r][move.c] === '.') {
                         boardCopy[r][move.c] = '.';
                     }
+                    if (piece === 'P' && move.r === 0) boardCopy[move.r][move.c] = 'Q';
+                    if (piece === 'p' && move.r === 7) boardCopy[move.r][move.c] = 'q';
 
                     let result;
                     if (depth <= 1) {
@@ -664,20 +990,17 @@ function minimax(board, depth, isMaximizing, alpha, beta, ply = 0) {
         }
     }
 
-    // Terminal node: no legal moves = checkmate or stalemate
     if (!anyMove) {
         const inCheck = isInCheck(board, side);
         if (inCheck) {
-            // Side to move is mated; heavily penalize from their perspective
             return { score: isMaximizing ? -(100000 - ply) : (100000 - ply), move: null };
         }
-        return { score: 0, move: null }; // Stalemate
+        return { score: 0, move: null };
     }
 
     return { score: bestScore, move: bestMove };
 }
 
-// Each difficulty level gets distinct behavior: [searchDepth, randomMoveChance]
 const DIFFICULTY_LEVELS = {
     1: { depth: 1, randomness: 0.6 },
     2: { depth: 1, randomness: 0.2 },
@@ -687,9 +1010,9 @@ const DIFFICULTY_LEVELS = {
 };
 
 function triggerAiMove() {
+    if (gameOver || gameMode !== 'ai' || turn !== 'b') return;
     const config = DIFFICULTY_LEVELS[aiDifficulty] || DIFFICULTY_LEVELS[3];
 
-    // Low levels sometimes play a random legal move
     if (Math.random() < config.randomness) {
         const allMoves = [];
         for (let r = 0; r < 8; r++) {
@@ -714,23 +1037,79 @@ function triggerAiMove() {
     }
 }
 
+// --- Undo & Hint ---
+function undoMove() {
+    if (isAnimating || undoStack.length === 0) return;
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+    }
+
+    if (gameMode === 'ai') {
+        // Pop until it's White's turn again (or stack empty)
+        let snap = undoStack.pop();
+        while (snap && snap.turn !== 'w' && undoStack.length > 0) {
+            snap = undoStack.pop();
+        }
+        if (snap) restoreSnapshot(snap);
+    } else {
+        const snap = undoStack.pop();
+        if (snap) restoreSnapshot(snap);
+    }
+
+    playSfx('click');
+    renderLog();
+    renderBoard();
+    renderMaterialAndStrips();
+    renderClocks();
+    updateStatus();
+    updateActionButtons();
+    startClockIfEnabled();
+    autoSaveGame();
+}
+
+function showHint() {
+    if (isAnimating || gameOver) return;
+    if (gameMode === 'ai' && turn === 'b') return;
+
+    if (gameMode === 'puzzle') {
+        const sol = PUZZLES[currentPuzzleIdx].solution;
+        hintMove = { ...sol };
+    } else {
+        const isMax = turn === 'b';
+        const res = minimax(boardState, 2, isMax, -Infinity, Infinity);
+        if (res.move) {
+            hintMove = res.move;
+        }
+    }
+
+    if (hintMove) {
+        playSfx('click');
+        renderBoard();
+        const colNames = ['a','b','c','d','e','f','g','h'];
+        showToast(`Hint: ${colNames[hintMove.fromC]}${8 - hintMove.fromR} → ${colNames[hintMove.toC]}${8 - hintMove.toR}`, 'fa-lightbulb');
+    }
+}
+
+// --- Save / Load ---
 function autoSaveGame() {
     if (gameMode !== 'ai' && gameMode !== 'local') return;
     const saveState = {
         boardState, turn, moveLog, lastMove, aiDifficulty,
-        gameMode, castlingRights,
-        enPassantTarget, halfmoveClock
+        gameMode, castlingRights, enPassantTarget, halfmoveClock,
+        capturedByWhite, capturedByBlack, clockBaseSeconds, whiteTime, blackTime, gameOver
     };
-    try { localStorage.setItem('neon_chess_autosave', JSON.stringify(saveState)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
     if (gameMode === 'puzzle') {
-        statusEl.textContent = "Saving Not Available in Puzzle Mode!";
+        showToast("Saving unavailable in Puzzle Mode", 'fa-circle-info');
         return;
     }
     autoSaveGame();
-    statusEl.textContent = "Game Saved Successfully!";
+    playSfx('click');
+    showToast("Game Saved!", 'fa-floppy-disk');
 }
 
 function syncModeUI(mode) {
@@ -738,49 +1117,61 @@ function syncModeUI(mode) {
     btnLocal.classList.toggle('active', mode === 'local');
     btnPuzzles.classList.toggle('active', mode === 'puzzle');
     puzzlePanel.style.display = mode === 'puzzle' ? 'flex' : 'none';
-    document.getElementById('ai-difficulty-box').style.display =
-        mode === 'ai' ? 'flex' : 'none';
+    document.getElementById('ai-difficulty-box').style.display = mode === 'ai' ? 'inline-flex' : 'none';
 }
 
 function loadSavedGame() {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('neon_chess_autosave')); } catch (e) { saved = null; }
-    if (!saved) {
-        statusEl.textContent = "No Saved Game Found!";
+    try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
+    if (!saved || !saved.boardState) {
+        showToast("No saved game found!", 'fa-circle-exclamation');
         return;
+    }
+
+    if (aiTimeoutId) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
     }
 
     gameMode = saved.gameMode || 'ai';
     boardState = saved.boardState;
-    turn = saved.turn;
+    turn = saved.turn || 'w';
     moveLog = saved.moveLog || [];
     lastMove = saved.lastMove || null;
     aiDifficulty = saved.aiDifficulty || 3;
     castlingRights = saved.castlingRights || { K: true, Q: true, k: true, q: true };
     enPassantTarget = saved.enPassantTarget || null;
     halfmoveClock = saved.halfmoveClock || 0;
+    capturedByWhite = saved.capturedByWhite || [];
+    capturedByBlack = saved.capturedByBlack || [];
+    clockBaseSeconds = saved.clockBaseSeconds || 0;
+    whiteTime = saved.whiteTime || clockBaseSeconds;
+    blackTime = saved.blackTime || clockBaseSeconds;
+    gameOver = Boolean(saved.gameOver);
+    undoStack = [];
+    hintMove = null;
+    selectedSquare = null;
+    validMoves = [];
 
     diffSlider.value = aiDifficulty;
     diffVal.textContent = aiDifficulty;
+    clockSelect.value = String(clockBaseSeconds);
 
     syncModeUI(gameMode);
-
     renderLog();
     renderBoard();
+    renderMaterialAndStrips();
+    renderClocks();
     updateStatus();
-    statusEl.textContent = "Game Loaded!";
+    updateActionButtons();
+    startClockIfEnabled();
+    playSfx('click');
+    showToast("Saved game loaded!", 'fa-folder-open');
 }
 
 function updateStatus() {
-    if (gameMode === 'puzzle') return; // Puzzles manage their own status text
-
-    const currentMsg = statusEl.textContent;
-    if (currentMsg.includes('Checkmate') || currentMsg.includes('Stalemate') ||
-        currentMsg.includes('Draw') || currentMsg.includes('SOLVED') ||
-        currentMsg.includes('Incorrect') || currentMsg.includes('Saved') ||
-        currentMsg.includes('Loaded')) {
-        return;
-    }
+    if (gameMode === 'puzzle') return;
+    if (gameOver) return;
 
     const inCheck = isInCheck(boardState, turn);
     const checkSuffix = inCheck ? " - CHECK!" : "";
@@ -807,28 +1198,35 @@ function renderLog() {
     moveLogEl.scrollTop = moveLogEl.scrollHeight;
 }
 
-// --- Mode Switching ---
+// --- Event Wiring ---
 diffSlider.addEventListener('input', (e) => {
-    aiDifficulty = parseInt(e.target.value);
+    aiDifficulty = parseInt(e.target.value, 10);
     diffVal.textContent = aiDifficulty;
 });
 
+clockSelect.addEventListener('change', (e) => {
+    clockBaseSeconds = parseInt(e.target.value, 10) || 0;
+    playSfx('click');
+    if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
+    else initBoard();
+});
+
 btnVsAi.addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     gameMode = 'ai';
     syncModeUI(gameMode);
     initBoard();
 });
 
 btnLocal.addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     gameMode = 'local';
     syncModeUI(gameMode);
     initBoard();
 });
 
 btnPuzzles.addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     gameMode = 'puzzle';
     syncModeUI(gameMode);
     currentPuzzleIdx = 0;
@@ -836,6 +1234,7 @@ btnPuzzles.addEventListener('click', () => {
 });
 
 document.getElementById('btn-next-puzzle').addEventListener('click', () => {
+    playSfx('click');
     currentPuzzleIdx = (currentPuzzleIdx + 1) % PUZZLES.length;
     loadPuzzle(currentPuzzleIdx);
 });
@@ -848,26 +1247,89 @@ function loadPuzzle(idx) {
 }
 
 document.getElementById('btn-reset').addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
     else initBoard();
 });
 
-document.getElementById('btn-save').addEventListener('click', () => {
-    initAudio();
-    manualSaveGame();
-});
-
-document.getElementById('btn-load').addEventListener('click', () => {
-    initAudio();
-    loadSavedGame();
-});
+btnUndo.addEventListener('click', undoMove);
+btnHint.addEventListener('click', showHint);
 
 document.getElementById('btn-flip').addEventListener('click', () => {
-    initAudio();
+    playSfx('click');
     boardFlipped = !boardFlipped;
     boardEl.classList.toggle('flipped', boardFlipped);
 });
 
+// Modal controls
+document.getElementById('btn-close-stats').addEventListener('click', () => {
+    playSfx('click');
+    statsOverlay.classList.remove('open');
+});
+document.getElementById('btn-reset-stats').addEventListener('click', () => {
+    playSfx('click');
+    saveStats({ wins: 0, losses: 0, draws: 0 });
+    renderStatsModal();
+    showToast("Chess stats reset", 'fa-rotate-right');
+});
+document.getElementById('btn-close-help').addEventListener('click', () => {
+    playSfx('click');
+    helpOverlay.classList.remove('open');
+});
+
+[statsOverlay, helpOverlay].forEach(ov => {
+    ov.addEventListener('click', (e) => {
+        if (e.target === ov) ov.classList.remove('open');
+    });
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        statsOverlay.classList.remove('open');
+        helpOverlay.classList.remove('open');
+    }
+});
+
+// Mount top-right CG action cluster
+if (window.CG && typeof window.CG.mountActions === 'function') {
+    window.CG.mountActions({
+        extraButtons: [
+            {
+                id: 'btn-save',
+                title: 'Save Game',
+                iconHtml: '<i class="fa-solid fa-floppy-disk"></i>',
+                onClick: manualSaveGame
+            },
+            {
+                id: 'btn-load',
+                title: 'Load Game',
+                iconHtml: '<i class="fa-solid fa-folder-open"></i>',
+                onClick: loadSavedGame
+            },
+            {
+                id: 'btn-stats',
+                title: 'Statistics',
+                iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    renderStatsModal();
+                    statsOverlay.classList.add('open');
+                }
+            },
+            {
+                id: 'btn-help',
+                title: 'Help',
+                iconHtml: '<i class="fa-solid fa-circle-question"></i>',
+                onClick: () => {
+                    playSfx('click');
+                    helpOverlay.classList.add('open');
+                }
+            }
+        ]
+    });
+}
+
+// Init
+renderStatsModal();
 syncModeUI(gameMode);
 initBoard();
