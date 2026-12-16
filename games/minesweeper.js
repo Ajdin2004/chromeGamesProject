@@ -51,9 +51,9 @@ const helpOverlay = document.getElementById('help-overlay');
 const fxLayer = document.getElementById('fx-layer');
 
 // --- Shell & SFX Helpers ---
-function playSfx(name) {
+function playSfx(name, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(name);
+        window.CG.sfx(name, opts);
     }
 }
 
@@ -288,7 +288,7 @@ function renderBoard() {
     const gap = 2;
     const boardGapTotal = gap * (cols - 1);
     const maxWidth = window.innerWidth - 48;
-    const availableHeight = window.innerHeight - (window.innerWidth <= 640 ? 210 : 180);
+    const availableHeight = window.innerHeight - (window.innerHeight <= 500 ? 156 : (window.innerWidth <= 640 ? 290 : 180));
     const maxCellByWidth = Math.floor((maxWidth - boardGapTotal) / cols);
     const maxCellByHeight = Math.floor((availableHeight - gap * (rows - 1)) / rows);
 
@@ -462,7 +462,7 @@ function triggerLose(hitR, hitC) {
     revealAllMines(hitR, hitC);
     statusEl.textContent = 'Game Over! Mine Hit!';
     resetBtn.innerHTML = '<i class="fa-solid fa-face-frown"></i> <span>Retry</span>';
-    playSfx('hit');
+    playSfx('explosion');
     playSfx('fail');
     triggerExplosionShake();
 
@@ -523,7 +523,11 @@ function handleCellClick(r, c) {
     }
 
     const revealedNow = revealCell(r, c, r, c);
-    playSfx(revealedNow > 4 ? 'combo' : 'pop');
+    if (revealedNow > 4) {
+        playSfx('combo', { step: Math.min(9, Math.floor(revealedNow / 6)) });
+    } else {
+        playSfx('pop');
+    }
 
     if (checkWin()) {
         triggerWin();
@@ -566,7 +570,7 @@ function chordCell(r, c) {
 
     if (revealedTotal > 0) {
         clickActions++;
-        playSfx('combo');
+        playSfx('combo', { step: Math.min(9, Math.max(1, Math.floor(revealedTotal / 4))) });
         if (checkWin()) {
             triggerWin();
         }
@@ -581,7 +585,7 @@ function handleCellRightClick(r, c) {
     if (!data.flagged && !data.question) {
         data.flagged = true;
         flagsPlaced++;
-        playSfx('click');
+        playSfx('flag');
     } else if (data.flagged) {
         data.flagged = false;
         flagsPlaced--;

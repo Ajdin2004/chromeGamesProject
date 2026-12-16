@@ -44,6 +44,7 @@ let gameOver = false;
 let noCaptureCount = 0;
 let multiJumpPiece = null;
 let multiJumpFrom = null;
+let multiJumpCount = 0;
 let boardFlipped = false;
 let aiTimeoutId = null;
 
@@ -71,9 +72,9 @@ const helpOverlay = document.getElementById('help-overlay');
 const fxLayer = document.getElementById('fx-layer');
 
 // --- Shell & SFX Helpers ---
-function playSfx(name) {
+function playSfx(name, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(name);
+        window.CG.sfx(name, opts);
     }
 }
 
@@ -457,6 +458,7 @@ function initBoard() {
     noCaptureCount = 0;
     multiJumpPiece = null;
     multiJumpFrom = null;
+    multiJumpCount = 0;
     renderLog();
     renderBoard();
     updateStatus();
@@ -540,10 +542,17 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     lastMove = { fromR, fromC, toR, toC };
 
     if (isCapture) {
-        playSfx('combo');
+        if (multiJumpPiece) {
+            multiJumpCount++;
+            playSfx('combo', { step: multiJumpCount });
+        } else {
+            multiJumpCount = 0;
+            playSfx('capture');
+        }
         boardState[capturedR][capturedC] = '.';
         noCaptureCount = 0;
     } else {
+        multiJumpCount = 0;
         playSfx('move');
         noCaptureCount++;
     }
@@ -561,7 +570,7 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     }
 
     if (promoted) {
-        playSfx('combo');
+        playSfx('powerup');
         spawnBurst(boardEl.children[toR * 8 + toC], '#f4b942', 16);
     }
 
@@ -580,6 +589,7 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
 
     multiJumpPiece = null;
     multiJumpFrom = null;
+    multiJumpCount = 0;
 
     turn = turn === 'r' ? 'b' : 'r';
 

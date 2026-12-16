@@ -73,8 +73,8 @@ function getPoolPalette() {
     return POOL_PALETTES[t.bg] || POOL_PALETTES.stars;
 }
 
-function playSfx(name) {
-    if (window.CG && typeof CG.sfx === 'function') CG.sfx(name);
+function playSfx(name, opts) {
+    if (window.CG && typeof CG.sfx === 'function') CG.sfx(name, opts);
 }
 
 function showToast(msg, icon) {
@@ -314,7 +314,16 @@ class Ball {
             const d = Math.hypot(this.x - p.x, this.y - p.y);
             if (d < POCKET_RADIUS * 0.85) {
                 this.scale = 0.99;
-                playSfx(this.id === 0 ? 'fail' : 'score');
+                if (this.id === 0) {
+                    playSfx('fail');
+                } else {
+                    if (turnPocketStreak > 0) {
+                        playSfx('combo', { step: Math.min(9, turnPocketStreak) });
+                    } else {
+                        playSfx('score');
+                    }
+                    turnPocketStreak++;
+                }
                 spawnSparks(p.x, p.y, this.id === 0 ? '#ef4444' : getTheme().accent, 14, 1.3);
                 handlePocketedBall(this);
                 return;
@@ -333,7 +342,16 @@ class Ball {
             this.x = nearest.x;
             this.y = nearest.y;
             this.scale = 0.99;
-            playSfx(this.id === 0 ? 'fail' : 'score');
+            if (this.id === 0) {
+                playSfx('fail');
+            } else {
+                if (turnPocketStreak > 0) {
+                    playSfx('combo', { step: Math.min(9, turnPocketStreak) });
+                } else {
+                    playSfx('score');
+                }
+                turnPocketStreak++;
+            }
             spawnSparks(nearest.x, nearest.y, getTheme().accent, 14, 1.3);
             handlePocketedBall(this);
             return;
@@ -525,6 +543,7 @@ let foulCommitted = false;
 let eightBallPocketed = false;
 let eightBallWasLegal = false;
 let turnEnding = false;
+let turnPocketStreak = 0;
 
 const COLOR_MAP = [
     '#ffffff',
@@ -658,6 +677,7 @@ function initGame() {
     eightBallPocketed = false;
     eightBallWasLegal = false;
     turnEnding = false;
+    turnPocketStreak = 0;
     isAiming = false;
     isDraggingCueBall = false;
     cueBallInHand = true;
@@ -692,7 +712,7 @@ function initGame() {
     });
 
     updateUI();
-    setStatus('Break Shot — drag cue ball');
+    setStatus('Break Shot');
 }
 
 function updateUI() {
@@ -791,16 +811,19 @@ function checkTurnEnd() {
 
     if (!firstHitBall && !foulCommitted) {
         foulCommitted = true;
+        playSfx('fail');
         setStatus('Foul! Missed all balls');
     } else if (firstHitBall && !isTableOpen && !foulCommitted) {
         const hitType = firstHitBall.id > 8 ? 'stripes' : 'solids';
         if (firstHitBall.id === 8) {
             if (getRemainingCount(currentTurn) > 0) {
                 foulCommitted = true;
+                playSfx('fail');
                 setStatus('Foul! Hit 8-ball early');
             }
         } else if (hitType !== players[currentTurn].type) {
             foulCommitted = true;
+            playSfx('fail');
             setStatus('Foul! Wrong ball first');
         }
     }
@@ -816,6 +839,7 @@ function checkTurnEnd() {
     }
 
     if (foulCommitted || !players[currentTurn].pottedThisTurn) {
+        turnPocketStreak = 0;
         currentTurn = currentTurn === 1 ? 2 : 1;
         if (foulCommitted) {
             cueBallInHand = true;

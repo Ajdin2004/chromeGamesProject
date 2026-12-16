@@ -41,8 +41,9 @@
         .cg-seg-pill {
             display: inline-flex;
             align-items: center;
-            height: 36px;
-            padding: 3px;
+            min-height: 40px;
+            height: 40px;
+            padding: 2px;
             gap: 3px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -57,6 +58,8 @@
         }
 
         .cg-seg-btn {
+            min-height: 36px;
+            min-width: 44px;
             height: 100%;
             padding: 0 0.55rem;
             border: none;
@@ -67,6 +70,9 @@
             font-size: 0.72rem;
             font-weight: 700;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: background 0.14s ease, color 0.14s ease;
             white-space: nowrap;
         }
@@ -85,7 +91,8 @@
         }
 
         .cg-dock-btn {
-            height: 36px;
+            min-height: 40px;
+            height: 40px;
             padding: 0 0.75rem;
             font-size: 0.78rem;
         }
@@ -162,25 +169,58 @@
 
         @media (max-width: 720px) {
             .cg-hud-tl {
-                gap: 0.32rem;
-                max-width: calc(100vw - 175px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                gap: 0.3rem;
+                max-width: calc(100vw - 16px);
             }
-            .cg-hud-pill {
-                height: 32px;
+            .cg-hud-tl .cg-hud-pill,
+            #vegas-btn {
+                min-height: 40px;
+                height: 40px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
             }
             .cg-seg-pill {
-                height: 32px;
+                min-height: 40px;
+                height: 40px;
             }
             .cg-seg-btn {
-                padding: 0 0.42rem;
-                font-size: 0.66rem;
+                min-height: 36px;
+                padding: 0 0.45rem;
+                font-size: 0.68rem;
             }
             .cg-dock-btn {
-                height: 34px;
-                padding: 0 0.6rem;
-                font-size: 0.72rem;
+                min-height: 40px;
+                height: 40px;
+                padding: 0 0.65rem;
+                font-size: 0.74rem;
+            }
+        }
+
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 245px);
+                gap: 0.28rem;
+            }
+            .cg-hud-tl .cg-hud-pill,
+            .cg-seg-pill,
+            #vegas-btn {
+                min-height: 40px;
+                height: 40px;
+            }
+            .cg-hud-bl {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                left: max(8px, env(safe-area-inset-left));
+                gap: 0.35rem;
+            }
+            .cg-dock-btn {
+                min-height: 38px;
+                height: 38px;
+                padding: 0 0.65rem;
+                font-size: 0.74rem;
             }
         }
     </style>
@@ -208,7 +248,7 @@
             <button type="button" class="cg-seg-btn active" id="draw1-btn">Draw 1</button>
             <button type="button" class="cg-seg-btn" id="draw3-btn">Draw 3</button>
         </div>
-        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="height:36px;">Vegas</button>
+        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="min-height:40px;height:40px;">Vegas</button>
     </div>
 
     <div class="cg-hud-bl" id="hud-bl">

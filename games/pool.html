@@ -43,8 +43,9 @@
         .cg-seg-pill {
             display: inline-flex;
             align-items: center;
-            height: 36px;
-            padding: 3px;
+            min-height: 40px;
+            height: 40px;
+            padding: 2px;
             gap: 3px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -63,6 +64,8 @@
         }
 
         .cg-seg-btn {
+            min-height: 36px;
+            min-width: 40px;
             height: 100%;
             padding: 0 0.5rem;
             border: none;
@@ -73,6 +76,9 @@
             font-size: 0.7rem;
             font-weight: 700;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: background 0.14s ease, color 0.14s ease;
             white-space: nowrap;
         }
@@ -126,7 +132,8 @@
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            height: 44px;
+            min-height: 46px;
+            height: 46px;
             padding: 4px 8px 4px 5px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -144,8 +151,8 @@
 
         .spin-pad {
             position: relative;
-            width: 32px;
-            height: 32px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             background: radial-gradient(circle at 35% 30%, #ffffff, #d5dbe3 75%, #a7b0be);
             border: 1.5px solid var(--line);
@@ -170,8 +177,9 @@
 
         .spin-meta {
             display: flex;
-            flex-direction: column;
-            gap: 1px;
+            flex-direction: row;
+            align-items: center;
+            gap: 0.35rem;
         }
 
         .spin-label {
@@ -184,19 +192,36 @@
         }
 
         .spin-reset {
-            background: none;
-            border: none;
-            padding: 0;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: 4px;
+            min-height: 36px;
+            min-width: 48px;
+            padding: 0 0.45rem;
             color: var(--ink);
             font-family: var(--font-mono);
             font-size: 0.68rem;
             font-weight: 700;
             cursor: pointer;
-            text-align: left;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
         }
 
         .spin-reset:hover {
             color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        #turnStatusPill {
+            max-width: 170px;
+        }
+
+        #statusMsg {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .power-pill {
@@ -362,46 +387,135 @@
 
         @media (max-width: 720px) {
             .cg-hud-tl {
-                gap: 0.3rem;
-                max-width: calc(100vw - 178px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                gap: 0.28rem;
+                max-width: calc(100vw - 16px);
             }
-            .cg-hud-pill {
-                height: 30px;
-                padding: 0 0.46rem;
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 36px;
+                height: 36px;
+                padding: 0 0.45rem;
                 font-size: 0.66rem;
             }
+            #turnStatusPill {
+                max-width: 120px;
+            }
             .cg-seg-pill {
-                height: 30px;
+                min-height: 40px;
+                height: 40px;
             }
             .cg-seg-btn {
-                padding: 0 0.38rem;
-                font-size: 0.64rem;
+                min-height: 36px;
+                min-width: 38px;
+                padding: 0 0.42rem;
+                font-size: 0.65rem;
             }
             .cg-hud-bl {
-                gap: 0.3rem;
-                max-width: calc(100vw - 24px);
+                gap: 0.28rem;
+                max-width: calc(100vw - 16px);
+                flex-wrap: nowrap;
             }
             .spin-widget {
-                height: 36px;
-                padding: 2px 6px 2px 3px;
+                min-height: 44px;
+                height: 44px;
+                padding: 3px 5px 3px 4px;
+                gap: 0.32rem;
+            }
+            .spin-label {
+                display: none;
             }
             .spin-pad {
-                width: 26px;
-                height: 26px;
+                width: 36px;
+                height: 36px;
+            }
+            .spin-reset {
+                min-height: 36px;
+                min-width: 44px;
+                padding: 0 0.35rem;
+                font-size: 0.64rem;
+            }
+            #btnTrajToggle {
+                min-height: 40px;
+                height: 40px;
+                padding: 0 0.48rem;
+                font-size: 0.68rem;
             }
             .power-pill {
-                height: 32px;
+                min-height: 40px;
+                height: 40px;
                 padding: 0 0.45rem;
                 font-size: 0.64rem;
             }
             .power-track {
-                width: 38px;
+                width: 34px;
             }
             .cg-rail-tray {
-                bottom: 58px;
-                max-width: calc(100vw - 24px);
+                bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px);
+                left: max(8px, env(safe-area-inset-left));
+                right: auto;
+                max-width: calc(100vw - 16px);
                 min-height: 30px;
                 padding: 3px 7px;
+            }
+        }
+
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 275px);
+                gap: 0.24rem;
+            }
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 38px;
+                height: 38px;
+                padding: 0 0.42rem;
+                font-size: 0.66rem;
+            }
+            #turnStatusPill {
+                max-width: 130px;
+            }
+            .cg-seg-pill {
+                min-height: 40px;
+                height: 40px;
+            }
+            .cg-seg-btn {
+                min-height: 36px;
+                min-width: 38px;
+                padding: 0 0.42rem;
+                font-size: 0.65rem;
+            }
+            .cg-hud-bl {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                left: max(8px, env(safe-area-inset-left));
+                gap: 0.3rem;
+                max-width: calc(100vw - 260px);
+                flex-wrap: nowrap;
+            }
+            .spin-label {
+                display: none;
+            }
+            .spin-widget {
+                min-height: 44px;
+                height: 44px;
+                padding: 3px 5px 3px 4px;
+                gap: 0.32rem;
+            }
+            #btnTrajToggle,
+            .power-pill {
+                min-height: 40px;
+                height: 40px;
+                padding: 0 0.48rem;
+                font-size: 0.68rem;
+            }
+            .cg-rail-tray {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                left: auto;
+                right: max(8px, env(safe-area-inset-right));
+                max-width: 240px;
+                min-height: 38px;
+                padding: 3px 8px;
             }
         }
     </style>

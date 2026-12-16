@@ -92,9 +92,9 @@ const helpOverlay = document.getElementById('help-overlay');
 const fxLayer = document.getElementById('fx-layer');
 
 // --- Shell & SFX Helpers ---
-function playSfx(name) {
+function playSfx(name, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(name);
+        window.CG.sfx(name, opts);
     }
 }
 
@@ -333,11 +333,13 @@ function makeMove(i, player) {
     undoStack.push(cloneSnapshot());
     hintCell = null;
 
+    let vanished = false;
     if (variant === 'infinite' && gameMode !== 'puzzle') {
         const q = player === X ? xQueue : oQueue;
         if (q.length >= 3) {
             const oldestIdx = q.shift();
             board[oldestIdx] = EMPTY;
+            vanished = true;
         }
         q.push(i);
     }
@@ -345,7 +347,7 @@ function makeMove(i, player) {
     board[i] = player;
     moveLog.push({ player, pos: i });
     renderLog();
-    playSfx('pop');
+    playSfx(vanished ? 'move' : 'pop');
     renderBoard();
 
     const result = checkWinner(board);

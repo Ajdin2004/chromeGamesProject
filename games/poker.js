@@ -136,9 +136,9 @@ function getTablePalette() {
     return TABLE_PALETTES[t.bg] || TABLE_PALETTES.stars;
 }
 
-function playSfx(type) {
+function playSfx(type, opts) {
     if (typeof window !== 'undefined' && window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -720,7 +720,7 @@ function performRebuy() {
     playerSeat().chips = 1000;
     saveChips();
     hideOverlay();
-    playSfx('score');
+    playSfx('powerup');
     showToast('Rebuy +1,000 chips', 'fa-coins');
     updateTopHUD();
     newHand();
@@ -794,7 +794,7 @@ function dealHoleCards() {
             card.dealDur = getTheme().motion === 'on' ? 480 : 10;
             seats[i].hand.push(card);
             dealingCards.push(card);
-            playSfx('move');
+            playSfx('card');
             delay += getTheme().motion === 'on' ? 110 : 10;
         }
     }
@@ -893,7 +893,7 @@ function burnAndStreet(count, label) {
     mode = 'street';
     phaseLabel = label;
     deck.pop();
-    playSfx('move');
+    playSfx('card');
     const L = layout();
     const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * 0.10);
     const startX = L.community.x - ((community.length + count - 1) * spacing) / 2;
@@ -1106,7 +1106,7 @@ function hideOverlay() {
 function playerFoldAct() {
     if (!playerTurn || mode !== 'betting') return;
     seats[0].folded = true;
-    playSfx('hit');
+    playSfx('card');
     logAction('You fold.');
     playerTurn = false;
     updateHandStrengthBadge();
@@ -1150,7 +1150,11 @@ function playerRaiseTo(raiseTo) {
     p.totalBet += amount;
     pot += amount;
     currentBet = capped;
-    playSfx('combo');
+    if (p.chips === 0) {
+        playSfx('powerup');
+    } else {
+        playSfx('combo', { step: Math.min(6, Math.max(1, Math.floor(capped / Math.max(1, bigBlind * 2)))) });
+    }
     logAction(`You raise to ${capped}.`);
     playerTurn = false;
     rebuildAfterRaise(0);
@@ -1294,7 +1298,7 @@ function applyAIBet(idx, raiseTo) {
     ai.totalBet += amount;
     pot += amount;
     currentBet = capped;
-    playSfx('combo');
+    playSfx('combo', { step: 1 });
     logAction(`${ai.name} raises to ${capped}.`);
     pendingAIPlayer = -1;
     rebuildAfterRaise(idx);

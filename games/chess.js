@@ -149,9 +149,9 @@ const statDrawsEl = document.getElementById('stat-draws');
 const fxLayer = document.getElementById('fx-layer');
 
 // --- Shell & SFX Helpers ---
-function playSfx(name) {
+function playSfx(name, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(name);
+        window.CG.sfx(name, opts);
     }
 }
 
@@ -594,7 +594,7 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     const isCapture = target !== '.' || isEnPassant;
 
     if (isCapture) {
-        playSfx('hit');
+        playSfx('capture');
         const capturedPiece = isEnPassant ? boardState[fromR][toC] : target;
         if (capturedPiece !== '.') {
             if (piece === piece.toUpperCase()) capturedByWhite.push(capturedPiece);
@@ -638,12 +638,12 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         const chosen = promoPiece && promoPiece.toUpperCase() !== 'K' ? promoPiece.toUpperCase() : 'Q';
         boardState[toR][toC] = chosen;
         notation += ` =${chosen}`;
-        playSfx('combo');
+        playSfx('powerup');
     } else if (piece === 'p' && toR === 7) {
         const chosen = promoPiece && promoPiece.toLowerCase() !== 'k' ? promoPiece.toLowerCase() : 'q';
         boardState[toR][toC] = chosen;
         notation += ` =${chosen.toUpperCase()}`;
-        playSfx('combo');
+        playSfx('powerup');
     }
 
     if (piece === 'K') { castlingRights.K = false; castlingRights.Q = false; }

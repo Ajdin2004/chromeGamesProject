@@ -411,8 +411,8 @@ function formatScore(val) {
     return String(val);
 }
 
-function sfx(name) {
-    if (window.CG && typeof CG.sfx === 'function') CG.sfx(name);
+function sfx(name, opts) {
+    if (window.CG && typeof CG.sfx === 'function') CG.sfx(name, opts);
 }
 
 function notify(msg, icon) {
@@ -944,7 +944,7 @@ function flipRevealedTableauCard(colIndex) {
     if (col.length > 0 && !col[col.length - 1].faceUp) {
         col[col.length - 1].faceUp = true;
         if (!vegasMode) addScore(5);
-        sfx('move');
+        sfx('card');
         return true;
     }
     return false;
@@ -1071,6 +1071,7 @@ function startAutoComplete() {
     startTimerIfNeeded();
     activeHint = null;
     autoCompleting = true;
+    sfx('powerup');
     updateHUD();
     stepAutoComplete();
 }
@@ -1110,7 +1111,7 @@ function stepAutoComplete() {
         foundations[fIdx].push(card);
         moves++;
         addScore(vegasMode ? 5 : 10);
-        sfx('score');
+        sfx('combo', { step: Math.min(9, Math.max(0, card.rankValue - 1)) });
         saveState();
         requestRender();
         if (!gameWon) {
@@ -1252,7 +1253,7 @@ function drawFromStock(silent = false) {
             waste.push(card);
         }
         moves++;
-        if (!silent) sfx('move');
+        if (!silent) sfx('card');
         saveState();
         requestRender();
         return;
@@ -1275,7 +1276,7 @@ function drawFromStock(silent = false) {
         if (!vegasMode && (drawCount === 1 || stockPasses > 3)) {
             addScore(drawCount === 1 ? -20 : -20);
         }
-        if (!silent) sfx('click');
+        if (!silent) sfx('card');
         saveState();
         requestRender();
     }
@@ -1369,7 +1370,7 @@ function handlePointerUp() {
                     draggedCards.forEach(c => tableau[i].push(c));
                     if (dragSource.type === 'waste' && !vegasMode) addScore(5);
                     else if (dragSource.type === 'foundation') addScore(vegasMode ? -5 : -15);
-                    sfx('pop');
+                    sfx('card');
                     moved = true;
                     break;
                 }

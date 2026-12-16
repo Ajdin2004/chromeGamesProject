@@ -49,8 +49,9 @@
         .cg-seg-pill {
             display: inline-flex;
             align-items: center;
-            height: 36px;
-            padding: 3px;
+            min-height: 40px;
+            height: 40px;
+            padding: 2px;
             gap: 3px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -65,6 +66,8 @@
         }
 
         .cg-seg-btn {
+            min-height: 36px;
+            min-width: 40px;
             height: 100%;
             padding: 0 0.52rem;
             border: none;
@@ -75,6 +78,9 @@
             font-size: 0.7rem;
             font-weight: 700;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: background 0.14s ease, color 0.14s ease;
             white-space: nowrap;
         }
@@ -161,24 +167,38 @@
             border: 1px solid var(--line-soft);
             border-radius: var(--r-sm);
             padding: 0 8px;
-            height: 32px;
+            min-height: 38px;
+            height: 38px;
         }
 
         #raise-slider {
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
+            height: 36px;
+            background: transparent;
+            outline: none;
+            cursor: pointer;
+        }
+
+        #raise-slider::-webkit-slider-runnable-track {
             height: 6px;
             background: var(--line-soft);
             border-radius: 3px;
-            outline: none;
+        }
+
+        #raise-slider::-moz-range-track {
+            height: 6px;
+            background: var(--line-soft);
+            border-radius: 3px;
         }
 
         #raise-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
+            margin-top: -6px;
             border-radius: 50%;
             background: var(--accent);
             cursor: pointer;
@@ -186,8 +206,8 @@
         }
 
         #raise-slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
             background: var(--accent);
             cursor: pointer;
@@ -217,8 +237,10 @@
         }
 
         .preset-btn {
-            height: 32px;
-            padding: 0 0.55rem;
+            min-height: 38px;
+            height: 38px;
+            min-width: 44px;
+            padding: 0 0.6rem;
             border-radius: var(--r-sm);
             background: var(--bg-2);
             border: 1px solid var(--line);
@@ -249,7 +271,7 @@
 
         .btn {
             min-width: 0;
-            min-height: 36px;
+            min-height: 38px;
             padding: 0.4rem 0.5rem;
             border-radius: var(--r-sm);
             color: var(--ink);
@@ -301,12 +323,16 @@
             border-radius: var(--r-md);
             box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
             transform: translateX(calc(100% + 28px));
-            transition: transform 0.24s ease;
+            visibility: hidden;
+            pointer-events: none;
+            transition: transform 0.24s ease, visibility 0.24s ease;
             color: var(--ink);
         }
 
         .history-panel.open {
             transform: translateX(0);
+            visibility: visible;
+            pointer-events: auto;
         }
 
         .history-head {
@@ -386,16 +412,21 @@
 
         @media (max-width: 720px) {
             .cg-hud-tl {
-                gap: 0.32rem;
-                max-width: calc(100vw - 185px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                gap: 0.28rem;
+                max-width: calc(100vw - 16px);
             }
-            .cg-hud-pill {
-                height: 32px;
-                padding: 0 0.5rem;
+            .cg-hud-tl .cg-hud-pill,
+            #rebuy-hud-btn {
+                min-height: 40px;
+                height: 40px;
+                padding: 0 0.48rem;
                 font-size: 0.68rem;
             }
             .cg-seg-pill {
-                height: 32px;
+                min-height: 40px;
+                height: 40px;
             }
             .controls {
                 left: 6px;
@@ -418,22 +449,38 @@
                 gap: 5px;
             }
             .btn {
-                min-height: 33px;
-                font-size: 0.72rem;
+                min-height: 38px;
+                font-size: 0.74rem;
             }
         }
 
         @media (orientation: landscape) and (max-height: 520px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 260px);
+                gap: 0.26rem;
+            }
+            .cg-hud-tl .cg-hud-pill,
+            .cg-seg-pill,
+            #rebuy-hud-btn {
+                min-height: 40px;
+                height: 40px;
+            }
             .controls {
-                padding: 5px 8px;
+                padding: 4px 8px;
                 gap: 4px;
+            }
+            .raise-panel {
+                flex-wrap: nowrap;
             }
             .action-row {
                 grid-template-columns: repeat(6, minmax(0, 1fr));
             }
             .btn {
-                min-height: 29px;
-                font-size: 0.7rem;
+                min-height: 36px;
+                font-size: 0.72rem;
+                padding: 0.25rem 0.4rem;
             }
         }
     </style>

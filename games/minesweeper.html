@@ -93,8 +93,8 @@
             display: inline-flex;
             align-items: center;
             gap: 0.2rem;
-            padding: 0.2rem;
-            height: 36px;
+            padding: 0.15rem;
+            min-height: 40px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
             border-radius: var(--r-sm);
@@ -113,12 +113,17 @@
             background: transparent;
             border: none;
             color: var(--ink-muted);
+            min-height: 36px;
+            min-width: 40px;
             padding: 0.26rem 0.56rem;
             border-radius: calc(var(--r-sm) - 1px);
             font-family: var(--font-body);
             font-weight: 700;
             font-size: 0.74rem;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: background 0.14s ease, color 0.14s ease;
             white-space: nowrap;
         }
@@ -186,6 +191,7 @@
             gap: 2px;
             width: fit-content;
             margin: auto;
+            touch-action: manipulation;
         }
 
         .cell {
@@ -342,13 +348,53 @@
         }
 
         @media (max-width: 640px) {
+            .cg-hud-tl {
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 16px);
+                gap: 0.28rem;
+            }
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 40px;
+                height: 40px;
+                padding: 0 0.5rem;
+            }
             .arena-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 84px);
-                padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 142px);
+                padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 104px);
             }
             .game-wrapper {
-                max-height: calc(100dvh - 185px);
+                max-height: calc(100dvh - 280px);
                 padding: 0.45rem;
+            }
+        }
+
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 245px);
+                gap: 0.28rem;
+            }
+            .cg-hud-tl .cg-seg-group,
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 38px;
+                height: 38px;
+            }
+            .arena-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 46px)
+                         max(12px, env(safe-area-inset-right))
+                         calc(max(6px, env(safe-area-inset-bottom)) + 48px)
+                         max(12px, env(safe-area-inset-left));
+                gap: 0.28rem;
+            }
+            .status-strip {
+                font-size: 0.72rem;
+                padding: 0.16rem 0.55rem;
+            }
+            .game-wrapper {
+                max-height: calc(100dvh - 138px);
+                padding: 0.4rem;
             }
         }
     </style>
