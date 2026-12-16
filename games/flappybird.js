@@ -448,7 +448,7 @@
                     addScore(ringBonus);
                     emitParticles(ringX, p.gapY, pal.ring, 14, 1.2);
                     addPopup(ringX, p.gapY - 12, `+${ringBonus} RING!`, pal.ring);
-                    if (window.CG) window.CG.sfx('combo');
+                    if (window.CG) window.CG.sfx('powerup');
                 }
             }
 

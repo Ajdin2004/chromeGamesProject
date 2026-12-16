@@ -419,7 +419,7 @@
     }
 
     function fireBullets() {
-        if (window.CG) window.CG.sfx('pop');
+        if (window.CG) window.CG.sfx('shoot');
         const speed = 10.5;
         if (ship.tripleShotTimer > 0) {
             [-0.24, 0, 0.24].forEach((offset) => {
@@ -448,7 +448,7 @@
     function damageShip() {
         const pal = getPalette();
         lives--;
-        if (window.CG) window.CG.sfx('fail');
+        if (window.CG) window.CG.sfx('explosion');
         addExplosion(ship.x, ship.y, pal.ship, 24);
         if (theme.motion === 'on') shake.power = 8;
 
@@ -623,7 +623,7 @@
             p.life--;
             wrapBounds(p, p.r);
             if (Math.hypot(ship.x - p.x, ship.y - p.y) < ship.r + p.r) {
-                if (window.CG) window.CG.sfx('combo');
+                if (window.CG) window.CG.sfx('powerup');
                 addExplosion(p.x, p.y, p.color, 14);
                 if (p.type === 'shield') ship.shieldTimer = p.duration;
                 if (p.type === 'triple') ship.tripleShotTimer = p.duration;
@@ -641,7 +641,7 @@
         bullets = bullets.filter((b) => {
             if (enemyShip && Math.hypot(b.x - enemyShip.x, b.y - enemyShip.y) < enemyShip.r) {
                 shotsHitWave++;
-                if (window.CG) window.CG.sfx('hit');
+                if (window.CG) window.CG.sfx('explosion');
                 addExplosion(enemyShip.x, enemyShip.y, pal.ufo, 22);
                 if (theme.motion === 'on') shake.power = Math.max(shake.power, 4);
                 addScore(200);
@@ -686,7 +686,7 @@
                 timer: 110
             };
             if (window.CG) {
-                window.CG.sfx('win');
+                window.CG.sfx('levelup');
                 window.CG.toast(`Wave ${wave - 1} Clear! Accuracy ${accuracy}% (+${bonus})`);
             }
             updateHud();

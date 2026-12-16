@@ -145,26 +145,89 @@
             font-size: 1rem;
             color: var(--accent);
         }
+        @media (pointer: coarse) {
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            #autoFireBtn {
+                min-height: 38px;
+                min-width: 56px;
+                padding: 0.28rem 0.56rem;
+                font-size: 0.72rem;
+            }
+        }
         @media (max-width: 640px) {
+            .cg-hud-tl {
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 16px);
+                gap: 0.3rem;
+            }
             .cg-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 84px);
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 140px);
             }
             .game-wrapper {
-                height: min(calc(100dvh - 108px), calc(92vw * 1.2));
-                width: min(92vw, calc((100dvh - 108px) * 0.8333));
-            }
-            .cg-hud-tl {
-                max-width: calc(100vw - 175px);
+                height: min(calc(100dvh - 162px), calc(92vw * 1.2));
+                width: min(92vw, calc((100dvh - 162px) * 0.8333));
             }
             .cg-hud-pill {
-                height: 32px;
+                height: 34px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
                 gap: 0.3rem;
             }
-            .cg-mini-seg-btn {
-                padding: 0.16rem 0.34rem;
-                font-size: 0.64rem;
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            #autoFireBtn {
+                min-height: 38px;
+                min-width: 56px;
+                padding: 0.28rem 0.52rem;
+                font-size: 0.7rem;
+            }
+        }
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 230px);
+                gap: 0.28rem;
+            }
+            .cg-hud-pill {
+                height: 34px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
+            }
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 40px;
+                padding: 0.16rem 0.24rem;
+            }
+            #autoFireBtn {
+                min-height: 38px;
+                min-width: 52px;
+                padding: 0.24rem 0.5rem;
+                font-size: 0.7rem;
+            }
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 48px) 12px 8px 12px;
+            }
+            .game-wrapper {
+                height: calc(100dvh - 64px);
+                width: min(92vw, calc((100dvh - 64px) * 0.8333));
+            }
+            .si-fire-btn {
+                bottom: max(10px, env(safe-area-inset-bottom));
+                right: max(10px, env(safe-area-inset-right));
+            }
+            .si-fire-btn button {
+                min-width: 62px;
+                min-height: 44px;
+                font-size: 0.75rem;
             }
         }
     </style>

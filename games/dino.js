@@ -24,8 +24,8 @@ function motionOn() {
     return !theme || theme.motion === 'on';
 }
 
-function playSfx(name) {
-    if (window.CG) window.CG.sfx(name);
+function playSfx(name, opts) {
+    if (window.CG) window.CG.sfx(name, opts);
 }
 
 // ----- LOGICAL PROJECTION (FULLSCREEN RESPONSIVE) -----
@@ -164,10 +164,13 @@ function getColors() {
 const Sound = {
     jump() { playSfx('move'); },
     score(milestone) {
-        if (milestone % 500 === 0) playSfx('combo');
+        if (milestone % 500 === 0) playSfx('levelup');
         else playSfx('score');
     },
-    graze() { playSfx('pop'); },
+    graze() {
+        if (grazeStreak > 1) playSfx('combo', { step: grazeStreak - 2 });
+        else playSfx('pop');
+    },
     hit() { playSfx('hit'); playSfx('fail'); }
 };
 

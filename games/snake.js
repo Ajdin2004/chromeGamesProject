@@ -424,7 +424,7 @@
             score += pts;
             goldenFruit = null;
             goldenSpawnCooldown = 9000 + Math.random() * 5000;
-            if (window.CG) window.CG.sfx('combo');
+            if (window.CG) window.CG.sfx('powerup');
             spawnParticles(head.x, head.y, pal.golden, 20);
             spawnPopup(head.x, head.y, `+${pts} GOLD!`, pal.golden);
             if (theme.motion === 'on') gridPulse = 1;
@@ -438,7 +438,7 @@
             score += pts;
             foods.splice(eatenIdx, 1);
             foods.push(spawnSingleFood());
-            if (window.CG) window.CG.sfx(combo >= 2 ? 'combo' : 'pop');
+            if (window.CG) window.CG.sfx(combo >= 2 ? 'combo' : 'pop', combo >= 2 ? { step: combo - 2 } : undefined);
             spawnParticles(head.x, head.y, pal.food, 12);
             spawnPopup(head.x, head.y, combo > 1 ? `+${pts} (x${combo})` : '+1', pal.food);
             if (theme.motion === 'on') gridPulse = 0.75;

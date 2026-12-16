@@ -48,7 +48,7 @@ function safeGetJson(key, fallback) {
     } catch (e) { return fallback; }
 }
 
-// ----- AUDIO SYNTHESIZER (Synced with CG.isMuted) -----
+// ----- AUDIO SYNTHESIZER (Routed through CG.audio bus & synced with CG.getVolume/CG.isMuted) -----
 let audioCtx = null;
 let engineOsc1 = null;
 let engineOsc2 = null;
@@ -60,54 +60,67 @@ if (Number.isNaN(gameVolume)) gameVolume = 0.8;
 
 function syncMasterVolume() {
     if (masterGain && audioCtx) {
-        const target = (isMuted() || paused || gameState !== STATE_PLAYING) ? 0 : gameVolume;
+        const cgVol = window.CG ? window.CG.getVolume() : 1;
+        const target = (isMuted() || paused || gameState !== STATE_PLAYING || cgVol <= 0)
+            ? 0
+            : Math.min(0.25, gameVolume * 0.25);
         masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.03);
     }
 }
 
 function initAudio() {
-    if (isMuted()) return;
+    if (isMuted() || (window.CG && window.CG.getVolume() <= 0)) return;
     if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        audioCtx = new AC();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.setValueAtTime(gameVolume, audioCtx.currentTime);
-        masterGain.connect(audioCtx.destination);
+        if (window.CG && window.CG.audio) {
+            audioCtx = window.CG.audio.getContext();
+            masterGain = window.CG.audio.createGain(Math.min(0.25, gameVolume * 0.25));
+        } else {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(Math.min(0.25, gameVolume * 0.25), audioCtx.currentTime);
+            masterGain.connect(audioCtx.destination);
+        }
+        if (!audioCtx || !masterGain) return;
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
     if (gameState === STATE_PLAYING && !paused) startEngineSound();
     syncMasterVolume();
 }
 
 function startEngineSound() {
-    if (isMuted() || !audioCtx) return;
+    if (isMuted() || !audioCtx || !masterGain) return;
     if (engineOsc1) {
         syncMasterVolume();
         return;
     }
+    const now = audioCtx.currentTime;
     engineGain = audioCtx.createGain();
-    engineGain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    engineGain.gain.setValueAtTime(0.0001, now);
+    engineGain.gain.linearRampToValueAtTime(0.05, now + 0.006);
 
     engineFilter = audioCtx.createBiquadFilter();
     engineFilter.type = 'lowpass';
-    engineFilter.frequency.setValueAtTime(500, audioCtx.currentTime);
+    engineFilter.frequency.setValueAtTime(500, now);
 
     engineOsc1 = audioCtx.createOscillator();
     engineOsc1.type = 'sawtooth';
-    engineOsc1.frequency.setValueAtTime(45, audioCtx.currentTime);
+    engineOsc1.frequency.setValueAtTime(45, now);
 
     engineOsc2 = audioCtx.createOscillator();
     engineOsc2.type = 'square';
-    engineOsc2.frequency.setValueAtTime(90, audioCtx.currentTime);
+    engineOsc2.frequency.setValueAtTime(90, now);
 
     engineOsc1.connect(engineFilter);
     engineOsc2.connect(engineFilter);
     engineFilter.connect(engineGain);
     engineGain.connect(masterGain);
 
-    engineOsc1.start();
-    engineOsc2.start();
+    engineOsc1.start(now);
+    engineOsc2.start(now);
     syncMasterVolume();
 }
 
@@ -124,12 +137,13 @@ function updateEngineAudio(speed) {
 
 function stopEngineSound() {
     if (engineGain && audioCtx) {
-        engineGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.1);
+        const g = engineGain;
         const o1 = engineOsc1;
         const o2 = engineOsc2;
         engineOsc1 = null;
         engineOsc2 = null;
         engineGain = null;
+        g.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.06);
         setTimeout(() => {
             try { if (o1) o1.stop(); } catch (e) { /* ignore */ }
             try { if (o2) o2.stop(); } catch (e) { /* ignore */ }
@@ -141,8 +155,8 @@ const Sound = {
     bump() { playSfx('hit'); },
     crash() {
         stopEngineSound();
-        playSfx('hit');
-        playSfx('fail');
+        playSfx('explosion');
+        setTimeout(() => playSfx('fail'), 110);
     },
     coin() { playSfx('pop'); },
     success() {
@@ -267,8 +281,8 @@ function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const padTop = 52;
-    const padBot = coarse ? 78 : 16;
+    const padTop = vh <= 500 ? 44 : (vw <= 640 ? 94 : 52);
+    const padBot = coarse ? (vh <= 500 ? 64 : 78) : 16;
     const availW = Math.max(240, vw - 16);
     const availH = Math.max(320, vh - padTop - padBot);
 
@@ -1614,6 +1628,13 @@ if (window.CG) {
         else if (gameState === STATE_PLAYING && !paused) initAudio();
         syncMasterVolume();
     });
+    if (CG.onVolumeChange) {
+        CG.onVolumeChange((vol) => {
+            if (vol <= 0) stopEngineSound();
+            else if (gameState === STATE_PLAYING && !paused) initAudio();
+            syncMasterVolume();
+        });
+    }
 }
 
 // ----- INIT -----

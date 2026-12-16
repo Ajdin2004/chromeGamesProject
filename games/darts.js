@@ -16,8 +16,8 @@ function motionOn() {
     return !theme || theme.motion === 'on';
 }
 
-function playSfx(name) {
-    if (window.CG) window.CG.sfx(name);
+function playSfx(name, opts) {
+    if (window.CG) window.CG.sfx(name, opts);
 }
 
 // ----- Canvas setup -----
@@ -419,7 +419,7 @@ function landDart() {
         playSfx('fail');
         addPopup(tx, ty - 10, 'MISS', '#ef4444');
     } else if (hit.label === 'BULL' || hit.mult === 3) {
-        playSfx('combo');
+        playSfx('combo', { step: hit.label === 'BULL' ? 5 : 2 });
         spawnConfetti(tx, ty, hit.label === 'BULL' ? 22 : 12);
         addPopup(tx, ty - 12, hit.label, theme.accent);
     } else {

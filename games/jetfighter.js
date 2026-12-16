@@ -8,7 +8,7 @@ let theme = window.CG ? window.CG.getTheme() : {
 };
 const motionOn = () => !theme || theme.motion === 'on';
 const isMuted = () => (window.CG ? window.CG.isMuted() : false);
-const playSfx = (name) => { if (window.CG) window.CG.sfx(name); };
+const playSfx = (name, opts) => { if (window.CG) window.CG.sfx(name, opts); };
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -63,43 +63,59 @@ function turnToward(current, target, rate) {
     return current + clamp(angleDiff(target, current), -rate, rate);
 }
 
-let audio;
+let audio = null;
+let audioBusGain = null;
 function initAudio() {
-    if (isMuted()) return;
+    if (isMuted() || (window.CG && window.CG.getVolume() <= 0)) return;
     if (!audio) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        audio = new AC();
+        if (window.CG && window.CG.audio) {
+            audio = window.CG.audio.getContext();
+            audioBusGain = window.CG.audio.createGain(0.28);
+        } else {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audio = new AC();
+            audioBusGain = audio.createGain();
+            audioBusGain.gain.setValueAtTime(0.28, audio.currentTime);
+            audioBusGain.connect(audio.destination);
+        }
     }
-    if (audio.state === 'suspended') audio.resume();
+    if (audio && audio.state === 'suspended') {
+        audio.resume().catch(() => {});
+    }
 }
 
-function tone(freq = .1, dur = .1, type = 'sine', vol = .08, end = freq) {
-    if (isMuted() || !audio) return;
+function tone(freq = 220, dur = .1, type = 'sine', vol = .06, end = freq) {
+    if (isMuted() || (window.CG && window.CG.getVolume() <= 0)) return;
+    if (!audio || !audioBusGain) initAudio();
+    if (!audio || !audioBusGain) return;
     const t = audio.currentTime;
+    const safeDur = Math.max(0.025, dur);
+    const peak = Math.min(0.10, Math.max(0.005, vol));
     const o = audio.createOscillator();
     const g = audio.createGain();
     o.type = type;
     o.frequency.setValueAtTime(Math.max(20, freq), t);
-    o.frequency.exponentialRampToValueAtTime(Math.max(20, end), t + dur);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, end), t + safeDur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
     o.connect(g);
-    g.connect(audio.destination);
+    g.connect(audioBusGain);
     o.start(t);
-    o.stop(t + dur);
+    o.stop(t + safeDur + 0.01);
 }
 
 const Sound = {
-    cannon: () => tone(180, .055, 'sawtooth', .055, 55),
-    missile: () => tone(90, .32, 'sawtooth', .12, 28),
-    lock: () => tone(880, .12, 'sine', .07, 1100),
-    broken: () => tone(500, .18, 'square', .045, 180),
-    warning: () => tone(720, .09, 'square', .065, 720),
-    flare: () => tone(280, .08, 'triangle', .08, 80),
-    boom: (p = 1) => tone(90 * p, .42, 'sawtooth', .16, 22),
-    pickup: () => { playSfx('score'); },
-    wave: () => { playSfx('win'); }
+    cannon: () => tone(180, .055, 'sawtooth', .048, 55),
+    missile: () => playSfx('shoot'),
+    lock: () => tone(880, .12, 'sine', .065, 1100),
+    broken: () => tone(500, .16, 'square', .042, 180),
+    warning: () => tone(720, .09, 'square', .055, 720),
+    flare: () => tone(280, .08, 'triangle', .07, 80),
+    boom: () => playSfx('explosion'),
+    pickup: () => playSfx('powerup'),
+    wave: () => playSfx('levelup')
 };
 
 function safeGetStorage(key, fallback = null) {
@@ -453,7 +469,7 @@ function damage(o, n, weapon = 'cannon') {
         if (combo >= 2) {
             const medal = combo >= 8 ? 'GODLIKE' : combo >= 5 ? 'ACE STREAK' : combo >= 3 ? 'TRIPLE KILL' : 'DOUBLE KILL';
             floatTexts.push({ x: o.x, y: o.y + 18, text: `${combo}x ${medal}`, life: 54, color: '#facc15' });
-            playSfx('combo');
+            playSfx('combo', { step: Math.max(0, combo - 2) });
         }
     }
     

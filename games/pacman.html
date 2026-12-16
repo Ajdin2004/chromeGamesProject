@@ -128,17 +128,67 @@
             color: var(--accent);
         }
         @media (max-width: 640px) {
-            .cg-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 78px);
-            }
             .cg-hud-tl {
-                max-width: calc(100vw - 175px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 16px);
+                gap: 0.3rem;
+            }
+            .cg-stage {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 90px);
+            }
+            .game-wrapper {
+                height: min(calc(100dvh - 208px), calc(92vw * 8 / 7));
+                width: min(92vw, calc((100dvh - 208px) * 7 / 8));
             }
             .cg-hud-pill {
                 height: 32px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
                 gap: 0.3rem;
+            }
+        }
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 230px);
+                gap: 0.3rem;
+            }
+            .cg-hud-pill {
+                height: 30px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
+            }
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 42px) 12px 8px 12px;
+            }
+            .game-wrapper {
+                height: calc(100dvh - 60px);
+                width: min(92vw, calc((100dvh - 60px) * 7 / 8));
+            }
+            .pac-dpad {
+                left: auto;
+                right: max(14px, env(safe-area-inset-right));
+                top: 50%;
+                bottom: auto;
+                transform: translateY(-42%);
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 44px);
+                gap: 5px;
+            }
+            .pac-dpad button {
+                width: 46px;
+                height: 44px;
+            }
+        }
+        @media (pointer: coarse) and (max-height: 500px) {
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 42px) 174px 8px 12px;
+            }
+            .game-wrapper {
+                height: calc(100dvh - 60px);
+                width: min(calc(100vw - 196px), calc((100dvh - 60px) * 7 / 8));
             }
         }
     </style>

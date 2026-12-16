@@ -102,8 +102,21 @@
                 padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 108px);
             }
             .game-wrapper {
-                width: min(92vw, calc(100dvh - 190px));
-                height: min(92vw, calc(100dvh - 190px));
+                width: min(92vw, calc(100dvh - 210px));
+                height: min(92vw, calc(100dvh - 210px));
+            }
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            .diff-btn,
+            #wallModeBtn,
+            #portalModeBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.28rem 0.5rem;
+                font-size: 0.72rem;
             }
         }
         .snake-dpad button {
@@ -154,20 +167,92 @@
             color: var(--accent);
         }
         @media (max-width: 640px) {
-            .cg-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 86px);
-            }
             .cg-hud-tl {
-                max-width: calc(100vw - 175px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 16px);
+                gap: 0.3rem;
+            }
+            .cg-stage {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 148px);
+            }
+            .game-wrapper {
+                width: min(92vw, calc(100dvh - 268px));
+                height: min(92vw, calc(100dvh - 268px));
             }
             .cg-hud-pill {
-                height: 32px;
+                height: 34px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
             }
-            .cg-mini-seg-btn {
-                padding: 0.18rem 0.36rem;
-                font-size: 0.64rem;
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            .diff-btn,
+            #wallModeBtn,
+            #portalModeBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.28rem 0.48rem;
+                font-size: 0.7rem;
+            }
+        }
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 230px);
+                gap: 0.3rem;
+            }
+            .cg-hud-pill {
+                height: 34px;
+                padding: 0 0.48rem;
+                font-size: 0.68rem;
+            }
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 40px;
+                padding: 0.16rem 0.24rem;
+            }
+            .diff-btn,
+            #wallModeBtn,
+            #portalModeBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.24rem 0.48rem;
+                font-size: 0.7rem;
+            }
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 12px 10px 12px;
+            }
+            .game-wrapper {
+                width: min(calc(100dvh - 68px), 92vw);
+                height: min(calc(100dvh - 68px), 92vw);
+            }
+            .snake-dpad {
+                left: auto;
+                right: max(14px, env(safe-area-inset-right));
+                top: 50%;
+                bottom: auto;
+                transform: translateY(-42%);
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 44px);
+                gap: 5px;
+            }
+            .snake-dpad button {
+                width: 46px;
+                height: 44px;
+            }
+        }
+        @media (pointer: coarse) and (max-height: 500px) {
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 174px 10px 12px;
+            }
+            .game-wrapper {
+                width: min(calc(100dvh - 68px), calc(100vw - 196px));
+                height: min(calc(100dvh - 68px), calc(100vw - 196px));
             }
         }
     </style>

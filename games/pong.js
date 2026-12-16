@@ -327,7 +327,7 @@
 
     // ----- UPDATE -----
     function applyOrb(orb, ball) {
-        if (window.CG) window.CG.sfx('combo');
+        if (window.CG) window.CG.sfx('powerup');
         emitSparks(orb.x, orb.y, orb.color, 16);
         addPopup(orb.x, orb.y - 16, orb.label, orb.color);
         if (orb.type === 'big') {

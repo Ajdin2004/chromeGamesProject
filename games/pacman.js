@@ -700,7 +700,7 @@
                 grid[ty][gridX] = EMPTY;
                 dotsRemaining--;
                 addScore(50);
-                if (window.CG) window.CG.sfx('combo');
+                if (window.CG) window.CG.sfx('powerup');
                 frightenedTimer = 420;
                 ghostEatenCombo = 0;
                 ghosts.forEach((g) => { if (g.mode !== 'eaten') g.mode = 'frightened'; });
@@ -735,7 +735,7 @@
         if (dotsRemaining <= 0) {
             gameState = STATE_LEVELCLEAR;
             levelClearTimer = 0;
-            if (window.CG) window.CG.sfx('win');
+            if (window.CG) window.CG.sfx('levelup');
             return;
         }
 
@@ -750,7 +750,7 @@
                     hitStopTimer = 12;
                     spawnParticles(g.x, g.y, '#22d3ee', 18);
                     addPopup(g.x, g.y, `${pts}!`, '#facc15');
-                    if (window.CG) window.CG.sfx('combo');
+                    if (window.CG) window.CG.sfx('combo', { step: ghostEatenCombo - 1 });
                     break;
                 } else if (g.mode !== 'eaten') {
                     die();

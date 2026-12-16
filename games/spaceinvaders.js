@@ -428,7 +428,7 @@
     function fireBullet() {
         const now = Date.now();
         if (now - lastShotTime < 190) return;
-        if (window.CG) window.CG.sfx('pop');
+        if (window.CG) window.CG.sfx('shoot');
         if (player.tripleShotTimer > 0) {
             bullets.push({ x: player.x + player.w / 2 - 12, y: player.y });
             bullets.push({ x: player.x + player.w / 2, y: player.y });
@@ -453,7 +453,7 @@
         lives--;
         player.hitFlash = 16;
         player.invulnTimer = 110;
-        if (window.CG) window.CG.sfx('fail');
+        if (window.CG) window.CG.sfx('explosion');
         addExplosion(player.x + player.w / 2, player.y + player.h / 2, pal.player, 20);
         if (theme.motion === 'on') shake.power = 7;
         if (lives <= 0) gameState = STATE_GAMEOVER;
@@ -597,7 +597,7 @@
                 timer: 95
             };
             if (window.CG) {
-                window.CG.sfx('win');
+                window.CG.sfx('levelup');
                 window.CG.toast(wave % 5 === 0 ? `Wave ${wave}: Mothership Incoming!` : `Wave ${wave} — Bunkers Repaired!`);
             }
             updateHud();
@@ -631,7 +631,7 @@
                 bumpCombo();
                 const pts = 150 * combo;
                 addScore(pts);
-                if (window.CG) window.CG.sfx('combo');
+                if (window.CG) window.CG.sfx('explosion');
                 addExplosion(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + mysteryUfo.h / 2, pal.ufo, 18);
                 addPopup(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + 12, `+${pts} UFO!`, pal.ufo);
                 if (theme.motion === 'on') shake.power = Math.max(shake.power, 4);
@@ -648,7 +648,7 @@
                 if (boss.hp <= 0) {
                     const pts = 500 + wave * 50;
                     addScore(pts);
-                    if (window.CG) window.CG.sfx('combo');
+                    if (window.CG) window.CG.sfx('explosion');
                     addExplosion(boss.x + boss.w / 2, boss.y + boss.h / 2, pal.boss, 30);
                     addPopup(boss.x + boss.w / 2, boss.y + 20, `+${pts} BOSS!`, pal.boss);
                     if (theme.motion === 'on') shake.power = 9;
@@ -668,7 +668,7 @@
                         bumpCombo();
                         const pts = inv.points * combo;
                         addScore(pts);
-                        if (window.CG) window.CG.sfx(combo >= 3 ? 'combo' : 'hit');
+                        if (window.CG) window.CG.sfx(combo >= 3 ? 'combo' : 'hit', combo >= 3 ? { step: combo - 2 } : undefined);
                         const invColor = pal.invaders[inv.colorIdx % pal.invaders.length];
                         addExplosion(inv.x + inv.w / 2, inv.y + inv.h / 2, invColor, 14);
                         if (combo >= 2) addPopup(inv.x + inv.w / 2, inv.y, `+${pts} x${combo}`, invColor);
@@ -706,7 +706,7 @@
         powerups = powerups.filter((p) => {
             p.y += p.vy;
             if (p.x > player.x - 10 && p.x < player.x + player.w + 10 && p.y > player.y && p.y < player.y + player.h) {
-                if (window.CG) window.CG.sfx('combo');
+                if (window.CG) window.CG.sfx('powerup');
                 if (p.type === 'TRIPLE') player.tripleShotTimer = 340;
                 if (p.type === 'SHIELD') player.shieldActive = true;
                 if (p.type === 'EMP') {

@@ -97,33 +97,105 @@
             justify-content: center;
             padding: 1.2rem;
         }
+        @media (pointer: coarse) {
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            .mode-btn,
+            #orbsToggleBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.28rem 0.48rem;
+                font-size: 0.72rem;
+            }
+            .cg-hud-select {
+                min-height: 38px;
+                min-width: 48px;
+                padding: 0.24rem 0.36rem;
+                font-size: 0.72rem;
+            }
+        }
         @media (max-width: 768px) and (orientation: portrait) {
             #orientation-warning:not(.dismissed) {
                 display: flex;
             }
-            .cg-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 92px);
-            }
-            .cg-hud-tl {
-                max-width: calc(100vw - 170px);
-            }
-            .cg-hud-pill {
-                height: 32px;
-                padding: 0 0.45rem;
-                font-size: 0.66rem;
-            }
-            .cg-mini-seg-btn {
-                padding: 0.16rem 0.34rem;
-                font-size: 0.62rem;
-            }
         }
-        @media (max-height: 480px) and (orientation: landscape) {
+        @media (max-width: 640px) {
+            .cg-hud-tl {
+                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 16px);
+                gap: 0.3rem;
+            }
             .cg-stage {
-                padding: calc(max(8px, env(safe-area-inset-top)) + 44px) 10px 8px 10px;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 148px);
             }
             .game-wrapper {
-                width: min(96vw, calc((100dvh - 58px) * 1.6));
-                height: min(calc(100dvh - 58px), calc(96vw / 1.6));
+                width: min(96vw, calc((100dvh - 168px) * 1.6));
+                height: min(calc(100dvh - 168px), calc(96vw / 1.6));
+            }
+            .cg-hud-pill {
+                height: 34px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
+            }
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            .mode-btn,
+            #orbsToggleBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.28rem 0.46rem;
+                font-size: 0.7rem;
+            }
+            .cg-hud-select {
+                min-height: 38px;
+                min-width: 48px;
+                padding: 0.24rem 0.34rem;
+                font-size: 0.7rem;
+            }
+        }
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 230px);
+                gap: 0.28rem;
+            }
+            .cg-hud-pill {
+                height: 34px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
+            }
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 40px;
+                padding: 0.16rem 0.24rem;
+            }
+            .mode-btn,
+            #orbsToggleBtn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.24rem 0.46rem;
+                font-size: 0.7rem;
+            }
+            .cg-hud-select {
+                min-height: 38px;
+                min-width: 48px;
+                padding: 0.22rem 0.34rem;
+                font-size: 0.7rem;
+            }
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 10px 8px 10px;
+            }
+            .game-wrapper {
+                width: min(96vw, calc((100dvh - 64px) * 1.6));
+                height: min(calc(100dvh - 64px), calc(96vw / 1.6));
             }
         }
         .cg-help-list {
