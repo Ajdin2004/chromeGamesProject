@@ -471,20 +471,35 @@
             .boggle-workspace {
                 grid-template-columns: 1fr;
                 grid-template-rows: auto minmax(0, 1fr);
-                padding-top: calc(max(10px, env(safe-area-inset-top)) + 88px);
-                gap: 0.6rem;
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 92px);
+                gap: 0.55rem;
             }
             .cg-hud-tl {
+                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
                 max-width: calc(100vw - 24px);
+                gap: 0.28rem;
+            }
+            .cg-hud-tl .cg-seg,
+            .cg-hud-tl .cg-hud-pill {
+                height: 32px;
+                font-size: 0.68rem;
+            }
+            .cg-hud-tl .cg-hud-pill {
+                padding: 0 0.45rem;
+                gap: 0.28rem;
+            }
+            .cg-hud-tl .cg-seg-btn {
+                padding: 0 0.45rem;
+                font-size: 0.68rem;
             }
             .board-stage {
-                max-width: min(290px, 34dvh);
+                max-width: min(260px, 31dvh);
             }
             .side-column {
                 height: 100%;
             }
             .cell {
-                font-size: clamp(1.1rem, 3.2dvh, 1.55rem);
+                font-size: clamp(1.1rem, 3dvh, 1.5rem);
             }
         }
     </style>

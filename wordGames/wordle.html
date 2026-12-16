@@ -504,12 +504,24 @@
             z-index: 180;
         }
 
-        @media (max-width: 600px) {
-            .wordle-workspace {
-                padding-top: calc(max(10px, env(safe-area-inset-top)) + 88px);
-            }
+        @media (max-width: 740px) {
             .cg-hud-tl {
+                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
                 max-width: calc(100vw - 24px);
+                gap: 0.32rem;
+            }
+            .cg-hud-tl .cg-seg,
+            .cg-hud-tl .cg-pill-btn,
+            .cg-hud-tl .cg-hud-pill {
+                height: 32px;
+                font-size: 0.7rem;
+            }
+            .cg-hud-tl .cg-hud-pill,
+            .cg-hud-tl .cg-pill-btn {
+                padding: 0 0.5rem;
+            }
+            .wordle-workspace {
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 92px);
             }
         }
     </style>
