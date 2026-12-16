@@ -2172,34 +2172,101 @@ function syncSegBtns() {
         /* ============================================================
            4. SFX — subtle Web-Audio UI sounds (global toggle)
            ============================================================ */
+        const VOLUME_KEY = 'cg_volume';
         let audioCtx = null;
+        let sfxBus = null;
+        let masterGainNode = null;
         let sfxMuted = (() => { try { return localStorage.getItem(SFX_KEY) === '1'; } catch (e) { return false; } })();
 
+        function readCgVolume() {
+            try {
+                const raw = localStorage.getItem(VOLUME_KEY);
+                if (raw === null || raw === '') return 0.7;
+                const n = parseFloat(raw);
+                return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.7;
+            } catch (e) {
+                return 0.7;
+            }
+        }
+        function computeMasterGain() {
+            if (sfxMuted) return 0;
+            return Math.min(0.42, readCgVolume() * 0.42);
+        }
+        function syncMasterGain() {
+            if (!masterGainNode || !audioCtx) return;
+            const target = computeMasterGain();
+            try {
+                masterGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+            } catch (e) {
+                try { masterGainNode.gain.value = target; } catch (_) { /* ignore */ }
+            }
+        }
         function ensureAudio() {
             if (!audioCtx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (AC) audioCtx = new AC();
             }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx && !sfxBus) {
+                try {
+                    sfxBus = audioCtx.createGain();
+                    sfxBus.gain.setValueAtTime(1, audioCtx.currentTime);
+
+                    const lowpass = audioCtx.createBiquadFilter();
+                    lowpass.type = 'lowpass';
+                    lowpass.frequency.setValueAtTime(11000, audioCtx.currentTime);
+                    lowpass.Q.setValueAtTime(0.5, audioCtx.currentTime);
+
+                    const compressor = audioCtx.createDynamicsCompressor();
+                    compressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+                    compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+                    compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+                    compressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+                    compressor.release.setValueAtTime(0.14, audioCtx.currentTime);
+
+                    masterGainNode = audioCtx.createGain();
+                    masterGainNode.gain.setValueAtTime(computeMasterGain(), audioCtx.currentTime);
+
+                    sfxBus.connect(lowpass);
+                    lowpass.connect(compressor);
+                    compressor.connect(masterGainNode);
+                    masterGainNode.connect(audioCtx.destination);
+                } catch (e) {
+                    try {
+                        if (!masterGainNode) masterGainNode = audioCtx.createGain();
+                        masterGainNode.gain.value = computeMasterGain();
+                        if (!sfxBus) sfxBus = masterGainNode;
+                        masterGainNode.connect(audioCtx.destination);
+                    } catch (_) {
+                        sfxBus = audioCtx.destination;
+                    }
+                }
+            }
+            syncMasterGain();
             return audioCtx;
         }
         function tone(freq, dur, type, gain, delay, slideTo) {
-            if (!audioCtx) return;
-            const t0 = audioCtx.currentTime + (delay || 0);
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = type || 'sine';
-            osc.frequency.setValueAtTime(freq, t0);
-            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-            g.gain.setValueAtTime(gain || 0.035, t0);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-            osc.connect(g);
-            g.connect(audioCtx.destination);
-            osc.start(t0);
-            osc.stop(t0 + dur + 0.02);
+            if (!audioCtx || !sfxBus) return;
+            try {
+                const t0 = audioCtx.currentTime + (delay || 0);
+                const safeDur = Math.max(0.02, dur || 0.06);
+                const safeGain = Math.min(0.10, Math.max(0.0002, gain || 0.035));
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, t0);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + safeDur);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(safeGain, t0 + 0.005);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur);
+                osc.connect(g);
+                g.connect(sfxBus);
+                osc.start(t0);
+                osc.stop(t0 + safeDur + 0.02);
+            } catch (e) { /* ignore */ }
         }
         function sfx(name) {
-            if (sfxMuted) return;
+            if (sfxMuted || readCgVolume() <= 0) return;
             const ac = ensureAudio();
             if (!ac) return;
             switch (name) {
@@ -2221,8 +2288,17 @@ function syncSegBtns() {
         sfxToggleBtn.addEventListener('click', () => {
             sfxMuted = !sfxMuted;
             try { localStorage.setItem(SFX_KEY, sfxMuted ? '1' : '0'); } catch (e) { /* ignore */ }
+            syncMasterGain();
             updateSfxBtn();
             if (!sfxMuted) sfx('click');
+        });
+        window.addEventListener('storage', (e) => {
+            if (e.key === VOLUME_KEY) syncMasterGain();
+            if (e.key === SFX_KEY) {
+                try { sfxMuted = localStorage.getItem(SFX_KEY) === '1'; } catch (_) { sfxMuted = false; }
+                syncMasterGain();
+                updateSfxBtn();
+            }
         });
         updateSfxBtn();
 
@@ -2407,7 +2483,9 @@ function syncSegBtns() {
             genshindle: 'https://cdn2.steamgriddb.com/icon/b035d6563a2adac9f822940c145263ce.png',
             starraildle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0rYCTGzYXBvRvPwL__av89s9sWVwjtXsuO9LkMbNkpXNlHo7nEADsrcJOs0hnO67L&s=10&ec=121924562',
             wuthering: 'https://cdn2.steamgriddb.com/icon_thumb/9d435d2e017f7a7384f4e1c6a6f2d169.png',
-            zenlessdle: 'https://cdn2.steamgriddb.com/icon_thumb/7029a498c4f596f73b35504df9bab02a.png'
+            zenlessdle: 'https://cdn2.steamgriddb.com/icon_thumb/7029a498c4f596f73b35504df9bab02a.png',
+            endfieldle: 'assets/favicons/endfieldle.svg',
+            silverpalacedle: 'assets/favicons/silverpalacedle.svg'
         };
         const GAMES = [
             ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Daily word puzzle'],
@@ -2422,6 +2500,8 @@ function syncSegBtns() {
             ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'word', 'Guess the Zenless Zone Zero agent'],
             ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'word', 'Guess the Genshin character'],
             ['Starraildle', 'wordGames/starraildle.html', 'fa-train', 'word', 'Guess the Honkai character'],
+            ['Endfieldle', 'wordGames/endfieldle.html', 'fa-industry', 'word', 'Guess the Arknights: Endfield operator'],
+            ['Silver Palacedle', 'wordGames/silverpalacedle.html', 'fa-gem', 'word', 'Guess the Silver Palace character'],
             ['Orbital Launch', 'wordGames/orbitallaunch.html', 'fa-rocket', 'word', 'Launch from Earth — rarer answers blast through stages to the planets'],
             ['Songless', 'wordGames/songless.html', 'fa-music', 'word', 'Identify the song from clues'],
             ['Typing Rush', 'wordGames/typingrush.html', 'fa-keyboard', 'word', 'Type quickly and build your score'],
@@ -2458,7 +2538,7 @@ function syncSegBtns() {
                 categories: game[3].split(' '),
                 tag: game[3].split(' ')[0],
                 desc: game[4],
-                added: index < 18 ? '2024-01-01' : '2026-01-01',
+                added: (slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',

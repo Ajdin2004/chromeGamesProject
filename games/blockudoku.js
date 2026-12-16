@@ -57,10 +57,79 @@
 
     // --- Audio Engine ---
     let audioCtx = null;
+    let audioBus = null;
+    let masterGainNode = null;
     let sfxEnabled = safeGetStorage('blockudoku_sfx', 'on') !== 'off';
 
+    function isGlobalSfxMuted() {
+        return safeGetStorage('sfx_muted', '0') === '1';
+    }
+
+    function readCgVolume() {
+        const raw = safeGetStorage('cg_volume', '');
+        if (raw === '') return 0.7;
+        const n = parseFloat(raw);
+        return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.7;
+    }
+
+    function computeMasterGain() {
+        if (!sfxEnabled || isGlobalSfxMuted()) return 0;
+        return Math.min(0.42, readCgVolume() * 0.42);
+    }
+
+    function syncMasterGain() {
+        if (!masterGainNode || !audioCtx) return;
+        const target = computeMasterGain();
+        try {
+            masterGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+        } catch (e) {
+            try { masterGainNode.gain.value = target; } catch (_) {}
+        }
+    }
+
+    function ensureAudioBus() {
+        if (!audioCtx) return null;
+        if (!audioBus) {
+            try {
+                audioBus = audioCtx.createGain();
+                audioBus.gain.setValueAtTime(1, audioCtx.currentTime);
+
+                const lowpass = audioCtx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.setValueAtTime(11000, audioCtx.currentTime);
+                lowpass.Q.setValueAtTime(0.5, audioCtx.currentTime);
+
+                const compressor = audioCtx.createDynamicsCompressor();
+                compressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+                compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+                compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+                compressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+                compressor.release.setValueAtTime(0.14, audioCtx.currentTime);
+
+                masterGainNode = audioCtx.createGain();
+                masterGainNode.gain.setValueAtTime(computeMasterGain(), audioCtx.currentTime);
+
+                audioBus.connect(lowpass);
+                lowpass.connect(compressor);
+                compressor.connect(masterGainNode);
+                masterGainNode.connect(audioCtx.destination);
+            } catch (e) {
+                try {
+                    if (!masterGainNode) masterGainNode = audioCtx.createGain();
+                    masterGainNode.gain.value = computeMasterGain();
+                    if (!audioBus) audioBus = masterGainNode;
+                    masterGainNode.connect(audioCtx.destination);
+                } catch (_) {
+                    audioBus = audioCtx.destination;
+                }
+            }
+        }
+        syncMasterGain();
+        return audioBus;
+    }
+
     function initAudio() {
-        if (!sfxEnabled) return;
+        if (!sfxEnabled || isGlobalSfxMuted()) return;
         try {
             if (!audioCtx) {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -69,29 +138,38 @@
             if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
             }
+            ensureAudioBus();
         } catch (e) {
             /* ignore audio context restrictions */
         }
     }
 
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'cg_volume' || e.key === 'sfx_muted') syncMasterGain();
+    });
+
     function playTone(freqStart, freqEnd, duration, type, volume, delay = 0) {
-        if (!sfxEnabled || !audioCtx) return;
+        if (!sfxEnabled || isGlobalSfxMuted() || !audioCtx) return;
+        const bus = ensureAudioBus();
+        if (!bus) return;
         try {
             const now = audioCtx.currentTime + delay;
+            const safeDur = Math.max(0.02, duration);
+            const safeVol = Math.min(0.095, Math.max(0.0002, volume));
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = type;
             osc.frequency.setValueAtTime(freqStart, now);
             if (freqEnd !== freqStart) {
-                osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + safeDur);
             }
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            gain.gain.linearRampToValueAtTime(safeVol, now + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + safeDur);
             osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            gain.connect(bus);
             osc.start(now);
-            osc.stop(now + duration + 0.015);
+            osc.stop(now + safeDur + 0.015);
         } catch (e) {
             /* ignore */
         }
@@ -99,33 +177,33 @@
 
     const Sound = {
         place() {
-            playTone(250, 145, 0.075, 'triangle', 0.12);
+            playTone(250, 145, 0.075, 'triangle', 0.09);
             playTone(420, 320, 0.045, 'sine', 0.05, 0.01);
         },
         clear(combo = 1, streak = 1) {
             const boost = Math.min(6, (combo - 1) + Math.max(0, streak - 1)) * 32;
-            playTone(440 + boost, 480 + boost, 0.11, 'triangle', 0.11, 0);
-            playTone(554.37 + boost, 587.33 + boost, 0.13, 'triangle', 0.11, 0.065);
-            playTone(659.25 + boost, 740 + boost, 0.19, 'sine', 0.13, 0.13);
+            playTone(440 + boost, 480 + boost, 0.11, 'triangle', 0.085, 0);
+            playTone(554.37 + boost, 587.33 + boost, 0.13, 'triangle', 0.085, 0.065);
+            playTone(659.25 + boost, 740 + boost, 0.19, 'sine', 0.09, 0.13);
         },
         subClear(combo = 1, streak = 1) {
             const boost = Math.min(6, (combo - 1) + Math.max(0, streak - 1)) * 35;
             const notes = [523.25, 659.25, 783.99, 1046.5];
             notes.forEach((n, idx) => {
-                playTone(n + boost, n + boost * 1.04, 0.18, 'sine', 0.12, idx * 0.06);
+                playTone(n + boost, n + boost * 1.04, 0.18, 'sine', 0.085, idx * 0.06);
             });
         },
         newBest() {
-            playTone(659.25, 659.25, 0.12, 'sine', 0.09, 0);
-            playTone(880, 987.77, 0.2, 'sine', 0.11, 0.09);
+            playTone(659.25, 659.25, 0.12, 'sine', 0.08, 0);
+            playTone(880, 987.77, 0.2, 'sine', 0.09, 0.09);
         },
         invalid() {
             playTone(150, 110, 0.07, 'sine', 0.05);
         },
         gameOver() {
-            playTone(349.23, 293.66, 0.18, 'triangle', 0.12, 0);
-            playTone(293.66, 220, 0.22, 'triangle', 0.11, 0.15);
-            playTone(220, 130.81, 0.4, 'sawtooth', 0.08, 0.32);
+            playTone(349.23, 293.66, 0.18, 'triangle', 0.09, 0);
+            playTone(293.66, 220, 0.22, 'triangle', 0.085, 0.15);
+            playTone(220, 130.81, 0.4, 'sawtooth', 0.075, 0.32);
         }
     };
 

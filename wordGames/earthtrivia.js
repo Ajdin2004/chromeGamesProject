@@ -335,32 +335,115 @@
     }
 
     // ---- Web Audio SFX ----
+    let audioBus = null;
+    let masterGainNode = null;
+
+    function isGlobalSfxMuted() {
+        try { return localStorage.getItem('sfx_muted') === '1'; } catch (e) { return false; }
+    }
+
+    function readCgVolume() {
+        try {
+            const raw = localStorage.getItem('cg_volume');
+            if (raw === null || raw === '') return 0.7;
+            const n = parseFloat(raw);
+            return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.7;
+        } catch (e) {
+            return 0.7;
+        }
+    }
+
+    function computeMasterGain() {
+        if (!soundOn || isGlobalSfxMuted()) return 0;
+        return Math.min(0.42, readCgVolume() * 0.42);
+    }
+
+    function syncMasterGain() {
+        if (!masterGainNode || !audioCtx) return;
+        const target = computeMasterGain();
+        try {
+            masterGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+        } catch (e) {
+            try { masterGainNode.gain.value = target; } catch (_) {}
+        }
+    }
+
+    function ensureAudioBus() {
+        if (!audioCtx) return null;
+        if (!audioBus) {
+            try {
+                audioBus = audioCtx.createGain();
+                audioBus.gain.setValueAtTime(1, audioCtx.currentTime);
+
+                const lowpass = audioCtx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.setValueAtTime(11000, audioCtx.currentTime);
+                lowpass.Q.setValueAtTime(0.5, audioCtx.currentTime);
+
+                const compressor = audioCtx.createDynamicsCompressor();
+                compressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+                compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+                compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+                compressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+                compressor.release.setValueAtTime(0.14, audioCtx.currentTime);
+
+                masterGainNode = audioCtx.createGain();
+                masterGainNode.gain.setValueAtTime(computeMasterGain(), audioCtx.currentTime);
+
+                audioBus.connect(lowpass);
+                lowpass.connect(compressor);
+                compressor.connect(masterGainNode);
+                masterGainNode.connect(audioCtx.destination);
+            } catch (e) {
+                try {
+                    if (!masterGainNode) masterGainNode = audioCtx.createGain();
+                    masterGainNode.gain.value = computeMasterGain();
+                    if (!audioBus) audioBus = masterGainNode;
+                    masterGainNode.connect(audioCtx.destination);
+                } catch (_) {
+                    audioBus = audioCtx.destination;
+                }
+            }
+        }
+        syncMasterGain();
+        return audioBus;
+    }
+
     function initAudio() {
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            ensureAudioBus();
         } catch (e) {}
     }
 
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'cg_volume' || e.key === 'sfx_muted') syncMasterGain();
+    });
+
     function playTone(freqStart, freqEnd, dur, type, vol) {
-        if (!soundOn) return;
+        if (!soundOn || isGlobalSfxMuted()) return;
         initAudio();
-        if (!audioCtx) return;
+        const bus = ensureAudioBus();
+        if (!audioCtx || !bus) return;
         try {
             const now = audioCtx.currentTime;
+            const safeDur = Math.max(0.02, dur || 0.09);
+            const safeVol = Math.min(0.09, Math.max(0.0002, vol || 0.08));
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = type || 'sine';
             osc.frequency.setValueAtTime(freqStart, now);
             if (freqEnd && freqEnd !== freqStart) {
-                osc.frequency.exponentialRampToValueAtTime(freqEnd, now + dur);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + safeDur);
             }
-            gain.gain.setValueAtTime(vol || 0.09, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(safeVol, now + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + safeDur);
             osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            gain.connect(bus);
             osc.start(now);
-            osc.stop(now + dur);
+            osc.stop(now + safeDur + 0.02);
         } catch (e) {}
     }
 
@@ -368,9 +451,9 @@
         guess: () => playTone(320, 190, 0.09, 'triangle', 0.08),
         hint: () => playTone(740, 880, 0.14, 'sine', 0.07),
         win: () => {
-            if (!soundOn) return;
+            if (!soundOn || isGlobalSfxMuted()) return;
             [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-                setTimeout(() => playTone(f, f, 0.22, 'sine', 0.09), idx * 75);
+                setTimeout(() => playTone(f, f, 0.22, 'sine', 0.085), idx * 75);
             });
         },
         lose: () => playTone(210, 95, 0.38, 'sawtooth', 0.07)
