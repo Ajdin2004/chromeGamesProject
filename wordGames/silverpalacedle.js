@@ -1,0 +1,1305 @@
+// --- Silver Palacedle · Audio & Motion Helpers (CG Shell Only) ---
+function playSfx(type) {
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(type);
+    }
+}
+
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
+
+function debounce(fn, wait = 150) {
+    let t;
+    return function (...args) {
+        clearTimeout(t);
+        t = setTimeout(() => fn.apply(this, args), wait);
+    };
+}
+
+// --- Constants & Dataset ---
+const CHARACTERS_URL = '../data/silverpalace_characters.json';
+const STATS_KEY = 'silverpalacedle_stats';
+const ENDLESS_KEY = 'silverpalacedle_endless_stats';
+const MAX_GUESSES = 8;
+
+const REACTORS = ['Ignis', 'Gravitas', 'Fulmen', 'Glacies', 'Radiatio', 'Alba', 'Ferrugo'];
+const ARCHETYPES = ['Striker', 'Support', 'Breaker', 'Sustain'];
+
+const REACTOR_COLORS = {
+    Ignis: '#ef4444',
+    Gravitas: '#8b5cf6',
+    Fulmen: '#eab308',
+    Glacies: '#0ea5e9',
+    Radiatio: '#f59e0b',
+    Alba: '#e2e8f0',
+    Ferrugo: '#78716c'
+};
+
+const ATTR_ICONS = {
+    gender: 'fa-venus-mars',
+    attribute: 'fa-atom',
+    role: 'fa-crosshairs',
+    archetype: 'fa-shield-halved',
+    rarity: 'fa-star',
+    banner: 'fa-ticket'
+};
+
+const ATTR_STATUS_ICONS = {
+    correct: 'fa-check',
+    partial: 'fa-circle-half-stroke',
+    wrong: 'fa-xmark'
+};
+
+// --- State ---
+let CHARACTERS = [];
+let TARGET_CHARACTER = null;
+let TODAY_DATE_STR = getLocalDateStr();
+let guessesHistory = [];
+let gameOver = false;
+let currentMatches = [];
+let suggestionActiveIndex = -1;
+let lastGameWon = false;
+let gameMode = 'daily';
+let endlessRound = 1;
+let activeReactor = null;
+let activeArchetype = null;
+let confettiAnimId = null;
+
+const crestCache = new Map();
+
+function getLocalDateStr(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// --- DOM Elements ---
+const filterBarEl = document.getElementById('filter-bar');
+const inputEl = document.getElementById('character-input');
+const inputWrapper = document.getElementById('input-wrapper');
+const btnGuess = document.getElementById('btn-guess');
+const suggestionsEl = document.getElementById('suggestions');
+const guessesContainer = document.getElementById('guesses-container');
+const toastEl = document.getElementById('toast');
+const hintBox = document.getElementById('hint-box');
+const traitHelperEl = document.getElementById('trait-helper');
+
+const btnStats = document.getElementById('btn-stats');
+const btnHelp = document.getElementById('btn-help');
+const btnDailyMode = document.getElementById('btn-daily-mode');
+const btnEndlessMode = document.getElementById('btn-endless-mode');
+const endlessCounterEl = document.getElementById('endless-counter');
+const endlessRoundEl = document.getElementById('endless-round');
+const endlessStreakEl = document.getElementById('endless-streak');
+const endlessBestEl = document.getElementById('endless-best');
+const countdownBar = document.getElementById('countdown-bar');
+const countdownEl = document.getElementById('countdown');
+
+const victoryModal = document.getElementById('victory-modal');
+const gameoverModal = document.getElementById('gameover-modal');
+const statsModal = document.getElementById('stats-modal');
+const helpModal = document.getElementById('help-modal');
+
+const statStreakEl = document.getElementById('stat-streak');
+const statMaxStreakEl = document.getElementById('stat-max-streak');
+const statWinrateEl = document.getElementById('stat-winrate');
+
+// Victory modal elements
+const winAvatar = document.getElementById('win-avatar');
+const winName = document.getElementById('win-name');
+const winTitle = document.getElementById('win-title');
+const winGender = document.getElementById('win-gender');
+const winReactor = document.getElementById('win-reactor');
+const winRole = document.getElementById('win-role');
+const winArchetype = document.getElementById('win-archetype');
+const winRarity = document.getElementById('win-rarity');
+const winBanner = document.getElementById('win-banner');
+const winEmojiGrid = document.getElementById('win-emoji-grid');
+const guessDistributionEl = document.getElementById('guess-distribution');
+const btnNextRound = document.getElementById('btn-next-round');
+const btnShare = document.getElementById('btn-share');
+const btnCloseWin = document.getElementById('btn-close-win');
+
+// Game over modal elements
+const loseAvatar = document.getElementById('lose-avatar');
+const loseName = document.getElementById('lose-name');
+const loseTitle = document.getElementById('lose-title');
+const loseGender = document.getElementById('lose-gender');
+const loseReactor = document.getElementById('lose-reactor');
+const loseRole = document.getElementById('lose-role');
+const loseArchetype = document.getElementById('lose-archetype');
+const loseRarity = document.getElementById('lose-rarity');
+const loseBanner = document.getElementById('lose-banner');
+const loseEmojiGrid = document.getElementById('lose-emoji-grid');
+const btnNextRoundLose = document.getElementById('btn-next-round-lose');
+const btnShareLose = document.getElementById('btn-share-lose');
+const btnCloseLose = document.getElementById('btn-close-lose');
+
+// Stats modal elements
+const statsPlayedEl = document.getElementById('stats-played');
+const statsWonEl = document.getElementById('stats-won');
+const statsStreakEl = document.getElementById('stats-streak');
+const statsMaxStreakEl2 = document.getElementById('stats-max-streak');
+const statsEndlessStreakEl = document.getElementById('stats-endless-streak');
+const statsEndlessBestEl = document.getElementById('stats-endless-best');
+const statsDistributionEl = document.getElementById('stats-distribution');
+const btnCloseStats = document.getElementById('btn-close-stats');
+
+// Help modal
+const btnCloseHelp = document.getElementById('btn-close-help');
+
+// --- Victorian Crest Monogram Avatar Generator ---
+function getMonogram(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    if (parts[1] === 'II') return `${parts[0].charAt(0).toUpperCase()}II`;
+    return `${parts[0].charAt(0).toUpperCase()}${parts[1].charAt(0).toUpperCase()}`;
+}
+
+function getCrestDataUri(char) {
+    if (!char) return '';
+    if (crestCache.has(char.name)) return crestCache.get(char.name);
+
+    const accent = char.accentColor || REACTOR_COLORS[char.attribute] || '#d4a359';
+    const monogram = getMonogram(char.name);
+    const fontSize = monogram.length >= 3 ? 21 : (monogram.length === 2 ? 25 : 30);
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">` +
+        `<rect width="88" height="88" rx="10" fill="#111520"/>` +
+        `<path d="M44 7 L75 21 L70 59 L44 80 L18 59 L13 21 Z" fill="#182032" stroke="${accent}" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M44 13 L69 25 L65 56 L44 73 L23 56 L19 25 Z" fill="none" stroke="#d8dee9" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<circle cx="44" cy="13" r="2.6" fill="#d4a359"/>` +
+        `<circle cx="44" cy="73" r="2.2" fill="${accent}"/>` +
+        `<text x="44" y="51" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="${fontSize}" fill="#f8fafc" letter-spacing="0.5">${monogram}</text>` +
+        `</svg>`;
+
+    const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    crestCache.set(char.name, uri);
+    return uri;
+}
+
+// --- Stats System ---
+function getStats() {
+    const defaultStats = {
+        played: 0,
+        won: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        distribution: [0, 0, 0, 0, 0, 0, 0, 0],
+        lastPlayedDate: null
+    };
+    try {
+        const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+        return Object.assign(defaultStats, saved || {});
+    } catch (e) {
+        return defaultStats;
+    }
+}
+
+function saveStats(stats) {
+    try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch (e) { /* ignore */ }
+}
+
+function getEndlessStats() {
+    const def = { streak: 0, best: 0 };
+    try {
+        const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
+        return Object.assign(def, saved || {});
+    } catch (e) {
+        return def;
+    }
+}
+
+function saveEndlessStats(es) {
+    try {
+        localStorage.setItem(ENDLESS_KEY, JSON.stringify(es));
+    } catch (e) { /* ignore */ }
+}
+
+function updateEndlessHUD() {
+    const es = getEndlessStats();
+    endlessRoundEl.textContent = endlessRound;
+    endlessStreakEl.textContent = es.streak;
+    endlessBestEl.textContent = es.best;
+}
+
+function recordEndlessResult(won) {
+    const es = getEndlessStats();
+    if (won) {
+        es.streak++;
+        es.best = Math.max(es.best, es.streak);
+    } else {
+        es.streak = 0;
+    }
+    saveEndlessStats(es);
+    updateEndlessHUD();
+}
+
+function updateStatsDisplay() {
+    const stats = getStats();
+    statStreakEl.textContent = stats.currentStreak;
+    statMaxStreakEl.textContent = stats.maxStreak;
+    const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+    statWinrateEl.textContent = winRate + '%';
+    updateEndlessHUD();
+}
+
+function recordGameResult(won, guessesUsed) {
+    const stats = getStats();
+    const today = TODAY_DATE_STR;
+    if (stats.lastPlayedDate === today) return;
+
+    stats.played++;
+    if (won) {
+        stats.won++;
+        stats.currentStreak++;
+        stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+        if (guessesUsed >= 1 && guessesUsed <= MAX_GUESSES) {
+            stats.distribution[guessesUsed - 1]++;
+        }
+    } else {
+        stats.currentStreak = 0;
+    }
+    stats.lastPlayedDate = today;
+    saveStats(stats);
+    updateStatsDisplay();
+}
+
+// --- Countdown Timer ---
+function updateCountdown() {
+    const todayStr = getLocalDateStr();
+    if (todayStr !== TODAY_DATE_STR) {
+        TODAY_DATE_STR = todayStr;
+        if (gameMode === 'daily') resetToDaily();
+    }
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setHours(24, 0, 0, 0);
+    const diff = tomorrow - now;
+    const hours = Math.floor(diff / 3600000);
+    const minutes = Math.floor((diff % 3600000) / 60000);
+    const seconds = Math.floor((diff % 60000) / 1000);
+    countdownEl.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+// --- Comparison & Share Helpers ---
+function compareAttribute(key, val1, val2) {
+    if (val1 === val2) return 'correct';
+    if (key === 'role') {
+        const words1 = String(val1).trim().toLowerCase().split(/\s+/);
+        const words2 = String(val2).trim().toLowerCase().split(/\s+/);
+        if (words1.some(w => words2.includes(w))) return 'partial';
+    }
+    return 'wrong';
+}
+
+function getEmojiGridRows() {
+    const attrKeys = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner'];
+    return guessesHistory.map(charName => {
+        const char = CHARACTERS.find(c => c.name === charName);
+        if (!char) return '';
+        return attrKeys.map(key => {
+            const status = compareAttribute(key, char[key], TARGET_CHARACTER[key]);
+            if (status === 'correct') return '🟩';
+            if (status === 'partial') return '🟨';
+            return '⬛';
+        }).join('');
+    }).filter(Boolean);
+}
+
+function buildShareText(won) {
+    const lines = [];
+    const header = gameMode === 'endless'
+        ? `Silver Palacedle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
+        : `Silver Palacedle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    lines.push(header);
+    lines.push('');
+    lines.push(...getEmojiGridRows());
+    return lines.join('\n');
+}
+
+function renderEmojiGridPreview(container) {
+    if (!container) return;
+    const rows = getEmojiGridRows();
+    container.innerHTML = rows.join('<br>');
+    container.style.display = rows.length ? 'block' : 'none';
+}
+
+async function shareResults(btn, won) {
+    playSfx('click');
+    const text = buildShareText(won);
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch (e) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+    }
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+    }, 2000);
+}
+
+// --- Modal Helpers ---
+function showModal(modal) {
+    if (!modal) return;
+    modal.classList.add('active');
+}
+
+function hideModal(modal) {
+    if (!modal) return;
+    modal.classList.remove('active');
+}
+
+// --- Confetti (Motion-gated) ---
+function stopConfetti() {
+    if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+    }
+    const canvas = document.getElementById('confetti-canvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function runConfetti() {
+    if (!isMotionOn()) return;
+    const canvas = document.getElementById('confetti-canvas');
+    if (!canvas || !victoryModal) return;
+
+    const rect = victoryModal.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const width = rect.width;
+    const height = rect.height;
+
+    const pieces = Array.from({ length: 140 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height - height,
+        size: Math.random() * 12 + 6,
+        color: ['#d4a359', '#ef4444', '#8b5cf6', '#0ea5e9', '#eab308', '#cbd5e1'][Math.floor(Math.random() * 6)],
+        speedY: Math.random() * 120 + 80,
+        speedX: (Math.random() - 0.5) * 120,
+        rotation: Math.random() * 360,
+        rotationSpeed: (Math.random() - 0.5) * 360
+    }));
+
+    let lastTime = performance.now();
+
+    function draw(now) {
+        if (!isMotionOn() || !victoryModal.classList.contains('active')) {
+            confettiAnimId = null;
+            ctx.clearRect(0, 0, width, height);
+            return;
+        }
+        const dt = Math.min(100, now - lastTime) / 1000;
+        lastTime = now;
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < pieces.length; i++) {
+            const p = pieces[i];
+            p.y += p.speedY * dt;
+            p.x += p.speedX * dt;
+            p.rotation += p.rotationSpeed * dt;
+
+            if (p.y > height + 20) {
+                p.y = -20;
+                p.x = Math.random() * width;
+            }
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rotation * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+        }
+
+        confettiAnimId = requestAnimationFrame(draw);
+    }
+
+    if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+    confettiAnimId = requestAnimationFrame(draw);
+}
+
+if (window.CG) {
+    window.CG.onThemeChange((theme) => {
+        if (theme.motion !== 'on') stopConfetti();
+    });
+}
+
+// --- Guess Distribution Display ---
+function renderGuessDistribution(container, stats, highlightGuess = null) {
+    container.innerHTML = '';
+    const maxCount = Math.max(...stats.distribution, 1);
+    for (let i = 0; i < MAX_GUESSES; i++) {
+        const row = document.createElement('div');
+        row.className = 'dist-row';
+        const label = document.createElement('span');
+        label.className = 'dist-label';
+        label.textContent = i + 1;
+        const bar = document.createElement('div');
+        bar.className = 'dist-bar' + (highlightGuess === i + 1 ? ' highlight' : '');
+        const count = stats.distribution[i] || 0;
+        bar.textContent = count;
+        bar.style.width = Math.max(20, (count / maxCount) * 100) + '%';
+        row.appendChild(label);
+        row.appendChild(bar);
+        container.appendChild(row);
+    }
+}
+
+// --- Filter Chips (Reactor & Archetype) ---
+function buildFilterBar() {
+    if (!filterBarEl) return;
+    filterBarEl.innerHTML = '';
+
+    REACTORS.forEach((reactor) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-chip';
+        btn.dataset.filterType = 'reactor';
+        btn.dataset.filterValue = reactor;
+        btn.setAttribute('aria-pressed', 'false');
+
+        const dot = document.createElement('span');
+        dot.className = 'reactor-dot';
+        dot.style.background = REACTOR_COLORS[reactor] || '#94a3b8';
+
+        const lbl = document.createElement('span');
+        lbl.textContent = reactor;
+
+        btn.appendChild(dot);
+        btn.appendChild(lbl);
+        btn.addEventListener('click', () => {
+            if (gameOver) return;
+            playSfx('click');
+            activeReactor = activeReactor === reactor ? null : reactor;
+            syncFilterChips();
+            handleAutocomplete(true);
+        });
+        filterBarEl.appendChild(btn);
+    });
+
+    const div = document.createElement('span');
+    div.className = 'filter-divider';
+    div.setAttribute('aria-hidden', 'true');
+    filterBarEl.appendChild(div);
+
+    ARCHETYPES.forEach((arch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-chip';
+        btn.dataset.filterType = 'archetype';
+        btn.dataset.filterValue = arch;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = arch;
+        btn.addEventListener('click', () => {
+            if (gameOver) return;
+            playSfx('click');
+            activeArchetype = activeArchetype === arch ? null : arch;
+            syncFilterChips();
+            handleAutocomplete(true);
+        });
+        filterBarEl.appendChild(btn);
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'filter-chip clear-btn';
+    clearBtn.id = 'btn-clear-filters';
+    clearBtn.setAttribute('aria-label', 'Clear character filters');
+    clearBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> Clear';
+    clearBtn.addEventListener('click', () => {
+        playSfx('click');
+        activeReactor = null;
+        activeArchetype = null;
+        syncFilterChips();
+        handleAutocomplete(false);
+    });
+    filterBarEl.appendChild(clearBtn);
+}
+
+function syncFilterChips() {
+    if (!filterBarEl) return;
+    filterBarEl.querySelectorAll('.filter-chip[data-filter-type="reactor"]').forEach((btn) => {
+        const on = btn.dataset.filterValue === activeReactor;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    filterBarEl.querySelectorAll('.filter-chip[data-filter-type="archetype"]').forEach((btn) => {
+        const on = btn.dataset.filterValue === activeArchetype;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    const clearBtn = document.getElementById('btn-clear-filters');
+    if (clearBtn) {
+        clearBtn.classList.toggle('visible', Boolean(activeReactor || activeArchetype));
+    }
+}
+
+// --- Modal Events ---
+btnStats.addEventListener('click', () => {
+    playSfx('click');
+    const stats = getStats();
+    const es = getEndlessStats();
+    statsPlayedEl.textContent = stats.played;
+    statsWonEl.textContent = stats.won;
+    statsStreakEl.textContent = stats.currentStreak;
+    statsMaxStreakEl2.textContent = stats.maxStreak;
+    statsEndlessStreakEl.textContent = es.streak;
+    statsEndlessBestEl.textContent = es.best;
+    renderGuessDistribution(statsDistributionEl, stats);
+    showModal(statsModal);
+});
+
+btnCloseStats.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(statsModal);
+});
+
+btnHelp.addEventListener('click', () => {
+    playSfx('click');
+    showModal(helpModal);
+});
+
+btnCloseHelp.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(helpModal);
+});
+
+btnCloseWin.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(victoryModal);
+    stopConfetti();
+});
+
+btnShare.addEventListener('click', () => shareResults(btnShare, true));
+btnCloseLose.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(gameoverModal);
+});
+btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
+
+// Close modals on backdrop click
+[victoryModal, gameoverModal, statsModal, helpModal].forEach((modal) => {
+    if (!modal) return;
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            playSfx('click');
+            hideModal(modal);
+            if (modal === victoryModal) stopConfetti();
+        }
+    });
+});
+
+// --- Mode Switching ---
+function setGameMode(mode) {
+    gameMode = mode;
+    playSfx('click');
+    if (mode === 'daily') {
+        btnDailyMode.classList.add('active');
+        btnEndlessMode.classList.remove('active');
+        endlessCounterEl.classList.remove('visible');
+        if (countdownBar) countdownBar.style.display = 'flex';
+        inputEl.placeholder = 'Enter Silver Palace operative...';
+        toastEl.textContent = "Identify today's mystery operative!";
+        resetToDaily();
+    } else {
+        btnEndlessMode.classList.add('active');
+        btnDailyMode.classList.remove('active');
+        endlessCounterEl.classList.add('visible');
+        if (countdownBar) countdownBar.style.display = 'none';
+        inputEl.placeholder = 'Enter Silver Palace operative...';
+        toastEl.textContent = 'Endless mode! Identify the mystery operative!';
+        startEndlessRound();
+    }
+}
+
+function resetBoard() {
+    guessesHistory = [];
+    gameOver = false;
+    lastGameWon = false;
+    activeReactor = null;
+    activeArchetype = null;
+    syncFilterChips();
+    guessesContainer.innerHTML = '';
+    hintBox.classList.remove('visible');
+    hintBox.innerHTML = '';
+    traitHelperEl.classList.remove('visible');
+    traitHelperEl.innerHTML = '';
+    inputEl.disabled = false;
+    btnGuess.disabled = false;
+    inputEl.value = '';
+    suggestionsEl.style.display = 'none';
+    currentMatches = [];
+    suggestionActiveIndex = -1;
+    btnShare.style.display = 'flex';
+    btnShareLose.style.display = 'flex';
+    btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
+}
+
+function startEndlessRound() {
+    resetBoard();
+    if (CHARACTERS.length > 0) {
+        TARGET_CHARACTER = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+    }
+    updateEndlessHUD();
+    toastEl.textContent = `Endless Round ${endlessRound}! Identify the mystery operative!`;
+}
+
+function getDailySeedIndex() {
+    const now = new Date();
+    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    return (seed * 2654435761) >>> 0;
+}
+
+function resetToDaily() {
+    resetBoard();
+    if (CHARACTERS.length > 0) {
+        TARGET_CHARACTER = CHARACTERS[getDailySeedIndex() % CHARACTERS.length];
+    }
+    restoreProgress();
+    if (!gameOver) {
+        toastEl.textContent = "Identify today's mystery operative!";
+    }
+}
+
+btnDailyMode.addEventListener('click', () => {
+    if (gameMode === 'daily') return;
+    setGameMode('daily');
+});
+
+btnEndlessMode.addEventListener('click', () => {
+    if (gameMode === 'endless') return;
+    setGameMode('endless');
+});
+
+btnNextRound.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(victoryModal);
+    stopConfetti();
+    endlessRound++;
+    startEndlessRound();
+});
+
+btnNextRoundLose.addEventListener('click', () => {
+    playSfx('click');
+    hideModal(gameoverModal);
+    endlessRound++;
+    startEndlessRound();
+});
+
+// --- Keyboard Shortcuts ---
+document.addEventListener('keydown', (e) => {
+    if (e.target === inputEl) return;
+
+    if (e.key === '?') {
+        e.preventDefault();
+        playSfx('click');
+        showModal(helpModal);
+    } else if (e.key.toLowerCase() === 's' && gameOver) {
+        e.preventDefault();
+        if (lastGameWon) {
+            shareResults(btnShare, true);
+        } else {
+            shareResults(btnShareLose, false);
+        }
+    }
+});
+
+// --- Data Loading ---
+function normalizeName(name) {
+    if (!name) return '';
+    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+async function fetchCharactersData() {
+    try {
+        const res = await fetch(CHARACTERS_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : Object.values(data);
+
+        CHARACTERS = rawList.map((c) => ({
+            name: c.name || 'Unknown',
+            gender: c.gender || 'Unknown',
+            attribute: c.attribute || 'Unknown',
+            role: c.role || 'Unknown',
+            archetype: c.archetype || 'Unknown',
+            rarity: c.rarity || 'Unknown',
+            banner: c.banner || 'Standard',
+            accentColor: c.accentColor || REACTOR_COLORS[c.attribute] || '#d4a359',
+            title: c.title || 'Silvernia Operative'
+        })).sort((a, b) => a.name.localeCompare(b.name));
+
+        if (!CHARACTERS.length) {
+            throw new Error('No characters loaded from ' + CHARACTERS_URL);
+        }
+
+        TARGET_CHARACTER = CHARACTERS[getDailySeedIndex() % CHARACTERS.length];
+
+        inputEl.placeholder = 'Enter Silver Palace operative...';
+        toastEl.textContent = "Identify today's mystery operative!";
+        buildFilterBar();
+        updateStatsDisplay();
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+        restoreProgress();
+    } catch (err) {
+        console.error('Failed to load Silver Palace characters from:', CHARACTERS_URL, err);
+        toastEl.textContent = 'Error loading Silver Palace data. Serve over HTTP/S to play.';
+        inputEl.disabled = true;
+        btnGuess.disabled = true;
+    }
+}
+
+// --- Autocomplete & Filtering ---
+function getFilteredCharacters(query) {
+    const q = query.toLowerCase().trim();
+    return CHARACTERS.filter((c) => {
+        if (guessesHistory.includes(c.name)) return false;
+        if (activeReactor && c.attribute !== activeReactor) return false;
+        if (activeArchetype && c.archetype !== activeArchetype) return false;
+        if (!q) return true;
+        const lower = c.name.toLowerCase();
+        return lower.startsWith(q) || lower.includes(q);
+    }).sort((a, b) => {
+        if (q) {
+            const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+            const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+            if (aStarts !== bStarts) return aStarts - bStarts;
+        }
+        return a.name.localeCompare(b.name);
+    });
+}
+
+function handleAutocomplete(forceOpen = false) {
+    const val = inputEl.value.trim();
+    suggestionsEl.innerHTML = '';
+
+    const hasFilters = Boolean(activeReactor || activeArchetype);
+    if ((!val && !forceOpen && !hasFilters) || (!val && !hasFilters) || CHARACTERS.length === 0 || gameOver) {
+        currentMatches = [];
+        suggestionActiveIndex = -1;
+        suggestionsEl.style.display = 'none';
+        return;
+    }
+
+    currentMatches = getFilteredCharacters(val).slice(0, 10);
+
+    if (currentMatches.length > 0) {
+        suggestionsEl.style.display = 'block';
+        currentMatches.forEach((c, idx) => {
+            const div = document.createElement('div');
+            div.className = `suggestion-item ${idx === 0 ? 'active' : ''}`;
+            div.setAttribute('role', 'option');
+            div.dataset.index = idx;
+
+            const info = document.createElement('div');
+            info.className = 'suggestion-info';
+
+            const img = document.createElement('img');
+            img.src = getCrestDataUri(c);
+            img.alt = c.name;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = c.name;
+
+            info.appendChild(img);
+            info.appendChild(nameSpan);
+            div.appendChild(info);
+
+            if (idx === 0) {
+                const tabHint = document.createElement('span');
+                tabHint.className = 'tab-hint';
+                tabHint.textContent = 'Tab ↹';
+                div.appendChild(tabHint);
+                suggestionActiveIndex = 0;
+            }
+
+            div.addEventListener('click', () => {
+                suggestionActiveIndex = idx;
+                selectCharacter(c.name);
+            });
+
+            suggestionsEl.appendChild(div);
+        });
+    } else {
+        suggestionsEl.style.display = 'none';
+        suggestionActiveIndex = -1;
+    }
+}
+
+function updateActiveSuggestion() {
+    const items = suggestionsEl.querySelectorAll('.suggestion-item');
+    items.forEach(item => item.classList.remove('active'));
+    if (suggestionActiveIndex >= 0 && items[suggestionActiveIndex]) {
+        items[suggestionActiveIndex].classList.add('active');
+        items[suggestionActiveIndex].scrollIntoView({ block: 'nearest' });
+    }
+}
+
+function selectCharacter(name) {
+    playSfx('pop');
+    inputEl.value = name;
+    suggestionsEl.style.display = 'none';
+    inputEl.focus();
+}
+
+function triggerShake() {
+    playSfx('wrong');
+    if (!isMotionOn()) return;
+    inputWrapper.classList.remove('shake');
+    void inputWrapper.offsetWidth;
+    inputWrapper.classList.add('shake');
+}
+
+inputEl.addEventListener('keydown', (e) => {
+    const isSuggestionsVisible = suggestionsEl.style.display === 'block' && currentMatches.length > 0;
+    if (e.key === 'Escape' && isSuggestionsVisible) {
+        suggestionsEl.style.display = 'none';
+        return;
+    }
+    if (e.key === 'Tab' && isSuggestionsVisible) {
+        e.preventDefault();
+        const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
+        selectCharacter(currentMatches[idx].name);
+    } else if (e.key === 'ArrowDown' && isSuggestionsVisible) {
+        e.preventDefault();
+        suggestionActiveIndex = (suggestionActiveIndex + 1) % currentMatches.length;
+        updateActiveSuggestion();
+    } else if (e.key === 'ArrowUp' && isSuggestionsVisible) {
+        e.preventDefault();
+        suggestionActiveIndex = (suggestionActiveIndex - 1 + currentMatches.length) % currentMatches.length;
+        updateActiveSuggestion();
+    } else if (e.key === 'Enter') {
+        if (isSuggestionsVisible && suggestionActiveIndex >= 0 && normalizeName(inputEl.value) !== normalizeName(currentMatches[suggestionActiveIndex].name)) {
+            e.preventDefault();
+            selectCharacter(currentMatches[suggestionActiveIndex].name);
+        } else {
+            submitGuess();
+        }
+    }
+});
+
+document.addEventListener('click', (e) => {
+    const container = document.querySelector('.search-container');
+    if (container && !container.contains(e.target) && (!filterBarEl || !filterBarEl.contains(e.target))) {
+        suggestionsEl.style.display = 'none';
+    }
+});
+
+// --- Confirmed & Eliminated Trait Summary Bar ---
+function updateTraitHelper() {
+    if (!traitHelperEl) return;
+    if (!guessesHistory.length || !TARGET_CHARACTER) {
+        traitHelperEl.classList.remove('visible');
+        traitHelperEl.innerHTML = '';
+        return;
+    }
+    const keys = [
+        { key: 'gender', label: 'Gender' },
+        { key: 'attribute', label: 'Reactor' },
+        { key: 'role', label: 'Role' },
+        { key: 'archetype', label: 'Arch' },
+        { key: 'rarity', label: 'Rarity' },
+        { key: 'banner', label: 'Source' }
+    ];
+    const confirmed = new Map();
+    const partialRoleWords = new Set();
+    const eliminated = new Set();
+
+    guessesHistory.forEach((name) => {
+        const c = CHARACTERS.find(x => x.name === name);
+        if (!c) return;
+        keys.forEach(({ key, label }) => {
+            const st = compareAttribute(key, c[key], TARGET_CHARACTER[key]);
+            if (st === 'correct') {
+                confirmed.set(key, { label, val: c[key], key });
+            } else if (st === 'partial' && key === 'role') {
+                const gWords = String(c.role).split(/\s+/);
+                const tWords = String(TARGET_CHARACTER.role).toLowerCase().split(/\s+/);
+                gWords.forEach((w) => {
+                    if (tWords.includes(w.toLowerCase())) partialRoleWords.add(w);
+                });
+            } else if (st === 'wrong') {
+                eliminated.add(c[key]);
+            }
+        });
+    });
+
+    traitHelperEl.innerHTML = '';
+    confirmed.forEach(({ label, val, key }) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip confirmed';
+        if (key === 'attribute') {
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${label}: `;
+            const dot = document.createElement('span');
+            dot.className = 'reactor-dot';
+            dot.style.background = REACTOR_COLORS[val] || '#94a3b8';
+            chip.appendChild(dot);
+            chip.appendChild(document.createTextNode(` ${val}`));
+        } else {
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${label}: ${val}`;
+        }
+        traitHelperEl.appendChild(chip);
+    });
+
+    if (!confirmed.has('role') && partialRoleWords.size > 0) {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip range';
+        chip.textContent = `◐ Role: ${Array.from(partialRoleWords).join(' / ')}`;
+        traitHelperEl.appendChild(chip);
+    }
+
+    Array.from(eliminated).slice(0, 8).forEach((val) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip eliminated';
+        chip.textContent = val;
+        traitHelperEl.appendChild(chip);
+    });
+
+    traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
+}
+
+// --- Progressive Clues (3 / 5 / 7) ---
+function checkHintState() {
+    if (!hintBox || !TARGET_CHARACTER) return;
+    if (guessesHistory.length === 0 || gameOver) {
+        hintBox.classList.remove('visible');
+        hintBox.innerHTML = '';
+        return;
+    }
+    const n = guessesHistory.length;
+    hintBox.innerHTML = '';
+
+    const c1 = document.createElement('div');
+    c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
+    if (n >= 3) {
+        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${TARGET_CHARACTER.role}</strong> · ${TARGET_CHARACTER.archetype}`;
+    } else {
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Role &amp; Archetype (${3 - n} left)`;
+    }
+    hintBox.appendChild(c1);
+
+    const c2 = document.createElement('div');
+    c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
+    if (n >= 5) {
+        const firstLetter = TARGET_CHARACTER.name.charAt(0);
+        const dot = `<span class="reactor-dot" style="background:${REACTOR_COLORS[TARGET_CHARACTER.attribute] || '#94a3b8'}"></span>`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${dot} <strong>${TARGET_CHARACTER.attribute}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
+    } else {
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Reactor &amp; Initial (${5 - n} left)`;
+    }
+    hintBox.appendChild(c2);
+
+    const c3 = document.createElement('div');
+    c3.className = 'clue-pill' + (n >= 7 ? ' unlocked' : '');
+    if (n >= 7) {
+        const img = document.createElement('img');
+        img.src = getCrestDataUri(TARGET_CHARACTER);
+        img.alt = 'Operative crest silhouette';
+        img.className = 'clue-silhouette';
+        c3.appendChild(img);
+
+        const span = document.createElement('span');
+        span.innerHTML = `<strong>${TARGET_CHARACTER.title}</strong> · ${TARGET_CHARACTER.banner}`;
+        c3.appendChild(span);
+    } else {
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Dossier Title &amp; Source (${7 - n} left)`;
+    }
+    hintBox.appendChild(c3);
+
+    hintBox.classList.add('visible');
+}
+
+// --- Guess Submission ---
+function submitGuess() {
+    if (gameOver || !TARGET_CHARACTER) return;
+
+    const val = inputEl.value.trim();
+    if (!val) {
+        toastEl.textContent = 'Please enter a Silver Palace character.';
+        triggerShake();
+        return;
+    }
+
+    let guessedChar = CHARACTERS.find(c => normalizeName(c.name) === normalizeName(val));
+    if (!guessedChar) guessedChar = CHARACTERS.find(c => c.name.toLowerCase() === val.toLowerCase());
+    if (!guessedChar) {
+        guessedChar = CHARACTERS.find(c =>
+            c.name.toLowerCase().startsWith(val.toLowerCase()) ||
+            c.name.toLowerCase().includes(val.toLowerCase())
+        );
+    }
+    if (!guessedChar && currentMatches.length > 0) {
+        const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
+        guessedChar = currentMatches[idx];
+    }
+
+    if (!guessedChar) {
+        toastEl.textContent = 'Character not found in dossier!';
+        triggerShake();
+        return;
+    }
+
+    if (guessesHistory.includes(guessedChar.name)) {
+        toastEl.textContent = 'Already guessed!';
+        triggerShake();
+        return;
+    }
+
+    guessesHistory.push(guessedChar.name);
+    renderRowUI(guessedChar, true);
+
+    inputEl.value = '';
+    suggestionsEl.style.display = 'none';
+    currentMatches = [];
+    suggestionActiveIndex = -1;
+
+    const isCorrect = guessedChar.name === TARGET_CHARACTER.name;
+
+    if (isCorrect) {
+        gameOver = true;
+        lastGameWon = true;
+        playSfx('win');
+        toastEl.textContent = `Case Solved! Mystery operative was ${TARGET_CHARACTER.name}!`;
+        inputEl.disabled = true;
+        btnGuess.disabled = true;
+
+        if (gameMode === 'daily') {
+            recordGameResult(true, guessesHistory.length);
+            saveProgress(true);
+        } else {
+            recordEndlessResult(true);
+        }
+        checkHintState();
+        updateTraitHelper();
+        triggerVictoryModal(TARGET_CHARACTER);
+    } else if (guessesHistory.length >= MAX_GUESSES) {
+        gameOver = true;
+        lastGameWon = false;
+        playSfx('fail');
+        toastEl.textContent = `Case Cold! Operative was: ${TARGET_CHARACTER.name}`;
+        inputEl.disabled = true;
+        btnGuess.disabled = true;
+
+        if (gameMode === 'daily') {
+            recordGameResult(false, 0);
+            saveProgress(false);
+        } else {
+            recordEndlessResult(false);
+        }
+        checkHintState();
+        updateTraitHelper();
+        triggerGameOverModal(TARGET_CHARACTER);
+    } else {
+        const hasExactMatch = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner']
+            .some(key => compareAttribute(key, guessedChar[key], TARGET_CHARACTER[key]) === 'correct');
+        playSfx(hasExactMatch ? 'correct' : 'pop');
+        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        checkHintState();
+        updateTraitHelper();
+        if (gameMode === 'daily') saveProgress(false);
+    }
+}
+
+// --- Row Rendering ---
+function renderRowUI(char, shouldAnimate = false) {
+    const animate = shouldAnimate && isMotionOn();
+    const row = document.createElement('div');
+    row.className = 'guess-row';
+
+    const fields = [
+        { key: 'gender', val: char.gender, label: 'Gender' },
+        { key: 'attribute', val: char.attribute, label: 'Reactor' },
+        { key: 'role', val: char.role, label: 'Role' },
+        { key: 'archetype', val: char.archetype, label: 'Archetype' },
+        { key: 'rarity', val: char.rarity, label: 'Rarity' },
+        { key: 'banner', val: char.banner, label: 'Source' }
+    ];
+
+    const charCard = document.createElement('div');
+    charCard.className = 'attribute-box character-card';
+    if (animate) charCard.classList.add('animate-flip');
+
+    const avatar = document.createElement('img');
+    avatar.src = getCrestDataUri(char);
+    avatar.className = 'character-avatar';
+    avatar.alt = char.name;
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = char.name;
+
+    charCard.appendChild(avatar);
+    charCard.appendChild(nameSpan);
+    row.appendChild(charCard);
+
+    fields.forEach((f, idx) => {
+        const status = compareAttribute(f.key, f.val, TARGET_CHARACTER[f.key]);
+        const box = document.createElement('div');
+        box.className = 'attribute-box ' + status;
+        box.setAttribute('data-label', f.label);
+        if (animate) {
+            box.classList.add('animate-flip');
+            box.style.animationDelay = `${(idx + 1) * 0.1}s`;
+        }
+
+        const icon = document.createElement('i');
+        icon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
+        box.appendChild(icon);
+
+        if (f.key === 'attribute') {
+            const wrap = document.createElement('span');
+            wrap.className = 'reactor-value';
+            const dot = document.createElement('span');
+            dot.className = 'reactor-dot';
+            dot.style.background = REACTOR_COLORS[f.val] || '#94a3b8';
+            const valueSpan = document.createElement('span');
+            valueSpan.textContent = f.val;
+            wrap.appendChild(dot);
+            wrap.appendChild(valueSpan);
+            box.appendChild(wrap);
+        } else {
+            const valueSpan = document.createElement('span');
+            valueSpan.textContent = f.val;
+            box.appendChild(valueSpan);
+        }
+
+        const statusIcon = document.createElement('i');
+        statusIcon.className = `fa-solid ${ATTR_STATUS_ICONS[status]} attr-status`;
+        box.appendChild(statusIcon);
+
+        row.appendChild(box);
+    });
+
+    guessesContainer.insertBefore(row, guessesContainer.firstChild);
+}
+
+// --- Modal Triggers ---
+function populateReactorSpan(el, attribute) {
+    if (!el) return;
+    el.innerHTML = '';
+    const wrap = document.createElement('span');
+    wrap.className = 'reactor-value';
+    const dot = document.createElement('span');
+    dot.className = 'reactor-dot';
+    dot.style.background = REACTOR_COLORS[attribute] || '#94a3b8';
+    wrap.appendChild(dot);
+    wrap.appendChild(document.createTextNode(attribute || 'Unknown'));
+    el.appendChild(wrap);
+}
+
+function triggerVictoryModal(char) {
+    if (!char) return;
+
+    winAvatar.src = getCrestDataUri(char);
+    winName.textContent = char.name || 'Operative';
+    winTitle.textContent = char.title || '';
+    winGender.textContent = char.gender || 'Unknown';
+    populateReactorSpan(winReactor, char.attribute);
+    winRole.textContent = char.role || 'Unknown';
+    winArchetype.textContent = char.archetype || 'Unknown';
+    winRarity.textContent = char.rarity || 'Unknown';
+    winBanner.textContent = char.banner || 'Standard';
+
+    renderEmojiGridPreview(winEmojiGrid);
+
+    const stats = getStats();
+    renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
+
+    showModal(victoryModal);
+    runConfetti();
+}
+
+function triggerGameOverModal(char) {
+    if (!char) return;
+
+    loseAvatar.src = getCrestDataUri(char);
+    loseName.textContent = char.name || 'Operative';
+    loseTitle.textContent = char.title || '';
+    loseGender.textContent = char.gender || 'Unknown';
+    populateReactorSpan(loseReactor, char.attribute);
+    loseRole.textContent = char.role || 'Unknown';
+    loseArchetype.textContent = char.archetype || 'Unknown';
+    loseRarity.textContent = char.rarity || 'Unknown';
+    loseBanner.textContent = char.banner || 'Standard';
+
+    renderEmojiGridPreview(loseEmojiGrid);
+    showModal(gameoverModal);
+}
+
+// --- Persistence ---
+function restoreProgress() {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(`silverpalacedle_save_${TODAY_DATE_STR}`));
+    } catch (e) {
+        saved = null;
+    }
+    if (!saved) return;
+
+    guessesHistory = saved.history || [];
+    gameOver = Boolean(saved.gameOver);
+    lastGameWon = Boolean(saved.passed);
+
+    guessesHistory.forEach((charName) => {
+        const char = CHARACTERS.find(c => c.name === charName);
+        if (char) renderRowUI(char, false);
+    });
+
+    checkHintState();
+    updateTraitHelper();
+
+    if (gameOver) {
+        inputEl.disabled = true;
+        btnGuess.disabled = true;
+        if (saved.passed) {
+            toastEl.textContent = 'Daily Silver Palacedle Solved!';
+        } else {
+            toastEl.textContent = `Mystery Operative was: ${TARGET_CHARACTER.name}`;
+        }
+    }
+}
+
+function saveProgress(passed = false) {
+    try {
+        localStorage.setItem(`silverpalacedle_save_${TODAY_DATE_STR}`, JSON.stringify({
+            date: TODAY_DATE_STR,
+            history: guessesHistory,
+            gameOver: gameOver,
+            passed: passed
+        }));
+    } catch (e) { /* ignore */ }
+}
+
+// --- Boot ---
+fetchCharactersData();
+
+inputEl.addEventListener('input', debounce(() => handleAutocomplete(false), 120));
+inputEl.addEventListener('focus', () => {
+    if (activeReactor || activeArchetype || inputEl.value.trim()) {
+        handleAutocomplete(true);
+    }
+});
+btnGuess.addEventListener('click', submitGuess);

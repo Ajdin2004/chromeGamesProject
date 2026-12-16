@@ -1,0 +1,222 @@
+{
+  "Cinderella": {
+    "name": "Cinderella",
+    "gender": "Female",
+    "attribute": "Ignis",
+    "role": "Skill Striker",
+    "archetype": "Striker",
+    "rarity": "5★",
+    "banner": "Limited",
+    "accentColor": "#ef4444",
+    "title": "Midnight Ballroom Duelist"
+  },
+  "Red Rose": {
+    "name": "Red Rose",
+    "gender": "Female",
+    "attribute": "Ignis",
+    "role": "Skill Support",
+    "archetype": "Support",
+    "rarity": "5★",
+    "banner": "Limited",
+    "accentColor": "#dc2626",
+    "title": "Velvet Salon Strategist"
+  },
+  "Alf": {
+    "name": "Alf",
+    "gender": "Male",
+    "attribute": "Ignis",
+    "role": "Resonance Striker",
+    "archetype": "Striker",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#f97316",
+    "title": "Boilerworks Furnace Hound"
+  },
+  "Cordelia": {
+    "name": "Cordelia",
+    "gender": "Female",
+    "attribute": "Ignis",
+    "role": "Skill Breaker",
+    "archetype": "Breaker",
+    "rarity": "4★",
+    "banner": "Event",
+    "accentColor": "#e11d48",
+    "title": "Gaslamp Syndicate Saboteur"
+  },
+  "The Detective": {
+    "name": "The Detective",
+    "gender": "Any/Protagonist",
+    "attribute": "Gravitas",
+    "role": "Skill Striker",
+    "archetype": "Striker",
+    "rarity": "5★",
+    "banner": "Protagonist",
+    "accentColor": "#8b5cf6",
+    "title": "Silvernia Casefile Lead"
+  },
+  "Susan": {
+    "name": "Susan",
+    "gender": "Female",
+    "attribute": "Gravitas",
+    "role": "Universal Support",
+    "archetype": "Support",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#7c3aed",
+    "title": "Clocktower Archive Quartermaster"
+  },
+  "Feys": {
+    "name": "Feys",
+    "gender": "Female",
+    "attribute": "Gravitas",
+    "role": "Sustain Healer",
+    "archetype": "Sustain",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#a855f7",
+    "title": "Sanctum Triage Chirurgeon"
+  },
+  "Rex": {
+    "name": "Rex",
+    "gender": "Male",
+    "attribute": "Fulmen",
+    "role": "Resonance Striker",
+    "archetype": "Striker",
+    "rarity": "5★",
+    "banner": "Standard",
+    "accentColor": "#eab308",
+    "title": "High-Voltage Railguard"
+  },
+  "Lorin": {
+    "name": "Lorin",
+    "gender": "Male",
+    "attribute": "Fulmen",
+    "role": "Resonance Breaker",
+    "archetype": "Breaker",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#facc15",
+    "title": "Stormcoil Demolitionist"
+  },
+  "Grimm": {
+    "name": "Grimm",
+    "gender": "Male",
+    "attribute": "Fulmen",
+    "role": "Universal Support",
+    "archetype": "Support",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#ca8a04",
+    "title": "Black-Coat Telegraphist"
+  },
+  "Gratia": {
+    "name": "Gratia",
+    "gender": "Female",
+    "attribute": "Glacies",
+    "role": "Sustain Healer",
+    "archetype": "Sustain",
+    "rarity": "5★",
+    "banner": "Standard",
+    "accentColor": "#0ea5e9",
+    "title": "Frostbound Infirmary Matron"
+  },
+  "Bentham": {
+    "name": "Bentham",
+    "gender": "Male",
+    "attribute": "Glacies",
+    "role": "Resonance Striker",
+    "archetype": "Striker",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#38bdf8",
+    "title": "Glacial Vault Warden"
+  },
+  "Argos": {
+    "name": "Argos",
+    "gender": "Male",
+    "attribute": "Glacies",
+    "role": "Universal Support",
+    "archetype": "Support",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#0284c7",
+    "title": "Winterwatch Signal Officer"
+  },
+  "Firtho": {
+    "name": "Firtho",
+    "gender": "Male",
+    "attribute": "Radiatio",
+    "role": "Sustain Healer",
+    "archetype": "Sustain",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#f59e0b",
+    "title": "Lumen Ward Physician"
+  },
+  "Captain Kaboom": {
+    "name": "Captain Kaboom",
+    "gender": "Male",
+    "attribute": "Radiatio",
+    "role": "Skill Breaker",
+    "archetype": "Breaker",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#fb923c",
+    "title": "Ordnance Harbor Corsair"
+  },
+  "Skink": {
+    "name": "Skink",
+    "gender": "Male",
+    "attribute": "Radiatio",
+    "role": "Universal Support",
+    "archetype": "Support",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#fbbf24",
+    "title": "Back-Alley Informant Broker"
+  },
+  "Cynthia II": {
+    "name": "Cynthia II",
+    "gender": "Female",
+    "attribute": "Alba",
+    "role": "Universal Support",
+    "archetype": "Support",
+    "rarity": "5★",
+    "banner": "Event",
+    "accentColor": "#cbd5e1",
+    "title": "Sovereign Order Envoy"
+  },
+  "Tinsley": {
+    "name": "Tinsley",
+    "gender": "Female",
+    "attribute": "Alba",
+    "role": "Resonance Breaker",
+    "archetype": "Breaker",
+    "rarity": "5★",
+    "banner": "Standard",
+    "accentColor": "#e2e8f0",
+    "title": "Gilded Bastion Breacher"
+  },
+  "Gucia": {
+    "name": "Gucia",
+    "gender": "Female",
+    "attribute": "Alba",
+    "role": "Resonance Support",
+    "archetype": "Support",
+    "rarity": "4★",
+    "banner": "Standard",
+    "accentColor": "#94a3b8",
+    "title": "Chancery Bell Conductor"
+  },
+  "Morgane": {
+    "name": "Morgane",
+    "gender": "Female",
+    "attribute": "Ferrugo",
+    "role": "Resonance Support",
+    "archetype": "Support",
+    "rarity": "5★",
+    "banner": "Standard",
+    "accentColor": "#78716c",
+    "title": "Ironworks Foundry Artificer"
+  }
+}

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0e18"/>
+      <stop offset="48%" stop-color="#12192b"/>
+      <stop offset="100%" stop-color="#1b2234"/>
+    </linearGradient>
+    <radialGradient id="moon-glow" cx="76%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#dce7f7" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#94a3b8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0a0e18" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lamp-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f6c465" stop-opacity="0.55"/>
+      <stop offset="40%" stop-color="#d98a2b" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#d98a2b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.1"/>
+    </linearGradient>
+    <g id="gear-lg">
+      <circle cx="0" cy="0" r="140" fill="none" stroke="#8da2bd" stroke-width="10" stroke-opacity="0.14" stroke-dasharray="18 14"/>
+      <circle cx="0" cy="0" r="120" fill="none" stroke="#d4a359" stroke-width="3" stroke-opacity="0.18"/>
+      <circle cx="0" cy="0" r="82" fill="none" stroke="#8da2bd" stroke-width="2.5" stroke-opacity="0.14"/>
+      <circle cx="0" cy="0" r="24" fill="none" stroke="#d4a359" stroke-width="3" stroke-opacity="0.2"/>
+      <path d="M-120 0 H120 M0 -120 V120 M-85 -85 L85 85 M-85 85 L85 -85" stroke="#8da2bd" stroke-width="2" stroke-opacity="0.1"/>
+    </g>
+    <g id="gaslamp">
+      <circle cx="0" cy="-120" r="78" fill="url(#lamp-glow)"/>
+      <path d="M-3 0 L-2 -106 H2 L3 0 Z" fill="#0d111a"/>
+      <path d="M-11 -106 H11 L8 -130 H-8 Z" fill="#171e2d" stroke="#d4a359" stroke-width="1.5" stroke-opacity="0.7"/>
+      <path d="M-7 -109 H7 L5 -126 H-5 Z" fill="#f7cf77" fill-opacity="0.82"/>
+      <path d="M-13 -130 L0 -141 L13 -130 Z" fill="#0d111a" stroke="#94a3b8" stroke-width="1.2" stroke-opacity="0.5"/>
+    </g>
+  </defs>
+
+  <!-- Sky & Silvernia moonlit haze -->
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#moon-glow)"/>
+
+  <!-- Subtle architectural blueprint grid -->
+  <g stroke="#94a3b8" stroke-opacity="0.045" stroke-width="1">
+    <path d="M0 150 H1600 M0 300 H1600 M0 450 H1600 M0 600 H1600 M0 750 H1600"/>
+    <path d="M200 0 V900 M400 0 V900 M600 0 V900 M800 0 V900 M1000 0 V900 M1200 0 V900 M1400 0 V900"/>
+  </g>
+
+  <!-- Clockwork celestial mechanisms -->
+  <use href="#gear-lg" transform="translate(230 210) scale(1.45)"/>
+  <use href="#gear-lg" transform="translate(465 365) scale(0.85)"/>
+  <use href="#gear-lg" transform="translate(1355 245) scale(1.25)"/>
+
+  <!-- Silver Moon -->
+  <circle cx="1215" cy="195" r="64" fill="#e2e8f0" fill-opacity="0.16" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="0.3"/>
+  <circle cx="1235" cy="182" r="56" fill="#0e1422" fill-opacity="0.7"/>
+
+  <!-- Distant Victorian Silvernia skyline -->
+  <path d="M0 720 L0 560 L75 560 L75 495 L110 430 L145 495 L145 585 L220 585 L220 470 L255 470 L255 390 L280 340 L305 390 L305 470 L345 470 L345 590 L430 590 L430 510 L515 510 L515 615 L590 615 L590 480 L650 480 L650 370 L685 280 L720 370 L720 480 L775 480 L775 600 L860 600 L860 520 L940 520 L940 585 L1035 585 L1035 450 L1085 375 L1135 450 L1135 560 L1220 560 L1220 495 L1315 495 L1315 585 L1410 585 L1410 470 L1465 415 L1520 470 L1520 570 L1600 570 L1600 720 Z" fill="#0d1320" fill-opacity="0.88"/>
+
+  <!-- Central Clocktower face on Silver Palace spire -->
+  <circle cx="685" cy="408" r="28" fill="#172033" stroke="#d4a359" stroke-width="2.5" stroke-opacity="0.55"/>
+  <circle cx="685" cy="408" r="21" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="2 4"/>
+  <path d="M685 408 V392 M685 408 L697 414" stroke="#f6d38b" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7"/>
+
+  <!-- Gaslamp mist layer -->
+  <rect x="0" y="560" width="1600" height="340" fill="url(#mist)"/>
+
+  <!-- Foreground Victorian bridge arches & gaslamps -->
+  <path d="M0 735 H1600 V900 H0 Z" fill="#090c14"/>
+  <g fill="#121826">
+    <path d="M80 900 V795 A110 95 0 0 1 300 795 V900 Z"/>
+    <path d="M400 900 V795 A110 95 0 0 1 620 795 V900 Z"/>
+    <path d="M720 900 V795 A110 95 0 0 1 940 795 V900 Z"/>
+    <path d="M1040 900 V795 A110 95 0 0 1 1260 795 V900 Z"/>
+    <path d="M1360 900 V795 A110 95 0 0 1 1580 795 V900 Z"/>
+  </g>
+  <rect x="0" y="726" width="1600" height="12" fill="#182032" stroke="#94a3b8" stroke-opacity="0.2" stroke-width="1"/>
+
+  <!-- Street Gaslamps -->
+  <use href="#gaslamp" transform="translate(185 728)"/>
+  <use href="#gaslamp" transform="translate(510 728) scale(0.92)"/>
+  <use href="#gaslamp" transform="translate(1090 728) scale(0.92)"/>
+  <use href="#gaslamp" transform="translate(1415 728)"/>
+</svg>
