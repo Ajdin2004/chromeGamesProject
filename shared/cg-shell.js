@@ -9,6 +9,12 @@
     var PERSONAL_KEY = 'cg_personal';
     var LEGACY_THEME_KEY = 'selected_theme';
     var SFX_KEY = 'sfx_muted';
+    var VOLUME_KEY = 'cg_volume';
+    var DEFAULT_VOLUME = 0.7;
+    var MAX_MASTER_GAIN = 0.40;
+    var MAX_MEDIA_SCALE = 0.42;
+    var MAX_ACTIVE_VOICES = 10;
+    var DEFAULT_CUE_COOLDOWN_MS = 45;
 
     var DEFAULT_PERSONAL = {
         bg: 'stars',
@@ -222,6 +228,10 @@
         }
     }
 
+    function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+    }
+
     function readMutedFromStorage() {
         try {
             return window.localStorage.getItem(SFX_KEY) === '1';
@@ -230,10 +240,24 @@
         }
     }
 
+    function readVolumeFromStorage() {
+        try {
+            var raw = window.localStorage.getItem(VOLUME_KEY);
+            if (raw === null || raw === '') return DEFAULT_VOLUME;
+            var n = parseFloat(raw);
+            if (!isFinite(n)) return DEFAULT_VOLUME;
+            return clamp(n, 0, 1);
+        } catch (e) {
+            return DEFAULT_VOLUME;
+        }
+    }
+
     var personal = readPersonalFromStorage();
     var sfxMuted = readMutedFromStorage();
+    var masterVolume = readVolumeFromStorage();
     var themeListeners = [];
     var muteListeners = [];
+    var volumeListeners = [];
 
     function buildThemeObject() {
         var pal = BG_THEMES[personal.bg] || BG_THEMES.stars;
@@ -318,98 +342,424 @@
         }
     }
 
-    /* ---------- WebAudio SFX ---------- */
-    var audioCtx = null;
+    function notifyVolumeListeners() {
+        for (var i = 0; i < volumeListeners.length; i++) {
+            try { volumeListeners[i](masterVolume); } catch (e) { /* isolate */ }
+        }
+    }
 
-    function ensureAudio() {
+    /* ---------- Studio-Grade WebAudio Engine & Loudness Safety ---------- */
+    var audioCtx = null;
+    var sfxBus = null;
+    var busLowpass = null;
+    var busCompressor = null;
+    var masterGain = null;
+    var noiseBuffer = null;
+    var activeVoiceEnds = [];
+    var cueLastAt = {};
+    var registeredMedia = [];
+
+    var CUE_COOLDOWNS = {
+        click: 35,
+        hover: 55,
+        move: 40,
+        pop: 40,
+        score: 45,
+        combo: 45,
+        win: 60,
+        fail: 60,
+        hit: 55,
+        open: 50,
+        close: 50,
+        xp: 45,
+        tick: 38,
+        shoot: 42,
+        explosion: 65,
+        card: 40,
+        capture: 45,
+        flag: 40,
+        powerup: 55,
+        countdown: 45,
+        levelup: 60,
+        correct: 45,
+        wrong: 50
+    };
+
+    var PENTATONIC_SCALE = [
+        523.25, 587.33, 659.25, 783.99, 880.00,
+        1046.50, 1174.66, 1318.51, 1567.98, 1760.00
+    ];
+
+    function nowMs() {
+        return (typeof performance !== 'undefined' && typeof performance.now === 'function')
+            ? performance.now()
+            : Date.now();
+    }
+
+    function computeMasterGainValue() {
+        if (sfxMuted) return 0;
+        return clamp(masterVolume, 0, 1) * MAX_MASTER_GAIN;
+    }
+
+    function syncAudioBusGain() {
+        if (!masterGain || !audioCtx) return;
+        var target = computeMasterGainValue();
+        try {
+            masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+        } catch (e) {
+            try { masterGain.gain.value = target; } catch (_) { /* ignore */ }
+        }
+    }
+
+    function syncRegisteredMedia() {
+        var next = [];
+        for (var i = 0; i < registeredMedia.length; i++) {
+            var item = registeredMedia[i];
+            if (!item || !item.el) continue;
+            next.push(item);
+            try {
+                item.el.muted = sfxMuted;
+                item.el.volume = sfxMuted ? 0 : clamp(masterVolume * item.scale, 0, MAX_MEDIA_SCALE);
+            } catch (e) { /* ignore */ }
+        }
+        registeredMedia = next;
+    }
+
+    function ensureAudioGraph() {
         if (!audioCtx) {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) {
                 try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
             }
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-            try { audioCtx.resume(); } catch (e) { /* ignore */ }
+        if (!audioCtx) return null;
+
+        if (!sfxBus) {
+            try {
+                sfxBus = audioCtx.createGain();
+                sfxBus.gain.setValueAtTime(1, audioCtx.currentTime);
+
+                busLowpass = audioCtx.createBiquadFilter();
+                busLowpass.type = 'lowpass';
+                busLowpass.frequency.setValueAtTime(11000, audioCtx.currentTime);
+                busLowpass.Q.setValueAtTime(0.5, audioCtx.currentTime);
+
+                busCompressor = audioCtx.createDynamicsCompressor();
+                busCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+                busCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+                busCompressor.ratio.setValueAtTime(14, audioCtx.currentTime);
+                busCompressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+                busCompressor.release.setValueAtTime(0.14, audioCtx.currentTime);
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(computeMasterGainValue(), audioCtx.currentTime);
+
+                sfxBus.connect(busLowpass);
+                busLowpass.connect(busCompressor);
+                busCompressor.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+            } catch (e) {
+                try {
+                    if (!masterGain) masterGain = audioCtx.createGain();
+                    masterGain.gain.value = computeMasterGainValue();
+                    if (!sfxBus) sfxBus = masterGain;
+                    masterGain.connect(audioCtx.destination);
+                } catch (_) { /* ignore */ }
+            }
         }
+
+        if (audioCtx.state === 'suspended') {
+            try {
+                var res = audioCtx.resume();
+                if (res && typeof res.catch === 'function') {
+                    res.catch(function () {});
+                }
+            } catch (e) { /* ignore */ }
+        }
+        syncAudioBusGain();
         return audioCtx;
     }
 
-    function tone(freq, dur, type, gain, delay, slideTo) {
-        if (!audioCtx) return;
+    function pruneActiveVoices(ct) {
+        var next = [];
+        for (var i = 0; i < activeVoiceEnds.length; i++) {
+            if (activeVoiceEnds[i] > ct) next.push(activeVoiceEnds[i]);
+        }
+        activeVoiceEnds = next;
+    }
+
+    function reserveVoice(endTime) {
+        if (!audioCtx) return false;
+        pruneActiveVoices(audioCtx.currentTime);
+        if (activeVoiceEnds.length >= MAX_ACTIVE_VOICES) return false;
+        activeVoiceEnds.push(endTime);
+        return true;
+    }
+
+    function getNoiseBuffer() {
+        if (!audioCtx) return null;
+        if (noiseBuffer && noiseBuffer.sampleRate === audioCtx.sampleRate) return noiseBuffer;
+        try {
+            var len = Math.floor(audioCtx.sampleRate * 0.8);
+            var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            var data = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            noiseBuffer = buf;
+            return buf;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function tone(freq, dur, type, gain, delay, slideTo, attackSec) {
+        if (!audioCtx || !sfxBus) return;
         try {
             var t0 = audioCtx.currentTime + (delay || 0);
+            var safeDur = Math.max(0.02, dur || 0.06);
+            var atk = clamp(attackSec !== undefined ? attackSec : 0.006, 0.004, 0.008);
+            var endTime = t0 + safeDur + 0.015;
+            if (!reserveVoice(endTime)) return;
+
             var osc = audioCtx.createOscillator();
             var g = audioCtx.createGain();
             osc.type = type || 'sine';
             osc.frequency.setValueAtTime(Math.max(20, freq), t0);
-            if (slideTo) {
-                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+            if (slideTo && slideTo !== freq) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + safeDur);
             }
-            g.gain.setValueAtTime(gain || 0.035, t0);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            var peak = clamp(gain !== undefined ? gain : 0.06, 0.001, 0.25);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(peak, t0 + atk);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur);
+
             osc.connect(g);
-            g.connect(audioCtx.destination);
+            g.connect(sfxBus);
             osc.start(t0);
-            osc.stop(t0 + dur + 0.02);
+            osc.stop(endTime);
         } catch (e) { /* ignore */ }
     }
 
-    function sfx(type) {
-        if (sfxMuted) return;
-        var ac = ensureAudio();
-        if (!ac) return;
-        switch (type) {
+    function noiseBurst(dur, filterType, freqStart, freqEnd, gain, delay, q, attackSec) {
+        if (!audioCtx || !sfxBus) return;
+        var buf = getNoiseBuffer();
+        if (!buf) return;
+        try {
+            var t0 = audioCtx.currentTime + (delay || 0);
+            var safeDur = Math.max(0.02, dur || 0.06);
+            var atk = clamp(attackSec !== undefined ? attackSec : 0.005, 0.004, 0.008);
+            var endTime = t0 + safeDur + 0.015;
+            if (!reserveVoice(endTime)) return;
+
+            var src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            var filter = audioCtx.createBiquadFilter();
+            filter.type = filterType || 'lowpass';
+            filter.frequency.setValueAtTime(Math.max(40, freqStart || 1200), t0);
+            if (freqEnd && freqEnd !== freqStart) {
+                filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + safeDur);
+            }
+            if (q) filter.Q.setValueAtTime(q, t0);
+
+            var g = audioCtx.createGain();
+            var peak = clamp(gain !== undefined ? gain : 0.05, 0.001, 0.22);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(peak, t0 + atk);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + safeDur);
+
+            src.connect(filter);
+            filter.connect(g);
+            g.connect(sfxBus);
+            src.start(t0);
+            src.stop(endTime);
+        } catch (e) { /* ignore */ }
+    }
+
+    function sfx(type, opts) {
+        if (sfxMuted || masterVolume <= 0) return;
+        var cfg = opts && typeof opts === 'object' ? opts : {};
+        var cue = String(type || 'default');
+        var cooldownMs = typeof cfg.cooldown === 'number'
+            ? Math.max(0, cfg.cooldown)
+            : (CUE_COOLDOWNS[cue] !== undefined ? CUE_COOLDOWNS[cue] : DEFAULT_CUE_COOLDOWN_MS);
+        var cdKey = cfg.cooldownKey || cue;
+        var tNow = nowMs();
+        if (cooldownMs > 0 && cueLastAt[cdKey] !== undefined && (tNow - cueLastAt[cdKey]) < cooldownMs) {
+            return;
+        }
+        cueLastAt[cdKey] = tNow;
+
+        var ac = ensureAudioGraph();
+        if (!ac || !sfxBus) return;
+
+        switch (cue) {
             case 'click':
-                tone(480, 0.065, 'square', 0.025);
-                tone(700, 0.055, 'square', 0.02, 0.045);
-                break;
-            case 'move':
-                tone(320, 0.04, 'sine', 0.02, 0, 380);
-                break;
-            case 'pop':
-                tone(380, 0.075, 'sine', 0.032, 0, 760);
-                break;
-            case 'score':
-                tone(587, 0.08, 'triangle', 0.038);
-                tone(880, 0.12, 'triangle', 0.032, 0.06);
-                break;
-            case 'combo':
-                tone(523, 0.07, 'triangle', 0.035);
-                tone(659, 0.07, 'triangle', 0.035, 0.055);
-                tone(988, 0.12, 'triangle', 0.034, 0.11);
-                break;
-            case 'win':
-                tone(523, 0.1, 'triangle', 0.04);
-                tone(659, 0.1, 'triangle', 0.04, 0.08);
-                tone(784, 0.11, 'triangle', 0.038, 0.16);
-                tone(1046, 0.22, 'sine', 0.04, 0.24);
-                break;
-            case 'hit':
-                tone(180, 0.11, 'sawtooth', 0.035, 0, 68);
-                break;
-            case 'fail':
-                tone(340, 0.11, 'sawtooth', 0.032, 0, 240);
-                tone(220, 0.18, 'triangle', 0.035, 0.1, 140);
+                tone(420, 0.038, 'triangle', 0.065, 0, 260, 0.004);
+                noiseBurst(0.022, 'bandpass', 1800, 1200, 0.035, 0, 1.8, 0.004);
                 break;
             case 'hover':
-                tone(680 + Math.random() * 60, 0.055, 'sine', 0.018);
+                tone(700 + Math.random() * 50, 0.045, 'sine', 0.03, 0, 0, 0.005);
+                break;
+            case 'move':
+                tone(300, 0.042, 'sine', 0.048, 0, 370, 0.005);
+                break;
+            case 'pop':
+                tone(380, 0.075, 'sine', 0.07, 0, 760, 0.005);
+                break;
+            case 'score':
+                tone(587.33, 0.085, 'triangle', 0.08, 0, 0, 0.005);
+                tone(880, 0.13, 'sine', 0.075, 0.055, 0, 0.005);
+                break;
+            case 'combo': {
+                if (typeof cfg.step === 'number' && isFinite(cfg.step)) {
+                    var idx = clamp(Math.floor(cfg.step), 0, PENTATONIC_SCALE.length - 1);
+                    var f = PENTATONIC_SCALE[idx];
+                    tone(f, 0.11, 'triangle', 0.085, 0, f * 1.01, 0.005);
+                    tone(f * 1.5, 0.13, 'sine', 0.04, 0.025, 0, 0.006);
+                } else {
+                    tone(523.25, 0.08, 'triangle', 0.075, 0, 0, 0.005);
+                    tone(659.25, 0.08, 'triangle', 0.075, 0.05, 0, 0.005);
+                    tone(987.77, 0.13, 'sine', 0.07, 0.10, 0, 0.006);
+                }
+                break;
+            }
+            case 'win':
+                tone(523.25, 0.16, 'triangle', 0.075, 0, 0, 0.006);
+                tone(659.25, 0.16, 'triangle', 0.075, 0.075, 0, 0.006);
+                tone(783.99, 0.18, 'triangle', 0.075, 0.15, 0, 0.006);
+                tone(1046.50, 0.28, 'sine', 0.085, 0.225, 0, 0.008);
+                break;
+            case 'fail':
+                tone(311.13, 0.13, 'triangle', 0.075, 0, 233.08, 0.006);
+                tone(220.00, 0.22, 'sine', 0.08, 0.11, 146.83, 0.008);
+                break;
+            case 'hit':
+                tone(155, 0.10, 'sine', 0.11, 0, 52, 0.004);
+                noiseBurst(0.065, 'lowpass', 750, 220, 0.06, 0, 0.8, 0.004);
                 break;
             case 'open':
-                tone(523, 0.12, 'sine', 0.035);
-                tone(784, 0.16, 'sine', 0.03, 0.07);
+                tone(523.25, 0.11, 'sine', 0.065, 0, 0, 0.006);
+                tone(783.99, 0.15, 'sine', 0.06, 0.065, 0, 0.006);
                 break;
             case 'close':
-                tone(680, 0.09, 'sine', 0.028, 0, 400);
+                tone(660, 0.085, 'sine', 0.058, 0, 392, 0.005);
                 break;
             case 'xp':
-                tone(520, 0.07, 'triangle', 0.035);
-                tone(660, 0.07, 'triangle', 0.035, 0.06);
-                tone(880, 0.1, 'triangle', 0.03, 0.12);
+                tone(523.25, 0.075, 'triangle', 0.07, 0, 0, 0.005);
+                tone(659.25, 0.075, 'triangle', 0.07, 0.055, 0, 0.005);
+                tone(880, 0.12, 'sine', 0.07, 0.11, 0, 0.005);
+                break;
+            case 'tick': {
+                var p = typeof cfg.progress === 'number' && isFinite(cfg.progress)
+                    ? clamp(cfg.progress, 0, 1)
+                    : 0.5;
+                var freq = 320 + p * 440;
+                tone(freq, 0.045, 'triangle', 0.055, 0, freq * 1.04, 0.004);
+                break;
+            }
+            case 'shoot':
+                tone(620, 0.06, 'triangle', 0.065, 0, 180, 0.004);
+                noiseBurst(0.05, 'bandpass', 2400, 900, 0.055, 0, 1.2, 0.004);
+                break;
+            case 'explosion':
+                tone(95, 0.28, 'sine', 0.11, 0, 32, 0.005);
+                noiseBurst(0.30, 'lowpass', 480, 85, 0.10, 0, 0.7, 0.005);
+                break;
+            case 'card':
+                noiseBurst(0.055, 'bandpass', 1900, 1100, 0.06, 0, 1.4, 0.004);
+                tone(240, 0.04, 'sine', 0.05, 0.008, 150, 0.004);
+                break;
+            case 'capture':
+                tone(420, 0.065, 'triangle', 0.08, 0, 210, 0.004);
+                tone(660, 0.08, 'sine', 0.06, 0.025, 0, 0.005);
+                break;
+            case 'flag':
+                tone(520, 0.06, 'triangle', 0.07, 0, 780, 0.004);
+                break;
+            case 'powerup':
+                tone(440, 0.075, 'triangle', 0.07, 0, 0, 0.005);
+                tone(587.33, 0.075, 'triangle', 0.07, 0.05, 0, 0.005);
+                tone(880, 0.09, 'sine', 0.07, 0.10, 0, 0.005);
+                tone(1174.66, 0.16, 'sine', 0.075, 0.15, 0, 0.006);
+                break;
+            case 'countdown': {
+                var fCd = (cfg.final || cfg.step === 0) ? 880 : 440;
+                tone(fCd, 0.09, 'sine', 0.075, 0, 0, 0.005);
+                break;
+            }
+            case 'levelup':
+                tone(523.25, 0.10, 'triangle', 0.075, 0, 0, 0.005);
+                tone(659.25, 0.10, 'triangle', 0.075, 0.07, 0, 0.005);
+                tone(783.99, 0.11, 'triangle', 0.075, 0.14, 0, 0.005);
+                tone(1046.50, 0.24, 'sine', 0.085, 0.21, 0, 0.007);
+                break;
+            case 'correct':
+                tone(587.33, 0.085, 'triangle', 0.075, 0, 0, 0.005);
+                tone(880, 0.15, 'sine', 0.08, 0.065, 0, 0.006);
+                break;
+            case 'wrong':
+                tone(220, 0.10, 'triangle', 0.07, 0, 165, 0.005);
+                tone(165, 0.14, 'sine', 0.065, 0.085, 130, 0.006);
                 break;
             default:
-                tone(520, 0.06, 'sine', 0.025);
+                tone(520, 0.06, 'sine', 0.055, 0, 0, 0.005);
         }
     }
+
+    var audioApi = {
+        getContext: function () {
+            return ensureAudioGraph();
+        },
+        getBus: function () {
+            ensureAudioGraph();
+            return sfxBus;
+        },
+        createGain: function (maxGain) {
+            var ac = ensureAudioGraph();
+            if (!ac || !sfxBus) return null;
+            var g = ac.createGain();
+            var safeInitial = typeof maxGain === 'number' && isFinite(maxGain)
+                ? clamp(maxGain, 0, MAX_MASTER_GAIN)
+                : 0.25;
+            try {
+                g.gain.setValueAtTime(safeInitial, ac.currentTime);
+            } catch (e) {
+                g.gain.value = safeInitial;
+            }
+            g.connect(sfxBus);
+            return g;
+        },
+        registerMedia: function (audioEl, baseScale) {
+            if (!audioEl || typeof audioEl !== 'object') return function () {};
+            var safeScale = clamp(
+                typeof baseScale === 'number' && isFinite(baseScale) ? baseScale : 0.25,
+                0,
+                MAX_MEDIA_SCALE
+            );
+            var found = null;
+            for (var i = 0; i < registeredMedia.length; i++) {
+                if (registeredMedia[i].el === audioEl) {
+                    found = registeredMedia[i];
+                    found.scale = safeScale;
+                    break;
+                }
+            }
+            if (!found) {
+                found = { el: audioEl, scale: safeScale };
+                registeredMedia.push(found);
+            }
+            syncRegisteredMedia();
+            return function () {
+                for (var j = 0; j < registeredMedia.length; j++) {
+                    if (registeredMedia[j].el === audioEl) {
+                        registeredMedia.splice(j, 1);
+                        break;
+                    }
+                }
+            };
+        }
+    };
 
     /* ---------- Subtle Starfield ---------- */
     var starState = {
@@ -669,6 +1019,21 @@
         }
     }
 
+    function syncVolumeUI() {
+        if (!popoverEl) return;
+        var slider = popoverEl.querySelector('.cg-volume-slider');
+        var valEl = popoverEl.querySelector('.cg-volume-val');
+        var pct = Math.round(masterVolume * 100);
+        if (slider) {
+            slider.value = String(pct);
+            slider.style.setProperty('--cg-vol-pct', pct + '%');
+        }
+        if (valEl) {
+            valEl.textContent = sfxMuted ? 'Muted' : (pct + '%');
+            valEl.classList.toggle('is-muted', sfxMuted);
+        }
+    }
+
     function syncPopoverUI() {
         if (!popoverEl) return;
         var bgChips = popoverEl.querySelectorAll('.cg-bg-chip');
@@ -687,6 +1052,7 @@
         for (var m = 0; m < radiusBtns.length; m++) {
             radiusBtns[m].classList.toggle('active', radiusBtns[m].dataset.cgRadius === personal.radius);
         }
+        syncVolumeUI();
     }
 
     function closeThemePopover() {
@@ -832,6 +1198,43 @@
         motRow.appendChild(motLbl);
         motRow.appendChild(motSeg);
         pop.appendChild(motRow);
+
+        // Master Volume slider
+        var volSec = document.createElement('div');
+        volSec.className = 'cg-volume-sec';
+        var volHead = document.createElement('div');
+        volHead.className = 'cg-popover-row';
+        var volLbl = document.createElement('div');
+        volLbl.className = 'cg-popover-label';
+        volLbl.style.marginBottom = '0';
+        volLbl.textContent = 'Volume';
+        var volVal = document.createElement('span');
+        volVal.className = 'cg-volume-val';
+        volHead.appendChild(volLbl);
+        volHead.appendChild(volVal);
+
+        var volSlider = document.createElement('input');
+        volSlider.type = 'range';
+        volSlider.className = 'cg-volume-slider';
+        volSlider.min = '0';
+        volSlider.max = '100';
+        volSlider.step = '1';
+        volSlider.value = String(Math.round(masterVolume * 100));
+        volSlider.setAttribute('aria-label', 'Master volume');
+        volSlider.addEventListener('input', function () {
+            var nextVol = clamp(parseFloat(volSlider.value) / 100, 0, 1);
+            if (sfxMuted && nextVol > 0) {
+                setMuted(false);
+            }
+            setVolume(nextVol);
+        });
+        volSlider.addEventListener('change', function () {
+            if (!sfxMuted && masterVolume > 0) sfx('click');
+        });
+
+        volSec.appendChild(volHead);
+        volSec.appendChild(volSlider);
+        pop.appendChild(volSec);
 
         document.body.appendChild(pop);
         popoverEl = pop;
@@ -999,6 +1402,9 @@
             window.localStorage.setItem(SFX_KEY, sfxMuted ? '1' : '0');
         } catch (e) { /* ignore */ }
         syncMuteButtons();
+        syncAudioBusGain();
+        syncRegisteredMedia();
+        syncVolumeUI();
         notifyMuteListeners();
         return sfxMuted;
     }
@@ -1009,6 +1415,33 @@
         return function () {
             var idx = muteListeners.indexOf(fn);
             if (idx !== -1) muteListeners.splice(idx, 1);
+        };
+    }
+
+    function getVolume() {
+        return masterVolume;
+    }
+
+    function setVolume(val) {
+        var n = typeof val === 'number' ? val : parseFloat(val);
+        if (!isFinite(n)) return masterVolume;
+        masterVolume = clamp(n, 0, 1);
+        try {
+            window.localStorage.setItem(VOLUME_KEY, String(masterVolume));
+        } catch (e) { /* ignore */ }
+        syncAudioBusGain();
+        syncRegisteredMedia();
+        syncVolumeUI();
+        notifyVolumeListeners();
+        return masterVolume;
+    }
+
+    function onVolumeChange(fn) {
+        if (typeof fn !== 'function') return function () {};
+        volumeListeners.push(fn);
+        return function () {
+            var idx = volumeListeners.indexOf(fn);
+            if (idx !== -1) volumeListeners.splice(idx, 1);
         };
     }
 
@@ -1042,7 +1475,16 @@
         } else if (e.key === SFX_KEY) {
             sfxMuted = readMutedFromStorage();
             syncMuteButtons();
+            syncAudioBusGain();
+            syncRegisteredMedia();
+            syncVolumeUI();
             notifyMuteListeners();
+        } else if (e.key === VOLUME_KEY) {
+            masterVolume = readVolumeFromStorage();
+            syncAudioBusGain();
+            syncRegisteredMedia();
+            syncVolumeUI();
+            notifyVolumeListeners();
         }
     });
 
@@ -1053,6 +1495,10 @@
         isMuted: isMuted,
         setMuted: setMuted,
         onMuteChange: onMuteChange,
+        getVolume: getVolume,
+        setVolume: setVolume,
+        onVolumeChange: onVolumeChange,
+        audio: audioApi,
         sfx: sfx,
         toast: toast,
         initStars: initStars,
