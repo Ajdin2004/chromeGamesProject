@@ -1,15 +1,34 @@
-// --- Web Audio Synthesizer ---
+// --- Audio & CG Shell Sync ---
 let audioCtx = null;
 function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
-// SFX toggle
-let sfxEnabled = localStorage.getItem('loldle_sfx_enabled') !== 'false';
+const SFX_PREF_KEY = 'loldle_sfx_enabled';
+let sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false';
+
+if (window.CG) {
+    try {
+        if (localStorage.getItem('sfx_muted') === null && localStorage.getItem(SFX_PREF_KEY) === 'false') {
+            window.CG.setMuted(true);
+        }
+    } catch (e) { /* ignore */ }
+    sfxEnabled = !window.CG.isMuted();
+    localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled));
+    window.CG.onMuteChange((muted) => {
+        sfxEnabled = !muted;
+        try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
+    });
+}
+
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
 
 const Sound = {
     guess() {
+        if (window.CG) { window.CG.sfx('click'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -22,6 +41,7 @@ const Sound = {
         osc.start(); osc.stop(audioCtx.currentTime + 0.08);
     },
     win() {
+        if (window.CG) { window.CG.sfx('win'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
@@ -36,6 +56,7 @@ const Sound = {
         osc.start(now); osc.stop(now + 0.35);
     },
     lose() {
+        if (window.CG) { window.CG.sfx('fail'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
@@ -47,6 +68,9 @@ const Sound = {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
         osc.connect(gain); gain.connect(audioCtx.destination);
         osc.start(now); osc.stop(now + 0.4);
+    },
+    invalid() {
+        if (window.CG) window.CG.sfx('hit');
     }
 };
 
@@ -72,7 +96,10 @@ let TODAY_DATE_STR = getLocalDateStr();
 function getLocalDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-const MAX_GUESSES = 8;
+let MAX_GUESSES = 8;
+let difficultyMode = localStorage.getItem('loldle_difficulty') === 'hardcore' ? 'hardcore' : 'classic';
+if (difficultyMode === 'hardcore') MAX_GUESSES = 6;
+
 let guessesHistory = [];
 let gameOver = false;
 let currentMatches = [];
@@ -89,15 +116,19 @@ const suggestionsEl = document.getElementById('suggestions');
 const guessesContainer = document.getElementById('guesses-container');
 const toastEl = document.getElementById('toast');
 const hintBox = document.getElementById('hint-box');
+const traitHelperEl = document.getElementById('trait-helper');
 const btnMusic = document.getElementById('btn-music');
 const bgMusic = document.getElementById('bg-music');
-const btnSfx = document.getElementById('btn-sfx');
 const btnStats = document.getElementById('btn-stats');
 const btnHelp = document.getElementById('btn-help');
 const btnDailyMode = document.getElementById('btn-daily-mode');
 const btnEndlessMode = document.getElementById('btn-endless-mode');
+const btnDiffClassic = document.getElementById('btn-diff-classic');
+const btnDiffHardcore = document.getElementById('btn-diff-hardcore');
 const endlessCounterEl = document.getElementById('endless-counter');
 const endlessRoundEl = document.getElementById('endless-round');
+const endlessStreakEl = document.getElementById('endless-streak');
+const endlessBestEl = document.getElementById('endless-best');
 const countdownBar = document.getElementById('countdown-bar');
 const btnNextRound = document.getElementById('btn-next-round');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
@@ -123,6 +154,7 @@ const winSpecies = document.getElementById('win-species');
 const winResource = document.getElementById('win-resource');
 const winRange = document.getElementById('win-range');
 const winRegion = document.getElementById('win-region');
+const winEmojiGrid = document.getElementById('win-emoji-grid');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
 const btnCloseWin = document.getElementById('btn-close-win');
@@ -136,6 +168,7 @@ const loseSpecies = document.getElementById('lose-species');
 const loseResource = document.getElementById('lose-resource');
 const loseRange = document.getElementById('lose-range');
 const loseRegion = document.getElementById('lose-region');
+const loseEmojiGrid = document.getElementById('lose-emoji-grid');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
 
@@ -144,6 +177,8 @@ const statsPlayedEl = document.getElementById('stats-played');
 const statsWonEl = document.getElementById('stats-won');
 const statsStreakEl = document.getElementById('stats-streak');
 const statsMaxStreakEl2 = document.getElementById('stats-max-streak');
+const statsEndlessStreakEl = document.getElementById('stats-endless-streak');
+const statsEndlessBestEl = document.getElementById('stats-endless-best');
 const statsDistributionEl = document.getElementById('stats-distribution');
 const btnCloseStats = document.getElementById('btn-close-stats');
 
@@ -154,6 +189,7 @@ let confettiAnimId = null;
 
 // --- Stats System ---
 const STATS_KEY = 'loldle_stats';
+const ENDLESS_KEY = 'loldle_endless_stats';
 
 function getStats() {
     const defaultStats = {
@@ -176,19 +212,52 @@ function saveStats(stats) {
     localStorage.setItem(STATS_KEY, JSON.stringify(stats));
 }
 
+function getEndlessStats() {
+    const def = { streak: 0, best: 0 };
+    try {
+        const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
+        return Object.assign(def, saved || {});
+    } catch (e) {
+        return def;
+    }
+}
+
+function saveEndlessStats(es) {
+    try { localStorage.setItem(ENDLESS_KEY, JSON.stringify(es)); } catch (e) { /* ignore */ }
+}
+
+function updateEndlessHUD() {
+    const es = getEndlessStats();
+    endlessRoundEl.textContent = endlessRound;
+    endlessStreakEl.textContent = es.streak;
+    endlessBestEl.textContent = es.best;
+}
+
+function recordEndlessResult(won) {
+    const es = getEndlessStats();
+    if (won) {
+        es.streak++;
+        es.best = Math.max(es.best, es.streak);
+    } else {
+        es.streak = 0;
+    }
+    saveEndlessStats(es);
+    updateEndlessHUD();
+}
+
 function updateStatsDisplay() {
     const stats = getStats();
     statStreakEl.textContent = stats.currentStreak;
     statMaxStreakEl.textContent = stats.maxStreak;
     const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
     statWinrateEl.textContent = winRate + '%';
+    updateEndlessHUD();
 }
 
 function recordGameResult(won, guessesUsed) {
     const stats = getStats();
     const today = TODAY_DATE_STR;
 
-    // Check if already played today
     if (stats.lastPlayedDate === today) return;
 
     stats.played++;
@@ -206,6 +275,36 @@ function recordGameResult(won, guessesUsed) {
     saveStats(stats);
     updateStatsDisplay();
 }
+
+// --- Difficulty Toggle ---
+function syncDifficultyUI() {
+    btnDiffClassic.classList.toggle('active', difficultyMode === 'classic');
+    btnDiffHardcore.classList.toggle('active', difficultyMode === 'hardcore');
+}
+
+function setDifficulty(next) {
+    if (next === difficultyMode) return;
+    if (gameMode === 'daily' && guessesHistory.length > 0 && !gameOver) {
+        toastEl.textContent = 'Finish current daily or switch to Endless to change difficulty.';
+        if (window.CG) window.CG.toast('Finish current daily or switch to Endless to change difficulty.');
+        return;
+    }
+    difficultyMode = next;
+    MAX_GUESSES = next === 'hardcore' ? 6 : 8;
+    try { localStorage.setItem('loldle_difficulty', difficultyMode); } catch (e) { /* ignore */ }
+    syncDifficultyUI();
+    if (window.CG) window.CG.sfx('click');
+    if (gameMode === 'endless') {
+        startEndlessRound();
+    } else {
+        checkHintState();
+        toastEl.textContent = next === 'hardcore' ? 'Hardcore mode: 6 guesses!' : 'Classic mode: 8 guesses!';
+    }
+}
+
+btnDiffClassic.addEventListener('click', () => setDifficulty('classic'));
+btnDiffHardcore.addEventListener('click', () => setDifficulty('hardcore'));
+syncDifficultyUI();
 
 // --- Countdown Timer ---
 function updateCountdown() {
@@ -225,52 +324,57 @@ function updateCountdown() {
 }
 
 // --- Share Function ---
-function buildShareText(won) {
-    const lines = [];
-    lines.push(`Loldle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`);
-    lines.push('');
-
+function getEmojiGridRows() {
     const attrKeys = ['gender', 'position', 'species', 'resource', 'range', 'region'];
-    guessesHistory.forEach(champName => {
+    return guessesHistory.map(champName => {
         const champ = CHAMPIONS.find(c => c.name === champName);
-        if (!champ) return;
-        const row = attrKeys.map(key => {
+        if (!champ) return '';
+        return attrKeys.map(key => {
             const status = compareAttribute(champ[key], TARGET_CHAMP[key]);
             if (status === 'correct') return '🟩';
             if (status === 'partial') return '🟨';
             return '⬛';
         }).join('');
-        lines.push(row);
-    });
+    }).filter(Boolean);
+}
 
+function buildShareText(won) {
+    const lines = [];
+    const header = gameMode === 'endless'
+        ? `Loldle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
+        : `Loldle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    lines.push(header);
+    lines.push('');
+    lines.push(...getEmojiGridRows());
     return lines.join('\n');
+}
+
+function renderEmojiGridPreview(container) {
+    if (!container) return;
+    const rows = getEmojiGridRows();
+    container.innerHTML = rows.join('<br>');
+    container.style.display = rows.length ? 'block' : 'none';
 }
 
 async function shareResults(btn, won) {
     const text = buildShareText(won);
     try {
         await navigator.clipboard.writeText(text);
-        btn.classList.add('copied');
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-        setTimeout(() => {
-            btn.classList.remove('copied');
-            btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
-        }, 2000);
     } catch (e) {
-        // Fallback for older browsers
         const textarea = document.createElement('textarea');
         textarea.value = text;
         document.body.appendChild(textarea);
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        btn.classList.add('copied');
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-        setTimeout(() => {
-            btn.classList.remove('copied');
-            btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
-        }, 2000);
     }
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+    }, 2000);
 }
 
 // --- Modal Helpers ---
@@ -282,8 +386,21 @@ function hideModal(modal) {
     modal.classList.remove('active');
 }
 
-// --- Confetti ---
+// --- Confetti (Motion-gated) ---
+function stopConfetti() {
+    if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+    }
+    const canvas = document.getElementById('confetti-canvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
 function runConfetti() {
+    if (!isMotionOn()) return;
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas || !victoryModal) return;
 
@@ -314,6 +431,11 @@ function runConfetti() {
     let lastTime = performance.now();
 
     function draw(now) {
+        if (!isMotionOn() || !victoryModal.classList.contains('active')) {
+            confettiAnimId = null;
+            ctx.clearRect(0, 0, width, height);
+            return;
+        }
         const dt = Math.min(100, now - lastTime) / 1000;
         lastTime = now;
         ctx.clearRect(0, 0, width, height);
@@ -337,16 +459,17 @@ function runConfetti() {
             ctx.restore();
         }
 
-        if (victoryModal.classList.contains('active')) {
-            confettiAnimId = requestAnimationFrame(draw);
-        } else {
-            confettiAnimId = null;
-            ctx.clearRect(0, 0, width, height);
-        }
+        confettiAnimId = requestAnimationFrame(draw);
     }
 
     if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
     confettiAnimId = requestAnimationFrame(draw);
+}
+
+if (window.CG) {
+    window.CG.onThemeChange((theme) => {
+        if (theme.motion !== 'on') stopConfetti();
+    });
 }
 
 // --- Guess Distribution Display ---
@@ -378,14 +501,6 @@ if (bgMusic) {
     bgMusic.addEventListener('error', (ev) => {
         console.error('Background music failed to load or play', ev, bgMusic.error);
         if (toastEl) toastEl.textContent = 'Background music failed to load.';
-    });
-
-    bgMusic.addEventListener('canplaythrough', () => {
-        console.info('Background music ready');
-    });
-
-    bgMusic.addEventListener('stalled', () => {
-        console.warn('Background music stalled while fetching data');
     });
 }
 
@@ -424,31 +539,16 @@ btnMusic.addEventListener('click', () => {
     }
 });
 
-// --- SFX Toggle ---
-function updateSfxButton() {
-    if (sfxEnabled) {
-        btnSfx.classList.add('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-    } else {
-        btnSfx.classList.remove('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-    }
-}
-
-btnSfx.addEventListener('click', () => {
-    sfxEnabled = !sfxEnabled;
-    localStorage.setItem('loldle_sfx_enabled', sfxEnabled);
-    updateSfxButton();
-    if (sfxEnabled) initAudio();
-});
-
 // --- Stats Modal ---
 btnStats.addEventListener('click', () => {
     const stats = getStats();
+    const es = getEndlessStats();
     statsPlayedEl.textContent = stats.played;
     statsWonEl.textContent = stats.won;
     statsStreakEl.textContent = stats.currentStreak;
     statsMaxStreakEl2.textContent = stats.maxStreak;
+    statsEndlessStreakEl.textContent = es.streak;
+    statsEndlessBestEl.textContent = es.best;
     renderGuessDistribution(statsDistributionEl, stats);
     showModal(statsModal);
 });
@@ -462,6 +562,7 @@ btnCloseHelp.addEventListener('click', () => hideModal(helpModal));
 // --- Mode Switching ---
 function setGameMode(mode) {
     gameMode = mode;
+    if (window.CG) window.CG.sfx('click');
     if (mode === 'daily') {
         btnDailyMode.classList.add('active');
         btnEndlessMode.classList.remove('active');
@@ -486,20 +587,26 @@ function resetBoard() {
     gameOver = false;
     lastGameWon = false;
     guessesContainer.innerHTML = '';
-    hintBox.style.display = 'none';
+    hintBox.classList.remove('visible');
+    hintBox.innerHTML = '';
+    traitHelperEl.classList.remove('visible');
+    traitHelperEl.innerHTML = '';
     inputEl.disabled = false;
     btnGuess.disabled = false;
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
     currentMatches = [];
     suggestionActiveIndex = -1;
+    btnShare.style.display = 'flex';
+    btnShareLose.style.display = 'flex';
+    btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
 }
 
 function startEndlessRound() {
     resetBoard();
-    // Pick a random champion
     TARGET_CHAMP = CHAMPIONS[Math.floor(Math.random() * CHAMPIONS.length)];
-    endlessRoundEl.textContent = endlessRound;
+    updateEndlessHUD();
     toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery champion!`;
 }
 
@@ -508,7 +615,6 @@ function resetToDaily() {
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
     TARGET_CHAMP = CHAMPIONS[seed % CHAMPIONS.length];
-    // Try to restore daily progress
     restoreProgress();
     if (!gameOver) {
         toastEl.textContent = "Guess today's mystery champion!";
@@ -528,10 +634,7 @@ btnEndlessMode.addEventListener('click', () => {
 // --- Victory Modal ---
 btnCloseWin.addEventListener('click', () => {
     hideModal(victoryModal);
-    if (confettiAnimId) {
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = null;
-    }
+    stopConfetti();
 });
 
 btnShare.addEventListener('click', () => shareResults(btnShare, true));
@@ -539,10 +642,7 @@ btnShare.addEventListener('click', () => shareResults(btnShare, true));
 // Next round in endless mode
 btnNextRound.addEventListener('click', () => {
     hideModal(victoryModal);
-    if (confettiAnimId) {
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = null;
-    }
+    stopConfetti();
     endlessRound++;
     startEndlessRound();
 });
@@ -559,7 +659,6 @@ btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    // Don't trigger when typing in input
     if (e.target === inputEl) return;
 
     if (e.key === '?') {
@@ -575,7 +674,7 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// --- Try to infer gender from the champion lore ---
+// --- Inference Helpers ---
 function inferGenderFromLore(lore) {
     if (!lore) return 'Unknown';
     const low = lore.toLowerCase();
@@ -585,7 +684,6 @@ function inferGenderFromLore(lore) {
     return 'Unknown';
 }
 
-// --- Infer region from lore ---
 function inferRegionFromLore(text) {
     if (!text) return null;
     const low = text.toLowerCase();
@@ -618,7 +716,6 @@ function inferRegionFromLore(text) {
     return null;
 }
 
-// --- Infer species from lore ---
 function inferSpeciesFromLore(text) {
     if (!text) return null;
     const low = text.toLowerCase();
@@ -663,13 +760,11 @@ function inferSpeciesFromLore(text) {
     return null;
 }
 
-// --- Normalize champion names ---
 function normalizeName(name) {
     if (!name) return '';
     return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-// --- Helper: map Meraki positions ---
 function mapMerakiPositions(positions) {
     if (!positions || positions.length === 0) return 'Unknown';
     const pos = positions.map(p => p.toLowerCase());
@@ -681,7 +776,6 @@ function mapMerakiPositions(positions) {
     return positions.join(', ');
 }
 
-// --- Helper: humanize resource ---
 function humanizeResource(res) {
     if (!res) return 'Manaless';
     const r = String(res).toLowerCase();
@@ -702,22 +796,18 @@ async function fetchChampionsData() {
                 Object.keys(overrides).forEach(k => {
                     CHAMPION_DETAILS[k] = Object.assign({}, CHAMPION_DETAILS[k] || {}, overrides[k]);
                 });
-                console.info('Loaded champion overrides from ../data/champion_details.json');
             }
         } catch (e) {
             console.info('No local champion_details.json found or failed to load; continuing without overrides.');
         }
 
         const res = await fetch(MERAKI_CHAMPIONS_URL);
-        const data = await res.json();
-        const champsObj = data;
+        const champsObj = await res.json();
 
         CHAMPIONS = Object.keys(champsObj).map(key => {
             const c = champsObj[key];
-
             const manual = CHAMPION_DETAILS[key] || {};
             const inferredGender = manual.gender && manual.gender !== 'Unknown' ? manual.gender : inferGenderFromLore(c.lore || c.blurb || c.title);
-
             const inferredSpecies = inferSpeciesFromLore(c.lore || c.blurb || c.title || (c.positions || []).join(' '));
             const inferredRegion = inferRegionFromLore(c.lore || c.blurb || c.title);
 
@@ -732,10 +822,23 @@ async function fetchChampionsData() {
             let attackRange = null;
             if (c.stats && c.stats.attackRange && typeof c.stats.attackRange.flat === 'number') attackRange = c.stats.attackRange.flat;
 
+            let abilityIcon = '';
+            let abilityName = '';
+            if (c.abilities) {
+                const slot = ['Q', 'W', 'E', 'R', 'P'].find(s => Array.isArray(c.abilities[s]) && c.abilities[s][0]);
+                if (slot) {
+                    abilityIcon = c.abilities[slot][0].icon || '';
+                    abilityName = c.abilities[slot][0].name || '';
+                }
+            }
+
             return {
                 id: c.id || c.key || key,
                 name: c.name || key,
+                title: c.title || '',
                 image: c.icon || '',
+                abilityIcon,
+                abilityName,
                 gender: meta.gender,
                 position: meta.position,
                 species: meta.species,
@@ -747,7 +850,7 @@ async function fetchChampionsData() {
         }).sort((a, b) => a.name.localeCompare(b.name));
 
         if (!CHAMPIONS || CHAMPIONS.length === 0) {
-            throw new Error('No champions loaded from ' + MERAKI_CHAMPIONS_URL + '. Ensure the file exists at this path and that the page is served over HTTP/S (fetch() will not work from file://).');
+            throw new Error('No champions loaded from ' + MERAKI_CHAMPIONS_URL);
         }
 
         const now = new Date();
@@ -762,8 +865,7 @@ async function fetchChampionsData() {
         restoreProgress();
     } catch (err) {
         console.error('Failed to load champions from:', MERAKI_CHAMPIONS_URL, err);
-        if (err && err.message) console.error('Error message:', err.message);
-        toastEl.textContent = "Error loading champion data. Check console for details.\nMake sure the file '" + MERAKI_CHAMPIONS_URL + "' is present and the page is served over HTTP (not file://).";
+        toastEl.textContent = "Error loading champion data. Serve over HTTP/S to play.";
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -787,13 +889,12 @@ function handleAutocomplete() {
         return;
     }
 
-    // FIXED: Strictly filter by startsWith and sort alphabetically
-    currentMatches = CHAMPIONS.filter(c => 
-        c.name.toLowerCase().startsWith(val)
+    currentMatches = CHAMPIONS.filter(c =>
+        c.name.toLowerCase().startsWith(val) && !guessesHistory.includes(c.name)
     )
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 8);
-    
+
     if (currentMatches.length > 0) {
         suggestionsEl.style.display = 'block';
         currentMatches.forEach((c, idx) => {
@@ -853,6 +954,8 @@ function selectChampion(name) {
 }
 
 function triggerShake() {
+    Sound.invalid();
+    if (!isMotionOn()) return;
     inputWrapper.classList.remove('shake');
     void inputWrapper.offsetWidth;
     inputWrapper.classList.add('shake');
@@ -860,6 +963,10 @@ function triggerShake() {
 
 inputEl.addEventListener('keydown', e => {
     const isSuggestionsVisible = suggestionsEl.style.display === 'block' && currentMatches.length > 0;
+    if (e.key === 'Escape' && isSuggestionsVisible) {
+        suggestionsEl.style.display = 'none';
+        return;
+    }
     if (e.key === 'Tab' && isSuggestionsVisible) {
         e.preventDefault();
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
@@ -882,7 +989,6 @@ inputEl.addEventListener('keydown', e => {
     }
 });
 
-// Attribute icons for display
 const ATTR_ICONS = {
     gender: 'fa-venus-mars',
     position: 'fa-crosshairs',
@@ -898,6 +1004,106 @@ const ATTR_STATUS_ICONS = {
     wrong: 'fa-xmark'
 };
 
+// --- Eliminated & Confirmed Trait Helper ---
+function updateTraitHelper() {
+    if (!traitHelperEl) return;
+    if (!guessesHistory.length || !TARGET_CHAMP) {
+        traitHelperEl.classList.remove('visible');
+        traitHelperEl.innerHTML = '';
+        return;
+    }
+    const keys = [
+        { key: 'gender', label: 'Gender' },
+        { key: 'position', label: 'Pos' },
+        { key: 'resource', label: 'Res' },
+        { key: 'range', label: 'Range' },
+        { key: 'region', label: 'Region' }
+    ];
+    const confirmed = new Map();
+    const eliminated = new Set();
+
+    guessesHistory.forEach(name => {
+        const c = CHAMPIONS.find(x => x.name === name);
+        if (!c) return;
+        keys.forEach(({ key, label }) => {
+            const st = compareAttribute(c[key], TARGET_CHAMP[key]);
+            if (st === 'correct') confirmed.set(key, `${label}: ${c[key]}`);
+            else if (st === 'wrong') eliminated.add(`${c[key]}`);
+        });
+    });
+
+    traitHelperEl.innerHTML = '';
+    confirmed.forEach((text) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip confirmed';
+        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${text}`;
+        traitHelperEl.appendChild(chip);
+    });
+    Array.from(eliminated).slice(0, 8).forEach((val) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip eliminated';
+        chip.textContent = val;
+        traitHelperEl.appendChild(chip);
+    });
+    traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
+}
+
+// --- Progressive Clues (3 / 5 / 7 in Classic, 2 / 4 / 5 in Hardcore) ---
+function checkHintState() {
+    if (!hintBox || !TARGET_CHAMP) return;
+    if (guessesHistory.length === 0 || gameOver) {
+        hintBox.classList.remove('visible');
+        hintBox.innerHTML = '';
+        return;
+    }
+    const t1 = difficultyMode === 'hardcore' ? 2 : 3;
+    const t2 = difficultyMode === 'hardcore' ? 4 : 5;
+    const t3 = difficultyMode === 'hardcore' ? 5 : 7;
+    const n = guessesHistory.length;
+
+    hintBox.innerHTML = '';
+
+    const c1 = document.createElement('div');
+    c1.className = 'clue-pill' + (n >= t1 ? ' unlocked' : '');
+    if (n >= t1) {
+        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> <strong>Title:</strong> ${TARGET_CHAMP.title || 'Mystery Champion'}`;
+    } else {
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Title (${t1 - n} left)`;
+    }
+    hintBox.appendChild(c1);
+
+    const c2 = document.createElement('div');
+    c2.className = 'clue-pill' + (n >= t2 ? ' unlocked' : '');
+    if (n >= t2) {
+        const firstLetter = TARGET_CHAMP.name.charAt(0);
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${TARGET_CHAMP.releaseYear}</strong> · Starts '<strong>${firstLetter}</strong>'`;
+    } else {
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Year &amp; Initial (${t2 - n} left)`;
+    }
+    hintBox.appendChild(c2);
+
+    const c3 = document.createElement('div');
+    c3.className = 'clue-pill' + (n >= t3 ? ' unlocked' : '');
+    if (n >= t3) {
+        if (TARGET_CHAMP.abilityIcon) {
+            const img = document.createElement('img');
+            img.src = TARGET_CHAMP.abilityIcon;
+            img.alt = 'Ability clue';
+            img.className = 'clue-ability-icon';
+            img.onerror = () => { img.style.display = 'none'; };
+            c3.appendChild(img);
+        }
+        const span = document.createElement('span');
+        span.innerHTML = `<strong>Ability:</strong> ${TARGET_CHAMP.abilityName || 'Signature Skill'}`;
+        c3.appendChild(span);
+    } else {
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Ability (${t3 - n} left)`;
+    }
+    hintBox.appendChild(c3);
+
+    hintBox.classList.add('visible');
+}
+
 function submitGuess() {
     if (gameOver || !TARGET_CHAMP) return;
     initAudio();
@@ -910,11 +1116,8 @@ function submitGuess() {
     }
 
     let guessedChamp = CHAMPIONS.find(c => normalizeName(c.name) === normalizeName(val));
-
     if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => c.name.toLowerCase() === val.toLowerCase());
-
     if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => c.name.toLowerCase().startsWith(val.toLowerCase()) || c.name.toLowerCase().includes(val.toLowerCase()));
-
     if (!guessedChamp && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedChamp = currentMatches[idx];
@@ -939,8 +1142,6 @@ function submitGuess() {
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
 
-    checkHintState();
-
     const isCorrect = guessedChamp.name === TARGET_CHAMP.name;
 
     if (isCorrect) {
@@ -951,11 +1152,14 @@ function submitGuess() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
-        // Don't record stats in endless mode
         if (gameMode === 'daily') {
             recordGameResult(true, guessesHistory.length);
             saveProgress(true);
+        } else {
+            recordEndlessResult(true);
         }
+        checkHintState();
+        updateTraitHelper();
         triggerVictoryModal(TARGET_CHAMP);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
@@ -965,27 +1169,25 @@ function submitGuess() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
-        // Don't record stats in endless mode
         if (gameMode === 'daily') {
             recordGameResult(false, 0);
             saveProgress(false);
+        } else {
+            recordEndlessResult(false);
         }
+        checkHintState();
+        updateTraitHelper();
         triggerGameOverModal(TARGET_CHAMP);
     } else {
-        toastEl.textContent = `Guess recorded!`;
+        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        checkHintState();
+        updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
     }
 }
 
-function checkHintState() {
-    if (guessesHistory.length >= 5 && !gameOver) {
-        const firstLetter = TARGET_CHAMP.name.charAt(0);
-        hintBox.style.display = 'block';
-        hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Hint Unlocked:</strong> Released in <strong>${TARGET_CHAMP.releaseYear}</strong> and starts with the letter '<strong>${firstLetter}</strong>'!`;
-    }
-}
-
 function renderRowUI(champ, shouldAnimate = false) {
+    const animate = shouldAnimate && isMotionOn();
     const row = document.createElement('div');
     row.className = 'guess-row';
 
@@ -1000,7 +1202,7 @@ function renderRowUI(champ, shouldAnimate = false) {
 
     const champCard = document.createElement('div');
     champCard.className = 'attribute-box champ-card';
-    if (shouldAnimate) champCard.classList.add('animate-flip');
+    if (animate) champCard.classList.add('animate-flip');
 
     const avatar = document.createElement('img');
     avatar.src = champ.image;
@@ -1019,22 +1221,19 @@ function renderRowUI(champ, shouldAnimate = false) {
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
         box.setAttribute('data-label', f.label || f.key);
-        if (shouldAnimate) {
+        if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
         }
 
-        // Add icon
         const icon = document.createElement('i');
         icon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
         box.appendChild(icon);
 
-        // Add value text
         const valueSpan = document.createElement('span');
         valueSpan.textContent = f.val;
         box.appendChild(valueSpan);
 
-        // Add status icon
         const statusIcon = document.createElement('i');
         statusIcon.className = `fa-solid ${ATTR_STATUS_ICONS[status]} attr-status`;
         box.appendChild(statusIcon);
@@ -1045,7 +1244,6 @@ function renderRowUI(champ, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
-// Show victory modal
 function triggerVictoryModal(champ) {
     if (!champ) return;
 
@@ -1058,15 +1256,15 @@ function triggerVictoryModal(champ) {
     winRange.textContent = champ.range || 'Unknown';
     winRegion.textContent = champ.region || 'Unknown';
 
-    // Show guess distribution
+    renderEmojiGridPreview(winEmojiGrid);
+
     const stats = getStats();
-    renderGuessDistribution(guessDistributionEl, stats, guessesHistory.length);
+    renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
 
     showModal(victoryModal);
     runConfetti();
 }
 
-// Show game over modal
 function triggerGameOverModal(champ) {
     if (!champ) return;
 
@@ -1079,15 +1277,20 @@ function triggerGameOverModal(champ) {
     loseRange.textContent = champ.range || 'Unknown';
     loseRegion.textContent = champ.region || 'Unknown';
 
+    renderEmojiGridPreview(loseEmojiGrid);
+
     showModal(gameoverModal);
 }
 
 function restoreProgress() {
-    const saved = JSON.parse(localStorage.getItem(`loldle_ddragon_save_${TODAY_DATE_STR}`));
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(`loldle_ddragon_save_${TODAY_DATE_STR}`));
+    } catch (e) { saved = null; }
     if (!saved) return;
 
     guessesHistory = saved.history || [];
-    gameOver = saved.gameOver;
+    gameOver = Boolean(saved.gameOver);
     lastGameWon = saved.passed || false;
 
     guessesHistory.forEach(champName => {
@@ -1096,6 +1299,7 @@ function restoreProgress() {
     });
 
     checkHintState();
+    updateTraitHelper();
 
     if (gameOver) {
         inputEl.disabled = true;
@@ -1116,9 +1320,6 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
-
-// Initialize SFX button state
-updateSfxButton();
 
 // Start Game
 fetchChampionsData();

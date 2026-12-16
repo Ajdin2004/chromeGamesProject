@@ -10,12 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        /* ============================================================
-           Starraildle — page identity only. The shared Atelier shell
-           (header, panel, guess table, modals, responsive rules)
-           lives in atelier-shared.css.
-           ============================================================ */
         :root {
             --accent: #c084fc;
             --accent-fg: #2a1145;
@@ -23,51 +20,310 @@
             --wallpaper: url('https://upload-os-bbs.hoyolab.com/upload/2025/02/19/17138284/4f7c6c3a0fb8a06975e645ab290924ca_9156765008437686795.png?x-oss-process=image%2Fresize%2Cs_1000%2Fauto-orient%2C0%2Finterlace%2C1%2Fformat%2Cwebp%2Fquality%2Cq_70');
         }
 
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            max-width: 100vw;
+            max-height: 100dvh;
+            overflow: hidden !important;
+        }
 
+        body[data-cg-fullscreen="1"] {
+            padding: 0 !important;
+        }
 
+        body[data-cg-fullscreen="1"][data-theme-mode="light"].wallpaper-on::before {
+            background-image: linear-gradient(
+                color-mix(in srgb, var(--bg-0) 84%, transparent),
+                color-mix(in srgb, var(--bg-0) 93%, transparent)
+            ), var(--wallpaper, none);
+        }
 
+        body[data-cg-fullscreen="1"] .game-panel {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: clamp(3.35rem, 6.8vh, 4rem) clamp(0.65rem, 2vw, 1.25rem) max(0.55rem, env(safe-area-inset-bottom));
+            gap: clamp(0.4rem, 0.9vh, 0.7rem);
+        }
 
+        .cg-hud-tl .cg-hud-pill { gap: 0.35rem; padding: 0 0.55rem; height: 36px; }
+        .cg-hud-tl .cg-mode-pill { padding: 3px; gap: 2px; }
+        .cg-hud-tl .mode-btn { min-height: 28px; padding: 0.25rem 0.58rem; font-size: 0.68rem; }
+        .cg-hud-sep { opacity: 0.4; }
+        .cg-hud-tl .endless-counter {
+            display: none;
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+        .cg-hud-tl .endless-counter.visible { display: inline-flex; }
+        .cg-hud-tl .endless-counter strong { color: var(--accent); }
 
+        .search-container { flex-shrink: 0; }
+        .input-box input { min-height: 46px; padding: 0.6rem 0.9rem; }
+        .btn-submit { min-height: 46px; }
+        .suggestion-item { min-height: 44px; padding: 0.45rem 0.85rem; }
+        .suggestion-meta {
+            font: 700 0.66rem var(--font-mono);
+            color: var(--ink-muted);
+            margin-left: auto;
+            white-space: nowrap;
+        }
 
+        /* Autocomplete Path/Element Filter Chips */
+        .filter-chips {
+            display: flex;
+            align-items: center;
+            gap: 0.32rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 0.35rem 0 0.05rem;
+        }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.26rem 0.6rem;
+            min-height: 30px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+            font: 700 0.68rem var(--font-mono);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+        .filter-chip:hover {
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+        .filter-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
 
+        .trait-helper {
+            display: none;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 0.1rem 0;
+        }
+        .trait-helper.visible { display: flex; }
+        .trait-helper::-webkit-scrollbar { display: none; }
+        .trait-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.22rem 0.52rem;
+            border-radius: var(--r-sm);
+            font: 700 0.68rem var(--font-mono);
+            white-space: nowrap;
+            border: 1px solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+        }
+        .trait-chip.confirmed {
+            background: var(--correct-dim);
+            border-color: var(--correct-green);
+            color: var(--correct-ink);
+        }
+        .trait-chip.eliminated {
+            background: var(--wrong-dim);
+            border-color: var(--wrong-red);
+            color: var(--wrong-ink);
+            text-decoration: line-through;
+            opacity: 0.85;
+        }
+        .trait-chip.range {
+            background: var(--partial-dim);
+            border-color: var(--partial-yellow);
+            color: var(--partial-ink);
+        }
 
+        .clue-strip {
+            display: none;
+            flex-shrink: 0;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.48rem 0.75rem;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            color: var(--ink);
+        }
+        .clue-strip.visible { display: flex; }
+        .clue-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.24rem 0.58rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-2);
+            font: 700 0.72rem var(--font-body);
+            color: var(--ink-muted);
+        }
+        .clue-pill.unlocked {
+            background: var(--partial-dim);
+            border-color: var(--partial-yellow);
+            color: var(--partial-ink);
+        }
+        .clue-silhouette {
+            width: 24px;
+            height: 24px;
+            border-radius: 3px;
+            border: 1px solid var(--line);
+            object-fit: cover;
+            filter: brightness(0) invert(1);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        body[data-theme-mode="light"] .clue-silhouette {
+            filter: brightness(0);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .table-scroll-wrapper {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            padding-bottom: 0.25rem;
+        }
+        .grid-header {
+            position: sticky;
+            top: 0;
+            z-index: 12;
+            background: var(--bg-0);
+            padding: 0.2rem 0.2rem 0.45rem;
+        }
+
+        .cg-footer-bar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            padding-top: 0.25rem;
+            border-top: 1px solid var(--line-soft);
+        }
+        .cg-footer-bar .toast {
+            text-align: left;
+            font-size: 0.8rem;
+            min-height: 1.2em;
+            flex: 1 1 200px;
+        }
+        .cg-footer-bar .countdown { font-size: 0.74rem; }
+
+        .emoji-grid-preview {
+            font-size: 0.95rem;
+            line-height: 1.35;
+            letter-spacing: 2px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.75rem;
+            width: 100%;
+            text-align: center;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .endless-stats-summary {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            border-radius: var(--r-sm);
+            font: 700 0.76rem var(--font-mono);
+            color: var(--ink);
+        }
+        .endless-stats-summary strong { color: var(--accent); }
+
+        @media (pointer: coarse), (max-width: 780px) {
+            .cg-topbar-actions .cg-icon-btn { width: 44px; min-width: 44px; height: 44px; }
+            .cg-topbar-actions .cg-pill-btn { min-height: 44px; height: 44px; }
+            .cg-topbar-actions .cg-pill-btn.cg-hub-btn { width: 44px; padding: 0; }
+            .cg-hud-tl .cg-hud-pill { min-height: 44px; height: auto; }
+            .cg-hud-tl .mode-btn { min-height: 36px; }
+            .filter-chip { min-height: 36px; }
+            .btn-share, .btn-close-win { min-height: 44px; }
+        }
+
+        @media (max-width: 680px) {
+            .cg-topbar-actions {
+                top: max(8px, env(safe-area-inset-top));
+                right: max(8px, env(safe-area-inset-right));
+                gap: 4px;
+                max-width: calc(100vw - 16px);
+            }
+            .cg-hud-tl {
+                top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+                left: max(8px, env(safe-area-inset-left));
+                right: max(8px, env(safe-area-inset-right));
+                max-width: calc(100vw - 16px);
+                gap: 4px;
+            }
+            body[data-cg-fullscreen="1"] .game-panel {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 102px);
+            }
+            .cg-hud-tl .cg-stats-pill { display: none; }
+        }
     </style>
 </head>
-<body>
+<body data-cg-fullscreen="1">
 
-    <div class="header-bar">
-        <div class="header-left">
-            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-            <div class="header-title"><i class="fa-solid fa-train-subway"></i> Starraildle</div>
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode">
+            <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
+            <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
         </div>
-        <div class="header-controls">
-            <div class="stats-bar">
-                <span class="stat-item"><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
-                <span class="stat-item"><i class="fa-solid fa-trophy"></i> <strong id="stat-max-streak">0</strong></span>
-                <span class="stat-item"><i class="fa-solid fa-percent"></i> <strong id="stat-winrate">0%</strong></span>
-            </div>
-            <div class="mode-toggle">
-                <button id="btn-daily-mode" class="mode-btn active">Daily</button>
-                <button id="btn-endless-mode" class="mode-btn">Endless</button>
-            </div>
-            <button id="btn-wallpaper" class="icon-btn" title="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-            <button id="btn-music" class="icon-btn"><i class="fa-solid fa-music"></i></button>
-            <button id="btn-sfx" class="icon-btn"><i class="fa-solid fa-volume-high"></i></button>
-            <button id="btn-stats" class="icon-btn"><i class="fa-solid fa-chart-simple"></i></button>
-            <button id="btn-help" class="icon-btn"><i class="fa-solid fa-circle-question"></i></button>
+        <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate">
+            <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
+            <span class="cg-hud-sep">·</span>
+            <span><i class="fa-solid fa-trophy"></i> <strong id="stat-max-streak">0</strong></span>
+            <span class="cg-hud-sep">·</span>
+            <span><strong id="stat-winrate">0%</strong></span>
         </div>
+        <div id="endless-counter" class="cg-hud-pill endless-counter" title="Endless Round & Streak">
+            <i class="fa-solid fa-infinity"></i> Rd <strong id="endless-round">1</strong>
+            <span class="cg-hud-sep">·</span>
+            <span><i class="fa-solid fa-bolt"></i> <strong id="endless-streak">0</strong></span>
+            <span class="cg-hud-sep">·</span>
+            <span>Best <strong id="endless-best">0</strong></span>
+        </div>
+    </div>
+
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="btn-music" type="button" class="cg-icon-btn" title="Toggle music" aria-label="Toggle music"><i class="fa-solid fa-music"></i></button>
+        <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <div class="game-panel">
         <div class="search-container">
             <div class="input-box" id="input-wrapper">
                 <input type="text" id="character-input" placeholder="Loading character dataset..." autocomplete="off">
-                <button id="btn-guess" class="btn-submit">GUESS</button>
+                <button id="btn-guess" type="button" class="btn-submit">GUESS</button>
             </div>
+            <div id="filter-chips" class="filter-chips" aria-label="Filter suggestions by Path or Element"></div>
             <div id="suggestions" class="suggestions"></div>
         </div>
 
-        <div id="hint-box" class="hint-box"></div>
+        <div id="trait-helper" class="trait-helper" aria-label="Confirmed and eliminated traits"></div>
+        <div id="hint-box" class="clue-strip" aria-live="polite"></div>
 
         <div class="table-scroll-wrapper">
             <div class="grid-header">
@@ -83,15 +339,16 @@
             <div id="guesses-container" class="guesses-list"></div>
         </div>
 
-        <div id="endless-counter" class="endless-counter"><i class="fa-solid fa-infinity"></i> Round <strong id="endless-round">1</strong></div>
-        <div id="countdown-bar" class="countdown" style="justify-content:center;"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
-        <div id="toast" class="toast">Loading character data...</div>
+        <div class="cg-footer-bar">
+            <div id="toast" class="toast">Loading character data...</div>
+            <div id="countdown-bar" class="countdown"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
+        </div>
     </div>
 
     <!-- Victory Modal -->
     <div id="victory-modal" class="modal-overlay">
         <canvas id="confetti-canvas"></canvas>
-        <div class="modal-card">
+        <div class="modal-card cg-card">
             <div class="modal-title">Victory!</div>
             <img id="win-avatar" class="win-avatar" src="" alt="Character">
             <div id="win-name" class="win-name">---</div>
@@ -100,22 +357,23 @@
                 <div><strong>Element:</strong> <span id="win-element"></span></div>
                 <div><strong>Path:</strong> <span id="win-path"></span></div>
                 <div><strong>Rarity:</strong> <span id="win-rarity"></span></div>
-                <div><strong>Combat:</strong> <span id="win-version"></span></div>
+                <div><strong>Release:</strong> <span id="win-version"></span></div>
                 <div><strong>Faction:</strong> <span id="win-faction"></span></div>
                 <div><strong>Gender:</strong> <span id="win-gender"></span></div>
             </div>
 
+            <div id="win-emoji-grid" class="emoji-grid-preview"></div>
             <div class="guess-distribution" id="guess-distribution"></div>
 
-            <button id="btn-next-round" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
-            <button id="btn-share" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-win" class="btn-close-win">CONTINUE</button>
+            <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button id="btn-close-win" type="button" class="btn-close-win">CONTINUE</button>
         </div>
     </div>
 
     <!-- Game Over Modal -->
     <div id="gameover-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal-card cg-card">
             <div class="modal-title lose">Game Over</div>
             <img id="lose-avatar" class="win-avatar" src="" alt="Character">
             <div id="lose-name" class="win-name">---</div>
@@ -124,20 +382,22 @@
                 <div><strong>Element:</strong> <span id="lose-element"></span></div>
                 <div><strong>Path:</strong> <span id="lose-path"></span></div>
                 <div><strong>Rarity:</strong> <span id="lose-rarity"></span></div>
-                <div><strong>Combat:</strong> <span id="lose-version"></span></div>
+                <div><strong>Release:</strong> <span id="lose-version"></span></div>
                 <div><strong>Faction:</strong> <span id="lose-faction"></span></div>
                 <div><strong>Gender:</strong> <span id="lose-gender"></span></div>
             </div>
 
-            <button id="btn-next-round-lose" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
-            <button id="btn-share-lose" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-lose" class="btn-close-win">CLOSE</button>
+            <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
+
+            <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button id="btn-close-lose" type="button" class="btn-close-win">CLOSE</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal-card cg-card">
             <div class="modal-title">Statistics</div>
             <div class="stats-grid">
                 <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Played</div></div>
@@ -145,18 +405,22 @@
                 <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label">Streak</div></div>
                 <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label">Max</div></div>
             </div>
+            <div class="endless-stats-summary">
+                <span>Endless Streak: <strong id="stats-endless-streak">0</strong></span>
+                <span>Endless Best: <strong id="stats-endless-best">0</strong></span>
+            </div>
             <div class="guess-distribution" id="stats-distribution"></div>
-            <button id="btn-close-stats" class="btn-close-win">CLOSE</button>
+            <button id="btn-close-stats" type="button" class="btn-close-win">CLOSE</button>
         </div>
     </div>
 
     <!-- How to Play Modal -->
     <div id="help-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal-card cg-card">
             <div class="modal-title">How to Play</div>
             <div class="help-content">
                 <h3>🎯 Objective</h3>
-                <p>Guess today's mystery character in <strong>8 attempts</strong> or less!</p>
+                <p>Guess today's mystery Trailblazer / character in <strong>8 attempts</strong> or less!</p>
                 
                 <h3>📊 Attributes</h3>
                 <p>Each guess reveals how close you are across 6 attributes:</p>
@@ -171,18 +435,18 @@
                     <li><strong>Wrong</strong> — no match</li>
                 </ul>
 
-                <h3>💡 Hints</h3>
-                <p>After <strong>4 guesses</strong>, a hint unlocks with the character's release version and first letter.</p>
+                <h3>💡 Progressive Clues</h3>
+                <p>Clues unlock at <strong>3</strong> (Path &amp; Rarity), <strong>5</strong> (Version &amp; Initial), and <strong>7</strong> (Faction &amp; Silhouette) guesses.</p>
 
                 <h3>♾️ Endless Mode</h3>
-                <p>Switch to <strong>Endless</strong> mode to play unlimited rounds! Each round picks a random character. Endless games don't affect your daily stats.</p>
+                <p>Switch to <strong>Endless</strong> mode to chase an endless win streak without affecting daily stats.</p>
 
                 <h3>⌨️ Shortcuts</h3>
                 <div class="help-shortcuts">
                     <p><kbd>?</kbd> Open help &nbsp; <kbd>S</kbd> Share results &nbsp; <kbd>Tab</kbd> Autocomplete</p>
                 </div>
             </div>
-            <button id="btn-close-help" class="btn-close-win">GOT IT</button>
+            <button id="btn-close-help" type="button" class="btn-close-win">GOT IT</button>
         </div>
     </div>
 

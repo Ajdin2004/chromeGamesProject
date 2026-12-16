@@ -1,15 +1,34 @@
-// --- Web Audio Synthesizer ---
+// --- Audio & CG Shell Sync ---
 let audioCtx = null;
 function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
-// SFX toggle
-let sfxEnabled = localStorage.getItem('starraildle_sfx_enabled') !== 'false';
+const SFX_PREF_KEY = 'starraildle_sfx_enabled';
+let sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false';
+
+if (window.CG) {
+    try {
+        if (localStorage.getItem('sfx_muted') === null && localStorage.getItem(SFX_PREF_KEY) === 'false') {
+            window.CG.setMuted(true);
+        }
+    } catch (e) { /* ignore */ }
+    sfxEnabled = !window.CG.isMuted();
+    localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled));
+    window.CG.onMuteChange((muted) => {
+        sfxEnabled = !muted;
+        try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
+    });
+}
+
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
 
 const Sound = {
     guess() {
+        if (window.CG) { window.CG.sfx('click'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -22,6 +41,7 @@ const Sound = {
         osc.start(); osc.stop(audioCtx.currentTime + 0.08);
     },
     win() {
+        if (window.CG) { window.CG.sfx('win'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
@@ -36,6 +56,7 @@ const Sound = {
         osc.start(now); osc.stop(now + 0.35);
     },
     lose() {
+        if (window.CG) { window.CG.sfx('fail'); return; }
         if (!sfxEnabled || !audioCtx) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
@@ -47,6 +68,9 @@ const Sound = {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
         osc.connect(gain); gain.connect(audioCtx.destination);
         osc.start(now); osc.stop(now + 0.4);
+    },
+    invalid() {
+        if (window.CG) window.CG.sfx('hit');
     }
 };
 
@@ -73,26 +97,30 @@ let gameOver = false;
 let currentMatches = [];
 let suggestionActiveIndex = -1;
 let lastGameWon = false;
-let gameMode = 'daily'; // 'daily' or 'endless'
+let gameMode = 'daily';
 let endlessRound = 1;
+let activeFilter = null; // { type: 'path'|'element', value: string } | null
 
 // DOM Elements
 const inputEl = document.getElementById('character-input');
 const inputWrapper = document.getElementById('input-wrapper');
 const btnGuess = document.getElementById('btn-guess');
+const filterChipsEl = document.getElementById('filter-chips');
 const suggestionsEl = document.getElementById('suggestions');
 const guessesContainer = document.getElementById('guesses-container');
 const toastEl = document.getElementById('toast');
 const hintBox = document.getElementById('hint-box');
+const traitHelperEl = document.getElementById('trait-helper');
 const btnMusic = document.getElementById('btn-music');
 const bgMusic = document.getElementById('bg-music');
-const btnSfx = document.getElementById('btn-sfx');
 const btnStats = document.getElementById('btn-stats');
 const btnHelp = document.getElementById('btn-help');
 const btnDailyMode = document.getElementById('btn-daily-mode');
 const btnEndlessMode = document.getElementById('btn-endless-mode');
 const endlessCounterEl = document.getElementById('endless-counter');
 const endlessRoundEl = document.getElementById('endless-round');
+const endlessStreakEl = document.getElementById('endless-streak');
+const endlessBestEl = document.getElementById('endless-best');
 const countdownBar = document.getElementById('countdown-bar');
 const btnNextRound = document.getElementById('btn-next-round');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
@@ -118,6 +146,7 @@ const winRarity = document.getElementById('win-rarity');
 const winVersion = document.getElementById('win-version');
 const winFaction = document.getElementById('win-faction');
 const winGender = document.getElementById('win-gender');
+const winEmojiGrid = document.getElementById('win-emoji-grid');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
 const btnCloseWin = document.getElementById('btn-close-win');
@@ -131,6 +160,7 @@ const loseRarity = document.getElementById('lose-rarity');
 const loseVersion = document.getElementById('lose-version');
 const loseFaction = document.getElementById('lose-faction');
 const loseGender = document.getElementById('lose-gender');
+const loseEmojiGrid = document.getElementById('lose-emoji-grid');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
 
@@ -139,6 +169,8 @@ const statsPlayedEl = document.getElementById('stats-played');
 const statsWonEl = document.getElementById('stats-won');
 const statsStreakEl = document.getElementById('stats-streak');
 const statsMaxStreakEl2 = document.getElementById('stats-max-streak');
+const statsEndlessStreakEl = document.getElementById('stats-endless-streak');
+const statsEndlessBestEl = document.getElementById('stats-endless-best');
 const statsDistributionEl = document.getElementById('stats-distribution');
 const btnCloseStats = document.getElementById('btn-close-stats');
 
@@ -149,6 +181,7 @@ let confettiAnimId = null;
 
 // --- Stats System ---
 const STATS_KEY = 'starraildle_stats';
+const ENDLESS_KEY = 'starraildle_endless_stats';
 
 function getStats() {
     const defaultStats = {
@@ -156,7 +189,7 @@ function getStats() {
         won: 0,
         currentStreak: 0,
         maxStreak: 0,
-        distribution: [0, 0, 0, 0, 0, 0, 0, 0], // guesses 1-8
+        distribution: [0, 0, 0, 0, 0, 0, 0, 0],
         lastPlayedDate: null
     };
     try {
@@ -171,19 +204,51 @@ function saveStats(stats) {
     localStorage.setItem(STATS_KEY, JSON.stringify(stats));
 }
 
+function getEndlessStats() {
+    const def = { streak: 0, best: 0 };
+    try {
+        const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
+        return Object.assign(def, saved || {});
+    } catch (e) {
+        return def;
+    }
+}
+
+function saveEndlessStats(es) {
+    try { localStorage.setItem(ENDLESS_KEY, JSON.stringify(es)); } catch (e) { /* ignore */ }
+}
+
+function updateEndlessHUD() {
+    const es = getEndlessStats();
+    endlessRoundEl.textContent = endlessRound;
+    endlessStreakEl.textContent = es.streak;
+    endlessBestEl.textContent = es.best;
+}
+
+function recordEndlessResult(won) {
+    const es = getEndlessStats();
+    if (won) {
+        es.streak++;
+        es.best = Math.max(es.best, es.streak);
+    } else {
+        es.streak = 0;
+    }
+    saveEndlessStats(es);
+    updateEndlessHUD();
+}
+
 function updateStatsDisplay() {
     const stats = getStats();
     statStreakEl.textContent = stats.currentStreak;
     statMaxStreakEl.textContent = stats.maxStreak;
     const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
     statWinrateEl.textContent = winRate + '%';
+    updateEndlessHUD();
 }
 
 function recordGameResult(won, guessesUsed) {
     const stats = getStats();
     const today = TODAY_DATE_STR;
-
-    // Check if already played today
     if (stats.lastPlayedDate === today) return;
 
     stats.played++;
@@ -220,65 +285,78 @@ function updateCountdown() {
 }
 
 // --- Share Function ---
-function buildShareText(won) {
-    const lines = [];
-    lines.push(`Starraildle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`);
-    lines.push('');
-
-    const attrKeys = ['element', 'path', 'rarity', 'releaseVersion', 'faction', 'gender'];
-    guessesHistory.forEach(characterName => {
+function getEmojiGridRows() {
+    const attrKeys = ['gender', 'element', 'path', 'rarity', 'releaseVersion', 'faction'];
+    return guessesHistory.map(characterName => {
         const character = CHARACTERS.find(c => c.name === characterName);
-        if (!character) return;
-        const row = attrKeys.map(key => {
+        if (!character) return '';
+        return attrKeys.map(key => {
             const status = compareAttribute(character[key], TARGET_CHARACTER[key]);
             if (status === 'correct') return '🟩';
             if (status === 'partial') return '🟨';
             return '⬛';
         }).join('');
-        lines.push(row);
-    });
+    }).filter(Boolean);
+}
 
+function buildShareText(won) {
+    const lines = [];
+    const header = gameMode === 'endless'
+        ? `Starraildle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
+        : `Starraildle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    lines.push(header);
+    lines.push('');
+    lines.push(...getEmojiGridRows());
     return lines.join('\n');
+}
+
+function renderEmojiGridPreview(container) {
+    if (!container) return;
+    const rows = getEmojiGridRows();
+    container.innerHTML = rows.join('<br>');
+    container.style.display = rows.length ? 'block' : 'none';
 }
 
 async function shareResults(btn, won) {
     const text = buildShareText(won);
     try {
         await navigator.clipboard.writeText(text);
-        btn.classList.add('copied');
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-        setTimeout(() => {
-            btn.classList.remove('copied');
-            btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
-        }, 2000);
     } catch (e) {
-        // Fallback for older browsers
         const textarea = document.createElement('textarea');
         textarea.value = text;
         document.body.appendChild(textarea);
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        btn.classList.add('copied');
-        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-        setTimeout(() => {
-            btn.classList.remove('copied');
-            btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
-        }, 2000);
     }
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+    }, 2000);
 }
 
 // --- Modal Helpers ---
-function showModal(modal) {
-    modal.classList.add('active');
+function showModal(modal) { modal.classList.add('active'); }
+function hideModal(modal) { modal.classList.remove('active'); }
+
+// --- Confetti (Motion-gated) ---
+function stopConfetti() {
+    if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+    }
+    const canvas = document.getElementById('confetti-canvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
 }
 
-function hideModal(modal) {
-    modal.classList.remove('active');
-}
-
-// --- Confetti ---
 function runConfetti() {
+    if (!isMotionOn()) return;
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas || !victoryModal) return;
 
@@ -309,6 +387,11 @@ function runConfetti() {
     let lastTime = performance.now();
 
     function draw(now) {
+        if (!isMotionOn() || !victoryModal.classList.contains('active')) {
+            confettiAnimId = null;
+            ctx.clearRect(0, 0, width, height);
+            return;
+        }
         const dt = Math.min(100, now - lastTime) / 1000;
         lastTime = now;
         ctx.clearRect(0, 0, width, height);
@@ -332,16 +415,17 @@ function runConfetti() {
             ctx.restore();
         }
 
-        if (victoryModal.classList.contains('active')) {
-            confettiAnimId = requestAnimationFrame(draw);
-        } else {
-            confettiAnimId = null;
-            ctx.clearRect(0, 0, width, height);
-        }
+        confettiAnimId = requestAnimationFrame(draw);
     }
 
     if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
     confettiAnimId = requestAnimationFrame(draw);
+}
+
+if (window.CG) {
+    window.CG.onThemeChange((theme) => {
+        if (theme.motion !== 'on') stopConfetti();
+    });
 }
 
 // --- Guess Distribution Display ---
@@ -369,18 +453,9 @@ function renderGuessDistribution(container, stats, highlightGuess = null) {
 if (bgMusic) {
     try { bgMusic.crossOrigin = 'anonymous'; } catch (e) { /* ignore */ }
     bgMusic.volume = 0.10;
-
     bgMusic.addEventListener('error', (ev) => {
         console.error('Background music failed to load or play', ev, bgMusic.error);
         if (toastEl) toastEl.textContent = 'Background music failed to load.';
-    });
-
-    bgMusic.addEventListener('canplaythrough', () => {
-        console.info('Background music ready');
-    });
-
-    bgMusic.addEventListener('stalled', () => {
-        console.warn('Background music stalled while fetching data');
     });
 }
 
@@ -390,10 +465,8 @@ function playBackgroundMusic() {
         btnMusic.classList.add('playing');
         btnMusic.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
         toastEl.textContent = "Guess today's mystery character!";
-    }).catch(err => {
-        console.warn("Autoplay prevented:", err);
+    }).catch(() => {
         toastEl.textContent = "Click anywhere on the page to enable audio.";
-
         const unlockAudio = () => {
             bgMusic.play().then(() => {
                 btnMusic.classList.add('playing');
@@ -403,7 +476,6 @@ function playBackgroundMusic() {
             document.removeEventListener('click', unlockAudio);
             document.removeEventListener('keydown', unlockAudio);
         };
-
         document.addEventListener('click', unlockAudio, { once: true });
         document.addEventListener('keydown', unlockAudio, { once: true });
     });
@@ -419,31 +491,16 @@ btnMusic.addEventListener('click', () => {
     }
 });
 
-// --- SFX Toggle ---
-function updateSfxButton() {
-    if (sfxEnabled) {
-        btnSfx.classList.add('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-    } else {
-        btnSfx.classList.remove('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-    }
-}
-
-btnSfx.addEventListener('click', () => {
-    sfxEnabled = !sfxEnabled;
-    localStorage.setItem('starraildle_sfx_enabled', sfxEnabled);
-    updateSfxButton();
-    if (sfxEnabled) initAudio();
-});
-
 // --- Stats Modal ---
 btnStats.addEventListener('click', () => {
     const stats = getStats();
+    const es = getEndlessStats();
     statsPlayedEl.textContent = stats.played;
     statsWonEl.textContent = stats.won;
     statsStreakEl.textContent = stats.currentStreak;
     statsMaxStreakEl2.textContent = stats.maxStreak;
+    statsEndlessStreakEl.textContent = es.streak;
+    statsEndlessBestEl.textContent = es.best;
     renderGuessDistribution(statsDistributionEl, stats);
     showModal(statsModal);
 });
@@ -457,10 +514,7 @@ btnCloseHelp.addEventListener('click', () => hideModal(helpModal));
 // --- Victory Modal ---
 btnCloseWin.addEventListener('click', () => {
     hideModal(victoryModal);
-    if (confettiAnimId) {
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = null;
-    }
+    stopConfetti();
 });
 
 btnShare.addEventListener('click', () => shareResults(btnShare, true));
@@ -468,6 +522,7 @@ btnShare.addEventListener('click', () => shareResults(btnShare, true));
 // --- Mode Switching ---
 function setGameMode(mode) {
     gameMode = mode;
+    if (window.CG) window.CG.sfx('click');
     if (mode === 'daily') {
         btnDailyMode.classList.add('active');
         btnEndlessMode.classList.remove('active');
@@ -491,25 +546,29 @@ function resetBoard() {
     guessesHistory = [];
     gameOver = false;
     lastGameWon = false;
+    activeFilter = null;
+    syncFilterChipsUI();
     guessesContainer.innerHTML = '';
-    hintBox.style.display = 'none';
+    hintBox.classList.remove('visible');
+    hintBox.innerHTML = '';
+    traitHelperEl.classList.remove('visible');
+    traitHelperEl.innerHTML = '';
     inputEl.disabled = false;
     btnGuess.disabled = false;
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
     currentMatches = [];
     suggestionActiveIndex = -1;
-    // Show/hide buttons based on mode
-    btnShare.style.display = gameMode === 'endless' ? 'none' : 'block';
-    btnShareLose.style.display = gameMode === 'endless' ? 'none' : 'block';
-    btnNextRound.style.display = gameMode === 'endless' ? 'block' : 'none';
-    btnNextRoundLose.style.display = gameMode === 'endless' ? 'block' : 'none';
+    btnShare.style.display = 'flex';
+    btnShareLose.style.display = 'flex';
+    btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
 }
 
 function startEndlessRound() {
     resetBoard();
     TARGET_CHARACTER = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
-    endlessRoundEl.textContent = endlessRound;
+    updateEndlessHUD();
     toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery character!`;
 }
 
@@ -534,13 +593,9 @@ btnEndlessMode.addEventListener('click', () => {
     setGameMode('endless');
 });
 
-// Next round in endless mode
 btnNextRound.addEventListener('click', () => {
     hideModal(victoryModal);
-    if (confettiAnimId) {
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = null;
-    }
+    stopConfetti();
     endlessRound++;
     startEndlessRound();
 });
@@ -551,13 +606,11 @@ btnNextRoundLose.addEventListener('click', () => {
     startEndlessRound();
 });
 
-// --- Game Over Modal ---
 btnCloseLose.addEventListener('click', () => hideModal(gameoverModal));
 btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    // Don't trigger when typing in input
     if (e.target === inputEl) return;
 
     if (e.key === '?') {
@@ -573,10 +626,56 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Normalize character names for robust matching
 function normalizeName(name) {
     if (!name) return '';
     return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+// --- Attribute Filter Chips for Autocomplete ---
+function syncFilterChipsUI() {
+    if (!filterChipsEl) return;
+    const chips = filterChipsEl.querySelectorAll('.filter-chip');
+    chips.forEach(chip => {
+        const type = chip.dataset.type;
+        const val = chip.dataset.val;
+        const isAll = type === 'all' && !activeFilter;
+        const isMatch = activeFilter && activeFilter.type === type && activeFilter.val === val;
+        chip.classList.toggle('active', Boolean(isAll || isMatch));
+    });
+}
+
+function buildFilterChips() {
+    if (!filterChipsEl || !CHARACTERS.length) return;
+    filterChipsEl.innerHTML = '';
+    const paths = Array.from(new Set(CHARACTERS.map(c => c.path).filter(p => p && p !== 'Unknown'))).sort();
+    const elements = Array.from(new Set(CHARACTERS.map(c => c.element).filter(el => el && el !== 'Unknown'))).sort();
+
+    const makeChip = (label, type, val) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-chip' + (type === 'all' ? ' active' : '');
+        btn.dataset.type = type;
+        btn.dataset.val = val;
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+            if (type === 'all') {
+                activeFilter = null;
+            } else if (activeFilter && activeFilter.type === type && activeFilter.val === val) {
+                activeFilter = null;
+            } else {
+                activeFilter = { type, val };
+            }
+            if (window.CG) window.CG.sfx('click');
+            syncFilterChipsUI();
+            handleAutocomplete();
+            inputEl.focus();
+        });
+        return btn;
+    };
+
+    filterChipsEl.appendChild(makeChip('All', 'all', ''));
+    paths.forEach(p => filterChipsEl.appendChild(makeChip(p, 'path', p)));
+    elements.forEach(el => filterChipsEl.appendChild(makeChip(el, 'element', el)));
 }
 
 async function fetchCharactersData() {
@@ -601,8 +700,10 @@ async function fetchCharactersData() {
         }).sort((a, b) => a.name.localeCompare(b.name));
 
         if (!CHARACTERS || CHARACTERS.length === 0) {
-            throw new Error('No characters loaded from ' + CHARACTERS_URL + '. Ensure the file exists at this path and that the page is served over HTTP/S (fetch() will not work from file://).');
+            throw new Error('No characters loaded from ' + CHARACTERS_URL);
         }
+
+        buildFilterChips();
 
         const now = new Date();
         const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
@@ -616,8 +717,7 @@ async function fetchCharactersData() {
         restoreProgress();
     } catch (err) {
         console.error('Failed to load characters from:', CHARACTERS_URL, err);
-        if (err && err.message) console.error('Error message:', err.message);
-        toastEl.textContent = "Error loading character data. Check console for details.\nMake sure the file '" + CHARACTERS_URL + "' is present and the page is served over HTTP (not file://).";
+        toastEl.textContent = "Error loading character data. Serve over HTTP/S to play.";
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -631,7 +731,6 @@ function compareAttribute(val1, val2) {
     return 'wrong';
 }
 
-// Parse version string like "2.1" or "1.5" into a comparable number
 function parseVersion(version) {
     if (!version || version === 'Unknown') return NaN;
     const match = String(version).trim().match(/^(\d+)(?:\.(\d+))?/);
@@ -641,14 +740,13 @@ function parseVersion(version) {
     return major * 10 + minor;
 }
 
-// Determine direction hint: 'higher', 'lower', or null (for equal/unknown)
 function getVersionDirection(guessVersion, targetVersion) {
     const g = parseVersion(guessVersion);
     const t = parseVersion(targetVersion);
     if (isNaN(g) || isNaN(t)) return null;
-    if (g < t) return 'higher';    // Target is newer, guess is lower -> show up arrow
-    if (g > t) return 'lower';     // Target is older, guess is higher -> show down arrow
-    return null;                    // Equal
+    if (g < t) return 'higher';
+    if (g > t) return 'lower';
+    return null;
 }
 
 // --- Autocomplete ---
@@ -656,18 +754,20 @@ function handleAutocomplete() {
     const val = inputEl.value.toLowerCase().trim();
     suggestionsEl.innerHTML = '';
 
-    if (!val || CHARACTERS.length === 0) {
+    if ((!val && !activeFilter) || CHARACTERS.length === 0) {
         currentMatches = [];
         suggestionsEl.style.display = 'none';
         return;
     }
 
-    // FIXED: Strictly filter by startsWith and sort alphabetically
-    currentMatches = CHARACTERS.filter(r =>
-        r.name.toLowerCase().startsWith(val)
-    )
+    currentMatches = CHARACTERS.filter(r => {
+        if (guessesHistory.includes(r.name)) return false;
+        if (activeFilter && r[activeFilter.type] !== activeFilter.val) return false;
+        if (val && !r.name.toLowerCase().startsWith(val)) return false;
+        return true;
+    })
     .sort((a, b) => a.name.localeCompare(b.name))
-    .slice(0, 8);
+    .slice(0, 10);
 
     if (currentMatches.length > 0) {
         suggestionsEl.style.display = 'block';
@@ -690,6 +790,11 @@ function handleAutocomplete() {
             info.appendChild(img);
             info.appendChild(nameSpan);
             div.appendChild(info);
+
+            const meta = document.createElement('span');
+            meta.className = 'suggestion-meta';
+            meta.textContent = `${r.path} · ${r.element}`;
+            div.appendChild(meta);
 
             if (idx === 0) {
                 const tabHint = document.createElement('span');
@@ -728,6 +833,8 @@ function selectCharacter(name) {
 }
 
 function triggerShake() {
+    Sound.invalid();
+    if (!isMotionOn()) return;
     inputWrapper.classList.remove('shake');
     void inputWrapper.offsetWidth;
     inputWrapper.classList.add('shake');
@@ -735,6 +842,10 @@ function triggerShake() {
 
 inputEl.addEventListener('keydown', e => {
     const isSuggestionsVisible = suggestionsEl.style.display === 'block' && currentMatches.length > 0;
+    if (e.key === 'Escape' && isSuggestionsVisible) {
+        suggestionsEl.style.display = 'none';
+        return;
+    }
     if (e.key === 'Tab' && isSuggestionsVisible) {
         e.preventDefault();
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
@@ -757,13 +868,12 @@ inputEl.addEventListener('keydown', e => {
     }
 });
 
-// Attribute icons for display
 const ATTR_ICONS = {
     element: 'fa-fire',
     path: 'fa-route',
     rarity: 'fa-star',
     version: 'fa-star',
-    faction: 'fa-sword',
+    faction: 'fa-flag',
     gender: 'fa-venus-mars'
 };
 
@@ -772,6 +882,121 @@ const ATTR_STATUS_ICONS = {
     partial: 'fa-circle-half-stroke',
     wrong: 'fa-xmark'
 };
+
+// --- Eliminated & Confirmed Trait Helper ---
+function updateTraitHelper() {
+    if (!traitHelperEl) return;
+    if (!guessesHistory.length || !TARGET_CHARACTER) {
+        traitHelperEl.classList.remove('visible');
+        traitHelperEl.innerHTML = '';
+        return;
+    }
+    const keys = [
+        { key: 'gender', label: 'Gender' },
+        { key: 'element', label: 'Elem' },
+        { key: 'path', label: 'Path' },
+        { key: 'rarity', label: 'Rarity' },
+        { key: 'faction', label: 'Faction' }
+    ];
+    const confirmed = new Map();
+    const eliminated = new Set();
+    let minVer = null;
+    let maxVer = null;
+
+    guessesHistory.forEach(name => {
+        const c = CHARACTERS.find(x => x.name === name);
+        if (!c) return;
+        keys.forEach(({ key, label }) => {
+            const st = compareAttribute(c[key], TARGET_CHARACTER[key]);
+            if (st === 'correct') confirmed.set(key, `${label}: ${c[key]}`);
+            else if (st === 'wrong') eliminated.add(c[key]);
+        });
+        const dir = getVersionDirection(c.releaseVersion, TARGET_CHARACTER.releaseVersion);
+        const vNum = parseVersion(c.releaseVersion);
+        if (!isNaN(vNum)) {
+            if (dir === 'higher' && (minVer === null || vNum > minVer.num)) minVer = { num: vNum, str: c.releaseVersion };
+            if (dir === 'lower' && (maxVer === null || vNum < maxVer.num)) maxVer = { num: vNum, str: c.releaseVersion };
+            if (compareAttribute(c.releaseVersion, TARGET_CHARACTER.releaseVersion) === 'correct') {
+                confirmed.set('releaseVersion', `v${c.releaseVersion}`);
+            }
+        }
+    });
+
+    traitHelperEl.innerHTML = '';
+    confirmed.forEach((text) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip confirmed';
+        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${text}`;
+        traitHelperEl.appendChild(chip);
+    });
+    if (!confirmed.has('releaseVersion') && (minVer || maxVer)) {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip range';
+        const lo = minVer ? `>${minVer.str}` : '';
+        const hi = maxVer ? `<${maxVer.str}` : '';
+        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
+        traitHelperEl.appendChild(chip);
+    }
+    Array.from(eliminated).slice(0, 8).forEach((val) => {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip eliminated';
+        chip.textContent = val;
+        traitHelperEl.appendChild(chip);
+    });
+    traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
+}
+
+// --- Progressive Clues (3 / 5 / 7) ---
+function checkHintState() {
+    if (!hintBox || !TARGET_CHARACTER) return;
+    if (guessesHistory.length === 0 || gameOver) {
+        hintBox.classList.remove('visible');
+        hintBox.innerHTML = '';
+        return;
+    }
+    const n = guessesHistory.length;
+    hintBox.innerHTML = '';
+
+    const c1 = document.createElement('div');
+    c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
+    if (n >= 3) {
+        c1.innerHTML = `<i class="fa-solid fa-route"></i> <strong>${TARGET_CHARACTER.path}</strong> · ${TARGET_CHARACTER.rarity}`;
+    } else {
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Path (${3 - n} left)`;
+    }
+    hintBox.appendChild(c1);
+
+    const c2 = document.createElement('div');
+    c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
+    if (n >= 5) {
+        const firstLetter = TARGET_CHARACTER.name.charAt(0);
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>v${TARGET_CHARACTER.releaseVersion}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
+    } else {
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Version &amp; Initial (${5 - n} left)`;
+    }
+    hintBox.appendChild(c2);
+
+    const c3 = document.createElement('div');
+    c3.className = 'clue-pill' + (n >= 7 ? ' unlocked' : '');
+    if (n >= 7) {
+        if (TARGET_CHARACTER.image) {
+            const img = document.createElement('img');
+            img.src = TARGET_CHARACTER.image;
+            img.alt = 'Character silhouette';
+            img.className = 'clue-silhouette';
+            img.onerror = () => { img.style.display = 'none'; };
+            c3.appendChild(img);
+        }
+        const span = document.createElement('span');
+        span.innerHTML = `<strong>Faction:</strong> ${TARGET_CHARACTER.faction}`;
+        c3.appendChild(span);
+    } else {
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Faction &amp; Silhouette (${7 - n} left)`;
+    }
+    hintBox.appendChild(c3);
+
+    hintBox.classList.add('visible');
+}
 
 function submitGuess() {
     if (gameOver || !TARGET_CHARACTER) return;
@@ -785,11 +1010,8 @@ function submitGuess() {
     }
 
     let guessedCharacter = CHARACTERS.find(c => normalizeName(c.name) === normalizeName(val));
-
     if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => c.name.toLowerCase() === val.toLowerCase());
-
     if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => c.name.toLowerCase().startsWith(val.toLowerCase()) || c.name.toLowerCase().includes(val.toLowerCase()));
-
     if (!guessedCharacter && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedCharacter = currentMatches[idx];
@@ -814,8 +1036,6 @@ function submitGuess() {
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
 
-    checkHintState();
-
     const isCorrect = guessedCharacter.name === TARGET_CHARACTER.name;
 
     if (isCorrect) {
@@ -829,7 +1049,11 @@ function submitGuess() {
         if (gameMode === 'daily') {
             recordGameResult(true, guessesHistory.length);
             saveProgress(true);
+        } else {
+            recordEndlessResult(true);
         }
+        checkHintState();
+        updateTraitHelper();
         triggerVictoryModal(TARGET_CHARACTER);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
@@ -842,23 +1066,22 @@ function submitGuess() {
         if (gameMode === 'daily') {
             recordGameResult(false, 0);
             saveProgress(false);
+        } else {
+            recordEndlessResult(false);
         }
+        checkHintState();
+        updateTraitHelper();
         triggerGameOverModal(TARGET_CHARACTER);
     } else {
-        toastEl.textContent = `Guess recorded!`;
+        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        checkHintState();
+        updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
     }
 }
 
-function checkHintState() {
-    if (guessesHistory.length >= 5 && !gameOver) {
-        const firstLetter = TARGET_CHARACTER.name.charAt(0);
-        hintBox.style.display = 'block';
-        hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Hint Unlocked:</strong> Released in version <strong>${TARGET_CHARACTER.releaseVersion}</strong> and starts with the letter '<strong>${firstLetter}</strong>'!`;
-    }
-}
-
 function renderRowUI(character, shouldAnimate = false) {
+    const animate = shouldAnimate && isMotionOn();
     const row = document.createElement('div');
     row.className = 'guess-row';
 
@@ -873,7 +1096,7 @@ function renderRowUI(character, shouldAnimate = false) {
 
     const characterCard = document.createElement('div');
     characterCard.className = 'attribute-box character-card';
-    if (shouldAnimate) characterCard.classList.add('animate-flip');
+    if (animate) characterCard.classList.add('animate-flip');
 
     const avatar = document.createElement('img');
     avatar.src = character.image;
@@ -892,38 +1115,35 @@ function renderRowUI(character, shouldAnimate = false) {
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
         box.setAttribute('data-label', f.label || f.key);
-        if (shouldAnimate) {
+        if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
         }
 
-        // Add icon
+        const iconKey = f.key === 'releaseVersion' ? 'version' : f.key;
         const icon = document.createElement('i');
-        icon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
+        icon.className = `fa-solid ${ATTR_ICONS[iconKey] || 'fa-star'} attr-icon`;
         box.appendChild(icon);
 
-        // Add value text
         const valueSpan = document.createElement('span');
         valueSpan.textContent = f.val;
         box.appendChild(valueSpan);
 
-        // For version column, show up/down direction arrow to guide the player
         if (f.key === 'releaseVersion') {
             const direction = getVersionDirection(f.val, TARGET_CHARACTER.releaseVersion);
             if (direction === 'higher') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
-                dirIcon.title = `Target character released in a newer version (${TARGET_CHARACTER.releaseVersion})`;
+                dirIcon.title = `Target released in a newer version`;
                 box.appendChild(dirIcon);
             } else if (direction === 'lower') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
-                dirIcon.title = `Target character released in an older version (${TARGET_CHARACTER.releaseVersion})`;
+                dirIcon.title = `Target released in an older version`;
                 box.appendChild(dirIcon);
             }
         }
 
-        // Add status icon
         const statusIcon = document.createElement('i');
         statusIcon.className = `fa-solid ${ATTR_STATUS_ICONS[status]} attr-status`;
         box.appendChild(statusIcon);
@@ -934,7 +1154,6 @@ function renderRowUI(character, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
-// Show victory modal
 function triggerVictoryModal(character) {
     if (!character) return;
 
@@ -947,15 +1166,15 @@ function triggerVictoryModal(character) {
     winFaction.textContent = character.faction || 'Unknown';
     winGender.textContent = character.gender || 'Unknown';
 
-    // Show guess distribution
+    renderEmojiGridPreview(winEmojiGrid);
+
     const stats = getStats();
-    renderGuessDistribution(guessDistributionEl, stats, guessesHistory.length);
+    renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
 
     showModal(victoryModal);
     runConfetti();
 }
 
-// Show game over modal
 function triggerGameOverModal(character) {
     if (!character) return;
 
@@ -968,15 +1187,20 @@ function triggerGameOverModal(character) {
     loseFaction.textContent = character.faction || 'Unknown';
     loseGender.textContent = character.gender || 'Unknown';
 
+    renderEmojiGridPreview(loseEmojiGrid);
+
     showModal(gameoverModal);
 }
 
 function restoreProgress() {
-    const saved = JSON.parse(localStorage.getItem(`starraildle_save_${TODAY_DATE_STR}`));
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(`starraildle_save_${TODAY_DATE_STR}`));
+    } catch (e) { saved = null; }
     if (!saved) return;
 
     guessesHistory = saved.history || [];
-    gameOver = saved.gameOver;
+    gameOver = Boolean(saved.gameOver);
     lastGameWon = saved.passed || false;
 
     guessesHistory.forEach(characterName => {
@@ -985,6 +1209,7 @@ function restoreProgress() {
     });
 
     checkHintState();
+    updateTraitHelper();
 
     if (gameOver) {
         inputEl.disabled = true;
@@ -1005,9 +1230,6 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
-
-// Initialize SFX button state
-updateSfxButton();
 
 // Start Game
 fetchCharactersData();
