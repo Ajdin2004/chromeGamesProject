@@ -10,7 +10,8 @@
     "accentColor": "#f5c400",
     "codeName": "EN",
     "title": "Protocol Enforcer & Key Anchor of Talos-II",
-    "image": "https://img.game8.co/4362050/1a1e3d43a7d95eb80f064131405d748b.png/show"
+    "image": "https://img.game8.co/4362050/1a1e3d43a7d95eb80f064131405d748b.png/show",
+    "releaseVersion": "1.0"
   },
   "Laevatain": {
     "name": "Laevatain",
@@ -23,7 +24,8 @@
     "accentColor": "#ef4444",
     "codeName": "LV",
     "title": "Ashen Blade of Cindered Memory",
-    "image": "https://img.game8.co/4362046/35f5724c52540531d6989f98bfffebc3.png/show"
+    "image": "https://img.game8.co/4362046/35f5724c52540531d6989f98bfffebc3.png/show",
+    "releaseVersion": "1.0"
   },
   "Last Rite": {
     "name": "Last Rite",
@@ -36,7 +38,8 @@
     "accentColor": "#60a5fa",
     "codeName": "LR",
     "title": "Frost-Bound Warden of Ses'qa",
-    "image": "https://img.game8.co/4321823/b8df16c406bb3a7486c5c7f423a98c2e.png/show"
+    "image": "https://img.game8.co/4321823/b8df16c406bb3a7486c5c7f423a98c2e.png/show",
+    "releaseVersion": "1.0"
   },
   "Pogranichnik": {
     "name": "Pogranichnik",
@@ -49,7 +52,8 @@
     "accentColor": "#94a3b8",
     "codeName": "PG",
     "title": "Shield-Bearer of the Northern Frontier",
-    "image": "https://img.game8.co/4321824/5ba321b6190bbeb3bb7c97c628bc0b2e.png/show"
+    "image": "https://img.game8.co/4321824/5ba321b6190bbeb3bb7c97c628bc0b2e.png/show",
+    "releaseVersion": "1.0"
   },
   "Ardelia": {
     "name": "Ardelia",
@@ -62,7 +66,8 @@
     "accentColor": "#34d399",
     "codeName": "AD",
     "title": "Volcanic Geologist & Originium Researcher",
-    "image": "https://img.game8.co/4321820/fdccc0ce0111804d3f5f42be73cb2309.png/show"
+    "image": "https://img.game8.co/4321820/fdccc0ce0111804d3f5f42be73cb2309.png/show",
+    "releaseVersion": "1.0"
   },
   "Ember": {
     "name": "Ember",
@@ -75,7 +80,8 @@
     "accentColor": "#fb923c",
     "codeName": "EM",
     "title": "Knight-Errant of the Steel Oath",
-    "image": "https://img.game8.co/4362052/f556d8d19cfbf9e3a2d0e88b67b427df.png/show"
+    "image": "https://img.game8.co/4362052/f556d8d19cfbf9e3a2d0e88b67b427df.png/show",
+    "releaseVersion": "1.0"
   },
   "Lifeng": {
     "name": "Lifeng",
@@ -88,7 +94,8 @@
     "accentColor": "#e2e8f0",
     "codeName": "LF",
     "title": "Spear Vanguard of Hongshan Academy",
-    "image": "https://img.game8.co/4362045/7f15326e507c60025af29e1feef62d50.png/show"
+    "image": "https://img.game8.co/4362045/7f15326e507c60025af29e1feef62d50.png/show",
+    "releaseVersion": "1.0"
   },
   "Gilberta": {
     "name": "Gilberta",
@@ -101,7 +108,8 @@
     "accentColor": "#4ade80",
     "codeName": "GB",
     "title": "Gravity Messenger of the Frontier",
-    "image": "https://img.game8.co/4362044/7ff074522fcdb90a922114e43d1a3fb8.png/show"
+    "image": "https://img.game8.co/4362044/7ff074522fcdb90a922114e43d1a3fb8.png/show",
+    "releaseVersion": "1.0"
   },
   "Yvonne": {
     "name": "Yvonne",
@@ -114,7 +122,8 @@
     "accentColor": "#22d3ee",
     "codeName": "YV",
     "title": "Cryo-Tech Ballistics Specialist",
-    "image": "https://img.game8.co/4362051/1d2e1eaf4e8e8679819d496212ba4f64.png/show"
+    "image": "https://img.game8.co/4362051/1d2e1eaf4e8e8679819d496212ba4f64.png/show",
+    "releaseVersion": "1.0"
   },
   "Perlica": {
     "name": "Perlica",
@@ -127,7 +136,8 @@
     "accentColor": "#facc15",
     "codeName": "PL",
     "title": "Supervisor of the Endfield Crisis Team",
-    "image": "https://img.game8.co/4362041/78a3cbc07efcf4d1f0312a9302aaf4ab.png/show"
+    "image": "https://img.game8.co/4362041/78a3cbc07efcf4d1f0312a9302aaf4ab.png/show",
+    "releaseVersion": "1.0"
   },
   "Chen Qianyu": {
     "name": "Chen Qianyu",
@@ -140,7 +150,8 @@
     "accentColor": "#f59e0b",
     "codeName": "CQ",
     "title": "Swordswoman of the Talosian Vanguard",
-    "image": "https://img.game8.co/4362053/04a87f85144c8e5cfe1c8217cd1f3981.png/show"
+    "image": "https://img.game8.co/4362053/04a87f85144c8e5cfe1c8217cd1f3981.png/show",
+    "releaseVersion": "1.0"
   },
   "Wulfgard": {
     "name": "Wulfgard",
@@ -153,7 +164,8 @@
     "accentColor": "#ea580c",
     "codeName": "WG",
     "title": "Pack-Leader Mercenary of the Badlands",
-    "image": "https://img.game8.co/4362043/44cacaf9ba5ab11c644318af81790608.png/show"
+    "image": "https://img.game8.co/4362043/44cacaf9ba5ab11c644318af81790608.png/show",
+    "releaseVersion": "1.0"
   },
   "Da Pan": {
     "name": "Da Pan",
@@ -166,7 +178,8 @@
     "accentColor": "#d97706",
     "codeName": "DP",
     "title": "Field Quartermaster & Iron-Wok Brawler",
-    "image": "https://img.game8.co/4362055/487cfd2e67296cafde49767a8234bbfa.png/show"
+    "image": "https://img.game8.co/4362055/487cfd2e67296cafde49767a8234bbfa.png/show",
+    "releaseVersion": "1.0"
   },
   "Avywenna": {
     "name": "Avywenna",
@@ -179,7 +192,8 @@
     "accentColor": "#fde047",
     "codeName": "AW",
     "title": "High-Voltage Courier of the Chamber",
-    "image": "https://img.game8.co/4362048/ca6c1c9849d45c1afe4d813030b68bc5.png/show"
+    "image": "https://img.game8.co/4362048/ca6c1c9849d45c1afe4d813030b68bc5.png/show",
+    "releaseVersion": "1.0"
   },
   "Xaihi": {
     "name": "Xaihi",
@@ -192,7 +206,8 @@
     "accentColor": "#7dd3fc",
     "codeName": "XH",
     "title": "Digital Archivist of Tranquil Truth",
-    "image": "https://img.game8.co/4362054/bcfe4da09e2e0a28b3e17e7d726e1fc9.png/show"
+    "image": "https://img.game8.co/4362054/bcfe4da09e2e0a28b3e17e7d726e1fc9.png/show",
+    "releaseVersion": "1.0"
   },
   "Snowshine": {
     "name": "Snowshine",
@@ -205,7 +220,8 @@
     "accentColor": "#bae6fd",
     "codeName": "SS",
     "title": "Polar Search-and-Rescue Specialist",
-    "image": "https://img.game8.co/4362042/429dd1f1fd5b751f964a650d074cf39b.png/show"
+    "image": "https://img.game8.co/4362042/429dd1f1fd5b751f964a650d074cf39b.png/show",
+    "releaseVersion": "1.0"
   },
   "Arclight": {
     "name": "Arclight",
@@ -218,7 +234,8 @@
     "accentColor": "#eab308",
     "codeName": "AR",
     "title": "Arc-Blade Outrider of the Steppe",
-    "image": "https://img.game8.co/4362047/cc5e260cbbcc226ec5e86298d6994a12.png/show"
+    "image": "https://img.game8.co/4362047/cc5e260cbbcc226ec5e86298d6994a12.png/show",
+    "releaseVersion": "1.0"
   },
   "Alesh": {
     "name": "Alesh",
@@ -231,7 +248,8 @@
     "accentColor": "#38bdf8",
     "codeName": "AL",
     "title": "Frost-River Angler & Recon Agent",
-    "image": "https://img.game8.co/4321818/fb791c7bb5caabaf734d5c54e4f35afe.png/show"
+    "image": "https://img.game8.co/4321818/fb791c7bb5caabaf734d5c54e4f35afe.png/show",
+    "releaseVersion": "1.0"
   },
   "Antal": {
     "name": "Antal",
@@ -244,7 +262,8 @@
     "accentColor": "#fcd34d",
     "codeName": "AN",
     "title": "Field Originium-Arts Technician",
-    "image": "https://img.game8.co/4321816/41b200d7edae8b073925431f83075bb5.png/show"
+    "image": "https://img.game8.co/4321816/41b200d7edae8b073925431f83075bb5.png/show",
+    "releaseVersion": "1.0"
   },
   "Fluorite": {
     "name": "Fluorite",
@@ -257,7 +276,8 @@
     "accentColor": "#86efac",
     "codeName": "FL",
     "title": "Frontier Scout & Marksman",
-    "image": "https://img.game8.co/4321817/0e83769a6e559de584d1f7ad8a2dc866.png/show"
+    "image": "https://img.game8.co/4321817/0e83769a6e559de584d1f7ad8a2dc866.png/show",
+    "releaseVersion": "1.0"
   },
   "Estella": {
     "name": "Estella",
@@ -270,7 +290,8 @@
     "accentColor": "#93c5fd",
     "codeName": "ES",
     "title": "Glacial Halberdier of the Outlands",
-    "image": "https://img.game8.co/4321822/4ae17c7264b2a8d25192dbde43e753b9.png/show"
+    "image": "https://img.game8.co/4321822/4ae17c7264b2a8d25192dbde43e753b9.png/show",
+    "releaseVersion": "1.0"
   },
   "Catcher": {
     "name": "Catcher",
@@ -283,7 +304,8 @@
     "accentColor": "#cbd5e1",
     "codeName": "CT",
     "title": "Heavy-Armor Escort & Breacher",
-    "image": "https://img.game8.co/4321819/237b23399da2a5f9920b85f078e22414.png/show"
+    "image": "https://img.game8.co/4321819/237b23399da2a5f9920b85f078e22414.png/show",
+    "releaseVersion": "1.0"
   },
   "Akekuri": {
     "name": "Akekuri",
@@ -296,7 +318,8 @@
     "accentColor": "#fb7185",
     "codeName": "AK",
     "title": "Pyro-Edge Squad Captain",
-    "image": "https://img.game8.co/4321821/1b836a331385850640bc1eface2a0d35.png/show"
+    "image": "https://img.game8.co/4321821/1b836a331385850640bc1eface2a0d35.png/show",
+    "releaseVersion": "1.0"
   },
   "Mimino": {
     "name": "Mimino",
@@ -309,7 +332,8 @@
     "accentColor": "#fb7185",
     "codeName": "MI",
     "title": "-",
-    "image": "https://img.game8.co/wtq4gkihguzwueeki6e5tfja4h5f"
+    "image": "https://img.game8.co/wtq4gkihguzwueeki6e5tfja4h5f",
+    "releaseVersion": "1.7"
   },
   "Purrchena": {
     "name": "Purrchena",
@@ -322,7 +346,8 @@
     "accentColor": "#fb7185",
     "codeName": "PU",
     "title": "-",
-    "image": "https://img.game8.co/4596524/60197b269f742ee4659fcf4bcb0e8ea5.png/show"
+    "image": "https://img.game8.co/4596524/60197b269f742ee4659fcf4bcb0e8ea5.png/show",
+    "releaseVersion": "1.5"
   },
   "Kay": {
     "name": "Kay",
@@ -335,7 +360,8 @@
     "accentColor": "#fb7185",
     "codeName": "KE",
     "title": "-",
-    "image": "https://img.game8.co/gszti5iom8x9fat7j63rwxs9e7u7"
+    "image": "https://img.game8.co/gszti5iom8x9fat7j63rwxs9e7u7",
+    "releaseVersion": "1.7"
   },
   "Argent Flow": {
     "name": "Argent Flow",
@@ -348,7 +374,8 @@
     "accentColor": "#fb7185",
     "codeName": "AF",
     "title": "-",
-    "image": "https://img.game8.co/4641239/a15d4fddccb3a05d6a7d7f02ae599d9e.png/show"
+    "image": "https://img.game8.co/4641239/a15d4fddccb3a05d6a7d7f02ae599d9e.png/show",
+    "releaseVersion": "1.6"
   },
   "Typhoeus": {
     "name": "Typhoeus",
@@ -361,7 +388,8 @@
     "accentColor": "#fb7185",
     "codeName": "TY",
     "title": "-",
-    "image": "https://img.game8.co/4596574/2c68e6e7dd9677a92f383022aee34dba.png/show"
+    "image": "https://img.game8.co/4596574/2c68e6e7dd9677a92f383022aee34dba.png/show",
+    "releaseVersion": "1.5"
   },
   "Si": {
     "name": "Si",
@@ -374,7 +402,8 @@
     "accentColor": "#fb7185",
     "codeName": "SI",
     "title": "-",
-    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show"
+    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show",
+    "releaseVersion": "1.6"
   },
   "Liino": {
     "name": "Liino",
@@ -387,7 +416,8 @@
     "accentColor": "#fb7185",
     "codeName": "LI",
     "title": "-",
-    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show"
+    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show",
+    "releaseVersion": "1.4"
   },
   "Camille": {
     "name": "Camille",
@@ -400,7 +430,8 @@
     "accentColor": "#fb7185",
     "codeName": "CA",
     "title": "-",
-    "image": "https://img.game8.co/4510427/9507e48c4fde4ac0d4b29108150e5fa5.png/show"
+    "image": "https://img.game8.co/4510427/9507e48c4fde4ac0d4b29108150e5fa5.png/show",
+    "releaseVersion": "1.3"
   },
   "Arcane": {
     "name": "Arcane",
@@ -413,7 +444,8 @@
     "accentColor": "#fb7185",
     "codeName": "AR",
     "title": "-",
-    "image": "https://img.game8.co/4556232/8a5e6b9fd8abf9be343c2f37e9b040f4.png/show"
+    "image": "https://img.game8.co/4556232/8a5e6b9fd8abf9be343c2f37e9b040f4.png/show",
+    "releaseVersion": "1.4"
   },
   "Zhuang Fangyi": {
     "name": "Zhuang Fangyi",
@@ -426,7 +458,8 @@
     "accentColor": "#fb7185",
     "codeName": "ZF",
     "title": "-",
-    "image": "https://img.game8.co/4466317/cd2ecbd63c5caca432f3ebc3ff5b096f.png/show"
+    "image": "https://img.game8.co/4466317/cd2ecbd63c5caca432f3ebc3ff5b096f.png/show",
+    "releaseVersion": "1.2"
   },
   "Mi Fu": {
     "name": "Mi Fu",
@@ -439,7 +472,8 @@
     "accentColor": "#fb7185",
     "codeName": "MF",
     "title": "-",
-    "image": "https://img.game8.co/4511453/c4183abf6c12dde1e74fbb855dd1440e.png/show"
+    "image": "https://img.game8.co/4511453/c4183abf6c12dde1e74fbb855dd1440e.png/show",
+    "releaseVersion": "1.3"
   },
   "Rossi": {
     "name": "Rossi",
@@ -452,7 +486,8 @@
     "accentColor": "#fb7185",
     "codeName": "RO",
     "title": "-",
-    "image": "https://img.game8.co/4428505/43f4c2e867186d21447864e3537cd87b.png/show"
+    "image": "https://img.game8.co/4428505/43f4c2e867186d21447864e3537cd87b.png/show",
+    "releaseVersion": "1.1"
   },
   "Tangtang": {
     "name": "Tangtang",
@@ -465,6 +500,7 @@
     "accentColor": "#fb7185",
     "codeName": "TT",
     "title": "-",
-    "image": "https://img.game8.co/4428506/7b9ec26b801a7e155614e7338c61bf55.png/show"
+    "image": "https://img.game8.co/4428506/7b9ec26b801a7e155614e7338c61bf55.png/show",
+    "releaseVersion": "1.1"
   }
 }

@@ -126,6 +126,13 @@
     const answerForm = document.getElementById('answer-form');
     const inputBox = document.getElementById('input-box');
     const answerInput = document.getElementById('answer-input');
+    const inputFieldWrap = answerInput ? answerInput.parentElement : null;
+    const answerGhost = document.getElementById('answer-ghost');
+    const autocompleteChip = document.getElementById('autocomplete-chip');
+    const autocompleteChipText = document.getElementById('autocomplete-chip-text');
+    let currentPredictions = [];
+    let currentPredIndex = 0;
+    let currentPrediction = null;
     const btnSubmit = document.getElementById('btn-submit');
     const feedbackToast = document.getElementById('feedback-toast');
     const burnFlightBanner = document.getElementById('burn-flight-banner');
@@ -387,7 +394,7 @@
         return out;
     }
 
-    // ---------------- Answer Normalization & Fuzzy Match ----------------
+    // ---------------- Answer Normalization & Predictive Autocorrect ----------------
     function normalizeText(raw) {
         return String(raw || '')
             .normalize('NFD')
@@ -400,54 +407,308 @@
             .replace(/^(the|a|an)\s+/i, '');
     }
 
-    function levenshtein(a, b) {
+    function compactText(norm) {
+        return norm.replace(/\s+/g, '');
+    }
+
+    function singularize(word) {
+        if (word.length <= 3) return word;
+        if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+        if (word.endsWith('es') && word.length > 4 && /(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
+        if (word.endsWith('s') && !word.endsWith('ss') && !word.endsWith('us') && !word.endsWith('is')) return word.slice(0, -1);
+        return word;
+    }
+
+    // Collapses doubled letters and normalizes common phonetic spelling slips
+    function phoneticKey(str) {
+        return compactText(str)
+            .replace(/(.)\1+/g, '$1')
+            .replace(/ph/g, 'f')
+            .replace(/ck/g, 'k')
+            .replace(/kh/g, 'k')
+            .replace(/qu/g, 'kw')
+            .replace(/c([eiy])/g, 's$1')
+            .replace(/c/g, 'k')
+            .replace(/z/g, 's')
+            .replace(/y/g, 'i');
+    }
+
+    // Damerau-Levenshtein distance (treats adjacent letter swaps like "frnace" as 1 edit)
+    function damerauLevenshtein(a, b, maxDist = 3) {
         const m = a.length;
         const n = b.length;
-        if (Math.abs(m - n) > 2) return 99;
-        const dp = new Array(n + 1);
-        for (let j = 0; j <= n; j++) dp[j] = j;
+        if (Math.abs(m - n) > maxDist) return 99;
+        if (m === 0) return n;
+        if (n === 0) return m;
+
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+
         for (let i = 1; i <= m; i++) {
-            let prev = dp[0];
-            dp[0] = i;
+            let rowMin = 99;
             for (let j = 1; j <= n; j++) {
-                const tmp = dp[j];
-                if (a[i - 1] === b[j - 1]) dp[j] = prev;
-                else dp[j] = 1 + Math.min(prev, dp[j], dp[j - 1]);
-                prev = tmp;
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                let val = Math.min(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost
+                );
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                    val = Math.min(val, dp[i - 2][j - 2] + 1);
+                }
+                dp[i][j] = val;
+                if (val < rowMin) rowMin = val;
             }
+            if (rowMin > maxDist) return 99;
         }
-        return dp[n];
+        return dp[m][n];
+    }
+
+    function maxAllowedEdits(len) {
+        if (len >= 11) return 3;
+        if (len >= 7) return 2;
+        if (len >= 4) return 1;
+        return 0;
     }
 
     function matchAnswer(promptObj, userRaw) {
         const norm = normalizeText(userRaw);
         if (!norm) return null;
 
+        const normCompact = compactText(norm);
+        const normSing = norm.split(' ').map(singularize).join(' ');
+        const normPhon = phoneticKey(norm);
+
+        // Pass 1: Exact, spaceless-exact, or singular/plural match
         for (const ans of promptObj.answers) {
             const candidates = [ans.text].concat(ans.aliases || []);
             for (const c of candidates) {
-                if (normalizeText(c) === norm) return { ans, fuzzy: false };
+                const cn = normalizeText(c);
+                if (!cn) continue;
+                if (cn === norm || compactText(cn) === normCompact) {
+                    return { ans, fuzzy: false };
+                }
+                const cnSing = cn.split(' ').map(singularize).join(' ');
+                if (cnSing === normSing && normSing.length >= 3) {
+                    return { ans, fuzzy: false };
+                }
             }
         }
 
-        if (norm.length >= 5) {
-            let best = null;
-            let bestDist = 2;
-            for (const ans of promptObj.answers) {
-                const candidates = [ans.text].concat(ans.aliases || []);
-                for (const c of candidates) {
-                    const cn = normalizeText(c);
-                    if (cn.length < 5) continue;
-                    const dist = levenshtein(norm, cn);
-                    if (dist === 1 && dist < bestDist) {
-                        bestDist = dist;
-                        best = ans;
+        // Pass 2: Predictive autocorrect (phonetic, doubled letters, transpositions, typos, strong prefixes & distinctive words)
+        if (normCompact.length < 4) return null;
+
+        let bestAns = null;
+        let bestScore = Infinity; // lower is better
+
+        for (const ans of promptObj.answers) {
+            const candidates = [ans.text].concat(ans.aliases || []);
+            for (const c of candidates) {
+                const cn = normalizeText(c);
+                const cnCompact = compactText(cn);
+                if (cnCompact.length < 4) continue;
+
+                // 2a. Exact phonetic/deduplicated match (e.g. "misisipi" -> "Mississippi", "kazakstan" -> "Kazakhstan")
+                const cnPhon = phoneticKey(cn);
+                if (normPhon.length >= 4 && normPhon === cnPhon) {
+                    const score = 0.25 + Math.abs(normCompact.length - cnCompact.length) * 0.05;
+                    if (score < bestScore) { bestScore = score; bestAns = ans; }
+                    continue;
+                }
+
+                // 2b. Damerau-Levenshtein on spaceless forms (handles swaps, missing/extra letters, missing spaces)
+                const minLen = Math.min(normCompact.length, cnCompact.length);
+                const maxLen = Math.max(normCompact.length, cnCompact.length);
+                const limit = maxAllowedEdits(maxLen);
+                if (limit > 0) {
+                    const dist = damerauLevenshtein(normCompact, cnCompact, limit);
+                    // For 4-char words, require same first letter or pure transposition to avoid false positives
+                    const validShort = minLen > 4 || (dist === 1 && (normCompact[0] === cnCompact[0] || normCompact.length === cnCompact.length));
+                    if (dist <= limit && validShort) {
+                        const score = dist + (dist / maxLen);
+                        if (score < bestScore) { bestScore = score; bestAns = ans; }
+                        continue;
+                    }
+                }
+
+                // 2c. Phonetic near-miss (1 edit on phonetic skeleton for longer words, e.g. "philipines" / "liechtenstien")
+                if (normPhon.length >= 6 && cnPhon.length >= 6) {
+                    const pDist = damerauLevenshtein(normPhon, cnPhon, 1);
+                    if (pDist === 1) {
+                        const score = 1.6 + Math.abs(normCompact.length - cnCompact.length) * 0.08;
+                        if (score < bestScore) { bestScore = score; bestAns = ans; }
+                        continue;
+                    }
+                }
+
+                // 2d. Strong prefix match (e.g. "luxemb" -> "Luxembourg", "bosnia" -> "Bosnia and Herzegovina")
+                if (normCompact.length >= 5 && cnCompact.startsWith(normCompact) && normCompact.length / cnCompact.length >= 0.5) {
+                    const score = 2.2 + (1 - normCompact.length / cnCompact.length);
+                    if (score < bestScore) { bestScore = score; bestAns = ans; }
+                    continue;
+                }
+
+                // 2e. Distinctive word match inside multi-word answers (e.g. "kilimanjaro" -> "Mount Kilimanjaro")
+                const words = cn.split(' ');
+                if (words.length > 1 && norm.indexOf(' ') === -1 && normCompact.length >= 6) {
+                    for (const w of words) {
+                        if (w.length < 6) continue;
+                        if (w === normCompact || damerauLevenshtein(normCompact, w, 1) <= 1) {
+                            const score = 2.6 + (w === normCompact ? 0 : 0.4);
+                            if (score < bestScore) { bestScore = score; bestAns = ans; }
+                            break;
+                        }
                     }
                 }
             }
-            if (best) return { ans: best, fuzzy: true };
         }
+
+        if (bestAns) return { ans: bestAns, fuzzy: true };
         return null;
+    }
+
+    function getPredictions(promptObj, userRaw) {
+        if (!promptObj || !userRaw) return [];
+        const trimmed = userRaw.trimStart();
+        const norm = normalizeText(trimmed);
+        if (norm.length < 2) return [];
+
+        const lowerRaw = trimmed.toLowerCase();
+        const seen = new Set();
+        const results = [];
+
+        // 1. Direct prefixes on primary answer text (snappy inline ghost text starting at 2 chars)
+        const directPrefixes = [];
+        for (const ans of promptObj.answers) {
+            const key = normalizeText(ans.text);
+            if (usedAnswers.has(key)) continue;
+            const textLower = ans.text.toLowerCase();
+            if (textLower === lowerRaw) return []; // user already typed exact match
+            if (textLower.startsWith(lowerRaw)) {
+                directPrefixes.push(ans);
+            }
+        }
+        directPrefixes.sort((a, b) => a.text.length - b.text.length);
+        for (const ans of directPrefixes.slice(0, 5)) {
+            seen.add(ans.text);
+            results.push({ ans, isDirectPrefix: true });
+        }
+
+        // 2. Normalized prefixes on primary text or aliases (3+ chars)
+        if (norm.length >= 3 && results.length < 5) {
+            const normPrefixes = [];
+            for (const ans of promptObj.answers) {
+                const key = normalizeText(ans.text);
+                if (usedAnswers.has(key) || seen.has(ans.text)) continue;
+                const candidates = [ans.text].concat(ans.aliases || []);
+                for (const c of candidates) {
+                    const cn = normalizeText(c);
+                    if (cn === norm) return [];
+                    if (cn.startsWith(norm)) {
+                        normPrefixes.push(ans);
+                        break;
+                    }
+                }
+            }
+            normPrefixes.sort((a, b) => a.text.length - b.text.length);
+            for (const ans of normPrefixes) {
+                if (results.length >= 5) break;
+                seen.add(ans.text);
+                results.push({ ans, isDirectPrefix: false });
+            }
+        }
+
+        // 3. Fuzzy / phonetic autocorrect prediction (3+ chars, e.g. "frnace" -> "France")
+        if (norm.length >= 3 && results.length === 0) {
+            const fuzzyMatch = matchAnswer(promptObj, trimmed);
+            if (fuzzyMatch && !usedAnswers.has(normalizeText(fuzzyMatch.ans.text))) {
+                if (fuzzyMatch.ans.text.toLowerCase() !== lowerRaw) {
+                    results.push({ ans: fuzzyMatch.ans, isDirectPrefix: false });
+                }
+            }
+        }
+
+        return results;
+    }
+
+    function clearPrediction() {
+        currentPredictions = [];
+        currentPredIndex = 0;
+        currentPrediction = null;
+        if (answerGhost) {
+            answerGhost.innerHTML = '';
+            answerGhost.style.paddingRight = '';
+        }
+        if (autocompleteChip) {
+            autocompleteChip.classList.add('hidden');
+            autocompleteChip.classList.remove('is-prefix');
+        }
+        if (answerInput) answerInput.style.paddingRight = '';
+    }
+
+    function renderActivePrediction() {
+        if (!currentPredictions.length) {
+            clearPrediction();
+            return;
+        }
+        const raw = answerInput.value;
+        const pred = currentPredictions[currentPredIndex % currentPredictions.length];
+        currentPrediction = pred.ans;
+        const isInline = pred.isDirectPrefix && pred.ans.text.toLowerCase().startsWith(raw.toLowerCase());
+
+        if (answerGhost) {
+            if (isInline) {
+                const rest = pred.ans.text.slice(raw.length);
+                answerGhost.innerHTML = `<span class="ghost-typed">${escapeHtml(raw)}</span><span class="ghost-rest">${escapeHtml(rest)}</span>`;
+                answerGhost.scrollLeft = answerInput.scrollLeft;
+            } else {
+                answerGhost.innerHTML = '';
+            }
+        }
+
+        if (autocompleteChip && autocompleteChipText) {
+            const multi = currentPredictions.length > 1 ? ` ${currentPredIndex + 1}/${currentPredictions.length}` : '';
+            autocompleteChipText.textContent = isInline
+                ? multi.trim()
+                : `→ ${pred.ans.text}${multi}`;
+            autocompleteChip.classList.toggle('is-prefix', isInline);
+            autocompleteChip.classList.remove('hidden');
+
+            // Dynamically match right padding to exact chip width (no clunky fixed jump!)
+            const padPx = Math.max(46, autocompleteChip.offsetWidth + 16);
+            answerInput.style.paddingRight = `${padPx}px`;
+            if (answerGhost) answerGhost.style.paddingRight = `${padPx}px`;
+        }
+    }
+
+    function updatePredictionUI() {
+        if (!runActive || promptResolved || !currentPrompt || answerInput.disabled) {
+            clearPrediction();
+            return;
+        }
+        currentPredictions = getPredictions(currentPrompt, answerInput.value);
+        currentPredIndex = 0;
+        renderActivePrediction();
+    }
+
+    function acceptPrediction() {
+        if (!currentPrediction) return false;
+        answerInput.value = currentPrediction.text;
+        clearPrediction();
+        // Tactile audio chirp + subtle lock-in border flash
+        scheduleTone('triangle', 660, 880, 0.05, 0.04, 0);
+        scheduleTone('sine', 990, 1180, 0.055, 0.032, 0.025);
+        if (inputFieldWrap) {
+            inputFieldWrap.classList.remove('snap-flash');
+            void inputFieldWrap.offsetWidth;
+            inputFieldWrap.classList.add('snap-flash');
+            window.setTimeout(() => inputFieldWrap.classList.remove('snap-flash'), 220);
+        }
+        answerInput.focus();
+        const len = answerInput.value.length;
+        try { answerInput.setSelectionRange(len, len); } catch (_) {}
+        return true;
     }
 
     function getPromptExtremes(promptObj) {
@@ -905,6 +1166,7 @@
         revealCard.classList.remove('visible', 'missed');
         answerInput.value = '';
         answerInput.disabled = false;
+        clearPrediction();
         btnSubmit.disabled = false;
         feedbackToast.className = 'feedback-toast';
         feedbackToast.textContent = 'Rarer answers deliver higher thrust & altitude.';
@@ -976,6 +1238,7 @@
         timerHandle = null;
         answerInput.disabled = true;
         btnSubmit.disabled = true;
+        clearPrediction();
 
         const elapsed = (performance.now() - promptStartMs) / 1000;
         const rem = Math.max(0, PROMPT_SECONDS - elapsed);
@@ -998,7 +1261,7 @@
 
         feedbackToast.className = 'feedback-toast ok';
         feedbackToast.textContent = match.fuzzy
-            ? `Typo forgiven → ${match.ans.text} — climbing +${km} km…`
+            ? `Autocorrected → ${match.ans.text} — climbing +${km} km…`
             : `Ignition: ${match.ans.text} — climbing +${km} km…`;
 
         const log = {
@@ -1037,6 +1300,7 @@
         timerHandle = null;
         answerInput.disabled = true;
         btnSubmit.disabled = true;
+        clearPrediction();
         setBurnBannerVisible(false);
         Sound.error();
 
@@ -1264,6 +1528,46 @@
             if (window.OrbitalVisuals && window.OrbitalVisuals.isBurning()) {
                 window.OrbitalVisuals.finishBurnNow();
             }
+        });
+    }
+
+    answerInput.addEventListener('input', updatePredictionUI);
+    answerInput.addEventListener('scroll', () => {
+        if (answerGhost) answerGhost.scrollLeft = answerInput.scrollLeft;
+    });
+    answerInput.addEventListener('keydown', (e) => {
+        if (!currentPrediction) return;
+
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            acceptPrediction();
+            return;
+        }
+        // Right Arrow at end of input also snaps in inline completion (IDE/shell feel)
+        if (e.key === 'ArrowRight' &&
+            answerInput.selectionStart === answerInput.value.length &&
+            answerInput.selectionEnd === answerInput.value.length) {
+            e.preventDefault();
+            acceptPrediction();
+            return;
+        }
+        // Up/Down arrows cycle through multiple matches smoothly
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentPredictions.length > 1) {
+            e.preventDefault();
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            currentPredIndex = (currentPredIndex + step + currentPredictions.length) % currentPredictions.length;
+            renderActivePrediction();
+            scheduleTone('sine', 520, 600, 0.03, 0.02, 0);
+            return;
+        }
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            clearPrediction();
+        }
+    });
+    if (autocompleteChip) {
+        autocompleteChip.addEventListener('click', () => {
+            acceptPrediction();
         });
     }
 

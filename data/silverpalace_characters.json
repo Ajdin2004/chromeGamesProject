@@ -9,7 +9,8 @@
     "banner": "Limited",
     "accentColor": "#ef4444",
     "title": "Midnight Ballroom Duelist",
-    "image": "https://img.game8.co/nuoqm10ofhl707v2iyti3cqrxry3"
+    "image": "https://img.game8.co/nuoqm10ofhl707v2iyti3cqrxry3",
+    "releaseVersion": "1.0"
   },
   "Red Rose": {
     "name": "Red Rose",
@@ -21,7 +22,8 @@
     "banner": "Limited",
     "accentColor": "#dc2626",
     "title": "Velvet Salon Strategist",
-    "image": "https://img.game8.co/dqh000156zpqbrnc0725y2gfoh3l"
+    "image": "https://img.game8.co/dqh000156zpqbrnc0725y2gfoh3l",
+    "releaseVersion": "1.0"
   },
   "Alf": {
     "name": "Alf",
@@ -33,7 +35,8 @@
     "banner": "Standard",
     "accentColor": "#f97316",
     "title": "Boilerworks Furnace Hound",
-    "image": "https://img.game8.co/bb983r5irhdgc9iagadvz8vuwk6o"
+    "image": "https://img.game8.co/bb983r5irhdgc9iagadvz8vuwk6o",
+    "releaseVersion": "1.0"
   },
   "Cordelia": {
     "name": "Cordelia",
@@ -45,7 +48,8 @@
     "banner": "Event",
     "accentColor": "#e11d48",
     "title": "Gaslamp Syndicate Saboteur",
-    "image": "https://img.game8.co/yx87c53tg5lnobiw142kr50uwxnp"
+    "image": "https://img.game8.co/yx87c53tg5lnobiw142kr50uwxnp",
+    "releaseVersion": "1.0"
   },
   "The Detective": {
     "name": "The Detective",
@@ -57,7 +61,8 @@
     "banner": "Protagonist",
     "accentColor": "#8b5cf6",
     "title": "Silvernia Casefile Lead",
-    "image": "https://img.game8.co/ypcrur63z197n3caaem5kwlhuwv2"
+    "image": "https://img.game8.co/ypcrur63z197n3caaem5kwlhuwv2",
+    "releaseVersion": "1.0"
   },
   "Susan": {
     "name": "Susan",
@@ -69,7 +74,8 @@
     "banner": "Standard",
     "accentColor": "#7c3aed",
     "title": "Clocktower Archive Quartermaster",
-    "image": "https://img.game8.co/bpbqvtsz7hihr4k83tw8u63bq80c"
+    "image": "https://img.game8.co/bpbqvtsz7hihr4k83tw8u63bq80c",
+    "releaseVersion": "1.0"
   },
   "Feys": {
     "name": "Feys",
@@ -81,7 +87,8 @@
     "banner": "Standard",
     "accentColor": "#a855f7",
     "title": "Sanctum Triage Chirurgeon",
-    "image": "https://img.game8.co/uzh76i9es56umsok4y2flv400geo"
+    "image": "https://img.game8.co/uzh76i9es56umsok4y2flv400geo",
+    "releaseVersion": "1.0"
   },
   "Rex": {
     "name": "Rex",
@@ -93,7 +100,8 @@
     "banner": "Standard",
     "accentColor": "#eab308",
     "title": "High-Voltage Railguard",
-    "image": "https://img.game8.co/2efcntxcrij8jutbnz37mfhpgev3"
+    "image": "https://img.game8.co/2efcntxcrij8jutbnz37mfhpgev3",
+    "releaseVersion": "1.0"
   },
   "Lorin": {
     "name": "Lorin",
@@ -105,7 +113,8 @@
     "banner": "Standard",
     "accentColor": "#facc15",
     "title": "Stormcoil Demolitionist",
-    "image": "https://img.game8.co/lf0yqcqing26p6sgkvuklibxtj3e"
+    "image": "https://img.game8.co/lf0yqcqing26p6sgkvuklibxtj3e",
+    "releaseVersion": "1.0"
   },
   "Grimm": {
     "name": "Grimm",
@@ -117,7 +126,8 @@
     "banner": "Standard",
     "accentColor": "#ca8a04",
     "title": "Black-Coat Telegraphist",
-    "image": "https://img.game8.co/iwc54d98mp1kjw3w8cdw78v7yq80"
+    "image": "https://img.game8.co/iwc54d98mp1kjw3w8cdw78v7yq80",
+    "releaseVersion": "1.0"
   },
   "Gratia": {
     "name": "Gratia",
@@ -129,7 +139,8 @@
     "banner": "Standard",
     "accentColor": "#0ea5e9",
     "title": "Frostbound Infirmary Matron",
-    "image": "https://img.game8.co/m9r481xrom20zrof4xa85jbryc7e"
+    "image": "https://img.game8.co/m9r481xrom20zrof4xa85jbryc7e",
+    "releaseVersion": "1.0"
   },
   "Bentham": {
     "name": "Bentham",
@@ -141,7 +152,8 @@
     "banner": "Standard",
     "accentColor": "#38bdf8",
     "title": "Glacial Vault Warden",
-    "image": "https://img.game8.co/68ggv85qpz8oz06j94h1dwd368eu"
+    "image": "https://img.game8.co/68ggv85qpz8oz06j94h1dwd368eu",
+    "releaseVersion": "1.0"
   },
   "Argos": {
     "name": "Argos",
@@ -153,7 +165,8 @@
     "banner": "Standard",
     "accentColor": "#0284c7",
     "title": "Winterwatch Signal Officer",
-    "image": "https://img.game8.co/pvpyucwpp1e82hveamnzmvan2r91"
+    "image": "https://img.game8.co/pvpyucwpp1e82hveamnzmvan2r91",
+    "releaseVersion": "1.0"
   },
   "Firtho": {
     "name": "Firtho",
@@ -165,7 +178,8 @@
     "banner": "Standard",
     "accentColor": "#f59e0b",
     "title": "Lumen Ward Physician",
-    "image": "https://img.game8.co/7ywt467ql3chzlktggxwbgrcn43m"
+    "image": "https://img.game8.co/7ywt467ql3chzlktggxwbgrcn43m",
+    "releaseVersion": "1.0"
   },
   "Captain Kaboom": {
     "name": "Captain Kaboom",
@@ -177,7 +191,8 @@
     "banner": "Standard",
     "accentColor": "#fb923c",
     "title": "Ordnance Harbor Corsair",
-    "image": "https://img.game8.co/31gqtkbxtpforquf75dzjeuwchj2"
+    "image": "https://img.game8.co/31gqtkbxtpforquf75dzjeuwchj2",
+    "releaseVersion": "1.0"
   },
   "Skink": {
     "name": "Skink",
@@ -189,7 +204,8 @@
     "banner": "Standard",
     "accentColor": "#fbbf24",
     "title": "Back-Alley Informant Broker",
-    "image": "https://img.game8.co/3qtdsesg1cbzjg2yxb96aiojmpqi"
+    "image": "https://img.game8.co/3qtdsesg1cbzjg2yxb96aiojmpqi",
+    "releaseVersion": "1.0"
   },
   "Cynthia II": {
     "name": "Cynthia II",
@@ -201,7 +217,8 @@
     "banner": "Event",
     "accentColor": "#cbd5e1",
     "title": "Sovereign Order Envoy",
-    "image": "https://img.game8.co/xnxjtqntvi9pldf76jgygi83761o"
+    "image": "https://img.game8.co/xnxjtqntvi9pldf76jgygi83761o",
+    "releaseVersion": "1.0"
   },
   "Tinsley": {
     "name": "Tinsley",
@@ -213,7 +230,8 @@
     "banner": "Standard",
     "accentColor": "#e2e8f0",
     "title": "Gilded Bastion Breacher",
-    "image": "https://img.game8.co/kpybj88lx49yupj2aghtmam5tkz0"
+    "image": "https://img.game8.co/kpybj88lx49yupj2aghtmam5tkz0",
+    "releaseVersion": "1.0"
   },
   "Gucia": {
     "name": "Gucia",
@@ -225,7 +243,8 @@
     "banner": "Standard",
     "accentColor": "#94a3b8",
     "title": "Chancery Bell Conductor",
-    "image": "https://img.game8.co/ry7k662xkyevmrgjmc1w15gxacyo"
+    "image": "https://img.game8.co/ry7k662xkyevmrgjmc1w15gxacyo",
+    "releaseVersion": "1.0"
   },
   "Morgane": {
     "name": "Morgane",
@@ -237,6 +256,7 @@
     "banner": "Standard",
     "accentColor": "#78716c",
     "title": "Ironworks Foundry Artificer",
-    "image": "https://img.game8.co/omhwybg8gmgign8bqhi9mcq28p34"
+    "image": "https://img.game8.co/omhwybg8gmgign8bqhi9mcq28p34",
+    "releaseVersion": "1.0"
   }
 }

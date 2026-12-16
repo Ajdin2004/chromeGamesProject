@@ -221,20 +221,20 @@
             top: 0;
             z-index: 12;
             display: grid;
-            grid-template-columns: minmax(144px, 1.55fr) repeat(6, minmax(84px, 1fr));
+            grid-template-columns: minmax(136px, 1.5fr) repeat(7, minmax(78px, 1fr));
             gap: 6px;
-            min-width: 678px;
+            min-width: 730px;
             width: 100%;
             background: var(--bg-0);
             padding: 0.15rem 0.15rem 0.45rem;
         }
         .guesses-list {
-            min-width: 678px;
+            min-width: 730px;
             width: 100%;
             padding: 0 0.15rem;
         }
         .guesses-list .guess-row {
-            grid-template-columns: minmax(144px, 1.55fr) repeat(6, minmax(84px, 1fr));
+            grid-template-columns: minmax(136px, 1.5fr) repeat(7, minmax(78px, 1fr));
             gap: 6px;
         }
         .attribute-value-row {
@@ -296,21 +296,21 @@
         }
         .endless-stats-summary strong { color: var(--accent); }
 
-        /* Keep 7-column horizontal table + sticky header on ALL viewports (override atelier-shared stacked mobile rule) */
+        /* Keep 8-column horizontal table + sticky header on ALL viewports (override atelier-shared stacked mobile rule) */
         @media (max-width: 780px) {
             .grid-header {
                 display: grid !important;
-                grid-template-columns: minmax(128px, 1.45fr) repeat(6, minmax(80px, 1fr));
-                min-width: 636px;
+                grid-template-columns: minmax(124px, 1.4fr) repeat(7, minmax(74px, 1fr));
+                min-width: 690px;
             }
             .table-scroll-wrapper {
                 overflow: auto !important;
             }
             .guesses-list {
-                min-width: 636px;
+                min-width: 690px;
             }
             .guesses-list .guess-row {
-                grid-template-columns: minmax(128px, 1.45fr) repeat(6, minmax(80px, 1fr)) !important;
+                grid-template-columns: minmax(124px, 1.4fr) repeat(7, minmax(74px, 1fr)) !important;
                 gap: 6px !important;
             }
             .guesses-list .attribute-box.character-card {
@@ -330,14 +330,14 @@
         }
         @media (max-width: 420px) {
             .guesses-list .guess-row {
-                grid-template-columns: minmax(124px, 1.4fr) repeat(6, minmax(78px, 1fr)) !important;
+                grid-template-columns: minmax(120px, 1.35fr) repeat(7, minmax(72px, 1fr)) !important;
             }
             .grid-header {
-                grid-template-columns: minmax(124px, 1.4fr) repeat(6, minmax(78px, 1fr));
-                min-width: 620px;
+                grid-template-columns: minmax(120px, 1.35fr) repeat(7, minmax(72px, 1fr));
+                min-width: 672px;
             }
             .guesses-list {
-                min-width: 620px;
+                min-width: 672px;
             }
         }
 
@@ -453,6 +453,7 @@
                 <span><i class="fa-solid fa-bolt"></i> Element</span>
                 <span><i class="fa-solid fa-khanda"></i> Weapon</span>
                 <span><i class="fa-solid fa-star"></i> Rarity</span>
+                <span><i class="fa-solid fa-code-branch"></i> Version</span>
                 <span><i class="fa-solid fa-flag"></i> Faction</span>
             </div>
 
@@ -481,6 +482,7 @@
                 <div><strong>Rarity:</strong> <span id="win-rarity"></span></div>
                 <div><strong>Faction:</strong> <span id="win-faction"></span></div>
                 <div><strong>Gender:</strong> <span id="win-gender"></span></div>
+                <div><strong>Version:</strong> <span id="win-version"></span></div>
             </div>
 
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
@@ -507,6 +509,7 @@
                 <div><strong>Rarity:</strong> <span id="lose-rarity"></span></div>
                 <div><strong>Faction:</strong> <span id="lose-faction"></span></div>
                 <div><strong>Gender:</strong> <span id="lose-gender"></span></div>
+                <div><strong>Version:</strong> <span id="lose-version"></span></div>
             </div>
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>

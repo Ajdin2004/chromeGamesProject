@@ -237,7 +237,8 @@
         @media (min-width: 781px) {
             .grid-header,
             .guesses-list .guess-row {
-                min-width: 680px;
+                grid-template-columns: minmax(136px, 1.5fr) repeat(7, minmax(78px, 1fr));
+                min-width: 730px;
             }
         }
 
@@ -391,6 +392,7 @@
                 <span><i class="fa-solid fa-crosshairs"></i> Role</span>
                 <span><i class="fa-solid fa-shield-halved"></i> Archetype</span>
                 <span><i class="fa-solid fa-star"></i> Rarity</span>
+                <span><i class="fa-solid fa-code-branch"></i> Version</span>
                 <span><i class="fa-solid fa-ticket"></i> Source</span>
             </div>
 
@@ -419,6 +421,7 @@
                 <div><strong>Archetype:</strong> <span id="win-archetype"></span></div>
                 <div><strong>Rarity:</strong> <span id="win-rarity"></span></div>
                 <div><strong>Source:</strong> <span id="win-banner"></span></div>
+                <div><strong>Version:</strong> <span id="win-version"></span></div>
             </div>
 
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
@@ -445,6 +448,7 @@
                 <div><strong>Archetype:</strong> <span id="lose-archetype"></span></div>
                 <div><strong>Rarity:</strong> <span id="lose-rarity"></span></div>
                 <div><strong>Source:</strong> <span id="lose-banner"></span></div>
+                <div><strong>Version:</strong> <span id="lose-version"></span></div>
             </div>
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>

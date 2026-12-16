@@ -91,6 +91,7 @@ const winWeapon = document.getElementById('win-weapon');
 const winRarity = document.getElementById('win-rarity');
 const winFaction = document.getElementById('win-faction');
 const winGender = document.getElementById('win-gender');
+const winVersion = document.getElementById('win-version');
 const winEmojiGrid = document.getElementById('win-emoji-grid');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
@@ -106,6 +107,7 @@ const loseWeapon = document.getElementById('lose-weapon');
 const loseRarity = document.getElementById('lose-rarity');
 const loseFaction = document.getElementById('lose-faction');
 const loseGender = document.getElementById('lose-gender');
+const loseVersion = document.getElementById('lose-version');
 const loseEmojiGrid = document.getElementById('lose-emoji-grid');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
@@ -245,7 +247,7 @@ function updateCountdown() {
 
 // --- Share Function ---
 function getEmojiGridRows() {
-    const attrKeys = ['gender', 'class', 'element', 'weapon', 'rarity', 'faction'];
+    const attrKeys = ['gender', 'class', 'element', 'weapon', 'rarity', 'faction', 'releaseVersion'];
     return guessesHistory.map(opName => {
         const op = CHARACTERS.find(c => c.name === opName);
         if (!op) return '';
@@ -657,6 +659,7 @@ async function fetchCharactersData() {
                 accentColor: c.accentColor || '#f5c400',
                 codeName: c.codeName || (c.name || key).slice(0, 2).toUpperCase(),
                 title: c.title || '',
+                releaseVersion: c.releaseVersion || '1.0',
                 image: c.image || ''
             };
         }).sort((a, b) => a.name.localeCompare(b.name));
@@ -699,6 +702,22 @@ function parseRarityNum(rarity) {
 function getRarityDirection(guessRarity, targetRarity) {
     const g = parseRarityNum(guessRarity);
     const t = parseRarityNum(targetRarity);
+    if (isNaN(g) || isNaN(t)) return null;
+    if (g < t) return 'higher';
+    if (g > t) return 'lower';
+    return null;
+}
+
+function parseVersion(version) {
+    if (!version || version === 'Unknown') return NaN;
+    const match = String(version).trim().match(/^v?(\d+)(?:\.(\d+))?/i);
+    if (!match) return NaN;
+    return parseInt(match[1], 10) * 100 + parseInt(match[2] || '0', 10);
+}
+
+function getVersionDirection(guessVersion, targetVersion) {
+    const g = parseVersion(guessVersion);
+    const t = parseVersion(targetVersion);
     if (isNaN(g) || isNaN(t)) return null;
     if (g < t) return 'higher';
     if (g > t) return 'lower';
@@ -861,7 +880,8 @@ const ATTR_ICONS = {
     element: 'fa-bolt',
     weapon: 'fa-khanda',
     rarity: 'fa-star',
-    faction: 'fa-flag'
+    faction: 'fa-flag',
+    releaseVersion: 'fa-code-branch'
 };
 
 const ATTR_STATUS_ICONS = {
@@ -884,12 +904,15 @@ function updateTraitHelper() {
         { key: 'element', label: 'Elem' },
         { key: 'weapon', label: 'Weapon' },
         { key: 'rarity', label: 'Rarity' },
-        { key: 'faction', label: 'Faction' }
+        { key: 'faction', label: 'Faction' },
+        { key: 'releaseVersion', label: 'Ver' }
     ];
     const confirmed = new Map();
     const eliminated = new Set();
     let minRarity = null;
     let maxRarity = null;
+    let minVer = null;
+    let maxVer = null;
 
     guessesHistory.forEach(name => {
         const op = CHARACTERS.find(x => x.name === name);
@@ -897,9 +920,9 @@ function updateTraitHelper() {
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(op[key], TARGET_CHARACTER[key]);
             if (st === 'correct') {
-                confirmed.set(key, `${label}: ${op[key]}`);
+                confirmed.set(key, key === 'releaseVersion' ? `${label}: v${op[key]}` : `${label}: ${op[key]}`);
             } else if (st === 'wrong') {
-                if (key !== 'rarity') {
+                if (key !== 'rarity' && key !== 'releaseVersion') {
                     eliminated.add(op[key]);
                 }
             }
@@ -910,6 +933,13 @@ function updateTraitHelper() {
         if (!isNaN(rNum)) {
             if (dir === 'higher' && (minRarity === null || rNum > minRarity)) minRarity = rNum;
             if (dir === 'lower' && (maxRarity === null || rNum < maxRarity)) maxRarity = rNum;
+        }
+
+        const vDir = getVersionDirection(op.releaseVersion, TARGET_CHARACTER.releaseVersion);
+        const vNum = parseVersion(op.releaseVersion);
+        if (!isNaN(vNum)) {
+            if (vDir === 'higher' && (minVer === null || vNum > minVer.num)) minVer = { num: vNum, str: op.releaseVersion };
+            if (vDir === 'lower' && (maxVer === null || vNum < maxVer.num)) maxVer = { num: vNum, str: op.releaseVersion };
         }
     });
 
@@ -928,6 +958,15 @@ function updateTraitHelper() {
         const lo = minRarity !== null ? `>${minRarity}★` : '';
         const hi = maxRarity !== null ? `<${maxRarity}★` : '';
         chip.textContent = `Rarity ${[lo, hi].filter(Boolean).join(' & ')}`;
+        traitHelperEl.appendChild(chip);
+    }
+
+    if (!confirmed.has('releaseVersion') && (minVer !== null || maxVer !== null)) {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip range';
+        const lo = minVer !== null ? `>v${minVer.str}` : '';
+        const hi = maxVer !== null ? `<v${maxVer.str}` : '';
+        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
         traitHelperEl.appendChild(chip);
     }
 
@@ -1089,6 +1128,7 @@ function renderRowUI(op, shouldAnimate = false) {
         { key: 'element', val: op.element, label: 'Element' },
         { key: 'weapon', val: op.weapon, label: 'Weapon' },
         { key: 'rarity', val: op.rarity, label: 'Rarity' },
+        { key: 'releaseVersion', val: op.releaseVersion, label: 'Version' },
         { key: 'faction', val: op.faction, label: 'Faction' }
     ];
 
@@ -1131,7 +1171,7 @@ function renderRowUI(op, shouldAnimate = false) {
             valueRow.appendChild(createElementDot(f.val));
         }
         const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
+        valueSpan.textContent = f.key === 'releaseVersion' && f.val !== 'Unknown' ? `v${f.val}` : f.val;
         valueRow.appendChild(valueSpan);
         box.appendChild(valueRow);
 
@@ -1146,6 +1186,19 @@ function renderRowUI(op, shouldAnimate = false) {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
                 dirIcon.title = 'Target has lower rarity';
+                box.appendChild(dirIcon);
+            }
+        } else if (f.key === 'releaseVersion') {
+            const direction = getVersionDirection(f.val, TARGET_CHARACTER.releaseVersion);
+            if (direction === 'higher') {
+                const dirIcon = document.createElement('i');
+                dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
+                dirIcon.title = 'Target released in a newer version';
+                box.appendChild(dirIcon);
+            } else if (direction === 'lower') {
+                const dirIcon = document.createElement('i');
+                dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
+                dirIcon.title = 'Target released in an older version';
                 box.appendChild(dirIcon);
             }
         }
@@ -1190,6 +1243,7 @@ function triggerVictoryModal(op) {
     winRarity.textContent = op.rarity || 'Unknown';
     winFaction.textContent = op.faction || 'Unknown';
     winGender.textContent = op.gender || 'Unknown';
+    if (winVersion) winVersion.textContent = op.releaseVersion && op.releaseVersion !== 'Unknown' ? `v${op.releaseVersion}` : 'Unknown';
 
     renderEmojiGridPreview(winEmojiGrid);
 
@@ -1218,6 +1272,7 @@ function triggerGameOverModal(op) {
     loseRarity.textContent = op.rarity || 'Unknown';
     loseFaction.textContent = op.faction || 'Unknown';
     loseGender.textContent = op.gender || 'Unknown';
+    if (loseVersion) loseVersion.textContent = op.releaseVersion && op.releaseVersion !== 'Unknown' ? `v${op.releaseVersion}` : 'Unknown';
 
     renderEmojiGridPreview(loseEmojiGrid);
 

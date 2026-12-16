@@ -546,21 +546,113 @@
 
         .answer-form { display: flex; flex-direction: column; gap: 0.4rem; }
         .answer-form .input-box { display: flex; gap: 0.5rem; }
-        .answer-form input {
+        .input-field-wrap {
+            position: relative;
             flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            border-radius: var(--r-sm);
+            background: rgba(11, 14, 22, 0.92);
+            transition: box-shadow 0.22s ease;
+        }
+        .input-field-wrap.snap-flash {
+            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.55), 0 0 18px rgba(249, 115, 22, 0.28);
+        }
+        .answer-ghost {
+            position: absolute;
+            inset: 0;
+            padding: 0.74rem 0.9rem;
+            border: var(--b-w) solid transparent;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            line-height: normal;
+            white-space: pre;
+            overflow: hidden;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            z-index: 1;
+        }
+        .answer-ghost .ghost-typed { color: transparent; }
+        .answer-ghost .ghost-rest {
+            color: rgba(253, 186, 116, 0.42);
+            transition: opacity 0.12s ease;
+        }
+        .answer-form input {
+            position: relative;
+            z-index: 2;
+            width: 100%;
             min-width: 0;
             padding: 0.74rem 0.9rem;
             border-radius: var(--r-sm);
             border: var(--b-w) solid rgba(255, 255, 255, 0.18);
-            background: rgba(11, 14, 22, 0.92);
+            background: transparent;
             color: #f8fafc;
             font-size: 0.95rem;
             font-weight: 600;
             user-select: text;
             -webkit-user-select: text;
+            transition: border-color 0.16s ease;
         }
         .answer-form input:focus { outline: none; border-color: var(--accent); }
         .answer-form input:disabled { opacity: 0.5; }
+        .autocomplete-chip {
+            position: absolute;
+            right: 0.45rem;
+            top: 50%;
+            transform: translateY(-50%) scale(1);
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            max-width: 56%;
+            padding: 0.22rem 0.46rem;
+            border-radius: 4px;
+            border: 1px solid rgba(249, 115, 22, 0.42);
+            background: rgba(249, 115, 22, 0.15);
+            color: #fdba74;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 1;
+            transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+        }
+        .autocomplete-chip.is-prefix {
+            border-color: rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(248, 250, 252, 0.72);
+        }
+        .autocomplete-chip:hover {
+            background: rgba(249, 115, 22, 0.28);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .autocomplete-chip .chip-text:empty { display: none; }
+        .autocomplete-chip .chip-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .autocomplete-chip kbd {
+            flex-shrink: 0;
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            font-weight: 700;
+            padding: 0.08rem 0.3rem;
+            border-radius: 3px;
+            background: rgba(11, 14, 22, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #f8fafc;
+        }
+        .autocomplete-chip.hidden {
+            opacity: 0;
+            transform: translateY(-50%) scale(0.94);
+            pointer-events: none;
+        }
 
         .btn-submit {
             padding: 0 1rem;
@@ -1046,7 +1138,14 @@
 
                     <form id="answer-form" class="answer-form" autocomplete="off">
                         <div id="input-box" class="input-box">
-                            <input id="answer-input" type="text" placeholder="Type any valid answer for thrust…" autocomplete="off" spellcheck="false">
+                            <div class="input-field-wrap">
+                                <div id="answer-ghost" class="answer-ghost" aria-hidden="true"></div>
+                                <input id="answer-input" type="text" placeholder="Type any valid answer for thrust…" autocomplete="off" spellcheck="false">
+                                <button type="button" id="autocomplete-chip" class="autocomplete-chip hidden" tabindex="-1" title="Press Tab to complete">
+                                    <span id="autocomplete-chip-text" class="chip-text"></span>
+                                    <kbd>Tab</kbd>
+                                </button>
+                            </div>
                             <button id="btn-submit" type="submit" class="btn-submit">
                                 <i class="fa-solid fa-fire-flame-curved"></i> Burn
                             </button>

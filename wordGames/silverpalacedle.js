@@ -42,7 +42,8 @@ const ATTR_ICONS = {
     role: 'fa-crosshairs',
     archetype: 'fa-shield-halved',
     rarity: 'fa-star',
-    banner: 'fa-ticket'
+    banner: 'fa-ticket',
+    releaseVersion: 'fa-code-branch'
 };
 
 const ATTR_STATUS_ICONS = {
@@ -111,6 +112,7 @@ const winRole = document.getElementById('win-role');
 const winArchetype = document.getElementById('win-archetype');
 const winRarity = document.getElementById('win-rarity');
 const winBanner = document.getElementById('win-banner');
+const winVersion = document.getElementById('win-version');
 const winEmojiGrid = document.getElementById('win-emoji-grid');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnNextRound = document.getElementById('btn-next-round');
@@ -127,6 +129,7 @@ const loseRole = document.getElementById('lose-role');
 const loseArchetype = document.getElementById('lose-archetype');
 const loseRarity = document.getElementById('lose-rarity');
 const loseBanner = document.getElementById('lose-banner');
+const loseVersion = document.getElementById('lose-version');
 const loseEmojiGrid = document.getElementById('lose-emoji-grid');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
 const btnShareLose = document.getElementById('btn-share-lose');
@@ -262,8 +265,24 @@ function compareAttribute(key, val1, val2) {
     return 'wrong';
 }
 
+function parseVersion(version) {
+    if (!version || version === 'Unknown') return NaN;
+    const match = String(version).trim().match(/^v?(\d+)(?:\.(\d+))?/i);
+    if (!match) return NaN;
+    return parseInt(match[1], 10) * 100 + parseInt(match[2] || '0', 10);
+}
+
+function getVersionDirection(guessVersion, targetVersion) {
+    const g = parseVersion(guessVersion);
+    const t = parseVersion(targetVersion);
+    if (isNaN(g) || isNaN(t)) return null;
+    if (g < t) return 'higher';
+    if (g > t) return 'lower';
+    return null;
+}
+
 function getEmojiGridRows() {
-    const attrKeys = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner'];
+    const attrKeys = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner', 'releaseVersion'];
     return guessesHistory.map(charName => {
         const char = CHARACTERS.find(c => c.name === charName);
         if (!char) return '';
@@ -717,6 +736,7 @@ async function fetchCharactersData() {
             banner: c.banner || 'Standard',
             accentColor: c.accentColor || REACTOR_COLORS[c.attribute] || '#d4a359',
             title: c.title || 'Silvernia Operative',
+            releaseVersion: c.releaseVersion || '1.0',
             image: c.image || ''
         })).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -894,11 +914,14 @@ function updateTraitHelper() {
         { key: 'role', label: 'Role' },
         { key: 'archetype', label: 'Arch' },
         { key: 'rarity', label: 'Rarity' },
-        { key: 'banner', label: 'Source' }
+        { key: 'banner', label: 'Source' },
+        { key: 'releaseVersion', label: 'Ver' }
     ];
     const confirmed = new Map();
     const partialRoleWords = new Set();
     const eliminated = new Set();
+    let minVer = null;
+    let maxVer = null;
 
     guessesHistory.forEach((name) => {
         const c = CHARACTERS.find(x => x.name === name);
@@ -906,7 +929,7 @@ function updateTraitHelper() {
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(key, c[key], TARGET_CHARACTER[key]);
             if (st === 'correct') {
-                confirmed.set(key, { label, val: c[key], key });
+                confirmed.set(key, { label, val: key === 'releaseVersion' ? `v${c[key]}` : c[key], key });
             } else if (st === 'partial' && key === 'role') {
                 const gWords = String(c.role).split(/\s+/);
                 const tWords = String(TARGET_CHARACTER.role).toLowerCase().split(/\s+/);
@@ -914,9 +937,16 @@ function updateTraitHelper() {
                     if (tWords.includes(w.toLowerCase())) partialRoleWords.add(w);
                 });
             } else if (st === 'wrong') {
-                eliminated.add(c[key]);
+                if (key !== 'releaseVersion') eliminated.add(c[key]);
             }
         });
+
+        const vDir = getVersionDirection(c.releaseVersion, TARGET_CHARACTER.releaseVersion);
+        const vNum = parseVersion(c.releaseVersion);
+        if (!isNaN(vNum)) {
+            if (vDir === 'higher' && (minVer === null || vNum > minVer.num)) minVer = { num: vNum, str: c.releaseVersion };
+            if (vDir === 'lower' && (maxVer === null || vNum < maxVer.num)) maxVer = { num: vNum, str: c.releaseVersion };
+        }
     });
 
     traitHelperEl.innerHTML = '';
@@ -940,6 +970,15 @@ function updateTraitHelper() {
         const chip = document.createElement('span');
         chip.className = 'trait-chip range';
         chip.textContent = `◐ Role: ${Array.from(partialRoleWords).join(' / ')}`;
+        traitHelperEl.appendChild(chip);
+    }
+
+    if (!confirmed.has('releaseVersion') && (minVer !== null || maxVer !== null)) {
+        const chip = document.createElement('span');
+        chip.className = 'trait-chip range';
+        const lo = minVer !== null ? `>v${minVer.str}` : '';
+        const hi = maxVer !== null ? `<v${maxVer.str}` : '';
+        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
         traitHelperEl.appendChild(chip);
     }
 
@@ -1110,6 +1149,7 @@ function renderRowUI(char, shouldAnimate = false) {
         { key: 'role', val: char.role, label: 'Role' },
         { key: 'archetype', val: char.archetype, label: 'Archetype' },
         { key: 'rarity', val: char.rarity, label: 'Rarity' },
+        { key: 'releaseVersion', val: char.releaseVersion, label: 'Version' },
         { key: 'banner', val: char.banner, label: 'Source' }
     ];
 
@@ -1159,8 +1199,23 @@ function renderRowUI(char, shouldAnimate = false) {
             box.appendChild(wrap);
         } else {
             const valueSpan = document.createElement('span');
-            valueSpan.textContent = f.val;
+            valueSpan.textContent = f.key === 'releaseVersion' && f.val !== 'Unknown' ? `v${f.val}` : f.val;
             box.appendChild(valueSpan);
+        }
+
+        if (f.key === 'releaseVersion') {
+            const direction = getVersionDirection(f.val, TARGET_CHARACTER.releaseVersion);
+            if (direction === 'higher') {
+                const dirIcon = document.createElement('i');
+                dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
+                dirIcon.title = 'Target released in a newer version';
+                box.appendChild(dirIcon);
+            } else if (direction === 'lower') {
+                const dirIcon = document.createElement('i');
+                dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
+                dirIcon.title = 'Target released in an older version';
+                box.appendChild(dirIcon);
+            }
         }
 
         const statusIcon = document.createElement('i');
@@ -1205,6 +1260,7 @@ function triggerVictoryModal(char) {
     winArchetype.textContent = char.archetype || 'Unknown';
     winRarity.textContent = char.rarity || 'Unknown';
     winBanner.textContent = char.banner || 'Standard';
+    if (winVersion) winVersion.textContent = char.releaseVersion && char.releaseVersion !== 'Unknown' ? `v${char.releaseVersion}` : 'Unknown';
 
     renderEmojiGridPreview(winEmojiGrid);
 
@@ -1233,6 +1289,7 @@ function triggerGameOverModal(char) {
     loseArchetype.textContent = char.archetype || 'Unknown';
     loseRarity.textContent = char.rarity || 'Unknown';
     loseBanner.textContent = char.banner || 'Standard';
+    if (loseVersion) loseVersion.textContent = char.releaseVersion && char.releaseVersion !== 'Unknown' ? `v${char.releaseVersion}` : 'Unknown';
 
     renderEmojiGridPreview(loseEmojiGrid);
     showModal(gameoverModal);
