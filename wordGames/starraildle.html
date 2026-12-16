@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
     <title>Starraildle | Chromium Games</title>
     <link rel="icon" type="image/x-icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0rYCTGzYXBvRvPwL__av89s9sWVwjtXsuO9LkMbNkpXNlHo7nEADsrcJOs0hnO67L&s=10&ec=121924562">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,13 +31,6 @@
 
         body[data-cg-fullscreen="1"] {
             padding: 0 !important;
-        }
-
-        body[data-cg-fullscreen="1"][data-theme-mode="light"].wallpaper-on::before {
-            background-image: linear-gradient(
-                color-mix(in srgb, var(--bg-0) 84%, transparent),
-                color-mix(in srgb, var(--bg-0) 93%, transparent)
-            ), var(--wallpaper, none);
         }
 
         body[data-cg-fullscreen="1"] .game-panel {

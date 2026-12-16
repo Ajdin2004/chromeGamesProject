@@ -153,6 +153,30 @@ let answeredThisRound = false;
 let gameActive = true;
 let gameMode = 'showdown'; // 'showdown' | 'endless'
 let currentBatch = [];
+let revealToken = 0;
+let isRevealing = false;
+let revealAudioCtx = null;
+
+function playRevealTick(progress) {
+    if (isAudioMuted()) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+        if (!revealAudioCtx) revealAudioCtx = new AudioCtx();
+        if (revealAudioCtx.state === 'suspended') revealAudioCtx.resume();
+        const now = revealAudioCtx.currentTime;
+        const osc = revealAudioCtx.createOscillator();
+        const gain = revealAudioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300 + progress * 460, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(revealAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    } catch (e) { /* ignore */ }
+}
 
 // Poster cache & in-flight deduplication
 const posterCache = new Map();
@@ -456,6 +480,8 @@ function startGame() {
     totalWrong = 0;
     gameActive = true;
     answeredThisRound = false;
+    revealToken++;
+    isRevealing = false;
     btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
     resultTitle.style.color = '';
 
@@ -467,6 +493,8 @@ function startGame() {
 }
 
 function loadNextRound() {
+    revealToken++;
+    isRevealing = false;
     answeredThisRound = false;
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
@@ -553,6 +581,11 @@ function renderMatchup() {
         keycap.textContent = key;
         card.appendChild(keycap);
 
+        const pickTag = document.createElement('span');
+        pickTag.className = 'pick-tag';
+        pickTag.textContent = 'Your Pick';
+        card.appendChild(pickTag);
+
         attachPosterToCard(card, game);
 
         const title = document.createElement('div');
@@ -566,14 +599,25 @@ function renderMatchup() {
             <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${getPlatformHint(game)}</span>
         `;
 
+        const revealWrap = document.createElement('div');
+        revealWrap.className = 'sales-reveal-wrap';
+        revealWrap.id = `sales-wrap-${side}`;
+
         const sales = document.createElement('div');
         sales.className = 'sales-badge';
         sales.id = `sales-${side}`;
-        sales.textContent = formatCopies(game.unitsSold);
+        sales.textContent = formatCopies(0);
+
+        const revealBar = document.createElement('div');
+        revealBar.className = 'reveal-bar';
+        revealBar.innerHTML = `<div class="reveal-bar-fill" id="bar-${side}"></div>`;
+
+        revealWrap.appendChild(sales);
+        revealWrap.appendChild(revealBar);
 
         card.appendChild(title);
         card.appendChild(hints);
-        card.appendChild(sales);
+        card.appendChild(revealWrap);
 
         card.addEventListener('click', () => handleGuess(side));
         vsContainer.appendChild(card);
@@ -585,29 +629,6 @@ function renderMatchup() {
     vsContainer.insertBefore(vsBadge, vsContainer.children[1]);
 }
 
-function animateSalesCount(el, targetUnits) {
-    if (!el) return;
-    el.classList.add('visible');
-    if (!isMotionOn()) {
-        el.textContent = formatCopies(targetUnits);
-        return;
-    }
-    const duration = 420;
-    const start = performance.now();
-    function step(now) {
-        const t = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - t, 3);
-        const val = Math.round(targetUnits * eased);
-        el.textContent = formatCopies(val);
-        if (t < 1) {
-            requestAnimationFrame(step);
-        } else {
-            el.textContent = formatCopies(targetUnits);
-        }
-    }
-    requestAnimationFrame(step);
-}
-
 function triggerShake(el) {
     if (!isMotionOn() || !el) return;
     el.classList.remove('shake');
@@ -616,62 +637,133 @@ function triggerShake(el) {
 }
 
 function handleGuess(side) {
-    if (!gameActive || answeredThisRound || !currentPair) return;
+    if (!gameActive || answeredThisRound || isRevealing || !currentPair) return;
 
+    const myToken = ++revealToken;
     answeredThisRound = true;
+    isRevealing = true;
 
     const picked = side === 'a' ? currentPair.a : currentPair.b;
     const other = side === 'a' ? currentPair.b : currentPair.a;
     const pickedCorrect = picked.unitsSold >= other.unitsSold;
     const isTie = picked.unitsSold === other.unitsSold;
 
-    animateSalesCount(document.getElementById('sales-a'), currentPair.a.unitsSold);
-    animateSalesCount(document.getElementById('sales-b'), currentPair.b.unitsSold);
-
     document.querySelectorAll('.movie-card').forEach(c => c.classList.add('disabled'));
 
     const pickedCard = document.getElementById(`game-${side}`);
     const otherCard = document.getElementById(`game-${isTie ? side : (side === 'a' ? 'b' : 'a')}`);
+    if (pickedCard) pickedCard.classList.add('picked');
 
-    if (isTie || pickedCorrect) {
-        pickedCard.classList.add('correct');
-        if (!isTie) otherCard.classList.add('wrong');
-        score++;
-        streak++;
-        totalCorrect++;
-        bestStreak = Math.max(bestStreak, streak);
-        stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
-        saveStats(stats);
+    const wrapA = document.getElementById('sales-wrap-a');
+    const wrapB = document.getElementById('sales-wrap-b');
+    const badgeA = document.getElementById('sales-a');
+    const badgeB = document.getElementById('sales-b');
+    const barA = document.getElementById('bar-a');
+    const barB = document.getElementById('bar-b');
 
-        resultTitle.textContent = 'CORRECT! ✓';
-        resultTitle.style.color = '';
-        resultTitle.className = 'result-title correct-text';
-        resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatCopies(picked.unitsSold)}) vs <strong>${other.title}</strong> (${formatCopies(other.unitsSold)}).`;
-        Sound.correct();
-    } else {
-        pickedCard.classList.add('wrong');
-        otherCard.classList.add('correct');
-        triggerShake(pickedCard);
-        streak = 0;
-        totalWrong++;
+    if (wrapA) wrapA.classList.add('visible');
+    if (wrapB) wrapB.classList.add('visible');
 
-        resultTitle.textContent = 'WRONG! ✗';
-        resultTitle.className = 'result-title';
-        resultTitle.style.color = 'var(--secondary-red)';
-        resultDetail.innerHTML = `<strong>${other.title}</strong> sold more: <strong>${formatCopies(other.unitsSold)}</strong> vs <strong>${formatCopies(picked.unitsSold)}</strong> for ${picked.title}.`;
-        Sound.wrong();
+    const maxUnits = Math.max(1, currentPair.a.unitsSold, currentPair.b.unitsSold);
 
-        if (gameMode === 'endless') {
-            gameActive = false;
-            recordRunStats(false);
-            btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
-            toastEl.textContent = `Survival run ended! Final streak: ${score}`;
+    const finalizeVerdict = () => {
+        if (myToken !== revealToken) return;
+
+        [
+            { game: currentPair.a, badge: badgeA, bar: barA },
+            { game: currentPair.b, badge: badgeB, bar: barB }
+        ].forEach(({ game, badge, bar }) => {
+            if (badge) {
+                badge.classList.remove('counting');
+                badge.classList.add('reveal-pop');
+                badge.textContent = formatCopies(game.unitsSold);
+            }
+            if (bar) {
+                bar.style.width = `${Math.min(100, Math.max(0, (game.unitsSold / maxUnits) * 100))}%`;
+            }
+        });
+
+        if (isTie || pickedCorrect) {
+            pickedCard.classList.add('correct');
+            if (isMotionOn()) pickedCard.classList.add('flash-win');
+            if (!isTie) otherCard.classList.add('wrong');
+            score++;
+            streak++;
+            totalCorrect++;
+            bestStreak = Math.max(bestStreak, streak);
+            stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
+            saveStats(stats);
+
+            resultTitle.textContent = 'CORRECT! ✓';
+            resultTitle.style.color = '';
+            resultTitle.className = 'result-title correct-text';
+            resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatCopies(picked.unitsSold)}) vs <strong>${other.title}</strong> (${formatCopies(other.unitsSold)}).`;
+            Sound.correct();
+        } else {
+            pickedCard.classList.add('wrong');
+            otherCard.classList.add('correct');
+            triggerShake(pickedCard);
+            streak = 0;
+            totalWrong++;
+
+            resultTitle.textContent = 'WRONG! ✗';
+            resultTitle.className = 'result-title';
+            resultTitle.style.color = 'var(--secondary-red)';
+            resultDetail.innerHTML = `<strong>${other.title}</strong> sold more: <strong>${formatCopies(other.unitsSold)}</strong> vs <strong>${formatCopies(picked.unitsSold)}</strong> for ${picked.title}.`;
+            Sound.wrong();
+
+            if (gameMode === 'endless') {
+                gameActive = false;
+                recordRunStats(false);
+                btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
+                toastEl.textContent = `Survival run ended! Final streak: ${score}`;
+            }
+        }
+
+        isRevealing = false;
+        updateHud();
+        resultBox.classList.add('visible');
+        btnNext.disabled = false;
+    };
+
+    if (!isMotionOn()) {
+        finalizeVerdict();
+        return;
+    }
+
+    if (badgeA) badgeA.classList.add('counting');
+    if (badgeB) badgeB.classList.add('counting');
+
+    const duration = 1200;
+    const start = performance.now();
+    let lastTick = 0;
+
+    function step(now) {
+        if (myToken !== revealToken) return;
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+
+        const currA = Math.round(currentPair.a.unitsSold * eased);
+        const currB = Math.round(currentPair.b.unitsSold * eased);
+
+        if (badgeA) badgeA.textContent = formatCopies(currA);
+        if (badgeB) badgeB.textContent = formatCopies(currB);
+        if (barA) barA.style.width = `${Math.min(100, Math.max(0, (currA / maxUnits) * 100))}%`;
+        if (barB) barB.style.width = `${Math.min(100, Math.max(0, (currB / maxUnits) * 100))}%`;
+
+        if (now - lastTick >= 95 && t < 0.96) {
+            lastTick = now;
+            playRevealTick(t);
+        }
+
+        if (t < 1) {
+            requestAnimationFrame(step);
+        } else {
+            finalizeVerdict();
         }
     }
 
-    updateHud();
-    resultBox.classList.add('visible');
-    btnNext.disabled = false;
+    requestAnimationFrame(step);
 }
 
 function recordRunStats(won) {
@@ -807,7 +899,7 @@ document.addEventListener('keydown', (e) => {
             e.preventDefault();
             handleGuess('b');
         }
-    } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled) {
+    } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled && !isRevealing) {
         e.preventDefault();
         btnNext.click();
     }

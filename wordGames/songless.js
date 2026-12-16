@@ -118,7 +118,7 @@ let previewStopTimer = null;
 let attempts = 0;
 let guesses = [];
 let gameOver = false;
-let volume = 0.25;
+let volume = 0.10;
 audio.volume = volume;
 
 let endlessScore = 0;

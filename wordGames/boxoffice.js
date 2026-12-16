@@ -53,6 +53,30 @@ let currentBatch = [];
 let currentMode = 'duel'; // 'duel' | 'guess' | 'daily'
 let currentDifficulty = 'normal';
 let dailyDate = '';
+let revealToken = 0;
+let isRevealing = false;
+let revealAudioCtx = null;
+
+function playRevealTick(progress) {
+    if (isAudioMuted()) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+        if (!revealAudioCtx) revealAudioCtx = new AudioCtx();
+        if (revealAudioCtx.state === 'suspended') revealAudioCtx.resume();
+        const now = revealAudioCtx.currentTime;
+        const osc = revealAudioCtx.createOscillator();
+        const gain = revealAudioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320 + progress * 420, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(revealAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    } catch (e) { /* ignore */ }
+}
 
 // Guess-the-rating state
 let guessMovie = null;
@@ -463,7 +487,7 @@ function init() {
                     e.preventDefault();
                     handleGuess('b');
                 }
-            } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled) {
+            } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled && !isRevealing) {
                 e.preventDefault();
                 btnNext.click();
             }
@@ -485,6 +509,8 @@ function startGame() {
     totalWrong = 0;
     gameActive = true;
     answeredThisRound = false;
+    revealToken++;
+    isRevealing = false;
     lifelineUsed = false;
     btnLifeline.disabled = false;
     btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
@@ -561,6 +587,8 @@ function pickRandomMovie(exclude) {
 }
 
 function pickNewGuessMovie() {
+    revealToken++;
+    isRevealing = false;
     guessMovie = queuedGuessMovie || pickRandomMovie(null);
     queuedGuessMovie = pickRandomMovie(guessMovie);
     preloadMoviePoster(queuedGuessMovie);
@@ -588,8 +616,68 @@ function pickNewGuessMovie() {
         <div class="guess-movie-title">${guessMovie.title}</div>
         <div class="guess-movie-meta">${guessMovie.releaseVersion} · ${guessMovie.genre}</div>
         <div class="guess-movie-meta">Directed by ${guessMovie.director}</div>
+        <div class="rating-reveal-wrap" id="guess-reveal-wrap">
+            <div class="rating-badge" id="guess-rating-badge"><i class="fa-solid fa-star"></i> 0.0</div>
+            <div class="reveal-bar"><div class="reveal-bar-fill" id="guess-reveal-bar"></div></div>
+        </div>
     `;
     card.appendChild(info);
+}
+
+function animateGuessReveal(actualRating, isWin, onComplete) {
+    const myToken = ++revealToken;
+    const wrap = document.getElementById('guess-reveal-wrap');
+    const badge = document.getElementById('guess-rating-badge');
+    const bar = document.getElementById('guess-reveal-bar');
+    if (!wrap || !badge || !bar) {
+        onComplete();
+        return;
+    }
+
+    wrap.classList.add('visible');
+    isRevealing = true;
+    guessInput.disabled = true;
+    guessSubmit.disabled = true;
+
+    const finish = () => {
+        if (myToken !== revealToken) return;
+        badge.classList.remove('counting');
+        badge.classList.add('reveal-pop');
+        badge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(actualRating)}`;
+        bar.style.width = `${Math.min(100, Math.max(0, (actualRating / 10) * 100))}%`;
+        bar.style.background = isWin ? 'var(--correct-green)' : 'var(--wrong-red)';
+        isRevealing = false;
+        onComplete();
+    };
+
+    if (!isMotionOn()) {
+        finish();
+        return;
+    }
+
+    badge.classList.add('counting');
+    const duration = 800;
+    const start = performance.now();
+    let lastTick = 0;
+
+    function step(now) {
+        if (myToken !== revealToken) return;
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const curr = actualRating * eased;
+        badge.innerHTML = `<i class="fa-solid fa-star"></i> ${curr.toFixed(1)}`;
+        bar.style.width = `${Math.min(100, Math.max(0, (curr / 10) * 100))}%`;
+        if (now - lastTick >= 95 && t < 0.96) {
+            lastTick = now;
+            playRevealTick(t);
+        }
+        if (t < 1) {
+            requestAnimationFrame(step);
+        } else {
+            finish();
+        }
+    }
+    requestAnimationFrame(step);
 }
 
 function triggerShake(el) {
@@ -620,9 +708,8 @@ function handleGuessSubmit() {
     guessHistory.prepend(row);
 
     if (isCorrect) {
-        guessFeedback.textContent = `Correct! ${guessMovie.title} is rated ${actual.toFixed(1)}.`;
-        guessFeedback.style.color = 'var(--correct-green)';
-        Sound.correct();
+        guessFeedback.textContent = 'Locking in rating...';
+        guessFeedback.style.color = 'var(--accent)';
         const stats = getStats();
         stats.guessGamesPlayed++;
         stats.guessTotalGuesses += guessAttempts;
@@ -630,25 +717,30 @@ function handleGuessSubmit() {
             stats.guessBestScore = guessAttempts;
         }
         saveStats(stats);
-        guessInput.disabled = true;
-        guessSubmit.disabled = true;
-        btnNext.style.display = 'inline-flex';
-        btnNext.disabled = false;
-        btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+        animateGuessReveal(actual, true, () => {
+            guessFeedback.textContent = `Correct! ${guessMovie.title} is rated ${actual.toFixed(1)}.`;
+            guessFeedback.style.color = 'var(--correct-green)';
+            Sound.correct();
+            btnNext.style.display = 'inline-flex';
+            btnNext.disabled = false;
+            btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+        });
     } else if (guessAttempts >= MAX_GUESS_ATTEMPTS) {
-        guessFeedback.textContent = `Out of guesses! It was ${actual.toFixed(1)}.`;
-        guessFeedback.style.color = 'var(--wrong-red)';
-        Sound.wrong();
-        triggerShake(document.getElementById('guess-movie-card'));
+        guessFeedback.textContent = 'Revealing final rating...';
+        guessFeedback.style.color = 'var(--accent)';
         const stats = getStats();
         stats.guessGamesPlayed++;
         stats.guessTotalGuesses += guessAttempts;
         saveStats(stats);
-        guessInput.disabled = true;
-        guessSubmit.disabled = true;
-        btnNext.style.display = 'inline-flex';
-        btnNext.disabled = false;
-        btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+        animateGuessReveal(actual, false, () => {
+            guessFeedback.textContent = `Out of guesses! It was ${actual.toFixed(1)}.`;
+            guessFeedback.style.color = 'var(--wrong-red)';
+            Sound.wrong();
+            triggerShake(document.getElementById('guess-movie-card'));
+            btnNext.style.display = 'inline-flex';
+            btnNext.disabled = false;
+            btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+        });
     } else {
         guessFeedback.textContent = val < actual ? 'Too low! Try higher.' : 'Too high! Try lower.';
         guessFeedback.style.color = 'var(--partial-yellow)';
@@ -679,6 +771,8 @@ function preloadNextRound() {
 
 // ---------------- Duel Mode ----------------
 function loadNextRound() {
+    revealToken++;
+    isRevealing = false;
     answeredThisRound = false;
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
@@ -724,6 +818,11 @@ function renderMatchup() {
         keycap.textContent = key;
         card.appendChild(keycap);
 
+        const pickTag = document.createElement('span');
+        pickTag.className = 'pick-tag';
+        pickTag.textContent = 'Your Pick';
+        card.appendChild(pickTag);
+
         attachMoviePoster(card, movie);
 
         const title = document.createElement('div');
@@ -750,12 +849,22 @@ function renderMatchup() {
         stars.innerHTML = starsHTML(movie.rating);
         card.appendChild(stars);
 
+        const revealWrap = document.createElement('div');
+        revealWrap.className = 'rating-reveal-wrap';
+        revealWrap.id = `rating-wrap-${side}`;
+
         const ratingBadge = document.createElement('div');
         ratingBadge.className = 'rating-badge';
         ratingBadge.id = `rating-${side}`;
-        ratingBadge.style.display = 'none';
-        ratingBadge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
-        card.appendChild(ratingBadge);
+        ratingBadge.innerHTML = `<i class="fa-solid fa-star"></i> 0.0`;
+
+        const revealBar = document.createElement('div');
+        revealBar.className = 'reveal-bar';
+        revealBar.innerHTML = `<div class="reveal-bar-fill" id="bar-${side}"></div>`;
+
+        revealWrap.appendChild(ratingBadge);
+        revealWrap.appendChild(revealBar);
+        card.appendChild(revealWrap);
 
         card.addEventListener('click', () => handleGuess(side));
         vsContainer.appendChild(card);
@@ -768,71 +877,136 @@ function renderMatchup() {
 }
 
 function handleGuess(side) {
-    if (!gameActive || answeredThisRound || !currentPair) return;
+    if (!gameActive || answeredThisRound || isRevealing || !currentPair) return;
 
+    const myToken = ++revealToken;
     answeredThisRound = true;
-    revealPairClues();
+    isRevealing = true;
 
     const picked = side === 'a' ? currentPair.a : currentPair.b;
     const other = side === 'a' ? currentPair.b : currentPair.a;
     const pickedCorrect = picked.rating >= other.rating;
     const isTie = picked.rating === other.rating;
 
-    ['a', 'b'].forEach(s => {
-        const badge = document.getElementById(`rating-${s}`);
-        if (badge) {
-            badge.style.display = 'inline-flex';
-            const movie = s === 'a' ? currentPair.a : currentPair.b;
-            badge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
-        }
-        const stars = document.getElementById(`stars-${s}`);
-        if (stars) stars.style.visibility = 'visible';
-    });
-
     document.querySelectorAll('.movie-card').forEach(c => c.classList.add('disabled'));
 
     const pickedCard = document.getElementById(`movie-${side}`);
     const otherCard = document.getElementById(`movie-${isTie ? side : (side === 'a' ? 'b' : 'a')}`);
+    if (pickedCard) pickedCard.classList.add('picked');
 
-    if (isTie || pickedCorrect) {
-        pickedCard.classList.add('correct');
-        if (isMotionOn()) pickedCard.classList.add('flash-win');
-        if (!isTie) otherCard.classList.add('wrong');
-        score++;
-        streak++;
-        totalCorrect++;
-        const mult = getMultiplier(streak);
-        const gained = Math.round(100 * mult);
-        points += gained;
-        bestStreak = Math.max(bestStreak, streak);
+    const wrapA = document.getElementById('rating-wrap-a');
+    const wrapB = document.getElementById('rating-wrap-b');
+    const badgeA = document.getElementById('rating-a');
+    const badgeB = document.getElementById('rating-b');
+    const barA = document.getElementById('bar-a');
+    const barB = document.getElementById('bar-b');
+    const starsA = document.getElementById('stars-a');
+    const starsB = document.getElementById('stars-b');
 
-        const stats = getStats();
-        if (bestStreak > stats.bestStreak) {
-            stats.bestStreak = bestStreak;
-            saveStats(stats);
+    if (wrapA) wrapA.classList.add('visible');
+    if (wrapB) wrapB.classList.add('visible');
+    if (starsA) starsA.style.visibility = 'visible';
+    if (starsB) starsB.style.visibility = 'visible';
+
+    const finalizeVerdict = () => {
+        if (myToken !== revealToken) return;
+        revealPairClues();
+
+        [
+            { movie: currentPair.a, badge: badgeA, bar: barA, stars: starsA },
+            { movie: currentPair.b, badge: badgeB, bar: barB, stars: starsB }
+        ].forEach(({ movie, badge, bar, stars }) => {
+            if (badge) {
+                badge.classList.remove('counting');
+                badge.classList.add('reveal-pop');
+                badge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
+            }
+            if (bar) bar.style.width = `${Math.min(100, Math.max(0, (movie.rating / 10) * 100))}%`;
+            if (stars) stars.innerHTML = starsHTML(movie.rating);
+        });
+
+        if (isTie || pickedCorrect) {
+            pickedCard.classList.add('correct');
+            if (isMotionOn()) pickedCard.classList.add('flash-win');
+            if (!isTie) otherCard.classList.add('wrong');
+            score++;
+            streak++;
+            totalCorrect++;
+            const mult = getMultiplier(streak);
+            const gained = Math.round(100 * mult);
+            points += gained;
+            bestStreak = Math.max(bestStreak, streak);
+
+            const stats = getStats();
+            if (bestStreak > stats.bestStreak) {
+                stats.bestStreak = bestStreak;
+                saveStats(stats);
+            }
+
+            resultTitle.textContent = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)`;
+            resultTitle.style.color = '';
+            resultTitle.className = 'result-title correct-text';
+            resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatRating(picked.rating)}) vs <strong>${other.title}</strong> (${formatRating(other.rating)}).`;
+            Sound.correct();
+        } else {
+            pickedCard.classList.add('wrong');
+            otherCard.classList.add('correct');
+            triggerShake(pickedCard);
+            streak = 0;
+            totalWrong++;
+            resultTitle.textContent = 'WRONG! Streak reset';
+            resultTitle.className = 'result-title';
+            resultTitle.style.color = 'var(--secondary-red)';
+            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatRating(other.rating)}) beats <strong>${picked.title}</strong> (${formatRating(picked.rating)}).`;
+            Sound.wrong();
         }
 
-        resultTitle.textContent = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)`;
-        resultTitle.style.color = '';
-        resultTitle.className = 'result-title correct-text';
-        resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatRating(picked.rating)}) vs <strong>${other.title}</strong> (${formatRating(other.rating)}).`;
-        Sound.correct();
-    } else {
-        pickedCard.classList.add('wrong');
-        otherCard.classList.add('correct');
-        triggerShake(pickedCard);
-        streak = 0;
-        totalWrong++;
-        resultTitle.textContent = 'WRONG! Streak reset';
-        resultTitle.className = 'result-title';
-        resultTitle.style.color = 'var(--secondary-red)';
-        resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatRating(other.rating)}) beats <strong>${picked.title}</strong> (${formatRating(picked.rating)}).`;
-        Sound.wrong();
+        isRevealing = false;
+        updateHud();
+        resultBox.classList.add('visible');
+        btnNext.disabled = false;
+    };
+
+    if (!isMotionOn()) {
+        finalizeVerdict();
+        return;
     }
 
-    updateHud();
-    resultBox.classList.add('visible');
-    btnNext.disabled = false;
+    if (badgeA) badgeA.classList.add('counting');
+    if (badgeB) badgeB.classList.add('counting');
+
+    const duration = 1150;
+    const start = performance.now();
+    let lastTick = 0;
+
+    function step(now) {
+        if (myToken !== revealToken) return;
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+
+        const currA = currentPair.a.rating * eased;
+        const currB = currentPair.b.rating * eased;
+
+        if (badgeA) badgeA.innerHTML = `<i class="fa-solid fa-star"></i> ${currA.toFixed(1)}`;
+        if (badgeB) badgeB.innerHTML = `<i class="fa-solid fa-star"></i> ${currB.toFixed(1)}`;
+        if (barA) barA.style.width = `${Math.min(100, Math.max(0, (currA / 10) * 100))}%`;
+        if (barB) barB.style.width = `${Math.min(100, Math.max(0, (currB / 10) * 100))}%`;
+        if (starsA) starsA.innerHTML = starsHTML(currA);
+        if (starsB) starsB.innerHTML = starsHTML(currB);
+
+        if (now - lastTick >= 95 && t < 0.96) {
+            lastTick = now;
+            playRevealTick(t);
+        }
+
+        if (t < 1) {
+            requestAnimationFrame(step);
+        } else {
+            finalizeVerdict();
+        }
+    }
+
+    requestAnimationFrame(step);
 }
 
 btnNext.addEventListener('click', () => {

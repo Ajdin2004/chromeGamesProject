@@ -29,21 +29,30 @@
     /* Preload the page's wallpaper image so the first toggle
        shows it instantly instead of a blank fade while the
        browser fetches it on demand. */
-    function preloadWallpaper(url) {
+    function preloadWallpaper(url, onError) {
         if (!url) return;
         var img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        if (onError) img.onerror = onError;
         img.src = url;
     }
 
     function init() {
         var wallpaperUrl = getWallpaperUrl();
+        var isFullscreen = !!(document.body && document.body.getAttribute('data-cg-fullscreen') === '1');
         if (wallpaperUrl) {
-            preloadWallpaper(wallpaperUrl);
-
-            var on = false;
-            try { on = localStorage.getItem(KEY) === '1'; } catch (e) { /* private mode */ }
+            var stored = null;
+            try { stored = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+            var on = isFullscreen ? (stored !== '0') : (stored === '1');
             if (location.search.indexOf('wallpaper=1') !== -1) on = true;
+            if (location.search.indexOf('wallpaper=0') !== -1) on = false;
             apply(on);
+
+            preloadWallpaper(wallpaperUrl, function () {
+                if (isFullscreen) {
+                    apply(false);
+                }
+            });
 
             var btn = document.getElementById('btn-wallpaper');
             if (btn) {

@@ -97,9 +97,17 @@
     let heat = new Uint16Array(0);
     let fuel = new Uint8Array(0);
     let treeStage = new Uint8Array(0);
+    const LIQUID_DISPERSION = { water: 7, acid: 5, oil: 3, lava: 1 };
+    const LIQUID_DENSITY = {
+        [MATERIAL_CODE.oil]: 1,
+        [MATERIAL_CODE.water]: 2,
+        [MATERIAL_CODE.acid]: 3,
+        [MATERIAL_CODE.lava]: 4
+    };
+
     let treeBranch = new Int8Array(0);
+    let flowDir = new Int8Array(0);
     let processed = new Uint8Array(0);
-    let surfaceMoved = new Uint8Array(0);
     let selectedMaterial = 'sand';
     let paused = false;
     let painting = false;
@@ -538,6 +546,7 @@
         fuel.fill(0);
         treeStage.fill(0);
         treeBranch.fill(0);
+        flowDir.fill(0);
         processed.fill(0);
         renderWorld();
         updateParticleCount();
@@ -582,6 +591,7 @@
         fuel[index] = 0;
         treeStage[index] = 0;
         treeBranch[index] = 0;
+        flowDir[index] = 0;
     }
 
     function moveTo(source, target) {
@@ -592,6 +602,7 @@
         fuel[target] = fuel[source];
         treeStage[target] = treeStage[source];
         treeBranch[target] = treeBranch[source];
+        flowDir[target] = flowDir[source];
         clearCell(source);
         processed[source] = 1;
         processed[target] = 1;
@@ -605,6 +616,7 @@
         [fuel[a], fuel[b]] = [fuel[b], fuel[a]];
         [treeStage[a], treeStage[b]] = [treeStage[b], treeStage[a]];
         [treeBranch[a], treeBranch[b]] = [treeBranch[b], treeBranch[a]];
+        [flowDir[a], flowDir[b]] = [flowDir[b], flowDir[a]];
         processed[a] = 1;
         processed[b] = 1;
     }
@@ -928,30 +940,91 @@
         return false;
     }
 
+    function isLighterLiquid(myCode, otherCode) {
+        const myDensity = LIQUID_DENSITY[myCode];
+        const otherDensity = LIQUID_DENSITY[otherCode];
+        return Boolean(myDensity && otherDensity && otherDensity < myDensity);
+    }
+
     function tryLiquidFlow(index, x, y, id) {
-        if (id === 'oil' && y > 0 && grid[index - WIDTH] === WATER_CODE) {
-            swap(index, index - WIDTH);
-            return true;
-        }
-        if (y + 1 < HEIGHT && grid[index + WIDTH] === AIR) return moveTo(index, index + WIDTH);
+        const myCode = grid[index];
 
-        const firstDirection = Math.random() < 0.5 ? -1 : 1;
-        for (const dx of [firstDirection, -firstDirection]) {
-            if (!inside(x + dx, y + 1)) continue;
-            const diagonal = indexOf(x + dx, y + 1);
-            if (grid[diagonal] === AIR) return moveTo(index, diagonal);
-        }
-
-        for (const dx of [firstDirection, -firstDirection]) {
-            const nx = x + dx;
-            if (!inside(nx, y)) continue;
-            const side = indexOf(nx, y);
-            if (grid[side] !== AIR) continue;
-            const sideBelow = y + 1 < HEIGHT ? grid[side + WIDTH] : MATERIAL_CODE.stone;
-            if (sideBelow !== AIR || tickNumber % (id === 'water' ? 3 : 5) === 0) {
-                return moveTo(index, side);
+        // 1. Fall straight down into air or sink through a lighter liquid (e.g. water sinks under oil)
+        if (y + 1 < HEIGHT) {
+            const below = index + WIDTH;
+            if (grid[below] === AIR) return moveTo(index, below);
+            if (isLighterLiquid(myCode, grid[below])) {
+                swap(index, below);
+                return true;
             }
         }
+
+        // Preserve horizontal flow momentum so water spreads smoothly instead of random-walking
+        let dir = flowDir[index];
+        if (!dir) {
+            dir = Math.random() < 0.5 ? -1 : 1;
+            flowDir[index] = dir;
+        }
+
+        // 2. Slide diagonally downward into air or lighter liquid
+        if (y + 1 < HEIGHT) {
+            for (const dx of [dir, -dir]) {
+                const nx = x + dx;
+                if (!inside(nx, y + 1)) continue;
+                const diag = indexOf(nx, y + 1);
+                if (grid[diag] === AIR) {
+                    flowDir[index] = dx;
+                    return moveTo(index, diag);
+                }
+                if (isLighterLiquid(myCode, grid[diag])) {
+                    flowDir[index] = dx;
+                    swap(index, diag);
+                    return true;
+                }
+            }
+        }
+
+        // Lava is thick and viscous; throttle its sideways spread
+        if (id === 'lava' && tickNumber % 3 !== 0) return false;
+
+        // 3. Multi-cell horizontal dispersion (water spreads rapidly and levels flat)
+        const maxDisp = LIQUID_DISPERSION[id] || 4;
+        for (const tryDir of [dir, -dir]) {
+            let bestTarget = -1;
+            let bestIsSwap = false;
+
+            for (let step = 1; step <= maxDisp; step++) {
+                const nx = x + tryDir * step;
+                if (!inside(nx, y)) break;
+                const cand = indexOf(nx, y);
+                const candCode = grid[cand];
+
+                if (candCode === AIR) {
+                    bestTarget = cand;
+                    bestIsSwap = false;
+                    // Stop right at a drop-off so water pours cleanly over ledges
+                    if (y + 1 < HEIGHT && grid[cand + WIDTH] === AIR) break;
+                } else if (isLighterLiquid(myCode, candCode)) {
+                    bestTarget = cand;
+                    bestIsSwap = true;
+                    break;
+                } else {
+                    break;
+                }
+            }
+
+            if (bestTarget !== -1) {
+                flowDir[index] = tryDir;
+                if (bestIsSwap) {
+                    swap(index, bestTarget);
+                    return true;
+                }
+                return moveTo(index, bestTarget);
+            }
+        }
+
+        // Blocked on both sides; flip preference for next tick
+        flowDir[index] = -dir;
         return false;
     }
 
@@ -965,38 +1038,10 @@
         return false;
     }
 
-    function levelWaterSurface() {
-        const preferredDirection = tickNumber % 2 === 0 ? 1 : -1;
-        for (let y = HEIGHT - 1; y >= 0; y--) {
-            for (let offset = 0; offset < WIDTH; offset++) {
-                const x = tickNumber % 2 === 0 ? offset : WIDTH - 1 - offset;
-                const source = indexOf(x, y);
-                if (grid[source] !== WATER_CODE || surfaceMoved[source]) continue;
-                if (y > 0 && grid[source - WIDTH] === WATER_CODE) continue;
-                if (y + 1 < HEIGHT && grid[source + WIDTH] === AIR) continue;
-
-                for (const direction of [preferredDirection, -preferredDirection]) {
-                    const targetX = x + direction;
-                    if (!inside(targetX, y)) continue;
-                    const target = indexOf(targetX, y);
-                    if (grid[target] !== AIR || surfaceMoved[target]) continue;
-                    if (y > 0 && grid[target - WIDTH] === WATER_CODE) continue;
-                    if (y + 1 < HEIGHT && grid[target + WIDTH] === AIR) continue;
-                    if (moveTo(source, target)) {
-                        surfaceMoved[source] = 1;
-                        surfaceMoved[target] = 1;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
     function stepSimulation() {
         tickNumber++;
         worldTimeTicks = (worldTimeTicks + 1) % WORLD_DAY_TICKS;
         processed.fill(0);
-        surfaceMoved.fill(0);
         const leftToRight = tickNumber % 2 === 0;
         for (let y = HEIGHT - 1; y >= 0; y--) {
             for (let offset = 0; offset < WIDTH; offset++) {
@@ -1020,7 +1065,6 @@
                 }
             }
         }
-        levelWaterSurface();
     }
 
     function renderWorld() {
@@ -1121,8 +1165,8 @@
         fuel = new Uint8Array(SIZE);
         treeStage = new Uint8Array(SIZE);
         treeBranch = new Int8Array(SIZE);
+        flowDir = new Int8Array(SIZE);
         processed = new Uint8Array(SIZE);
-        surfaceMoved = new Uint8Array(SIZE);
 
         if (oldGrid.length) {
             for (let y = 0; y < oldHeight; y++) {
