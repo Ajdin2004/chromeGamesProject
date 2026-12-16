@@ -467,18 +467,23 @@
             .boggle-workspace {
                 grid-template-columns: 1fr;
                 grid-template-rows: auto minmax(0, 1fr);
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 102px);
                 gap: 0.55rem;
             }
             .cg-hud-tl {
                 top: calc(max(12px, env(safe-area-inset-top)) + 48px);
                 max-width: calc(100vw - 24px);
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
                 gap: 0.28rem;
             }
+            .cg-hud-tl::-webkit-scrollbar { display: none; }
             .cg-hud-tl .cg-seg {
                 height: auto;
                 min-height: 40px;
                 font-size: 0.68rem;
+                flex-shrink: 0;
             }
             .cg-hud-tl .cg-hud-pill {
                 min-height: 38px;
@@ -486,6 +491,8 @@
                 padding: 0 0.45rem;
                 gap: 0.28rem;
                 font-size: 0.68rem;
+                white-space: nowrap;
+                flex-shrink: 0;
             }
             .cg-hud-tl .cg-seg-btn,
             .cg-hud-tl .diff-btn {
