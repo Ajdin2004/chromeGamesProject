@@ -1,5 +1,15 @@
 'use strict';
 
+// ----- THEME & SHELL SYNC -----
+let theme = window.CG ? window.CG.getTheme() : {
+    bg: 'stars', mode: 'dark', isLight: false, accent: '#e4572e',
+    bg0: '#080d18', bg1: '#101827', bg2: '#172235',
+    ink: '#eef3f8', inkMuted: '#a2afc0', line: '#2d405b', motion: 'on'
+};
+const motionOn = () => !theme || theme.motion === 'on';
+const isMuted = () => (window.CG ? window.CG.isMuted() : false);
+const playSfx = (name) => { if (window.CG) window.CG.sfx(name); };
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('gameWrapper');
@@ -55,12 +65,17 @@ function turnToward(current, target, rate) {
 
 let audio;
 function initAudio() {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (isMuted()) return;
+    if (!audio) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audio = new AC();
+    }
     if (audio.state === 'suspended') audio.resume();
 }
 
 function tone(freq = .1, dur = .1, type = 'sine', vol = .08, end = freq) {
-    if (!audio) return;
+    if (isMuted() || !audio) return;
     const t = audio.currentTime;
     const o = audio.createOscillator();
     const g = audio.createGain();
@@ -83,8 +98,8 @@ const Sound = {
     warning: () => tone(720, .09, 'square', .065, 720),
     flare: () => tone(280, .08, 'triangle', .08, 80),
     boom: (p = 1) => tone(90 * p, .42, 'sawtooth', .16, 22),
-    pickup: () => tone(500, .22, 'sine', .08, 1200),
-    wave: () => [440, 554, 659, 880].forEach((n, i) => setTimeout(() => tone(n, .2, 'triangle', .07, n * 1.05), i * 100))
+    pickup: () => { playSfx('score'); },
+    wave: () => { playSfx('win'); }
 };
 
 function safeGetStorage(key, fallback = null) {
@@ -92,6 +107,28 @@ function safeGetStorage(key, fallback = null) {
 }
 function safeSetStorage(key, value) {
     try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
+const ACE_BADGES = [
+    { id: 'firstKill', label: 'FIRST BLOOD', check: (s) => s.kills >= 1 },
+    { id: 'aceStreak', label: 'ACE 5x', check: (s) => s.bestCombo >= 5 },
+    { id: 'baseBuster', label: 'BASE BUSTER', check: (s) => s.bases >= 1 },
+    { id: 'veteran', label: 'WAVE 5', check: (s) => s.maxWave >= 5 },
+    { id: 'topGun', label: 'TOP GUN 5K', check: (s) => s.bestScore >= 5000 }
+];
+let badgeProgress = (() => {
+    try {
+        return JSON.parse(safeGetStorage('jetfighter_badges') || '{}') || {};
+    } catch (e) { return {}; }
+})();
+
+function updateBadges() {
+    badgeProgress.kills = Math.max(badgeProgress.kills || 0, kills);
+    badgeProgress.bestCombo = Math.max(badgeProgress.bestCombo || 0, bestCombo);
+    badgeProgress.bases = Math.max(badgeProgress.bases || 0, basesDestroyed);
+    badgeProgress.maxWave = Math.max(badgeProgress.maxWave || 0, wave);
+    badgeProgress.bestScore = Math.max(badgeProgress.bestScore || 0, highScore);
+    safeSetStorage('jetfighter_badges', JSON.stringify(badgeProgress));
 }
 
 let state = 'select', paused = false, selected = 'f16', player = null;
@@ -399,7 +436,7 @@ function damage(o, n, weapon = 'cannon') {
     
     o.dead = true;
     Sound.boom(rnd(.75, 1.15));
-    shake = Math.max(shake, 10);
+    if (motionOn()) shake = Math.max(shake, 10);
     burst(o.x, o.y, '#ff5d2e', 35);
     if (o.enemy) explode(o.x, o.y, o.ace ? 1.5 : 1.1);
     
@@ -413,19 +450,25 @@ function damage(o, n, weapon = 'cannon') {
         pts *= Math.min(5, 1 + Math.max(0, combo - 1) * .25);
         score += Math.round(pts); kills++;
         floatTexts.push({ x: o.x, y: o.y, text: `+${Math.round(pts)}`, life: 60, color: o.ace ? '#ff9f43' : '#67e8f9' });
-        if (combo >= 2) floatTexts.push({ x: o.x, y: o.y + 18, text: `${combo}x COMBO`, life: 50, color: '#facc15' });
+        if (combo >= 2) {
+            const medal = combo >= 8 ? 'GODLIKE' : combo >= 5 ? 'ACE STREAK' : combo >= 3 ? 'TRIPLE KILL' : 'DOUBLE KILL';
+            floatTexts.push({ x: o.x, y: o.y + 18, text: `${combo}x ${medal}`, life: 54, color: '#facc15' });
+            playSfx('combo');
+        }
     }
     
     if (bases.includes(o)) {
         score += 500;
         basesDestroyed++;
         explode(o.x, o.y, 2.3);
-        shake = Math.max(shake, 14);
+        if (motionOn()) shake = Math.max(shake, 14);
         crates.push({ x: o.x, y: o.y, r: 16, life: 1800 });
         floatTexts.push({ x: o.x, y: o.y, text: `+500`, life: 75, color: '#fbbf24' });
         floatTexts.push({ x: o.x, y: o.y + 26, text: `MSL REGEN ${(missileRegenInterval() / 60).toFixed(1)}s`, life: 75, color: '#67e8f9' });
+        playSfx('score');
     }
     saveBest();
+    updateBadges();
 }
 
 function saveBest() {
@@ -433,6 +476,7 @@ function saveBest() {
 }
 
 function burst(x, y, color, count) {
+    if (!motionOn()) return;
     for (let i = 0; i < count; i++) {
         const a = rnd(0, TAU), s = rnd(.5, 5);
         particles.push({ x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(15, 45), max: 45, color, size: rnd(2, 6) });
@@ -443,13 +487,15 @@ function burst(x, y, color, count) {
 function explode(x, y, scale = 1) {
     const life = Math.round(22 + scale * 8);
     explosions.push({ x, y, r: scale * 6, maxR: 46 * scale, life, maxLife: life });
-    for (let i = 0; i < Math.round(10 * scale) + 6; i++) {
-        const a = rnd(0, TAU), s = rnd(1, 4.5) * scale;
-        particles.push({ x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(12, 30), max: 30, color: ['#fff3b0', '#ffb347', '#ff7a2e', '#ff5d2e'][i % 4], size: rnd(2.5, 5.5) * scale });
-    }
-    for (let i = 0; i < Math.round(6 * scale) + 3; i++) {
-        const a = rnd(0, TAU), s = rnd(.2, 1.4);
-        particles.push({ x: x + Math.cos(a) * rnd(0, 14 * scale), y: y + Math.sin(a) * rnd(0, 14 * scale), px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(34, 64), max: 64, color: 'rgba(105,105,110,.5)', size: rnd(6, 13) * scale, soft: true, grow: .3 * scale });
+    if (motionOn()) {
+        for (let i = 0; i < Math.round(10 * scale) + 6; i++) {
+            const a = rnd(0, TAU), s = rnd(1, 4.5) * scale;
+            particles.push({ x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(12, 30), max: 30, color: ['#fff3b0', '#ffb347', '#ff7a2e', '#ff5d2e'][i % 4], size: rnd(2.5, 5.5) * scale });
+        }
+        for (let i = 0; i < Math.round(6 * scale) + 3; i++) {
+            const a = rnd(0, TAU), s = rnd(.2, 1.4);
+            particles.push({ x: x + Math.cos(a) * rnd(0, 14 * scale), y: y + Math.sin(a) * rnd(0, 14 * scale), px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(34, 64), max: 64, color: 'rgba(105,105,110,.5)', size: rnd(6, 13) * scale, soft: true, grow: .3 * scale });
+        }
     }
     decals.push({ x, y, r: 16 * scale + 8, life: 900, maxLife: 900 });
     if (decals.length > 40) decals.shift();
@@ -506,7 +552,7 @@ function launch(a, target) {
         speed: Math.max(a.speed + 2.5, 7.5),
         target, enemy: a.enemy, life: 290, trail: [], owner: a
     });
-    if (!a.enemy) shake = Math.max(shake, 3);
+    if (!a.enemy && motionOn()) shake = Math.max(shake, 3);
     return true;
 }
 
@@ -716,7 +762,7 @@ function updateWeapons() {
             else {
                 const isBase = bases.includes(m.target);
                 damage(m.target, m.enemy ? 28 + wave * 2 : (isBase ? 125 : 95), 'missile');
-                m.life = 0; shake = 8;
+                m.life = 0; if (motionOn()) shake = 8;
                 if (!m.target.dead) explode(m.x, m.y, m.enemy ? 1 : 1.25);
             }
         }
@@ -1470,8 +1516,8 @@ function drawObjects() {
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.stroke();
     });
     
-    // cinematic speed streaks
-    if (ui.afterburner) {
+    // cinematic speed streaks (motion-gated)
+    if (ui.afterburner && motionOn()) {
         ctx.save(); ctx.globalAlpha=.22; ctx.strokeStyle='#e0f2fe'; ctx.lineWidth=2;
         for(let i=0;i<24;i++){ const ang=(i/24)*TAU; const len=rnd(35,110); const ox=player.x+Math.cos(ang)*rnd(70,180), oy=player.y+Math.sin(ang)*rnd(70,180); ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox-Math.cos(ang)*len,oy-Math.sin(ang)*len);ctx.stroke(); }
         ctx.restore();
@@ -1486,7 +1532,9 @@ function drawObjects() {
 }
 
 function panel(x, y, w, h) {
-    ctx.fillStyle = 'rgba(3,14,21,.74)'; ctx.strokeStyle = 'rgba(180,235,245,.3)'; ctx.lineWidth = 1;
+    ctx.fillStyle = theme.isLight ? 'rgba(250, 248, 243, 0.90)' : 'rgba(6, 16, 26, 0.80)';
+    ctx.strokeStyle = theme.line || 'rgba(180,235,245,.3)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
 }
 
@@ -1526,43 +1574,77 @@ function drawHUD() {
         ctx.fillRect(0, 0, W, H);
     }
 
-    ctx.textBaseline = 'middle';
-    const s = AIRFRAMES[player.type];
-
-    const compact = W < 760;
-    panel(12, compact ? 58 : 62, compact ? 222 : 258, compact ? 112 : 124);
-    ctx.fillStyle = '#e8f8fb'; ctx.font = '800 14px Outfit'; ctx.textAlign = 'left';
-    ctx.fillText(s.name, 24, compact ? 74 : 78);
-    ctx.font = '600 12px Outfit'; ctx.fillText('HULL', 24, compact ? 95 : 100);
-
-    const hp = player.hp / player.maxHp, hue = hp * 120;
-    drawBar(compact ? 64 : 74, compact ? 90 : 95, compact ? 154 : 180, 10, hp, `hsl(${hue} 85% 48%)`);
-    ctx.fillStyle = '#e8f8fb'; ctx.fillText('AB', 24, compact ? 114 : 121);
-    drawBar(compact ? 64 : 74, compact ? 109 : 116, compact ? 154 : 180, 8, player.boost / 100, ui.afterburner ? '#fb923c' : '#38bdf8');
-    ctx.fillStyle = '#c5dce3';
-    ctx.fillText(`THR ${Math.round(player.throttle * 100)}%   ${Math.round(player.speed * 115)} KTS`, 24, compact ? 136 : 144);
-    if (ui.rtbActive) {
-        ctx.fillStyle = '#34d399'; ctx.font = '800 11px Outfit';
-        ctx.fillText('● RTB: REPAIRING & REARMING', 24, compact ? 154 : 165);
+    const inbound = missiles.filter(m => m.enemy && m.target === player);
+    if ((inbound.length || radarSpike) && motionOn()) {
+        const pulseA = 0.08 + 0.08 * Math.abs(Math.sin(frame * 0.16));
+        ctx.fillStyle = inbound.length ? `rgba(239, 68, 68, ${pulseA})` : `rgba(245, 158, 11, ${pulseA * 0.75})`;
+        ctx.fillRect(0, 0, W, 14);
+        ctx.fillRect(0, H - 14, W, 14);
+        ctx.fillRect(0, 0, 14, H);
+        ctx.fillRect(W - 14, 0, 14, H);
     }
 
-    panel(12, H - (compact ? 78 : 86), compact ? 250 : 270, compact ? 58 : 66);
-    ctx.fillStyle = '#fff'; ctx.font = '600 13px Outfit';
-    ctx.fillText(`MISSILES ${player.missiles}/${s.missiles}  ${'◆ '.repeat(player.missiles)}`, 24, H - (compact ? 56 : 64));
-    ctx.fillText(`FLARES  ${player.flares}/${s.flares}  • Q / FLR`, 24, H - (compact ? 35 : 39));
+    ctx.textBaseline = 'middle';
+    const s = AIRFRAMES[player.type];
+    const hudInk = theme.ink;
+    const hudMuted = theme.inkMuted;
+
+    const compact = W < 760;
+    const topPanelY = compact ? 58 : 62;
+    const topPanelW = compact ? 182 : 258;
+    const topPanelH = compact ? 104 : 124;
+    panel(12, topPanelY, topPanelW, topPanelH);
+    ctx.fillStyle = hudInk; ctx.font = compact ? '800 12px Inter, sans-serif' : '800 14px Inter, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(s.name, 22, topPanelY + 16);
+    ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillText('HULL', 22, topPanelY + 37);
+
+    const hp = player.hp / player.maxHp, hue = hp * 120;
+    drawBar(compact ? 58 : 74, topPanelY + 32, compact ? 124 : 180, 9, hp, `hsl(${hue} 85% 48%)`);
+    ctx.fillStyle = hudInk; ctx.fillText('AB', 22, topPanelY + 57);
+    drawBar(compact ? 58 : 74, topPanelY + 52, compact ? 124 : 180, 7, player.boost / 100, ui.afterburner ? '#fb923c' : theme.accent);
+    ctx.fillStyle = hudMuted;
+    ctx.fillText(`THR ${Math.round(player.throttle * 100)}%  ${Math.round(player.speed * 115)} KTS`, 22, topPanelY + 78);
+    if (ui.rtbActive) {
+        ctx.fillStyle = '#22c55e'; ctx.font = '800 10px "JetBrains Mono", monospace';
+        ctx.fillText('● RTB: REPAIR & REARM', 22, topPanelY + 95);
+    }
+
+    const weapW = compact ? 206 : 270;
+    const weapY = touchDevice ? (compact ? H - 182 : H - 100) : (H - (compact ? 78 : 86));
+    panel(12, weapY, weapW, compact ? 58 : 66);
+    ctx.fillStyle = hudInk; ctx.font = compact ? '700 11px "JetBrains Mono", monospace' : '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(`MSL ${player.missiles}/${s.missiles} ${'◆'.repeat(player.missiles)}`, 22, weapY + 18);
+    ctx.fillText(`FLR ${player.flares}/${s.flares} • Q`, 22, weapY + 44);
     const regenInterval = missileRegenInterval();
     const reloading = player.missiles < s.missiles;
     const regenPct = reloading ? clamp(player.missileRegen / regenInterval, 0, 1) : 1;
-    const regenY = H - (compact ? 49 : 57);
-    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(24, regenY, 140, 4);
-    ctx.fillStyle = reloading ? '#67e8f9' : '#34d399'; ctx.fillRect(24, regenY, 140 * regenPct, 4);
-    ctx.fillStyle = '#9bd5e1'; ctx.font = '600 10px Outfit';
-    ctx.fillText(reloading ? `REGEN ${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : 'FULL', 172, regenY + 2);
+    const regenY = weapY + 29;
+    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.15)'; ctx.fillRect(22, regenY, compact ? 105 : 140, 4);
+    ctx.fillStyle = reloading ? theme.accent : '#22c55e'; ctx.fillRect(22, regenY, (compact ? 105 : 140) * regenPct, 4);
+    ctx.fillStyle = hudMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(reloading ? `${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : 'FULL', compact ? 134 : 170, regenY + 2);
 
-    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 16px Outfit';
-    ctx.fillText(`SCORE ${score}   BEST ${highScore}`, W / 2, 24);
-    if (combo >= 2) { ctx.fillStyle='#facc15'; ctx.font='800 13px Outfit'; ctx.fillText(`${combo}x COMBO`, W/2, 64); }
-    ctx.fillStyle = '#cfe8f0'; ctx.font = '600 14px Outfit'; ctx.fillText(`WAVE ${wave}   ENEMIES ${enemies.length}   BASES ${bases.length}`, W / 2, 47);
+    // Top-left compact score pill on canvas above telemetry on desktop, or top-center
+    const scoreX = compact ? 12 : W / 2;
+    ctx.textAlign = compact ? 'left' : 'center';
+    ctx.fillStyle = theme.isLight ? theme.bg1 : '#06101a';
+    if (compact) {
+        panel(12, 12, 186, 40);
+        ctx.fillStyle = hudInk; ctx.font = '800 12px "JetBrains Mono", monospace';
+        ctx.fillText(`SCR ${score}  HI ${highScore}`, 20, 24);
+        ctx.fillStyle = hudMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`W${wave} • ${enemies.length} AIR • ${bases.length} BASE`, 20, 41);
+    } else {
+        ctx.fillStyle = '#fff'; ctx.font = '800 16px "JetBrains Mono", monospace';
+        ctx.fillText(`SCORE ${score}   BEST ${highScore}`, scoreX, 24);
+        ctx.fillStyle = '#cfe8f0'; ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText(`WAVE ${wave}   ENEMIES ${enemies.length}   BASES ${bases.length}`, scoreX, 46);
+    }
+    if (combo >= 2) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#facc15'; ctx.font = '800 13px "JetBrains Mono", monospace';
+        ctx.fillText(`${combo}x COMBO`, W / 2, compact ? 74 : 66);
+    }
 
     // Off-screen tactical directional indicators
     bases.forEach(b => drawEdgePointer(b, '#ef4444', 'BASE'));
@@ -1609,33 +1691,43 @@ function drawHUD() {
         const ready = player.missiles > 0 && player.missile <= 0;
         ctx.strokeStyle = ready ? '#facc15' : '#94a3b8'; ctx.lineWidth = 2;
         ctx.strokeRect(sx - 25, sy - 25, 50, 50);
-        ctx.fillStyle = ready ? '#facc15' : '#94a3b8'; ctx.font = '800 12px Outfit';
+        ctx.fillStyle = ready ? '#facc15' : '#94a3b8'; ctx.font = '800 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
         ctx.fillText(ready ? 'LOCK [E]' : 'RELOADING', sx, sy - 35);
     }
 
-    const inbound = missiles.filter(m => m.enemy && m.target === player);
     if (inbound.length) {
-        ctx.fillStyle = frame % 24 < 12 ? '#ff302e' : '#fff'; ctx.font = '800 22px Outfit'; ctx.fillText('⚠ MISSILE INBOUND — PRESS [Q] FLARES ⚠', W / 2, 82);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = frame % 24 < 12 ? '#ef4444' : '#fff'; ctx.font = compact ? '800 15px "JetBrains Mono", monospace' : '800 20px "JetBrains Mono", monospace';
+        ctx.fillText('⚠ MISSILE INBOUND [Q] FLARES ⚠', W / 2, compact ? 182 : 84);
         const m = inbound.sort((a, b) => dist(a, player) - dist(b, player))[0];
         const a = Math.atan2(m.y - player.y, m.x - player.x);
-        ctx.save(); ctx.translate(W / 2 + Math.cos(a) * Math.min(W, H) * .35, H / 2 + Math.sin(a) * Math.min(W, H) * .35); ctx.rotate(a);
-        ctx.fillStyle = '#ff302e'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -10); ctx.lineTo(-10, 10); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.translate(W / 2 + Math.cos(a) * Math.min(W, H) * .32, H / 2 + Math.sin(a) * Math.min(W, H) * .32); ctx.rotate(a);
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -10); ctx.lineTo(-10, 10); ctx.fill(); ctx.restore();
     } else if (radarSpike) {
-        ctx.fillStyle = frame % 24 < 12 ? '#ffa02e' : '#fff'; ctx.font = '800 16px Outfit'; ctx.fillText('⚠ ENEMY ON YOUR SIX', W / 2, 82);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = frame % 24 < 12 ? '#f59e0b' : '#fff'; ctx.font = '800 14px "JetBrains Mono", monospace';
+        ctx.fillText('⚠ ENEMY ON YOUR SIX', W / 2, compact ? 182 : 84);
     }
 
     if (bannerTimer) {
+        ctx.textAlign = 'center';
         ctx.globalAlpha = Math.min(1, bannerTimer / 30);
-        const bw = Math.min(W - 40, Math.max(480, banner.length * 14.5));
-        panel(W / 2 - bw / 2, H * .2 - 32, bw, 64);
-        ctx.fillStyle = '#fff'; ctx.font = '800 22px Outfit'; ctx.fillText(banner, W / 2, H * .2); ctx.globalAlpha = 1;
+        const bw = Math.min(W - 28, Math.max(280, banner.length * 12));
+        panel(W / 2 - bw / 2, H * .22 - 28, bw, 56);
+        ctx.fillStyle = hudInk; ctx.font = compact ? '800 14px Inter, sans-serif' : '800 19px Inter, sans-serif'; ctx.fillText(banner, W / 2, H * .22);
+        ctx.globalAlpha = 1;
     }
 
     if (touchDevice) drawTouch();
 }
 
 function drawMinimap() {
-    const mw = 180, mh = 150, x = W - mw - 18, y = 62;
+    const compact = W < 760;
+    const mw = compact ? 128 : 180;
+    const mh = compact ? 104 : 150;
+    const x = W - mw - 12;
+    const y = 60;
     panel(x, y, mw, mh);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 5, mw - 10, mh - 10); ctx.clip();
     if (minimapCanvas) ctx.drawImage(minimapCanvas, x + 5, y + 5, mw - 10, mh - 10);
@@ -1644,102 +1736,195 @@ function drawMinimap() {
     const px = v => x + 5 + clamp(v / WORLD, 0, 1) * (mw - 10);
     const py = v => y + 5 + clamp(v / WORLD, 0, 1) * (mh - 10);
 
-    // Friendly airfield on tactical map
     ctx.fillStyle = '#34d399'; ctx.fillRect(px(friendlyAirfield.x) - 3.5, py(friendlyAirfield.y) - 3.5, 7, 7);
     bases.forEach(b => { ctx.fillStyle = '#ef4444'; ctx.fillRect(px(b.x) - 3.5, py(b.y) - 3.5, 7, 7); });
     enemies.forEach(e => { ctx.fillStyle = e.ace ? '#fbbf24' : '#fb923c'; ctx.fillRect(px(e.x) - 1.5, py(e.y) - 1.5, 3, 3); });
 
-    ctx.strokeStyle='rgba(103,232,249,.35)'; ctx.lineWidth=1; ctx.beginPath(); const rx=x+5+(mw-10)/2, ry=y+5+(mh-10)/2; ctx.moveTo(rx,ry); ctx.lineTo(rx+Math.cos(ui.radarSweep)*(mw-10)*.45,ry+Math.sin(ui.radarSweep)*(mh-10)*.45); ctx.stroke();
+    ctx.strokeStyle = 'rgba(103,232,249,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    const rx = x + 5 + (mw - 10) / 2, ry = y + 5 + (mh - 10) / 2;
+    ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ui.radarSweep) * (mw - 10) * .45, ry + Math.sin(ui.radarSweep) * (mh - 10) * .45); ctx.stroke();
     ctx.fillStyle = '#67e8f9'; ctx.beginPath(); ctx.arc(px(player.x), py(player.y), 4, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.fillStyle = '#fff'; ctx.font = '800 10px Outfit'; ctx.textAlign = 'left'; ctx.fillText('TACTICAL MAP', x + 10, y + 15);
+    ctx.fillStyle = theme.ink; ctx.font = '800 9px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText('RADAR', x + 10, y + 14);
+}
+
+function touchBtnLayout() {
+    const stickX = Math.min(84, W * 0.2);
+    const stickY = H - 78;
+    const gun = { label: 'GUN', x: W - 56, y: H - 64, r: 34 };
+    const msl = { label: 'MSL', x: W - 132, y: H - 104, r: 28 };
+    const flr = { label: 'FLR', x: W - 132, y: H - 44, r: 26 };
+    const ab  = { label: 'AB',  x: W - 56, y: H - 134, r: 26 };
+    return { stickX, stickY, buttons: [gun, msl, flr, ab] };
 }
 
 function drawTouch() {
-    const sy = H * 0.78, sx = Math.min(120, W * .18);
-    
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sx, sy, 48, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(103,232,249,.3)';
-    ctx.beginPath(); ctx.arc(sx + clamp(touch.dx, -35, 35), sy + clamp(touch.dy, -35, 35), 18, 0, TAU); ctx.fill();
-    
-    [['GUN', W - 72, H * 0.78, 40], ['MSL', W - 158, H * 0.65, 34], ['FLR', W - 158, H * 0.88, 30], ['AB', W - 72, H * 0.62, 30]].forEach(b => {
-        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(b[1], b[2], b[3], 0, TAU); ctx.stroke();
-        ctx.fillStyle = b[0] === 'AB' ? 'rgba(251,191,36,.25)' : 'rgba(239,68,68,.25)'; ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = '800 12px Outfit'; ctx.textAlign = 'center'; ctx.fillText(b[0], b[1], b[2]);
+    const lay = touchBtnLayout();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(lay.stickX, lay.stickY, 44, 0, TAU); ctx.stroke();
+    ctx.fillStyle = theme.accentSoft || 'rgba(103,232,249,.35)';
+    ctx.beginPath(); ctx.arc(lay.stickX + clamp(touch.dx, -32, 32), lay.stickY + clamp(touch.dy, -32, 32), 18, 0, TAU); ctx.fill();
+
+    lay.buttons.forEach(b => {
+        ctx.strokeStyle = b.label === 'AB' ? '#f59e0b' : theme.accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = b.label === 'AB' ? 'rgba(251,191,36,.28)' : 'rgba(15,23,42,.62)';
+        ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '800 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x, b.y);
     });
 }
 
 function selectLayout() {
-    const compact = W < 760 || H < 620;
-    const cardW = W < 780 ? Math.min(260, (W - 44) / 3 - 10) : 260;
-    const gap = compact ? 10 : 12;
-    const cardH = compact ? Math.min(260, Math.max(215, H * .43)) : 330;
-    const y = compact ? 120 : 170;
-    return { compact, cardW, gap, cardH, y, start: (W - (cardW * 3 + gap * 2)) / 2 };
+    const stacked = W < 680;
+    if (stacked) {
+        const cardW = Math.min(420, W - 28);
+        const gap = 10;
+        const availH = Math.max(300, H - 220);
+        const cardH = Math.min(118, Math.floor((availH - gap * 2) / 3));
+        const startX = (W - cardW) / 2;
+        const startY = 122;
+        return { stacked: true, compact: true, cardW, gap, cardH, y: startY, start: startX };
+    }
+    const compact = W < 820 || H < 620;
+    const cardW = Math.min(265, (W - 60) / 3 - 10);
+    const gap = 14;
+    const cardH = compact ? Math.min(260, Math.max(210, H * .44)) : 320;
+    const y = compact ? 118 : 162;
+    return { stacked: false, compact, cardW, gap, cardH, y, start: (W - (cardW * 3 + gap * 2)) / 2 };
+}
+
+function drawStatBar(x, y, w, ratio, col) {
+    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, w * clamp(ratio, 0, 1), 5);
 }
 
 function drawSelect() {
     frame++;
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#071e2c'); g.addColorStop(1, '#103b48');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    
-    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 42px Outfit'; ctx.fillText('JET FIGHTER', W / 2, 85);
-    ctx.font = '600 16px Outfit'; ctx.fillStyle = '#9bd5e1'; ctx.fillText(`SELECT AIRFRAME  •  BEST ${highScore}`, W / 2, 122);
-    
-    const { compact, cardW, gap, cardH, y: cardY, start } = selectLayout();
-    
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, theme.bg0);
+    bg.addColorStop(1, theme.bg1);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = theme.ink;
+    ctx.font = W < 540 ? '700 26px "Inknut Antiqua", Georgia, serif' : '700 38px "Inknut Antiqua", Georgia, serif';
+    ctx.fillText('JET FIGHTER', W / 2, W < 540 ? 64 : 80);
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.fillStyle = theme.inkMuted;
+    ctx.fillText(`SELECT AIRFRAME  •  BEST ${highScore}  •  COMBO ${bestCombo}x`, W / 2, W < 540 ? 94 : 114);
+
+    const lay = selectLayout();
+
     Object.entries(AIRFRAMES).forEach(([k, s], i) => {
-        const x = start + i * (cardW + gap), y = cardY, h = cardH;
-        panel(x, y, cardW, h);
-        if (k === selected) { ctx.strokeStyle = s.color; ctx.lineWidth = 3; ctx.strokeRect(x, y, cardW, h); ctx.fillStyle=s.color; ctx.globalAlpha=.14; ctx.fillRect(x+1,y+1,cardW-2,6); ctx.globalAlpha=1; }
+        const x = lay.stacked ? lay.start : lay.start + i * (lay.cardW + lay.gap);
+        const y = lay.stacked ? lay.y + i * (lay.cardH + lay.gap) : lay.y;
+        const w = lay.cardW;
+        const h = lay.cardH;
 
-        // Render full detailed aircraft model on select card
-        const previewJet = {
-            type: k,
-            x: x + cardW / 2,
-            y: y + (compact ? 68 : 94),
-            angle: -Math.PI / 2,
-            throttle: k === selected ? 1 : .85,
-            enemy: false,
-            bank: k === selected ? Math.sin(frame * .04) * .25 : 0,
-            hp: s.hp, maxHp: s.hp
-        };
-        drawJet(previewJet, compact ? 1.55 : 2.1, true);
+        panel(x, y, w, h);
+        if (k === selected) {
+            ctx.strokeStyle = theme.accent;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, w, h);
+        }
 
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fff'; ctx.font = '800 19px Outfit'; ctx.fillText(`${i + 1}  ${s.name}`, x + cardW / 2, y + (compact ? 142 : 172));
-        ctx.fillStyle = s.color; ctx.font = '700 10px Outfit'; ctx.fillText(s.role, x + cardW / 2, y + (compact ? 160 : 192));
-        ctx.font = '600 13px Outfit'; ctx.fillStyle = '#c5dce3';
-        ctx.fillText(`SPEED  ${Math.round(s.speed * 115)} KTS`, x + cardW / 2, y + (compact ? 182 : 220));
-        ctx.fillText(`AGILITY  ${Math.round(s.turn * 1600)}`, x + cardW / 2, y + (compact ? 202 : 246));
-        ctx.fillText(`HULL  ${s.hp}`, x + cardW / 2, y + (compact ? 222 : 272));
-        ctx.fillText(`${s.missiles} MISSILES  •  ${s.flares} FLARES`, x + cardW / 2, y + (compact ? 242 : 300));
+        if (lay.stacked) {
+            const previewJet = {
+                type: k, x: x + 52, y: y + h / 2,
+                angle: -Math.PI / 2, throttle: k === selected ? 1 : .8,
+                enemy: false, bank: k === selected && motionOn() ? Math.sin(frame * .04) * .22 : 0,
+                hp: s.hp, maxHp: s.hp
+            };
+            drawJet(previewJet, 1.25, true);
+
+            const tx = x + 106;
+            const bw = w - 122;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = theme.ink;
+            ctx.font = '800 14px Inter, sans-serif';
+            ctx.fillText(`${i + 1}. ${s.name}`, tx, y + 22);
+            ctx.fillStyle = s.color;
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillText(`${s.role} • ${s.missiles} MSL`, tx, y + 38);
+
+            ctx.fillStyle = theme.inkMuted; ctx.font = '700 9px "JetBrains Mono", monospace';
+            ctx.fillText('SPD', tx, y + 58); drawStatBar(tx + 34, y + 55, bw - 34, s.speed / 9.5, s.color);
+            ctx.fillText('AGI', tx, y + 74); drawStatBar(tx + 34, y + 71, bw - 34, s.turn / 0.1, s.color);
+            ctx.fillText('HUL', tx, y + 90); drawStatBar(tx + 34, y + 87, bw - 34, s.hp / 160, s.color);
+        } else {
+            const previewJet = {
+                type: k, x: x + w / 2, y: y + (lay.compact ? 64 : 88),
+                angle: -Math.PI / 2, throttle: k === selected ? 1 : .85,
+                enemy: false, bank: k === selected && motionOn() ? Math.sin(frame * .04) * .25 : 0,
+                hp: s.hp, maxHp: s.hp
+            };
+            drawJet(previewJet, lay.compact ? 1.5 : 2.0, true);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = theme.ink; ctx.font = '800 17px Inter, sans-serif';
+            ctx.fillText(`${i + 1}  ${s.name}`, x + w / 2, y + (lay.compact ? 130 : 162));
+            ctx.fillStyle = s.color; ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillText(s.role, x + w / 2, y + (lay.compact ? 148 : 182));
+
+            const bx = x + 20;
+            const bw = w - 40;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = theme.inkMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
+            const barBaseY = y + (lay.compact ? 168 : 206);
+            ctx.fillText(`SPD ${Math.round(s.speed * 115)}`, bx, barBaseY);
+            drawStatBar(bx, barBaseY + 12, bw, s.speed / 9.5, s.color);
+            ctx.fillText(`AGI ${Math.round(s.turn * 1600)}`, bx, barBaseY + 28);
+            drawStatBar(bx, barBaseY + 40, bw, s.turn / 0.1, s.color);
+            ctx.fillText(`HULL ${s.hp} • ${s.missiles} MSL`, bx, barBaseY + 56);
+            drawStatBar(bx, barBaseY + 68, bw, s.hp / 160, s.color);
+        }
     });
-    
-    ctx.fillStyle = '#fff'; ctx.font = '800 17px Outfit'; ctx.fillText('PRESS SPACE / ENTER OR TAP SELECTED JET TO DEPLOY', W / 2, compact ? H - 60 : 550);
-    ctx.font = '600 13px Outfit'; ctx.fillStyle = '#91b9c3'; ctx.fillText('WASD / ARROWS fly  •  SPACE cannon  •  E missile  •  Q flare  •  SHIFT afterburner  •  P pause', W / 2, compact ? H - 34 : 585);
-    ctx.font = '600 12px Outfit'; ctx.fillStyle = '#7fb8c6'; ctx.fillText('FLY OVER FRIENDLY AIRFIELD TO REPAIR & REARM  •  DESTROY ENEMY BASES TO SPEED UP MISSILE REGEN', W / 2, compact ? H - 14 : 610);
+
+    // Unlocked Ace Badges row
+    const badgeY = lay.stacked ? (lay.y + 3 * (lay.cardH + lay.gap) + 18) : (lay.y + lay.cardH + 26);
+    const unlockedList = ACE_BADGES.filter(b => b.check(badgeProgress)).map(b => `★ ${b.label}`);
+    ctx.textAlign = 'center';
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillStyle = unlockedList.length ? theme.accent : theme.inkMuted;
+    ctx.fillText(unlockedList.length ? unlockedList.join('   ') : 'BADGES: SCORE KILLS & DESTROY BASES TO UNLOCK', W / 2, badgeY);
+
+    ctx.fillStyle = theme.ink;
+    ctx.font = '800 14px Inter, sans-serif';
+    ctx.fillText('PRESS SPACE / ENTER OR TAP AIRFRAME TO DEPLOY', W / 2, H - 46);
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.fillStyle = theme.inkMuted;
+    ctx.fillText('WASD Fly • Space Gun • E Missile • Q Flare • Shift AB • P Pause', W / 2, H - 22);
 }
 
 function drawGameOver() {
-    ctx.fillStyle = 'rgba(2,8,12,.8)'; ctx.fillRect(0, 0, W, H);
-    panel(W / 2 - 220, H / 2 - 170, 440, 340);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ff665d'; ctx.font = '800 36px Outfit'; ctx.fillText('AIRCRAFT LOST', W / 2, H / 2 - 110);
-    
-    ctx.fillStyle = '#fff'; ctx.font = '800 22px Outfit'; ctx.fillText(`SCORE  ${score}`, W / 2, H / 2 - 50);
-    ctx.font = '600 17px Outfit'; ctx.fillText(`WAVE REACHED  ${wave}`, W / 2, H / 2); ctx.fillText(`KILLS  ${kills}   •   BASES  ${basesDestroyed}   •   BEST COMBO  ${bestCombo}x`, W / 2, H / 2 + 35); ctx.fillText(`TRAVEL  ${Math.round(distanceTravelled / 60)} KM`, W / 2, H / 2 + 70); ctx.fillText(`BEST  ${highScore}`, W / 2, H / 2 + 105);
-    
-    ctx.fillStyle = '#67e8f9'; ctx.font = '800 15px Outfit'; ctx.fillText('SPACE / TAP TO RETURN TO AIRCRAFT SELECT', W / 2, H / 2 + 145);
+    ctx.fillStyle = 'rgba(2,8,12,.76)'; ctx.fillRect(0, 0, W, H);
+    const pw = Math.min(420, W - 28);
+    panel(W / 2 - pw / 2, H / 2 - 165, pw, 330);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444'; ctx.font = '700 30px "Inknut Antiqua", Georgia, serif'; ctx.fillText('AIRCRAFT LOST', W / 2, H / 2 - 108);
+
+    ctx.fillStyle = theme.ink; ctx.font = '800 22px "JetBrains Mono", monospace'; ctx.fillText(`SCORE  ${score}`, W / 2, H / 2 - 52);
+    ctx.font = '600 15px Inter, sans-serif';
+    ctx.fillText(`WAVE REACHED  ${wave}`, W / 2, H / 2 - 8);
+    ctx.fillText(`KILLS  ${kills}  •  BASES  ${basesDestroyed}  •  BEST COMBO  ${bestCombo}x`, W / 2, H / 2 + 26);
+    ctx.fillText(`TRAVEL  ${Math.round(distanceTravelled / 60)} KM`, W / 2, H / 2 + 60);
+    ctx.fillText(`BEST SCORE  ${highScore}`, W / 2, H / 2 + 94);
+
+    ctx.fillStyle = theme.accent; ctx.font = '800 14px Inter, sans-serif'; ctx.fillText('SPACE / TAP TO RETURN TO HANGAR', W / 2, H / 2 + 136);
 }
 
 function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (state === 'select') { drawSelect(); return; }
-    
+
     ctx.save();
-    if (shake) ctx.translate(rnd(-shake, shake), rnd(-shake, shake));
+    if (shake && motionOn()) ctx.translate(rnd(-shake, shake), rnd(-shake, shake));
     ctx.translate(W / 2, H / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x - W / (2 * cam.zoom), -cam.y - H / (2 * cam.zoom));
-    
+
     drawTerrain(); drawObjects(); ctx.restore(); drawHUD();
     if (state === 'gameover') drawGameOver();
 }
@@ -1759,14 +1944,19 @@ requestAnimationFrame(loop);
 
 function setPaused(v) {
     if (state !== 'playing' && v) return;
-    paused = v; 
-    document.getElementById('pauseOverlay')?.classList.toggle('show', v); 
+    paused = v;
+    document.getElementById('pauseOverlay')?.classList.toggle('open', v);
     document.getElementById('pauseBtn')?.classList.toggle('active', v);
 }
 
 function choose(n) { selected = ['f16', 'mig29', 'su27'][n] || selected; }
 
 addEventListener('keydown', e => {
+    const helpOv = document.getElementById('helpOverlay');
+    if (helpOv && helpOv.classList.contains('open')) {
+        if (e.key === 'Escape') helpOv.classList.remove('open');
+        return;
+    }
     initAudio(); keys[e.key] = true; keys[e.key.toLowerCase()] = true;
     if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
     if (state === 'select') {
@@ -1788,21 +1978,28 @@ canvas.addEventListener('pointerdown', e => {
     initAudio(); const p = pointerPos(e);
     if (state === 'gameover') { state = 'select'; return; }
     if (state === 'select') {
-        const { cardW: cw, gap, start, y: cardY, cardH } = selectLayout();
-        for (let i = 0; i < 3; i++) { if (p.x > start + i * (cw + gap) && p.x < start + i * (cw + gap) + cw && p.y > cardY && p.y < cardY + cardH) { choose(i); startGame(); return; } }
+        const lay = selectLayout();
+        for (let i = 0; i < 3; i++) {
+            const cx = lay.stacked ? lay.start : lay.start + i * (lay.cardW + lay.gap);
+            const cy = lay.stacked ? lay.y + i * (lay.cardH + lay.gap) : lay.y;
+            if (p.x > cx && p.x < cx + lay.cardW && p.y > cy && p.y < cy + lay.cardH) {
+                choose(i); startGame(); return;
+            }
+        }
         return;
     }
     if (paused || !touchDevice) return;
     canvas.setPointerCapture(e.pointerId);
-    
-    // Updated touch bounds mapped to dynamic percentages used in drawTouch()
-    if (p.x < W * 0.35 && p.y > H * 0.5) {
-        touch.stick = { id: e.pointerId, x: Math.min(120, W * .18), y: H * .78 };
+
+    const tLay = touchBtnLayout();
+    const gun = tLay.buttons[0], msl = tLay.buttons[1], flr = tLay.buttons[2], ab = tLay.buttons[3];
+    if (p.x < W * 0.4 && p.y > H * 0.5) {
+        touch.stick = { id: e.pointerId, x: tLay.stickX, y: tLay.stickY };
         touch.dx = p.x - touch.stick.x; touch.dy = p.y - touch.stick.y;
-    } else if (Math.hypot(p.x - (W - 72), p.y - (H * 0.78)) < 55) touch.cannon = true;
-    else if (Math.hypot(p.x - (W - 158), p.y - (H * 0.65)) < 48) launch(player, lastLock);
-    else if (Math.hypot(p.x - (W - 158), p.y - (H * 0.88)) < 45) deployFlares(player);
-    else if (Math.hypot(p.x - (W - 72), p.y - (H * 0.62)) < 42) keys.Shift = true;
+    } else if (Math.hypot(p.x - gun.x, p.y - gun.y) < gun.r + 14) touch.cannon = true;
+    else if (Math.hypot(p.x - msl.x, p.y - msl.y) < msl.r + 12) launch(player, lastLock);
+    else if (Math.hypot(p.x - flr.x, p.y - flr.y) < flr.r + 12) deployFlares(player);
+    else if (Math.hypot(p.x - ab.x, p.y - ab.y) < ab.r + 12) keys.Shift = true;
 });
 
 canvas.addEventListener('pointermove', e => {
@@ -1813,7 +2010,37 @@ canvas.addEventListener('pointermove', e => {
 
 function pointerUp(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick = null; touch.dx = touch.dy = 0; } touch.cannon = false; keys.Shift = false; }
 canvas.addEventListener('pointerup', pointerUp); canvas.addEventListener('pointercancel', pointerUp);
-document.getElementById('pauseBtn')?.addEventListener('click', () => setPaused(!paused)); document.getElementById('resumeBtn')?.addEventListener('click', () => setPaused(false));
+
+document.getElementById('resumeBtn')?.addEventListener('click', () => setPaused(false));
 document.getElementById('restartBtn')?.addEventListener('click', () => { setPaused(false); state = 'select'; });
+document.getElementById('closeHelpBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
+document.getElementById('helpDoneBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing' && !paused) setPaused(true); });
 addEventListener('blur', () => { if (state === 'playing' && !paused) setPaused(true); });
+
+if (window.CG) {
+    CG.mountActions({
+        hubHref: '../index.html',
+        extraButtons: [
+            {
+                id: 'pauseBtn',
+                title: 'Pause (P)',
+                iconHtml: '<i class="fa-solid fa-pause"></i>',
+                onClick: () => setPaused(!paused)
+            },
+            {
+                id: 'helpBtn',
+                title: 'Flight Manual & Controls',
+                iconHtml: '<i class="fa-solid fa-circle-question"></i>',
+                onClick: () => {
+                    const ov = document.getElementById('helpOverlay');
+                    const opening = !ov.classList.contains('open');
+                    ov.classList.toggle('open', opening);
+                    if (opening && state === 'playing' && !paused) setPaused(true);
+                    playSfx(opening ? 'open' : 'close');
+                }
+            }
+        ]
+    });
+    CG.onThemeChange((nextTheme) => { theme = nextTheme; });
+}

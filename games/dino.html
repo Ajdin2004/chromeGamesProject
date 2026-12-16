@@ -2,114 +2,284 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Chrome Dino · Custom Studio</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/dino.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
-        
-        /* Full Screen Reset */
-        body {
-            background: #0b0d19; overflow: hidden; height: 100vh; width: 100vw;
-            color: #000000; position: relative; touch-action: none;
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        
-        /* Floating Header Overlay */
-        .header {
-            position: absolute; top: 1.5rem; left: 1.5rem; right: 1.5rem; z-index: 10;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-        .back { color: #d3d3d5; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; transition: 0.2s; }
-        .back:hover { color: #00f2fe; }
-        
-        /* Full Screen Game Wrapper */
+
         .game-wrapper {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            background: #000000; z-index: 1;
-            display: flex; align-items: center; justify-content: center; /* Added Flexbox */
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        canvas { display: block; width: 100%; height: 100%; background: transparent; }
-        
-        /* Floating Info Bar */
-        .info {
-            position: absolute; bottom: 1.5rem; width: 100%; z-index: 10;
-            display: flex; justify-content: center; gap: 1.8rem;
-            font-weight: 400; color: #94a3b8; font-size: 0.85rem; flex-wrap: wrap;
-        }
-        .info i { margin-right: 0.25rem; color: #4facfe; }
 
-        /* --- UPGRADED PIXEL EDITOR CSS --- */
-        .editor-overlay {
-            position: absolute; inset: 0; background: rgba(11, 13, 25, 0.98);
-            display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100;
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
         }
-        .editor-overlay.show { display: flex; }
-        
-        .editor-toolbar { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; width: 320px; }
-        .tool-btn { 
-            background: #1e293b; color: #94a3b8; border: 1px solid #334155; 
-            padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
-            cursor: pointer; flex: 1; transition: 0.2s;
-        }
-        .tool-btn.active { background: #00f2fe; color: #000; border-color: #00f2fe; }
-        .tool-btn:hover:not(.active) { background: #334155; color: #fff; }
-        .tool-btn.danger { background: #ef4444; color: #fff; border-color: #ef4444; flex: 0.3; }
 
-        /* Fixed Grid Scaling (320px divides perfectly by 32 into 10px squares) */
+        /* Touch zone indicators on coarse pointers */
+        .dino-touch-hints {
+            display: none;
+            gap: 0.5rem;
+            pointer-events: none;
+        }
+
+        @media (pointer: coarse) {
+            .dino-touch-hints {
+                display: flex;
+            }
+        }
+
+        .dino-touch-pill {
+            height: 32px;
+            padding: 0 0.65rem;
+            font-size: 0.7rem;
+            opacity: 0.85;
+        }
+
+        /* Custom Dino Studio inside .cg-card */
+        .editor-card {
+            max-width: 420px;
+        }
+
+        .editor-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            background: var(--bg-2);
+            color: var(--ink-muted);
+            border: var(--b-w) solid var(--line-soft);
+            padding: 0.42rem 0.62rem;
+            border-radius: var(--r-sm);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            flex: 1;
+            min-width: 70px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+
+        .tool-btn:hover {
+            border-color: var(--line);
+            color: var(--ink);
+        }
+
+        .tool-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border-color: var(--accent);
+        }
+
+        .tool-btn.danger {
+            background: var(--wrong-dim);
+            color: var(--wrong-red);
+            border-color: var(--wrong-red);
+            flex: 0.45;
+            min-width: 42px;
+        }
+
+        .preset-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .preset-label {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--ink-muted);
+            margin-right: 0.15rem;
+        }
+
+        .pixel-grid-wrap {
+            display: flex;
+            justify-content: center;
+        }
+
         .pixel-grid {
-            display: grid; grid-template-columns: repeat(32, 1fr); 
-            width: 320px; height: 320px; background: rgba(255,255,255,0.05); 
-            border: 2px solid #00f2fe; cursor: crosshair; box-shadow: 0 10px 30px rgba(0, 242, 254, 0.1);
+            display: grid;
+            grid-template-columns: repeat(32, 1fr);
+            width: min(320px, 78vw);
+            height: min(320px, 78vw);
+            background: var(--bg-0);
+            border: var(--b-w) solid var(--accent);
+            border-radius: var(--r-sm);
+            cursor: crosshair;
+            touch-action: none;
+            overflow: hidden;
         }
-        .pixel { border: 1px solid rgba(255,255,255,0.03); user-select: none; }
-        .pixel.active { background: #00f2fe; border-color: #00f2fe; }
-        
-        .editor-btns { margin-top: 1rem; width: 320px; }
-        .btn-play { 
-            width: 100%; background: #00f2fe; color: #000; border: none; 
-            padding: 0.8rem; border-radius: 8px; font-weight: 800; font-size: 1rem;
-            cursor: pointer; transition: 0.2s;
+
+        .pixel {
+            border: 1px solid var(--line-soft);
+            user-select: none;
         }
-        .btn-play:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 242, 254, 0.3); }
+
+        .pixel.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .help-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.84rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
+        }
+
+        .help-list strong {
+            color: var(--ink);
+        }
+
+        .help-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.42rem 0.65rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
+
+        .help-key {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.52rem;
+                font-size: 0.68rem;
+                gap: 0.3rem;
+            }
+        }
     </style>
 </head>
-<body>
-    <div class="header">
-        <a href="../index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h2 style="font-weight: 600; font-size: 1.2rem; letter-spacing: 0.5px; color:#d3d3d5;">Dino Studio</h2>
-        <span style="font-size: 0.8rem; color: #64748b;"><i class="fa-regular fa-star"></i> High: <span id="highDisplay">0</span></span>
+<body data-cg-no-stars="1">
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill">Score <strong id="scoreDisplay">0</strong></div>
+        <div class="cg-hud-pill">Best <strong id="highDisplay">0</strong></div>
+        <div class="cg-hud-pill">Spd <strong id="speedDisplay">1.0x</strong></div>
+        <div class="cg-hud-pill" id="grazePill" style="display:none;">Graze <strong id="grazeDisplay">x1</strong></div>
     </div>
-    
-    <div class="game-wrapper">
-        <canvas id="gameCanvas"></canvas>
-        
-        <!-- UPGRADED EDITOR OVERLAY -->
-        <div id="editorOverlay" class="editor-overlay">
-            <div class="editor-toolbar">
-                <button id="btnFrame0" class="tool-btn active">Frame 1</button>
-                <button id="btnFrame1" class="tool-btn">Frame 2</button>
-                <button id="btnCopy" class="tool-btn" style="flex: 1.2;"><i class="fa-solid fa-copy"></i> Copy to Other</button>
+
+    <div class="cg-hud-bl dino-touch-hints">
+        <div class="cg-hud-pill dino-touch-pill"><i class="fa-solid fa-arrow-down"></i> Left Half: Duck</div>
+        <div class="cg-hud-pill dino-touch-pill"><i class="fa-solid fa-arrow-up"></i> Right Half: Jump</div>
+    </div>
+
+    <div class="game-wrapper" id="gameWrapper">
+        <canvas id="gameCanvas" aria-label="Chrome Dino game canvas"></canvas>
+    </div>
+
+    <!-- Custom Dino Studio Overlay -->
+    <div id="editorOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Custom Dino Studio">
+        <div class="cg-card editor-card">
+            <div class="editor-head">
+                <div class="cg-card-title"><i class="fa-solid fa-palette"></i> Dino Studio</div>
+                <button type="button" id="closeEditorBtn" class="cg-popover-close" aria-label="Close Studio">&times;</button>
+            </div>
+            <div class="preset-row">
+                <span class="preset-label">Presets</span>
+                <button type="button" id="presetClassicBtn" class="cg-mini-seg-btn">Classic</button>
+                <button type="button" id="presetCyberBtn" class="cg-mini-seg-btn">Cyber</button>
+                <button type="button" id="presetGhostBtn" class="cg-mini-seg-btn">Ghost</button>
             </div>
             <div class="editor-toolbar">
-                <button id="btnBrush" class="tool-btn active"><i class="fa-solid fa-paintbrush"></i> Brush</button>
-                <button id="btnEraser" class="tool-btn"><i class="fa-solid fa-eraser"></i> Eraser</button>
-                <button id="clearDinoBtn" class="tool-btn danger" title="Clear Grid"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" id="btnFrame0" class="tool-btn active">Frame 1</button>
+                <button type="button" id="btnFrame1" class="tool-btn">Frame 2</button>
+                <button type="button" id="btnCopy" class="tool-btn"><i class="fa-solid fa-copy"></i> Mirror</button>
             </div>
-            <div id="pixelGrid" class="pixel-grid"></div>
-            <div class="editor-btns">
-                <button id="saveDinoBtn" class="btn-play"><i class="fa-solid fa-play"></i> START GAME</button>
+            <div class="editor-toolbar">
+                <button type="button" id="btnBrush" class="tool-btn active"><i class="fa-solid fa-paintbrush"></i> Brush</button>
+                <button type="button" id="btnEraser" class="tool-btn"><i class="fa-solid fa-eraser"></i> Eraser</button>
+                <button type="button" id="clearDinoBtn" class="tool-btn danger" title="Clear Grid"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <div class="pixel-grid-wrap">
+                <div id="pixelGrid" class="pixel-grid"></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" id="saveDinoBtn" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Save &amp; Run</button>
             </div>
         </div>
     </div>
-    
-    <div class="info">
-        <span><i class="fa-regular fa-keyboard"></i> Space / ↑ / Tap</span>
-        <span><i class="fa-solid fa-arrow-down"></i> Duck</span>
-        <span id="openEditorBtn" style="cursor:pointer; color:#00f2fe; font-weight: 600; transition: 0.2s; text-shadow: 0 0 4px rgba(0,0,0,0.5);">
-            <i class="fa-solid fa-palette"></i> Edit Dino
-        </span>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Paused">
+        <div class="cg-card">
+            <div class="cg-card-title">Paused</div>
+            <div class="cg-card-sub">Take a breather before the next cactus cluster.</div>
+            <div class="cg-btn-row">
+                <button type="button" id="resumeBtn" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
+                <button type="button" id="restartPauseBtn" class="cg-btn-ghost"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+                <button type="button" id="pauseOpenEditorBtn" class="cg-btn-ghost"><i class="fa-solid fa-palette"></i> Studio</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Overlay -->
+    <div id="helpOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+        <div class="cg-card">
+            <div class="editor-head">
+                <div class="cg-card-title">Chrome Dino · Controls</div>
+                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help">&times;</button>
+            </div>
+            <div class="help-list">
+                <div class="help-row"><span>Jump (hold for higher)</span><span class="help-key">Space / ↑ / Tap Right</span></div>
+                <div class="help-row"><span>Duck / Fast-Fall</span><span class="help-key">↓ / Swipe / Tap Left</span></div>
+                <div class="help-row"><span>Pause / Resume</span><span class="help-key">P / Esc</span></div>
+                <div class="help-row"><span>Near-Miss Graze</span><span class="help-key">+15 × Streak</span></div>
+                <div class="help-row"><span>Milestone Burst</span><span class="help-key">Every 100 / 500 pts</span></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;">Got it</button>
+            </div>
+        </div>
     </div>
 
     <script src="dino.js"></script>

@@ -1,20 +1,43 @@
+'use strict';
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+const scoreSpan = document.getElementById('scoreDisplay');
+const highSpan = document.getElementById('highDisplay');
 const currencySpan = document.getElementById('currencyDisplay');
 const shopCurrencySpan = document.getElementById('shopCurrency');
+const trafficModeBtn = document.getElementById('trafficModeBtn');
+const trafficModeLabel = document.getElementById('trafficModeLabel');
+const streakPill = document.getElementById('streakPill');
+const streakSpan = document.getElementById('streakDisplay');
+
 const shopOverlay = document.getElementById('shopOverlay');
 const shopList = document.getElementById('shopList');
 const upgradeList = document.getElementById('upgradeList');
-const achToast = document.getElementById('achievementToast');
-const achText = document.getElementById('achText');
+const achList = document.getElementById('achList');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const helpOverlay = document.getElementById('helpOverlay');
 
-// ----- AUDIO SYNTHESIZER -----
-let audioCtx = null;
-let engineOsc1 = null;
-let engineOsc2 = null;
-let engineGain = null;
-let engineFilter = null;
-let masterGain = null;
+// ----- THEME & SHELL SYNC -----
+let theme = window.CG ? window.CG.getTheme() : {
+    bg: 'stars', mode: 'dark', isLight: false, accent: '#e4572e',
+    bg0: '#080d18', bg1: '#101827', bg2: '#172235',
+    ink: '#eef3f8', inkMuted: '#a2afc0', line: '#2d405b', motion: 'on'
+};
+
+function motionOn() {
+    return !theme || theme.motion === 'on';
+}
+
+function isMuted() {
+    return window.CG ? window.CG.isMuted() : false;
+}
+
+function playSfx(name) {
+    if (window.CG) window.CG.sfx(name);
+}
+
+// ----- STORAGE HELPERS -----
 function safeGetStorage(key, fallback = null) {
     try { return localStorage.getItem(key); } catch (e) { return fallback; }
 }
@@ -28,24 +51,46 @@ function safeGetJson(key, fallback) {
     } catch (e) { return fallback; }
 }
 
-let gameVolume = parseFloat(safeGetStorage('highway_volume')) || 0.8;
+// ----- AUDIO SYNTHESIZER (Synced with CG.isMuted) -----
+let audioCtx = null;
+let engineOsc1 = null;
+let engineOsc2 = null;
+let engineGain = null;
+let engineFilter = null;
+let masterGain = null;
+let gameVolume = parseFloat(safeGetStorage('highway_volume'));
+if (Number.isNaN(gameVolume)) gameVolume = 0.8;
+
+function syncMasterVolume() {
+    if (masterGain && audioCtx) {
+        const target = (isMuted() || paused || gameState !== STATE_PLAYING) ? 0 : gameVolume;
+        masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.03);
+    }
+}
 
 function initAudio() {
+    if (isMuted()) return;
     if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(gameVolume, audioCtx.currentTime);
         masterGain.connect(audioCtx.destination);
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    startEngineSound();
+    if (gameState === STATE_PLAYING && !paused) startEngineSound();
+    syncMasterVolume();
 }
 
 function startEngineSound() {
-    if (engineOsc1 || !audioCtx) return;
-
+    if (isMuted() || !audioCtx) return;
+    if (engineOsc1) {
+        syncMasterVolume();
+        return;
+    }
     engineGain = audioCtx.createGain();
-    engineGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    engineGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
 
     engineFilter = audioCtx.createBiquadFilter();
     engineFilter.type = 'lowpass';
@@ -66,128 +111,115 @@ function startEngineSound() {
 
     engineOsc1.start();
     engineOsc2.start();
+    syncMasterVolume();
 }
 
 function updateEngineAudio(rpm, gear, isShift) {
-    if (!audioCtx || !engineOsc1 || !engineGain) return;
+    if (isMuted() || !audioCtx || !engineOsc1 || !engineGain) return;
     const now = audioCtx.currentTime;
-
     const pitch = 35 + (rpm / 8000) * (90 + gear * 25);
     engineOsc1.frequency.setTargetAtTime(pitch, now, 0.04);
     engineOsc2.frequency.setTargetAtTime(pitch * 1.5, now, 0.04);
-
     const cutoff = 400 + (rpm / 8000) * 1800;
     engineFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
-
     if (isShift) {
         engineGain.gain.setValueAtTime(0.02, now);
-        engineGain.gain.exponentialRampToValueAtTime(0.06, now + 0.12);
+        engineGain.gain.exponentialRampToValueAtTime(0.055, now + 0.12);
     }
 }
 
 function stopEngineSound() {
     if (engineGain && audioCtx) {
-        engineGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.12);
+        engineGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.1);
+        const o1 = engineOsc1;
+        const o2 = engineOsc2;
+        engineOsc1 = null;
+        engineOsc2 = null;
         setTimeout(() => {
-            if (engineOsc1) { engineOsc1.stop(); engineOsc1 = null; }
-            if (engineOsc2) { engineOsc2.stop(); engineOsc2 = null; }
-        }, 130);
+            try { if (o1) o1.stop(); } catch (e) { /* ignore */ }
+            try { if (o2) o2.stop(); } catch (e) { /* ignore */ }
+        }, 120);
     }
 }
 
 const Sound = {
     shift() {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        if (isMuted() || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(140, audioCtx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.09);
         gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
-        osc.connect(gain); gain.connect(masterGain);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.09);
     },
     crash() {
-        if (!audioCtx) return;
         stopEngineSound();
+        playSfx('hit');
+        playSfx('fail');
+        if (isMuted() || !audioCtx) return;
         const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(130, now);
         osc.frequency.exponentialRampToValueAtTime(20, now + 0.45);
-        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.setValueAtTime(0.32, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.connect(gain); gain.connect(masterGain);
-        osc.start(now); osc.stop(now + 0.45);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.45);
     },
     bump() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.15);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain); gain.connect(masterGain);
-        osc.start(now); osc.stop(now + 0.15);
+        playSfx('hit');
     },
     honk() {
-        if (!audioCtx) return;
+        if (isMuted() || !audioCtx) return;
         const now = audioCtx.currentTime;
-        const osc1 = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc1.type = 'sawtooth'; osc2.type = 'sawtooth';
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
         osc1.frequency.setValueAtTime(400, now);
         osc2.frequency.setValueAtTime(490, now);
-        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.setValueAtTime(0.14, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc1.connect(gain); osc2.connect(gain); gain.connect(masterGain);
-        osc1.start(now); osc2.start(now);
-        osc1.stop(now + 0.25); osc2.stop(now + 0.25);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(masterGain);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.25);
+        osc2.stop(now + 0.25);
     },
-    powerup() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.exponentialRampToValueAtTime(850, now + 0.2);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(gain); gain.connect(masterGain);
-        osc.start(now); osc.stop(now + 0.2);
-    },
-    coin() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.06);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.connect(gain); gain.connect(masterGain);
-        osc.start(); osc.stop(now + 0.06);
-    }
+    powerup() { playSfx('score'); },
+    coin() { playSfx('pop'); },
+    nearMiss() { playSfx('combo'); }
 };
 
 // ----- SHOP VEHICLES & UPGRADES -----
 const VEHICLES = [
-    { id: 'default', name: 'Cyber Blue', color: '#00f2fe', price: 0, owned: true, equipped: true },
-    { id: 'lava', name: 'Lava Racer', color: '#ff2a6d', price: 150, owned: false, equipped: false },
-    { id: 'gold', name: 'Gold Crown', color: '#facc15', price: 300, owned: false, equipped: false },
-    { id: 'neon', name: 'Neon Purple', color: '#a855f7', price: 450, owned: false, equipped: false },
-    { id: 'emerald', name: 'Emerald', color: '#22c55e', price: 600, owned: false, equipped: false },
-    { id: 'ice', name: 'Iceberg', color: '#e2e8f0', price: 800, owned: false, equipped: false },
+    { id: 'default', name: 'Cyber Blue', color: '#00f2fe', price: 0 },
+    { id: 'lava', name: 'Lava Racer', color: '#ff2a6d', price: 150 },
+    { id: 'gold', name: 'Gold Crown', color: '#facc15', price: 300 },
+    { id: 'neon', name: 'Neon Purple', color: '#a855f7', price: 450 },
+    { id: 'emerald', name: 'Emerald', color: '#22c55e', price: 600 },
+    { id: 'ice', name: 'Iceberg', color: '#e2e8f0', price: 800 }
 ];
 
-let currency = parseInt(safeGetStorage('highway_currency')) || 0;
+let currency = parseInt(safeGetStorage('highway_currency'), 10) || 0;
 let ownedVehicles = safeGetJson('highway_owned', ['default']);
 let equippedVehicle = safeGetStorage('highway_equipped') || 'default';
-let engineLevel = parseInt(safeGetStorage('highway_engine_level')) || 1; 
-let gearboxLevel = parseInt(safeGetStorage('highway_gearbox_level')) || 1; // 1: 4 Speeds, 2: 5 Speeds, 3: 6 Speeds, 4: 7 Speeds
-let revLimitLevel = parseInt(safeGetStorage('highway_rev_level')) || 1;   // Raises max redline
-let nitroUpgradeLevel = parseInt(safeGetStorage('highway_nitro_level')) || 1; // Boosts Nitro duration/speed
+let engineLevel = parseInt(safeGetStorage('highway_engine_level'), 10) || 1;
+let gearboxLevel = parseInt(safeGetStorage('highway_gearbox_level'), 10) || 1;
+let revLimitLevel = parseInt(safeGetStorage('highway_rev_level'), 10) || 1;
+let nitroUpgradeLevel = parseInt(safeGetStorage('highway_nitro_level'), 10) || 1;
 
 const GEAR_RATIOS = [
     { gear: 1, minSpeed: 1.5, maxSpeed: 3.8, accel: 0.12 },
@@ -235,8 +267,8 @@ function saveData() {
     safeSetStorage('highway_gearbox_level', gearboxLevel);
     safeSetStorage('highway_rev_level', revLimitLevel);
     safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
-    currencySpan.textContent = currency;
-    shopCurrencySpan.textContent = currency;
+    currencySpan.textContent = String(currency);
+    shopCurrencySpan.textContent = String(currency);
 }
 
 // ----- ACHIEVEMENTS -----
@@ -245,7 +277,7 @@ const ACHIEVEMENTS = {
     speedster: { name: 'Speedster', desc: 'Score 200', unlocked: false, check: () => score >= 200 },
     proRacer: { name: 'Pro Racer', desc: 'Score 500', unlocked: false, check: () => score >= 500 },
     collector: { name: 'Collector', desc: 'Own 3 vehicles', unlocked: false, check: () => ownedVehicles.length >= 3 },
-    rich: { name: 'Rich', desc: 'Earn 1000 coins', unlocked: false, check: () => currency >= 1000 },
+    rich: { name: 'Rich', desc: 'Earn 1000 coins', unlocked: false, check: () => currency >= 1000 }
 };
 let unlockedAchievements = safeGetJson('highway_achievements', []);
 
@@ -254,9 +286,9 @@ function checkAchievements() {
     for (const [key, ach] of Object.entries(ACHIEVEMENTS)) {
         if (!ach.unlocked && ach.check()) {
             ach.unlocked = true;
-            unlockedAchievements.push(key);
+            if (!unlockedAchievements.includes(key)) unlockedAchievements.push(key);
             newUnlock = true;
-            showAchievementToast(`🏆 ${ach.name}: ${ach.desc}`);
+            if (window.CG) window.CG.toast(`🏆 ${ach.name}: ${ach.desc}`, 'fa-trophy');
         }
     }
     if (newUnlock) {
@@ -264,20 +296,42 @@ function checkAchievements() {
     }
 }
 
-function showAchievementToast(msg) {
-    achText.textContent = msg;
-    achToast.classList.add('show');
-    clearTimeout(window.achTimeout);
-    window.achTimeout = setTimeout(() => achToast.classList.remove('show'), 3500);
+// ----- FULLSCREEN PROJECTION -----
+let VIEW_W = 400;
+let VIEW_H = 600;
+let ROAD_X = 0;
+
+function resizeCanvas() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const scale = Math.min(vw / 400, vh / 600);
+    VIEW_W = vw / scale;
+    VIEW_H = vh / scale;
+    ROAD_X = (VIEW_W - 400) / 2;
+
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    canvas.style.width = `${vw}px`;
+    canvas.style.height = `${vh}px`;
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+
+    if (player) player.y = VIEW_H - 135;
 }
 
-// ----- GAME STATE & TRANSMISSION SIMULATION -----
-const STATE_START = 0, STATE_PLAYING = 1, STATE_GAMEOVER = 2;
+// ----- GAME STATE & TRANSMISSION -----
+const STATE_START = 0;
+const STATE_PLAYING = 1;
+const STATE_GAMEOVER = 2;
 let gameState = STATE_START;
-const LANES = [85, 160, 235, 310];
-const CAR_WIDTH = 40, CAR_HEIGHT = 70;
-let player = { lane: 1, x: LANES[1], targetX: LANES[1], y: 480 };
+let paused = false;
+let twoWayMode = false;
 
+const LANES = [85, 160, 235, 310];
+const CAR_WIDTH = 40;
+const CAR_HEIGHT = 70;
+let player = { lane: 2, x: LANES[2], targetX: LANES[2], y: 465 };
 
 let currentGear = 1;
 let currentRpm = 1000;
@@ -288,15 +342,22 @@ let traffic = [];
 let particles = [];
 let powerups = [];
 let roadCoins = [];
+let floatPopups = [];
 
 let activeShield = false;
 let nitroTimer = 0;
 let doubleCoinsTimer = 0;
 let magnetTimer = 0;
 
+let nearMissStreak = 0;
+let nearMissTimer = 0;
+let shakeMag = 0;
+
 let roadOffset = 0;
 let score = 0;
-let highScore = parseInt(safeGetStorage('highway_highscore')) || 0;
+let highScore = parseInt(safeGetStorage('highway_highscore'), 10) || 0;
+highSpan.textContent = String(highScore);
+
 let isBoosting = false;
 let isBraking = false;
 let honkFlashTimer = 0;
@@ -309,59 +370,104 @@ const POWERUP_TYPES = [
     { type: 'magnet', color: '#a855f7', label: '🧲', duration: 360 }
 ];
 
-function resetGame() {
-    player.lane = 1; player.x = LANES[1]; player.targetX = LANES[1]; player.y = 480;
-    currentGear = 1; currentRpm = 1200; vehicleSpeed = 2.0; shiftAnimationTimer = 0;
-    traffic = []; particles = []; powerups = []; roadCoins = []; score = 0; roadOffset = 0; frameCount = 0;
-    isBoosting = false; isBraking = false; honkFlashTimer = 0;
-    activeShield = false; nitroTimer = 0; doubleCoinsTimer = 0; magnetTimer = 0;
-    startEngineSound();
-    gameState = STATE_PLAYING;
+function updateHUD() {
+    scoreSpan.textContent = String(Math.floor(score));
+    highSpan.textContent = String(highScore);
+    currencySpan.textContent = String(currency);
+    trafficModeLabel.textContent = twoWayMode ? '2-Way 1.5x' : '1-Way';
+    if (nearMissStreak >= 2 && nearMissTimer > 0) {
+        streakPill.style.display = 'inline-flex';
+        streakSpan.textContent = `x${nearMissStreak}`;
+    } else {
+        streakPill.style.display = 'none';
+    }
 }
 
-// ----- HEAVY TRUCK & TRAFFIC SPAWNER -----
+function resetGame() {
+    player.lane = 2;
+    player.x = LANES[2];
+    player.targetX = LANES[2];
+    player.y = VIEW_H - 135;
+    currentGear = 1;
+    currentRpm = 1200;
+    vehicleSpeed = 2.0;
+    shiftAnimationTimer = 0;
+    traffic = [];
+    particles = [];
+    powerups = [];
+    roadCoins = [];
+    floatPopups = [];
+    score = 0;
+    roadOffset = 0;
+    frameCount = 0;
+    nearMissStreak = 0;
+    nearMissTimer = 0;
+    shakeMag = 0;
+    isBoosting = false;
+    isBraking = false;
+    honkFlashTimer = 0;
+    activeShield = false;
+    nitroTimer = 0;
+    doubleCoinsTimer = 0;
+    magnetTimer = 0;
+    paused = false;
+    pauseOverlay.classList.remove('open');
+    gameState = STATE_PLAYING;
+    initAudio();
+    startEngineSound();
+    updateHUD();
+}
+
+function setPaused(val) {
+    if (gameState !== STATE_PLAYING && val) return;
+    paused = Boolean(val);
+    pauseOverlay.classList.toggle('open', paused);
+    const pBtn = document.getElementById('pauseBtn');
+    if (pBtn) pBtn.classList.toggle('active', paused);
+    syncMasterVolume();
+}
+
+// ----- TRAFFIC & SPAWNERS -----
 function spawnTraffic() {
     const laneIndex = Math.floor(Math.random() * LANES.length);
-    const inLane = traffic.some(car => car.lane === laneIndex && car.y < 160);
-    if (!inLane) {
-        const isTruck = score > 150 && Math.random() < 0.28;
-        const colors = ['#ff2a6d', '#facc15', '#a855f7', '#22c55e', '#e2e8f0', '#f97316'];
+    const inLane = traffic.some(car => car.lane === laneIndex && car.y < 170);
+    if (inLane) return;
 
-        traffic.push({
-            id: Math.random(),
-            isTruck: isTruck,
-            width: isTruck ? 46 : CAR_WIDTH,
-            height: isTruck ? 115 : CAR_HEIGHT,
-            lane: laneIndex,
-            x: LANES[laneIndex],
-            targetX: LANES[laneIndex],
-            y: isTruck ? -120 : -CAR_HEIGHT,
-            speed: isTruck ? Math.random() * 1.2 + 1.2 : Math.random() * 2 + 1.8,
-            baseSpeed: isTruck ? 1.5 : Math.random() * 2 + 1.8,
-            color: isTruck ? '#64748b' : colors[Math.floor(Math.random() * colors.length)],
-            isCrashed: false,
-            rotation: 0,
-            spinSpeed: 0,
-            isBraking: false,
-            brakeTimer: 0
-        });
-    }
+    const oncoming = twoWayMode && laneIndex < 2;
+    const isTruck = score > 150 && Math.random() < 0.25;
+    const colors = ['#ff2a6d', '#facc15', '#a855f7', '#22c55e', '#e2e8f0', '#f97316'];
+
+    traffic.push({
+        id: Math.random(),
+        isTruck,
+        oncoming,
+        width: isTruck ? 46 : CAR_WIDTH,
+        height: isTruck ? 115 : CAR_HEIGHT,
+        lane: laneIndex,
+        x: LANES[laneIndex],
+        targetX: LANES[laneIndex],
+        y: isTruck ? -125 : -CAR_HEIGHT,
+        speed: oncoming ? -(Math.random() * 1.4 + 1.6) : (isTruck ? Math.random() * 1.2 + 1.2 : Math.random() * 2 + 1.8),
+        color: isTruck ? '#64748b' : colors[Math.floor(Math.random() * colors.length)],
+        isCrashed: false,
+        nearMissed: false,
+        rotation: 0,
+        spinSpeed: 0,
+        isBraking: false,
+        brakeTimer: 0
+    });
 }
 
 function spawnCoinSequence() {
     const laneIndex = Math.floor(Math.random() * LANES.length);
     const coinCount = Math.floor(Math.random() * 4) + 3;
     for (let i = 0; i < coinCount; i++) {
-        roadCoins.push({
-            x: LANES[laneIndex],
-            y: -40 - (i * 38),
-            r: 8
-        });
+        roadCoins.push({ x: LANES[laneIndex], y: -40 - i * 38, r: 8 });
     }
 }
 
 function spawnPowerup() {
-    if (Math.random() < 0.3) {
+    if (Math.random() < 0.34) {
         const laneIndex = Math.floor(Math.random() * LANES.length);
         const pDef = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
         powerups.push({
@@ -376,31 +482,31 @@ function spawnPowerup() {
     }
 }
 
-function addSparks(x, y, count = 8) {
+function addSparks(x, y, count = 8, colorOverride = null) {
+    if (!motionOn()) return;
     for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 4 + 1;
+        const spd = Math.random() * 4 + 1;
         particles.push({
             x, y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
             life: 15 + Math.random() * 10,
-            color: Math.random() < 0.5 ? '#facc15' : '#ff2a6d'
+            color: colorOverride || (Math.random() < 0.5 ? '#facc15' : '#ff2a6d')
         });
     }
 }
 
 function triggerHonk() {
-    if (gameState !== STATE_PLAYING) return;
+    if (gameState !== STATE_PLAYING || paused) return;
     Sound.honk();
     honkFlashTimer = 18;
 
     traffic.forEach(car => {
-        if (!car.isCrashed && car.y < player.y && car.y > player.y - 320) {
+        if (!car.isCrashed && !car.oncoming && car.y < player.y && car.y > player.y - 320) {
             if (Math.abs(car.x - player.x) < 60) {
-                let swerveLeft = car.lane > 0;
+                let swerveLeft = car.lane > (twoWayMode ? 2 : 0);
                 let swerveRight = car.lane < LANES.length - 1;
-
                 if (swerveLeft && traffic.some(other => other.lane === car.lane - 1 && Math.abs(other.y - car.y) < car.height * 1.5)) swerveLeft = false;
                 if (swerveRight && traffic.some(other => other.lane === car.lane + 1 && Math.abs(other.y - car.y) < car.height * 1.5)) swerveRight = false;
 
@@ -436,36 +542,39 @@ function shiftGear(up = true) {
 
 // ----- UPDATE ENGINE & TRANSMISSION PHYSICS -----
 function update() {
-    if (gameState !== STATE_PLAYING) return;
+    if (gameState !== STATE_PLAYING || paused) return;
     frameCount++;
 
-    
     if (honkFlashTimer > 0) honkFlashTimer--;
     if (nitroTimer > 0) nitroTimer--;
-    
     if (doubleCoinsTimer > 0) doubleCoinsTimer--;
     if (magnetTimer > 0) magnetTimer--;
     if (shiftAnimationTimer > 0) shiftAnimationTimer--;
+    if (nearMissTimer > 0) {
+        nearMissTimer--;
+        if (nearMissTimer === 0) nearMissStreak = 0;
+    }
+    if (shakeMag > 0.2) shakeMag *= 0.84;
+    else shakeMag = 0;
 
-    // AUTOMATIC GEARBOX SYSTEM (For Smooth Mobile Driving)
     const maxGearCap = GEARBOX_UPGRADES.find(g => g.level === gearboxLevel)?.maxGears || 4;
     const maxRpmCap = REV_UPGRADES.find(r => r.level === revLimitLevel)?.maxRpm || 7000;
 
     if (currentRpm >= maxRpmCap - 400 && currentGear < maxGearCap && shiftAnimationTimer === 0) {
-        shiftGear(true);  // Auto Shift Up
+        shiftGear(true);
     } else if (currentRpm <= 2200 && currentGear > 1 && shiftAnimationTimer === 0 && !isBoosting) {
-        shiftGear(false); // Auto Shift Down
+        shiftGear(false);
     }
 
     const gData = GEAR_RATIOS[currentGear - 1];
     const engineMult = ENGINE_UPGRADES.find(e => e.level === engineLevel)?.mult || 1.0;
-
-    // Modified Engine Acceleration with Engine Upgrades Multiplier
     const effectiveAccel = gData.accel * engineMult;
 
     if (isBoosting || nitroTimer > 0) {
-        vehicleSpeed = Math.min(gData.maxSpeed * (1 + (engineLevel - 1) * 0.05), vehicleSpeed + effectiveAccel);
-        currentRpm = Math.min(maxRpmCap, currentRpm + (effectiveAccel * 110));
+        const boostBonus = nitroTimer > 0 ? 1.15 : 1.0;
+        vehicleSpeed = Math.min(gData.maxSpeed * (1 + (engineLevel - 1) * 0.05) * boostBonus, vehicleSpeed + effectiveAccel);
+        currentRpm = Math.min(maxRpmCap, currentRpm + effectiveAccel * 110);
+        if (nitroTimer > 0 && motionOn() && frameCount % 3 === 0) shakeMag = Math.max(shakeMag, 2.2);
     } else if (isBraking) {
         vehicleSpeed = Math.max(1.2, vehicleSpeed - 0.16);
         currentRpm = Math.max(1000, currentRpm - 140);
@@ -479,26 +588,25 @@ function update() {
     player.x += (player.targetX - player.x) * 0.25;
     roadOffset = (roadOffset + vehicleSpeed) % 40;
 
-    score += Math.floor(vehicleSpeed / 2.5);
+    const modeMult = twoWayMode ? 1.5 : 1.0;
+    score += Math.floor((vehicleSpeed / 2.5) * modeMult);
     if (score > highScore) {
         highScore = score;
-        safeSetStorage('highway_highscore', highScore);
+        safeSetStorage('highway_highscore', String(highScore));
     }
 
-    const spawnRate = vehicleSpeed > 7.0 ? 0.05 : 0.035;
+    const spawnRate = vehicleSpeed > 7.0 ? 0.05 : 0.036;
     if (Math.random() < spawnRate) spawnTraffic();
     if (frameCount % 160 === 0) spawnCoinSequence();
     if (frameCount % 260 === 0) spawnPowerup();
 
-    // 1. UPDATE COINS
+    // Coins
     roadCoins = roadCoins.filter(c => {
         c.y += vehicleSpeed * 0.9;
-
         if (magnetTimer > 0) {
             c.x += (player.x - c.x) * 0.15;
             c.y += (player.y - c.y) * 0.15;
         }
-
         const dist = Math.hypot(player.x - c.x, player.y - c.y);
         if (dist < c.r + CAR_WIDTH / 2) {
             const coinVal = doubleCoinsTimer > 0 ? 2 : 1;
@@ -508,66 +616,58 @@ function update() {
             addSparks(c.x, c.y, 4);
             return false;
         }
-
-        return c.y < canvas.height + 30;
+        return c.y < VIEW_H + 30;
     });
 
-    // 2. UPDATE POWERUPS
+    // Powerups
     powerups = powerups.filter(p => {
         p.y += vehicleSpeed * 0.8;
-
         if (magnetTimer > 0) {
             p.x += (player.x - p.x) * 0.1;
             p.y += (player.y - p.y) * 0.1;
         }
-
         const dist = Math.hypot(player.x - p.x, player.y - p.y);
         if (dist < p.r + CAR_WIDTH / 2) {
             Sound.powerup();
-            addSparks(p.x, p.y, 12);
-
+            addSparks(p.x, p.y, 12, p.color);
             if (p.type === 'shield') activeShield = true;
             if (p.type === 'nitro') {
-                // Applied the upgraded Nitro duration cap here safely
                 const nCap = NITRO_UPGRADES.find(n => n.level === nitroUpgradeLevel)?.duration || 300;
                 nitroTimer = nCap;
             }
             if (p.type === 'double') doubleCoinsTimer = p.duration;
             if (p.type === 'magnet') magnetTimer = p.duration;
-
             return false;
         }
-        return p.y < canvas.height + 40;
+        return p.y < VIEW_H + 40;
     });
 
-    // 3. UPDATE TRAFFIC POSITIONS & ANTI-CLIPPING
+    // Traffic movement
     traffic.forEach((car, i) => {
-        if (!car.isCrashed && Math.random() < 0.003 && car.brakeTimer <= 0) {
+        if (!car.isCrashed && !car.oncoming && Math.random() < 0.003 && car.brakeTimer <= 0) {
             car.isBraking = true;
             car.brakeTimer = 60 + Math.floor(Math.random() * 60);
         }
-
         if (car.brakeTimer > 0) {
             car.brakeTimer--;
             if (car.brakeTimer === 0) car.isBraking = false;
         }
 
-        let currentCarSpeed = car.isBraking ? car.baseSpeed * 0.4 : car.speed;
+        let currentCarSpeed = car.isBraking ? car.speed * 0.4 : car.speed;
         if (car.isCrashed) currentCarSpeed = 0.5;
 
         car.y += vehicleSpeed - currentCarSpeed + 1.2;
         car.x += (car.targetX - car.x) * 0.15;
-
         if (car.isCrashed) car.rotation += car.spinSpeed;
 
-        if (!car.isCrashed) {
+        if (!car.isCrashed && !car.oncoming) {
             traffic.forEach((otherCar, j) => {
-                if (i !== j && car.lane === otherCar.lane) {
+                if (i !== j && car.lane === otherCar.lane && !otherCar.oncoming) {
                     if (otherCar.y > car.y - car.height * 1.5 && otherCar.y < car.y) {
                         if (otherCar.isCrashed) {
                             car.isCrashed = true;
                             car.spinSpeed = (Math.random() - 0.5) * 0.3;
-                            addSparks((car.x + otherCar.x)/2, (car.y + otherCar.y)/2, 12);
+                            addSparks((car.x + otherCar.x) / 2, (car.y + otherCar.y) / 2, 10);
                             Sound.bump();
                         } else {
                             car.speed = Math.min(car.speed, otherCar.speed);
@@ -578,90 +678,90 @@ function update() {
         }
     });
 
-    // 4. PLAYER COLLISION CHECK
+    // Collisions & Near-Miss Drift Streak
     for (let i = traffic.length - 1; i >= 0; i--) {
         const car = traffic[i];
-        if (car.isCrashed) continue;
+        if (!car.isCrashed) {
+            const dx = player.x - car.x;
+            const dy = player.y - car.y;
 
-        const dx = player.x - car.x;
-        const dy = player.y - car.y;
+            if (Math.abs(dx) < (CAR_WIDTH / 2 + car.width / 2) * 0.80 &&
+                Math.abs(dy) < (CAR_HEIGHT / 2 + car.height / 2) * 0.80) {
 
-        if (Math.abs(dx) < (CAR_WIDTH/2 + car.width/2) * 0.82 &&
-            Math.abs(dy) < (CAR_HEIGHT/2 + car.height/2) * 0.82) {
+                if (activeShield) {
+                    activeShield = false;
+                    Sound.bump();
+                    if (motionOn()) shakeMag = 7;
+                    car.isCrashed = true;
+                    car.spinSpeed = dx >= 0 ? -0.45 : 0.45;
+                    car.speed = 0.5;
+                    const coinBonus = doubleCoinsTimer > 0 ? 10 : 5;
+                    currency += coinBonus;
+                    Sound.coin();
+                    saveData();
+                    addSparks(player.x, player.y, 26);
+                    if (dx > 0 && car.lane > 0) car.lane--;
+                    else if (dx <= 0 && car.lane < LANES.length - 1) car.lane++;
+                    car.targetX = LANES[car.lane];
+                    continue;
+                }
 
-            // SHIELD PROTECTION: Works on ALL vehicles including Semi-Trucks!
-            if (activeShield) {
-                activeShield = false;
-                Sound.bump();
-                car.isCrashed = true;
-                car.spinSpeed = dx >= 0 ? -0.45 : 0.45;
-                car.speed = 0.5;
-                
-                // Reward Bonus Coins for spinning out a vehicle via shield
-                const coinBonus = doubleCoinsTimer > 0 ? 10 : 5;
-                currency += coinBonus;
-                Sound.coin();
-                saveData();
-                addSparks(player.x, player.y, 30);
-                
-                if (dx > 0 && car.lane > 0) car.lane--;
-                else if (dx <= 0 && car.lane < LANES.length - 1) car.lane++;
-                car.targetX = LANES[car.lane];
-                continue;
-            }
+                if (car.isTruck || car.oncoming) {
+                    triggerCrash();
+                    break;
+                }
 
-            // HEAVY TRUCK COLLISION (without shield) -> Game Over
-            if (car.isTruck) {
-                Sound.crash();
-                addSparks(player.x, player.y, 35);
-                gameState = STATE_GAMEOVER;
-                checkAchievements();
-                saveData();
-                break;
-            }
+                const isRearPitBump = (player.y > car.y + 14);
+                const isTrafficHittingPlayerBack = (car.y > player.y + 12);
 
-            // PIT MANEUVER / REAR BUMP LOGIC
-            const isRearPitBump = (player.y > car.y + 12);
-            const isTrafficHittingPlayerBack = (car.y > player.y + 10);
-
-            if (isRearPitBump) {
-                // Player pit-maneuvers a car ahead -> Spin it out and grant Bonus Coins!
-                Sound.bump();
-                car.isCrashed = true;
-                car.spinSpeed = dx >= 0 ? -0.35 : 0.35;
-                car.speed = 0.5;
-
-                // Award +5 coins (or +10 with 2x multiplier active)
-                const coinBonus = doubleCoinsTimer > 0 ? 10 : 5;
-                currency += coinBonus;
-                Sound.coin();
-                saveData();
-                addSparks(car.x, car.y + car.height / 2, 20);
-
-                if (dx > 0 && car.lane > 0) car.lane--;
-                else if (dx <= 0 && car.lane < LANES.length - 1) car.lane++;
-                car.targetX = LANES[car.lane];
-
-            } else if (isTrafficHittingPlayerBack) {
-                // Traffic hits the rear of the player's car -> No Game Over! Spin traffic car out instead
-                Sound.bump();
-                car.isCrashed = true;
-                car.spinSpeed = (Math.random() - 0.5) * 0.4;
-                car.speed = 0.5;
-                addSparks(car.x, car.y - car.height / 2, 12);
-
-            } else {
-                // Frontal or Side T-Bone Impact -> Game Over
-                Sound.bump();
-                car.isCrashed = true;
-                car.spinSpeed = (Math.random() - 0.5) * 0.4;
-                car.speed = 0.5;
-                addSparks(car.x, car.y - car.height / 2, 12);
-
+                if (isRearPitBump) {
+                    Sound.bump();
+                    if (motionOn()) shakeMag = 4;
+                    car.isCrashed = true;
+                    car.spinSpeed = dx >= 0 ? -0.35 : 0.35;
+                    car.speed = 0.5;
+                    const coinBonus = doubleCoinsTimer > 0 ? 10 : 5;
+                    currency += coinBonus;
+                    Sound.coin();
+                    saveData();
+                    addSparks(car.x, car.y + car.height / 2, 18);
+                    if (dx > 0 && car.lane > 0) car.lane--;
+                    else if (dx <= 0 && car.lane < LANES.length - 1) car.lane++;
+                    car.targetX = LANES[car.lane];
+                } else if (isTrafficHittingPlayerBack) {
+                    Sound.bump();
+                    car.isCrashed = true;
+                    car.spinSpeed = (Math.random() - 0.5) * 0.4;
+                    car.speed = 0.5;
+                    addSparks(car.x, car.y - car.height / 2, 10);
+                } else {
+                    triggerCrash();
+                    break;
+                }
+            } else if (!car.nearMissed && vehicleSpeed >= 4.2) {
+                // Close-call near-miss detection when passing tightly
+                const absDx = Math.abs(dx);
+                const absDy = Math.abs(dy);
+                if (absDy < (CAR_HEIGHT / 2 + car.height / 2) && absDx >= (CAR_WIDTH / 2 + car.width / 2) * 0.80 && absDx < 92) {
+                    car.nearMissed = true;
+                    nearMissStreak = Math.min(5, Math.max(2, nearMissStreak + 1));
+                    nearMissTimer = 170;
+                    const bonus = Math.round(15 * nearMissStreak * modeMult);
+                    score += bonus;
+                    Sound.nearMiss();
+                    addSparks((player.x + car.x) / 2, player.y, 10, theme.accent);
+                    floatPopups.push({
+                        x: player.x,
+                        y: player.y - 24,
+                        text: `NEAR MISS x${nearMissStreak} +${bonus}`,
+                        life: 44,
+                        color: theme.accent
+                    });
+                }
             }
         }
 
-        if (car.y > canvas.height + car.height * 2) traffic.splice(i, 1);
+        if (car.y > VIEW_H + car.height * 2) traffic.splice(i, 1);
     }
 
     particles = particles.filter(p => {
@@ -671,136 +771,139 @@ function update() {
         return p.life > 0;
     });
 
+    floatPopups = floatPopups.filter(f => {
+        f.y -= 0.8;
+        f.life--;
+        return f.life > 0;
+    });
+
     if (frameCount % 30 === 0) checkAchievements();
+    updateHUD();
 }
 
-// ----- DRAWING & TACHOMETER -----
+function triggerCrash() {
+    Sound.crash();
+    if (motionOn()) shakeMag = 12;
+    addSparks(player.x, player.y, 35);
+    gameState = STATE_GAMEOVER;
+    checkAchievements();
+    saveData();
+    updateHUD();
+}
+
+// ----- DRAWING -----
 function drawCar(x, y, color, isPlayer = false, carObj = null) {
     ctx.save();
     ctx.translate(x, y);
 
-    if (carObj && carObj.isCrashed) {
-        ctx.rotate(carObj.rotation);
-    }
+    if (carObj && carObj.isCrashed) ctx.rotate(carObj.rotation);
+    else if (carObj && carObj.oncoming) ctx.rotate(Math.PI);
 
     if (carObj && carObj.isTruck) {
         const w = carObj.width;
         const h = carObj.height;
-
         ctx.fillStyle = '#334155';
-        ctx.shadowColor = '#000';
-        ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.roundRect(-w/2, -h/2, w, h - 30, 4);
+        ctx.roundRect(-w / 2, -h / 2, w, h - 30, 4);
         ctx.fill();
 
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.roundRect(-w/2 + 2, h/2 - 30, w - 4, 28, 6);
+        ctx.roundRect(-w / 2 + 2, h / 2 - 30, w - 4, 28, 6);
         ctx.fill();
 
         ctx.fillStyle = 'rgba(16,20,38,0.85)';
-        ctx.fillRect(-w/2 + 6, h/2 - 12, w - 12, 6);
+        ctx.fillRect(-w / 2 + 6, h / 2 - 12, w - 12, 6);
 
         ctx.fillStyle = '#ff0000';
-        ctx.fillRect(-w/2 + 4, -h/2 + 2, 8, 4);
-        ctx.fillRect(w/2 - 12, -h/2 + 2, 8, 4);
-
+        ctx.fillRect(-w / 2 + 4, -h / 2 + 2, 8, 4);
+        ctx.fillRect(w / 2 - 12, -h / 2 + 2, 8, 4);
         ctx.restore();
         return;
     }
 
     if (isPlayer && activeShield) {
-        ctx.strokeStyle = '#00f2fe';
+        ctx.strokeStyle = theme.accent;
         ctx.lineWidth = 3;
-        ctx.shadowColor = '#00f2fe';
-        ctx.shadowBlur = 15;
         ctx.beginPath();
         ctx.arc(0, CAR_HEIGHT / 2, CAR_HEIGHT * 0.65, 0, Math.PI * 2);
         ctx.stroke();
     }
 
-    ctx.shadowColor = isPlayer ? color : 'rgba(0,0,0,0)';
-    ctx.shadowBlur = isPlayer ? 22 : 0;
-
     // Wheels
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(-CAR_WIDTH/2 - 4, 8, 6, 16);
-    ctx.fillRect(CAR_WIDTH/2 - 2, 8, 6, 16);
-    ctx.fillRect(-CAR_WIDTH/2 - 4, CAR_HEIGHT - 24, 6, 16);
-    ctx.fillRect(CAR_WIDTH/2 - 2, CAR_HEIGHT - 24, 6, 16);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-CAR_WIDTH / 2 - 4, 8, 6, 16);
+    ctx.fillRect(CAR_WIDTH / 2 - 2, 8, 6, 16);
+    ctx.fillRect(-CAR_WIDTH / 2 - 4, CAR_HEIGHT - 24, 6, 16);
+    ctx.fillRect(CAR_WIDTH / 2 - 2, CAR_HEIGHT - 24, 6, 16);
 
     // Body
-    ctx.shadowColor = isPlayer ? color : 'transparent';
-    ctx.shadowBlur = isPlayer ? 18 : 0;
     ctx.fillStyle = carObj && carObj.isCrashed ? '#475569' : color;
     ctx.beginPath();
-    ctx.roundRect(-CAR_WIDTH/2, 0, CAR_WIDTH, CAR_HEIGHT, 8);
+    ctx.roundRect(-CAR_WIDTH / 2, 0, CAR_WIDTH, CAR_HEIGHT, 8);
     ctx.fill();
 
     // Windshield
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(16,20,38,0.7)';
+    ctx.fillStyle = 'rgba(16,20,38,0.72)';
     ctx.beginPath();
-    ctx.roundRect(-CAR_WIDTH/2 + 6, 16, CAR_WIDTH - 12, 16, 4);
+    ctx.roundRect(-CAR_WIDTH / 2 + 6, 16, CAR_WIDTH - 12, 16, 4);
     ctx.fill();
 
     if (isPlayer) {
         ctx.fillStyle = honkFlashTimer > 0 ? '#ffffff' : '#00f2fe';
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = honkFlashTimer > 0 ? 30 : 10;
-        ctx.fillRect(-CAR_WIDTH/2 + 4, 2, 8, 5);
-        ctx.fillRect(CAR_WIDTH/2 - 12, 2, 8, 5);
+        ctx.fillRect(-CAR_WIDTH / 2 + 4, 2, 8, 5);
+        ctx.fillRect(CAR_WIDTH / 2 - 12, 2, 8, 5);
 
-        ctx.fillStyle = honkFlashTimer > 0 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 242, 254, 0.08)';
+        ctx.fillStyle = honkFlashTimer > 0 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(0, 242, 254, 0.09)';
         ctx.beginPath();
-        ctx.moveTo(-CAR_WIDTH/2 + 4, 0);
-        ctx.lineTo(-CAR_WIDTH/2 - 50, -220);
-        ctx.lineTo(CAR_WIDTH/2 + 50, -220);
-        ctx.lineTo(CAR_WIDTH/2 - 4, 0);
+        ctx.moveTo(-CAR_WIDTH / 2 + 4, 0);
+        ctx.lineTo(-CAR_WIDTH / 2 - 50, -220);
+        ctx.lineTo(CAR_WIDTH / 2 + 50, -220);
+        ctx.lineTo(CAR_WIDTH / 2 - 4, 0);
         ctx.closePath();
         ctx.fill();
 
-        if (isBoosting || nitroTimer > 0) {
-            ctx.fillStyle = 'rgba(255,100,0,0.6)';
-            ctx.shadowColor = '#ff6600';
-            ctx.shadowBlur = 30;
+        if ((isBoosting || nitroTimer > 0) && motionOn()) {
+            ctx.fillStyle = 'rgba(255,100,0,0.75)';
             ctx.beginPath();
             ctx.moveTo(-10, CAR_HEIGHT);
-            ctx.lineTo(0, CAR_HEIGHT + 22 + Math.random()*10);
+            ctx.lineTo(0, CAR_HEIGHT + 20 + Math.random() * 10);
             ctx.lineTo(10, CAR_HEIGHT);
             ctx.fill();
         }
+    } else if (carObj && carObj.oncoming) {
+        // Bright oncoming headlights
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-CAR_WIDTH / 2 + 4, 2, 8, 5);
+        ctx.fillRect(CAR_WIDTH / 2 - 12, 2, 8, 5);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(-CAR_WIDTH / 2 + 4, 0);
+        ctx.lineTo(-CAR_WIDTH / 2 - 26, -120);
+        ctx.lineTo(CAR_WIDTH / 2 + 26, -120);
+        ctx.lineTo(CAR_WIDTH / 2 - 4, 0);
+        ctx.closePath();
+        ctx.fill();
     } else {
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = (carObj && carObj.isBraking) ? '#ff0000' : '#ef4444';
-        if (carObj && carObj.isBraking) {
-            ctx.shadowColor = '#ff0000';
-            ctx.shadowBlur = 12;
-        }
-        ctx.fillRect(-CAR_WIDTH/2 + 4, CAR_HEIGHT - 7, 8, 4);
-        ctx.fillRect(CAR_WIDTH/2 - 12, CAR_HEIGHT - 7, 8, 4);
+        ctx.fillStyle = (carObj && carObj.isBraking) ? '#ff2a2a' : '#ef4444';
+        ctx.fillRect(-CAR_WIDTH / 2 + 4, CAR_HEIGHT - 7, 8, 4);
+        ctx.fillRect(CAR_WIDTH / 2 - 12, CAR_HEIGHT - 7, 8, 4);
     }
-    ctx.shadowBlur = 0;
     ctx.restore();
 }
 
-// DRAW TINY ANALOG TACHOMETER GAUGE
 function drawAnalogTachometer(centerX, centerY, radius) {
     ctx.save();
     ctx.translate(centerX, centerY);
 
-    // Gauge Outer Ring & Face
     ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Redline Zone Arc (6000 to 8000 RPM)
     const startAngle = Math.PI * 0.75;
     const endAngle = Math.PI * 2.25;
     const redlineAngle = startAngle + (endAngle - startAngle) * (6000 / 8000);
@@ -811,18 +914,12 @@ function drawAnalogTachometer(centerX, centerY, radius) {
     ctx.arc(0, 0, radius - 4, redlineAngle, endAngle);
     ctx.stroke();
 
-    // RPM Tick Marks
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 7px Outfit, sans-serif';
-    ctx.textAlign = 'center';
-
     for (let i = 0; i <= 8; i++) {
         const angle = startAngle + (endAngle - startAngle) * (i / 8);
         const tx = Math.cos(angle) * (radius - 8);
         const ty = Math.sin(angle) * (radius - 8);
         const lx = Math.cos(angle) * (radius - 4);
         const ly = Math.sin(angle) * (radius - 4);
-
         ctx.strokeStyle = i >= 6 ? '#ef4444' : '#ffffff';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -831,26 +928,19 @@ function drawAnalogTachometer(centerX, centerY, radius) {
         ctx.stroke();
     }
 
-    // Dynamic Needle
     const clampedRpm = Math.min(8000, Math.max(0, currentRpm));
     const needleAngle = startAngle + (endAngle - startAngle) * (clampedRpm / 8000);
-
-    ctx.strokeStyle = clampedRpm >= 6500 ? '#ef4444' : '#00f2fe';
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 8;
+    ctx.strokeStyle = clampedRpm >= 6500 ? '#ef4444' : theme.accent;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(Math.cos(needleAngle) * (radius - 6), Math.sin(needleAngle) * (radius - 6));
     ctx.stroke();
 
-    // Center Cap
     ctx.fillStyle = '#fff';
-    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.restore();
 }
 
@@ -858,19 +948,14 @@ function drawRoadCoins() {
     roadCoins.forEach(c => {
         ctx.save();
         ctx.translate(c.x, c.y);
-
         ctx.fillStyle = '#facc15';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.arc(0, 0, c.r, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = '#000';
-        ctx.font = '800 10px Outfit, sans-serif';
+        ctx.font = '800 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText('$', 0, 3.5);
-
         ctx.restore();
     });
 }
@@ -879,15 +964,14 @@ function drawPowerups() {
     powerups.forEach(p => {
         ctx.save();
         ctx.translate(p.x, p.y);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
-
-        ctx.font = '12px Outfit, sans-serif';
+        ctx.font = '12px Inter, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
         ctx.fillText(p.label, 0, 4);
@@ -896,127 +980,168 @@ function drawPowerups() {
 }
 
 function drawRoad() {
-    const sky = ctx.createLinearGradient(0,0,0,canvas.height);
-    sky.addColorStop(0, '#0a0e1a');
-    sky.addColorStop(0.6, '#111833');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0,0,canvas.width,canvas.height);
+    // Theme-matched shoulder backdrop across entire viewport
+    ctx.fillStyle = theme.bg0;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    ctx.fillStyle = '#1a2138';
-    ctx.fillRect(45, 0, 310, canvas.height);
+    // Subtle roadside markers outside the 400px road strip
+    const markerSpacing = 80;
+    const mOff = (roadOffset * 2) % markerSpacing;
+    ctx.fillStyle = theme.lineSoft || 'rgba(148, 163, 184, 0.25)';
+    for (let y = -markerSpacing + mOff; y < VIEW_H + markerSpacing; y += markerSpacing) {
+        if (ROAD_X > 24) {
+            ctx.fillRect(ROAD_X - 24, y, 10, 26);
+            ctx.fillRect(ROAD_X + 414, y, 10, 26);
+        }
+    }
 
-    ctx.fillStyle = 'rgba(0,242,254,0.04)';
-    ctx.fillRect(42, 0, 6, canvas.height);
-    ctx.fillRect(352, 0, 6, canvas.height);
+    ctx.save();
+    ctx.translate(ROAD_X, 0);
 
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(38, 0, 4, canvas.height);
-    ctx.fillRect(358, 0, 4, canvas.height);
+    // Dark high-contrast asphalt so vehicles & headlights always pop on light & dark themes
+    ctx.fillStyle = '#182032';
+    ctx.fillRect(42, 0, 316, VIEW_H);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    // Guardrails / shoulders
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(38, 0, 4, VIEW_H);
+    ctx.fillRect(358, 0, 4, VIEW_H);
+
+    // Center divider (double yellow in Two-Way mode, dashed white in One-Way)
+    if (twoWayMode) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        const midX = (LANES[1] + LANES[2]) / 2;
+        ctx.beginPath();
+        ctx.moveTo(midX - 3, 0); ctx.lineTo(midX - 3, VIEW_H);
+        ctx.moveTo(midX + 3, 0); ctx.lineTo(midX + 3, VIEW_H);
+        ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.24)';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([20, 18]);
     ctx.lineDashOffset = -roadOffset;
     for (let i = 1; i < LANES.length; i++) {
-        const dx = (LANES[i-1] + LANES[i]) / 2;
+        if (twoWayMode && i === 2) continue;
+        const dx = (LANES[i - 1] + LANES[i]) / 2;
         ctx.beginPath();
         ctx.moveTo(dx, 0);
-        ctx.lineTo(dx, canvas.height);
+        ctx.lineTo(dx, VIEW_H);
         ctx.stroke();
     }
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fillRect(48, 0, 3, canvas.height);
-    ctx.fillRect(349, 0, 3, canvas.height);
+    // Speed lines during Nitro / high speed (motion-gated)
+    if (motionOn() && (nitroTimer > 0 || vehicleSpeed > 10)) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        for (let k = 0; k < 6; k++) {
+            const sx = 50 + ((k * 63 + frameCount * 7) % 300);
+            const sy = ((k * 110 + frameCount * 24) % VIEW_H);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx, sy + 28);
+            ctx.stroke();
+        }
+    }
+
+    ctx.restore();
 }
 
 function drawUI() {
-    ctx.textAlign = 'left';
-    ctx.shadowBlur = 0;
+    ctx.save();
+    ctx.translate(ROAD_X, 0);
 
     if (gameState === STATE_PLAYING) {
-        ctx.font = '800 18px Outfit, sans-serif';
-        ctx.fillStyle = '#fff';
-        ctx.shadowColor = 'rgba(0,0,0,0.6)';
-        ctx.shadowBlur = 8;
-        ctx.fillText(`🏁 ${Math.floor(score)}`, 16, 32);
-        ctx.fillStyle = '#facc15';
-        ctx.fillText(`🪙 ${currency}`, 16, 56);
-        ctx.shadowBlur = 0;
+        const dashY = VIEW_H - (window.matchMedia('(pointer: coarse)').matches ? 105 : 44);
+        drawAnalogTachometer(76, dashY, 26);
 
-        let pBadges = [];
-        if (activeShield) pBadges.push('🛡️');
-        if (nitroTimer > 0) pBadges.push('⚡');
-        if (doubleCoinsTimer > 0) pBadges.push('2x');
-        if (magnetTimer > 0) pBadges.push('🧲');
-
-        ctx.font = '14px Outfit, sans-serif';
-        ctx.fillText(pBadges.join(' '), 16, 80);
-
-        // DASHBOARD HUD
-        drawAnalogTachometer(42, canvas.height - 42, 28);
         const maxGearCap = GEARBOX_UPGRADES.find(g => g.level === gearboxLevel)?.maxGears || 4;
         const maxRpmCap = REV_UPGRADES.find(r => r.level === revLimitLevel)?.maxRpm || 7000;
 
-        ctx.fillStyle = shiftAnimationTimer > 0 ? '#facc15' : '#00f2fe';
-        ctx.font = '800 20px Outfit, sans-serif';
-        ctx.fillText(`GEAR ${currentGear}/${maxGearCap}`, 82, canvas.height - 34);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = shiftAnimationTimer > 0 ? '#facc15' : '#ffffff';
+        ctx.font = '800 17px "JetBrains Mono", monospace';
+        ctx.fillText(`G${currentGear}/${maxGearCap}  ${Math.round(vehicleSpeed * 22)} MPH`, 112, dashY + 4);
 
-        if (currentRpm > (maxRpmCap - 800) && currentGear < maxGearCap && Math.floor(frameCount / 10) % 2 === 0) {
+        // Active powerup pills above tachometer
+        const pBadges = [];
+        if (activeShield) pBadges.push('🛡️ Shield');
+        if (nitroTimer > 0) pBadges.push('⚡ Nitro');
+        if (doubleCoinsTimer > 0) pBadges.push('2x Coins');
+        if (magnetTimer > 0) pBadges.push('🧲 Magnet');
+        if (pBadges.length) {
+            ctx.font = '700 12px Inter, sans-serif';
+            ctx.fillStyle = '#facc15';
+            ctx.fillText(pBadges.join('  '), 112, dashY - 16);
+        }
+
+        if (currentRpm > maxRpmCap - 800 && currentGear < maxGearCap && Math.floor(frameCount / 10) % 2 === 0) {
             ctx.fillStyle = '#ef4444';
-            ctx.font = '800 12px Outfit, sans-serif';
-            ctx.fillText('SHIFT UP! [SHIFT]', 82, canvas.height - 16);
-        }   
-
+            ctx.font = '800 11px "JetBrains Mono", monospace';
+            ctx.fillText('SHIFT UP [SHIFT]', 112, dashY + 20);
+        }
     } else if (gameState === STATE_START) {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        const cy = VIEW_H * 0.42;
+        ctx.fillStyle = theme.bg1;
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(40, 180, 320, 160, 16);
+        ctx.roundRect(40, cy - 82, 320, 174, 14);
         ctx.fill();
+        ctx.stroke();
+
         ctx.textAlign = 'center';
-        ctx.font = '800 32px Outfit, sans-serif';
-        ctx.fillStyle = '#00f2fe';
-        ctx.shadowColor = '#00f2fe40';
-        ctx.shadowBlur = 20;
-        ctx.fillText('HIGHWAY', canvas.width/2, 235);
-        ctx.fillStyle = '#fff';
-        ctx.font = '700 20px Outfit, sans-serif';
-        ctx.fillText('RACER', canvas.width/2, 275);
-        ctx.shadowBlur = 0;
-        ctx.font = '500 14px Outfit, sans-serif';
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText('Press any key to start', canvas.width/2, 320);
+        ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
+        ctx.fillStyle = theme.accent;
+        ctx.fillText('HIGHWAY RACER', 200, cy - 28);
+        ctx.font = '600 14px Inter, sans-serif';
+        ctx.fillStyle = theme.ink;
+        ctx.fillText(twoWayMode ? 'Mode: Two-Way (1.5x Score)' : 'Mode: One-Way Highway', 200, cy + 12);
+        ctx.fillStyle = theme.inkMuted;
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText('Press any key or tap road to drive', 200, cy + 52);
     } else if (gameState === STATE_GAMEOVER) {
-        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        const cy = VIEW_H * 0.42;
+        ctx.fillStyle = theme.bg1;
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(30, 170, 340, 210, 16);
+        ctx.roundRect(34, cy - 96, 332, 200, 14);
         ctx.fill();
+        ctx.stroke();
+
         ctx.textAlign = 'center';
-        ctx.font = '800 34px Outfit, sans-serif';
+        ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
         ctx.fillStyle = '#ef4444';
-        ctx.shadowColor = '#ef444440';
-        ctx.shadowBlur = 20;
-        ctx.fillText('CRASHED', canvas.width/2, 225);
-        ctx.shadowBlur = 0;
-        ctx.font = '600 18px Outfit, sans-serif';
-        ctx.fillStyle = '#fff';
-        ctx.fillText(`Score: ${Math.floor(score)}`, canvas.width/2, 270);
+        ctx.fillText('CRASHED', 200, cy - 42);
+        ctx.font = '700 17px "JetBrains Mono", monospace';
+        ctx.fillStyle = theme.ink;
+        ctx.fillText(`SCORE ${Math.floor(score)}  •  BEST ${highScore}`, 200, cy + 4);
         ctx.fillStyle = '#facc15';
-        ctx.fillText(`🪙 ${currency}`, canvas.width/2, 300);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '500 14px Outfit, sans-serif';
-        ctx.fillText(`Best: ${highScore}`, canvas.width/2, 330);
-        ctx.font = '400 13px Outfit, sans-serif';
-        ctx.fillStyle = '#64748b';
-        ctx.fillText('Press any key to restart', canvas.width/2, 365);
+        ctx.fillText(`🪙 ${currency} Coins`, 200, cy + 36);
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.fillStyle = theme.accent;
+        ctx.fillText('Press Space / Tap to race again', 200, cy + 78);
     }
+
+    ctx.restore();
 }
 
 // ----- MAIN LOOP -----
-function gameLoop(timestamp) {
+function gameLoop() {
     update();
+
+    ctx.save();
+    if (shakeMag > 0 && motionOn()) {
+        ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
+    }
+
     drawRoad();
+
+    ctx.save();
+    ctx.translate(ROAD_X, 0);
     drawRoadCoins();
     drawPowerups();
     traffic.forEach(car => drawCar(car.x, car.y, car.color, false, car));
@@ -1024,112 +1149,145 @@ function gameLoop(timestamp) {
 
     particles.forEach(p => {
         ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, 2.5, 2.5);
+        ctx.fillRect(p.x, p.y, 2.6, 2.6);
     });
 
+    floatPopups.forEach(f => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life / 16);
+        ctx.fillStyle = f.color;
+        ctx.font = '800 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+    });
+    ctx.restore();
+
     drawUI();
+    ctx.restore();
+
     requestAnimationFrame(gameLoop);
 }
 
-// ----- CONTROLS & GEAR SHIFTING LISTENERS -----
-// ----- MOBILE TOUCH CONTROL BINDINGS -----
-// ----- MOBILE GESTURE & TOUCH ENGINE -----
-const touchLayer = document.getElementById('touchLayer');
-const honkBtn = document.getElementById('tHonk');
-
-let touchStartX = 0;
-let touchStartY = 0;
-let touchStartTime = 0;
-const SWIPE_THRESHOLD = 30; // Minimum pixel drag to detect a lane shift
-
-if (touchLayer) {
-    // 1. TOUCH START: Begin Acceleration & Track Swipe Coordinates
-    touchLayer.addEventListener('touchstart', (e) => {
-        if (e.target === honkBtn || honkBtn.contains(e.target)) return;
-        e.preventDefault();
-        initAudio();
-
-        if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
-            resetGame();
-            return;
-        }
-
-        const touch = e.changedTouches[0];
-        touchStartX = touch.clientX;
-        touchStartY = touch.clientY;
-        touchStartTime = Date.now();
-
-        // Holding screen accelerates the car
-        isBoosting = true;
-        isBraking = false;
-    }, { passive: false });
-
-    // 2. TOUCH MOVE: Dynamic Swipe Lane Changing
-    touchLayer.addEventListener('touchmove', (e) => {
-        if (gameState !== STATE_PLAYING) return;
-        e.preventDefault();
-
-        const touch = e.changedTouches[0];
-        const deltaX = touch.clientX - touchStartX;
-        const deltaY = touch.clientY - touchStartY;
-
-        // Check if horizontal swipe distance exceeds threshold
-        if (Math.abs(deltaX) > SWIPE_THRESHOLD && Math.abs(deltaX) > Math.abs(deltaY)) {
-            if (deltaX > 0 && player.lane < LANES.length - 1) {
-                // Swipe Right
-                player.lane++;
-                player.targetX = LANES[player.lane];
-                Sound.shift();
-            } else if (deltaX < 0 && player.lane > 0) {
-                // Swipe Left
-                player.lane--;
-                player.targetX = LANES[player.lane];
-                Sound.shift();
-            }
-            // Reset start coordinates to allow chaining consecutive lane shifts
-            touchStartX = touch.clientX;
-            touchStartY = touch.clientY;
-        }
-    }, { passive: false });
-
-    // 3. TOUCH END: Release Throttle or Quick Tap Brake
-    touchLayer.addEventListener('touchend', (e) => {
-        if (e.target === honkBtn || honkBtn.contains(e.target)) return;
-        e.preventDefault();
-
-        const touchDuration = Date.now() - touchStartTime;
-
-        // Releasing hold stops acceleration
-        isBoosting = false;
-
-        // A quick tap (under 120ms without swiping) acts as a quick tap brake
-        if (touchDuration < 120) {
-            isBraking = true;
-            setTimeout(() => { isBraking = false; }, 250);
-        }
-    }, { passive: false });
-}
-
-// Dedicated Honk Button Binding
-if (honkBtn) {
-    honkBtn.addEventListener('touchstart', (e) => {
+// ----- TOUCH & KEYBOARD CONTROLS -----
+function bindTouchHold(id, onDown, onUp) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         initAudio();
-        triggerHonk();
-    }, { passive: false });
+        onDown();
+    });
+    const up = (e) => {
+        e.preventDefault();
+        if (onUp) onUp();
+    };
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
 }
-window.addEventListener('keydown', e => {
-    initAudio();
-    const key = e.key;
 
+bindTouchHold('tLeft', () => {
+    if (gameState !== STATE_PLAYING || paused) return;
+    if (player.lane > 0) { player.lane--; player.targetX = LANES[player.lane]; Sound.shift(); }
+});
+bindTouchHold('tRight', () => {
+    if (gameState !== STATE_PLAYING || paused) return;
+    if (player.lane < LANES.length - 1) { player.lane++; player.targetX = LANES[player.lane]; Sound.shift(); }
+});
+bindTouchHold('tHonk', triggerHonk);
+bindTouchHold('tBrake', () => { isBraking = true; }, () => { isBraking = false; });
+bindTouchHold('tGas', () => { isBoosting = true; }, () => { isBoosting = false; });
+
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener('touchstart', (e) => {
+    if (anyModalOpen()) return;
+    e.preventDefault();
+    initAudio();
     if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
         resetGame();
-        e.preventDefault();
+        return;
+    }
+    const t = e.changedTouches[0];
+    if (t) {
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+    }
+    isBoosting = true;
+    isBraking = false;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+    if (gameState !== STATE_PLAYING || paused) return;
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0 && player.lane < LANES.length - 1) {
+            player.lane++; player.targetX = LANES[player.lane]; Sound.shift();
+        } else if (dx < 0 && player.lane > 0) {
+            player.lane--; player.targetX = LANES[player.lane]; Sound.shift();
+        }
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => {
+    isBoosting = false;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+    if (anyModalOpen() || e.button !== 0) return;
+    initAudio();
+    if (gameState === STATE_START || gameState === STATE_GAMEOVER) resetGame();
+    else if (gameState === STATE_PLAYING && !paused) triggerHonk();
+});
+
+function anyModalOpen() {
+    return shopOverlay.classList.contains('open') ||
+        pauseOverlay.classList.contains('open') ||
+        helpOverlay.classList.contains('open');
+}
+
+window.addEventListener('keydown', e => {
+    if (shopOverlay.classList.contains('open')) {
+        if (e.key === 'Escape') shopOverlay.classList.remove('open');
+        return;
+    }
+    if (helpOverlay.classList.contains('open')) {
+        if (e.key === 'Escape') helpOverlay.classList.remove('open');
         return;
     }
 
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','A','d','D','w','W','s','S','h','H',' ','Shift','Control'].includes(key)) e.preventDefault();
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        if (gameState === STATE_PLAYING) {
+            e.preventDefault();
+            setPaused(!paused);
+        }
+        return;
+    }
+
+    if (paused) return;
+    initAudio();
+
+    if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+        if (e.code === 'Space' || e.code === 'Enter' || e.key.startsWith('Arrow') || 'wasdWASD'.includes(e.key)) {
+            e.preventDefault();
+            resetGame();
+        }
+        return;
+    }
+
+    const key = e.key;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'A', 'd', 'D', 'w', 'W', 's', 'S', 'h', 'H', ' ', 'Shift', 'Control'].includes(key)) {
+        e.preventDefault();
+    }
 
     if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
         if (player.lane > 0) { player.lane--; player.targetX = LANES[player.lane]; Sound.shift(); }
@@ -1153,18 +1311,22 @@ window.addEventListener('keyup', e => {
     if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') isBraking = false;
 });
 
-canvas.addEventListener('click', () => {
-    if (gameState === STATE_PLAYING) triggerHonk();
+// ----- TRAFFIC MODE TOGGLE -----
+trafficModeBtn.addEventListener('click', () => {
+    twoWayMode = !twoWayMode;
+    playSfx('click');
+    updateHUD();
+    if (window.CG) window.CG.toast(twoWayMode ? 'Two-Way Traffic: 1.5x Score!' : 'One-Way Highway Mode');
+    if (gameState === STATE_PLAYING) resetGame();
 });
 
-// ----- SHOP & ENGINE UPGRADES RENDERER -----
+// ----- GARAGE & ACHIEVEMENTS TABS -----
 function renderShop() {
     upgradeList.innerHTML = '';
 
-    const createUpgradeCard = (title, icon, currentLevel, upgradeArray, onBuy) => {
+    const createUpgradeCard = (icon, currentLevel, upgradeArray, onBuy) => {
         const next = upgradeArray.find(u => u.level === currentLevel + 1);
-        const curr = upgradeArray.find(u => u.level === currentLevel);
-
+        const curr = upgradeArray.find(u => u.level === currentLevel) || upgradeArray[0];
         const card = document.createElement('div');
         card.className = 'upgrade-card';
         card.innerHTML = `
@@ -1176,8 +1338,8 @@ function renderShop() {
                 </div>
             </div>
             <div>
-                ${next ? `<button class="buy-btn buy-upg-btn"><i class="fa-solid fa-coins"></i> ${next.price}</button>` :
-                         `<button class="buy-btn maxed">MAX LEVEL</button>`}
+                ${next ? `<button type="button" class="buy-btn buy-upg-btn"><i class="fa-solid fa-coins"></i> ${next.price}</button>` :
+                         `<button type="button" class="buy-btn maxed">MAX</button>`}
             </div>
         `;
         const btn = card.querySelector('.buy-upg-btn');
@@ -1185,35 +1347,23 @@ function renderShop() {
         return card;
     };
 
-    // Engine Power
-    upgradeList.appendChild(createUpgradeCard('Engine', 'fa-solid fa-gauge-high', engineLevel, ENGINE_UPGRADES, (next) => {
-        if (currency >= next.price) {
-            currency -= next.price; engineLevel++; saveData(); renderShop(); Sound.coin();
-        } else showAchievementToast('Not enough coins!');
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gauge-high', engineLevel, ENGINE_UPGRADES, (next) => {
+        if (currency >= next.price) { currency -= next.price; engineLevel++; saveData(); renderShop(); Sound.coin(); }
+        else if (window.CG) window.CG.toast('Not enough coins!');
+    }));
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gear', gearboxLevel, GEARBOX_UPGRADES, (next) => {
+        if (currency >= next.price) { currency -= next.price; gearboxLevel++; saveData(); renderShop(); Sound.coin(); }
+        else if (window.CG) window.CG.toast('Not enough coins!');
+    }));
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-fire-flame-curved', revLimitLevel, REV_UPGRADES, (next) => {
+        if (currency >= next.price) { currency -= next.price; revLimitLevel++; saveData(); renderShop(); Sound.coin(); }
+        else if (window.CG) window.CG.toast('Not enough coins!');
+    }));
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-bolt', nitroUpgradeLevel, NITRO_UPGRADES, (next) => {
+        if (currency >= next.price) { currency -= next.price; nitroUpgradeLevel++; saveData(); renderShop(); Sound.coin(); }
+        else if (window.CG) window.CG.toast('Not enough coins!');
     }));
 
-    // Gearbox Transmission
-    upgradeList.appendChild(createUpgradeCard('Gearbox', 'fa-solid fa-gear', gearboxLevel, GEARBOX_UPGRADES, (next) => {
-        if (currency >= next.price) {
-            currency -= next.price; gearboxLevel++; saveData(); renderShop(); Sound.coin();
-        } else showAchievementToast('Not enough coins!');
-    }));
-
-    // Rev Limiter
-    upgradeList.appendChild(createUpgradeCard('Rev Redline', 'fa-solid fa-fire-flame-curved', revLimitLevel, REV_UPGRADES, (next) => {
-        if (currency >= next.price) {
-            currency -= next.price; revLimitLevel++; saveData(); renderShop(); Sound.coin();
-        } else showAchievementToast('Not enough coins!');
-    }));
-
-    // Nitro Injection
-    upgradeList.appendChild(createUpgradeCard('Nitro NOS', 'fa-solid fa-bolt', nitroUpgradeLevel, NITRO_UPGRADES, (next) => {
-        if (currency >= next.price) {
-            currency -= next.price; nitroUpgradeLevel++; saveData(); renderShop(); Sound.coin();
-        } else showAchievementToast('Not enough coins!');
-    }));
-
-    // Render Vehicle Skins
     shopList.innerHTML = '';
     VEHICLES.forEach(v => {
         const owned = ownedVehicles.includes(v.id);
@@ -1229,9 +1379,9 @@ function renderShop() {
                 </div>
             </div>
             <div>
-                ${equipped ? '<button class="buy-btn equipped">✓ Equipped</button>' :
-                 owned ? `<button class="buy-btn owned" data-id="${v.id}">Owned</button>` :
-                 `<button class="buy-btn" data-id="${v.id}" data-price="${v.price}">Buy</button>`}
+                ${equipped ? '<button type="button" class="buy-btn equipped">✓ Equipped</button>' :
+                 owned ? `<button type="button" class="buy-btn owned" data-id="${v.id}">Equip</button>` :
+                 `<button type="button" class="buy-btn" data-id="${v.id}" data-price="${v.price}">Buy</button>`}
             </div>
         `;
         shopList.appendChild(div);
@@ -1240,40 +1390,91 @@ function renderShop() {
     shopList.querySelectorAll('.buy-btn[data-id]').forEach(btn => {
         btn.addEventListener('click', () => {
             const id = btn.dataset.id;
-            const vehicle = VEHICLES.find(v => v.id === id);
-            if (!vehicle) return;
             if (ownedVehicles.includes(id)) {
                 equippedVehicle = id;
-                safeSetStorage('highway_equipped', equippedVehicle);
-                renderShop();
                 saveData();
+                renderShop();
+                playSfx('click');
                 return;
             }
-            const price = parseInt(btn.dataset.price);
+            const price = parseInt(btn.dataset.price, 10);
             if (currency >= price) {
                 currency -= price;
                 ownedVehicles.push(id);
                 equippedVehicle = id;
-                saveData(); renderShop(); Sound.coin(); checkAchievements();
-            } else {
-                showAchievementToast('Not enough coins!');
+                saveData();
+                renderShop();
+                Sound.coin();
+                checkAchievements();
+            } else if (window.CG) {
+                window.CG.toast('Not enough coins!');
             }
         });
     });
 
-    currencySpan.textContent = currency;
-    shopCurrencySpan.textContent = currency;
+    achList.innerHTML = '';
+    Object.values(ACHIEVEMENTS).forEach(ach => {
+        const card = document.createElement('div');
+        card.className = 'ach-card' + (ach.unlocked ? ' unlocked' : '');
+        card.innerHTML = `
+            <div class="info">
+                <div class="icon-box"><i class="fa-solid ${ach.unlocked ? 'fa-trophy' : 'fa-lock'}"></i></div>
+                <div>
+                    <div class="name">${ach.name}</div>
+                    <div class="price">${ach.desc}</div>
+                </div>
+            </div>
+            <span class="buy-btn ${ach.unlocked ? 'owned' : 'maxed'}">${ach.unlocked ? 'Unlocked' : 'Locked'}</span>
+        `;
+        achList.appendChild(card);
+    });
+
+    saveData();
 }
-document.getElementById('shopToggle').addEventListener('click', () => {
-    shopOverlay.classList.toggle('open');
+
+const tabGarageBtn = document.getElementById('tabGarageBtn');
+const tabAchBtn = document.getElementById('tabAchBtn');
+const garageTabPane = document.getElementById('garageTabPane');
+const achTabPane = document.getElementById('achTabPane');
+
+tabGarageBtn.addEventListener('click', () => {
+    tabGarageBtn.classList.add('active');
+    tabAchBtn.classList.remove('active');
+    garageTabPane.style.display = 'block';
+    achTabPane.style.display = 'none';
+});
+tabAchBtn.addEventListener('click', () => {
+    tabAchBtn.classList.add('active');
+    tabGarageBtn.classList.remove('active');
+    achTabPane.style.display = 'block';
+    garageTabPane.style.display = 'none';
     renderShop();
 });
-document.getElementById('closeShop').addEventListener('click', () => {
-    shopOverlay.classList.remove('open');
-});
+
+function openGarage(open) {
+    shopOverlay.classList.toggle('open', open);
+    if (open) {
+        if (gameState === STATE_PLAYING && !paused) setPaused(true);
+        renderShop();
+        playSfx('open');
+    } else {
+        playSfx('close');
+    }
+}
+
+document.getElementById('closeShop').addEventListener('click', () => openGarage(false));
 shopOverlay.addEventListener('click', (e) => {
-    if (e.target === shopOverlay) shopOverlay.classList.remove('open');
+    if (e.target === shopOverlay) openGarage(false);
 });
+
+document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
+document.getElementById('restartPauseBtn').addEventListener('click', () => resetGame());
+document.getElementById('pauseGarageBtn').addEventListener('click', () => {
+    pauseOverlay.classList.remove('open');
+    openGarage(true);
+});
+document.getElementById('closeHelpBtn').addEventListener('click', () => helpOverlay.classList.remove('open'));
+document.getElementById('helpDoneBtn').addEventListener('click', () => helpOverlay.classList.remove('open'));
 
 // ----- VOLUME SLIDER CONTROL -----
 const volumeSlider = document.getElementById('volumeSlider');
@@ -1281,46 +1482,85 @@ const volumeIcon = document.getElementById('volumeIcon');
 
 function updateVolumeIcon() {
     if (!volumeIcon) return;
-    if (gameVolume <= 0) {
-        volumeIcon.className = 'fa-solid fa-volume-xmark';
-    } else if (gameVolume < 0.5) {
-        volumeIcon.className = 'fa-solid fa-volume-low';
-    } else {
-        volumeIcon.className = 'fa-solid fa-volume-high';
-    }
+    if (gameVolume <= 0) volumeIcon.className = 'fa-solid fa-volume-xmark';
+    else if (gameVolume < 0.5) volumeIcon.className = 'fa-solid fa-volume-low';
+    else volumeIcon.className = 'fa-solid fa-volume-high';
 }
 
 if (volumeSlider) {
-    volumeSlider.value = Math.round(gameVolume * 100);
+    volumeSlider.value = String(Math.round(gameVolume * 100));
     volumeSlider.addEventListener('input', () => {
         gameVolume = parseFloat(volumeSlider.value) / 100;
-        safeSetStorage('highway_volume', gameVolume);
-        if (masterGain && audioCtx) {
-            masterGain.gain.setTargetAtTime(gameVolume, audioCtx.currentTime, 0.02);
-        }
+        safeSetStorage('highway_volume', String(gameVolume));
+        syncMasterVolume();
         updateVolumeIcon();
     });
 }
 updateVolumeIcon();
 
-// ----- POLYFILL -----
 if (!CanvasRenderingContext2D.prototype.roundRect) {
-    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
-        if (r > w/2) r = w/2; if (r > h/2) r = h/2;
-        this.moveTo(x+r,y); this.lineTo(x+w-r,y);
-        this.quadraticCurveTo(x+w,y,x+w,y+r);
-        this.lineTo(x+w,y+h-r);
-        this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-        this.lineTo(x+r,y+h);
-        this.quadraticCurveTo(x,y+h,x,y+h-r);
-        this.lineTo(x,y+r);
-        this.quadraticCurveTo(x,y,x+r,y);
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        if (r > w / 2) r = w / 2;
+        if (r > h / 2) r = h / 2;
+        this.moveTo(x + r, y);
+        this.lineTo(x + w - r, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + r);
+        this.lineTo(x + w, y + h - r);
+        this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        this.lineTo(x + r, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - r);
+        this.lineTo(x, y + r);
+        this.quadraticCurveTo(x, y, x + r, y);
         return this;
     };
 }
 
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && gameState === STATE_PLAYING && !paused) setPaused(true);
+});
+
+// ----- MOUNT TOPBAR ACTIONS & SHELL LISTENERS -----
+if (window.CG) {
+    CG.mountActions({
+        hubHref: '../index.html',
+        extraButtons: [
+            {
+                id: 'shopToggle',
+                title: 'Garage & Achievements',
+                iconHtml: '<i class="fa-solid fa-store"></i>',
+                onClick: () => openGarage(!shopOverlay.classList.contains('open'))
+            },
+            {
+                id: 'pauseBtn',
+                title: 'Pause (P)',
+                iconHtml: '<i class="fa-solid fa-pause"></i>',
+                onClick: () => setPaused(!paused)
+            },
+            {
+                id: 'helpBtn',
+                title: 'Controls & Info',
+                iconHtml: '<i class="fa-solid fa-circle-question"></i>',
+                onClick: () => {
+                    const opening = !helpOverlay.classList.contains('open');
+                    helpOverlay.classList.toggle('open', opening);
+                    if (opening && gameState === STATE_PLAYING && !paused) setPaused(true);
+                    playSfx(opening ? 'open' : 'close');
+                }
+            }
+        ]
+    });
+    CG.onThemeChange((nextTheme) => { theme = nextTheme; });
+    CG.onMuteChange((muted) => {
+        if (muted) stopEngineSound();
+        else if (gameState === STATE_PLAYING && !paused) initAudio();
+        syncMasterVolume();
+    });
+}
+
 // ----- INIT -----
-gameState = STATE_START;
-saveData();
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 unlockedAchievements.forEach(key => { if (ACHIEVEMENTS[key]) ACHIEVEMENTS[key].unlocked = true; });
+saveData();
+updateHUD();
 requestAnimationFrame(gameLoop);
