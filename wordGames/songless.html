@@ -622,17 +622,28 @@
             cursor: pointer;
         }
 
-        @media (max-width: 720px) {
+        @media (max-width: 780px) {
             body[data-cg-fullscreen="1"] {
-                overflow-y: auto;
-                height: auto;
-                min-height: 100dvh;
+                height: 100dvh;
+                overflow: hidden;
+            }
+            .cg-hud-tl {
+                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+                max-width: calc(100vw - 24px);
+                gap: 0.32rem;
+            }
+            .cg-hud-tl .cg-hud-pill {
+                height: 30px;
+                padding: 0 0.55rem;
+                font-size: 0.68rem;
             }
             .sl-workspace {
-                height: auto;
-                max-height: none;
+                height: 100%;
+                max-height: 100%;
+                overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: 5.2rem !important;
+                padding-top: 6.5rem !important;
+                padding-bottom: 0.65rem !important;
             }
             .result-panel { grid-template-columns: 76px 1fr; }
             .result-art { width: 76px; height: 76px; }

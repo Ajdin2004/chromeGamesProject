@@ -365,20 +365,53 @@
 
         @media (max-width: 780px) {
             body[data-cg-fullscreen="1"] {
-                overflow-y: auto;
-                height: auto;
-                min-height: 100dvh;
+                height: 100dvh;
+                overflow: hidden;
+            }
+            .cg-hud-tl {
+                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+                max-width: calc(100vw - 24px);
+                gap: 0.35rem;
+            }
+            .cg-hud-tl .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.58rem;
+                font-size: 0.7rem;
             }
             .vg-workspace {
-                height: auto;
-                max-height: none;
+                height: 100%;
+                max-height: 100%;
+                overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: 4.8rem !important;
+                padding-top: 6.7rem !important;
+                padding-bottom: 0.65rem !important;
+                gap: 0.45rem !important;
             }
-            .vs-container { grid-template-columns: 1fr; gap: 0.55rem; }
-            .vs-badge { font-size: 1.2rem; padding: 0.1rem 0; }
-            .poster { max-width: 115px; height: 155px; }
+            .round-chip { padding: 0.22rem 0.6rem; font-size: 0.7rem; }
+            .vs-container { grid-template-columns: 1fr; gap: 0.42rem; }
+            .vs-badge { font-size: 1rem; padding: 0; }
+            .movie-card {
+                display: grid;
+                grid-template-columns: 74px minmax(0, 1fr);
+                column-gap: 0.7rem;
+                row-gap: 0.24rem;
+                text-align: left;
+                align-items: center;
+                justify-items: start;
+                padding: 0.58rem 0.72rem;
+            }
+            .movie-card .poster,
+            .movie-card .fallback-poster {
+                grid-column: 1;
+                grid-row: 1 / span 4;
+                width: 74px;
+                max-width: 74px;
+                height: 100px;
+            }
+            .movie-title { min-height: 0; justify-content: flex-start; font-size: 0.92rem; }
+            .game-hint-row { justify-content: flex-start; }
             .card-keycap { display: none; }
+            .result-box { padding: 0.55rem 0.8rem; gap: 0.35rem; }
         }
     </style>
 </head>
