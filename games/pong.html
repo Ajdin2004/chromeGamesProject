@@ -2,280 +2,244 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Neon Pong | Chromium Games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neon Pong · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/pong.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        :root {
-            --bg-color: #0b0d19;
-            --card-bg: rgba(22, 27, 46, 0.75);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-cyan: #00f2fe;
-            --primary-magenta: #4facfe;
-            --text-main: #f0f4f8;
-            --text-muted: #94a3b8;
-        }
-
-        * {
+        html, body {
+            width: 100vw;
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-        }
-
-        html, body {
-            height: 100%;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            height: 100vh;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 0.5rem;
             overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
-
-        .header-bar {
+        body {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 900px;
-            margin-bottom: 0.5rem;
-            flex-shrink: 0;
+            justify-content: center;
         }
-
-        .back-btn {
-            color: var(--text-main);
-            text-decoration: none;
-            font-weight: 600;
+        .cg-stage {
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            height: 100dvh;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 14px max(14px, env(safe-area-inset-bottom)) 14px;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            transition: color 0.2s ease;
+            justify-content: center;
         }
-
-        .back-btn:hover {
-            color: var(--primary-cyan);
-        }
-
-        .settings-bar {
-            display: flex;
-            gap: 0.75rem;
-            margin-bottom: 0.5rem;
-            width: 100%;
-            max-width: 900px;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            flex-shrink: 0;
-        }
-
-        .mode-selector {
-            display: flex;
-            gap: 0.35rem;
-            background: var(--card-bg);
-            padding: 0.35rem;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-        }
-
-        .mode-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            padding: 0.4rem 0.8rem;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .mode-btn.active {
-            background: linear-gradient(135deg, var(--primary-cyan), var(--primary-magenta));
-            color: #000;
-            font-weight: 800;
-        }
-
-        .control-box {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: var(--card-bg);
-            padding: 0.35rem 0.75rem;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .control-box select {
-            background: rgba(0,0,0,0.4);
-            border: 1px solid var(--card-border);
-            color: var(--primary-cyan);
-            font-weight: 700;
-            padding: 0.2rem 0.4rem;
-            border-radius: 6px;
-            outline: none;
-            cursor: pointer;
-        }
-
         .game-wrapper {
             position: relative;
-            box-shadow: 0 20px 50px rgba(0, 242, 254, 0.15);
-            border-radius: 16px;
+            width: min(96vw, calc(84dvh * 1.6));
+            height: min(84dvh, calc(96vw / 1.6));
+            max-width: 1040px;
+            max-height: 650px;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
             overflow: hidden;
-            border: 1px solid var(--card-border);
-            width: 100%;
-            max-width: 900px;
-            flex: 1;
-            min-height: 0;
+            background: var(--bg-1);
         }
-
         canvas {
             display: block;
-            background: #101426;
             width: 100%;
             height: 100%;
             touch-action: none;
         }
-
-        .instructions {
-            margin-top: 0.5rem;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            text-align: center;
-            flex-shrink: 0;
+        .cg-hud-tl {
+            gap: 0.35rem;
+            max-width: calc(100vw - 190px);
         }
-
-        /* Landscape warning banner overlay for small portrait devices */
+        .cg-hud-pill.compact-seg {
+            padding: 0.2rem 0.32rem;
+            gap: 0.22rem;
+        }
+        .cg-hud-select {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.16rem 0.32rem;
+            outline: none;
+            cursor: pointer;
+        }
+        .rally-badge {
+            display: none;
+            padding: 0.1rem 0.36rem;
+            border-radius: var(--r-sm);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-size: 0.68rem;
+            font-weight: 800;
+        }
+        .rally-badge.show {
+            display: inline-flex;
+            align-items: center;
+        }
         #orientation-warning {
             position: fixed;
             inset: 0;
-            background: rgba(11, 13, 25, 0.95);
-            z-index: 100;
+            z-index: 190;
+            background: var(--overlay);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             display: none;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            text-align: center;
-            padding: 2rem;
+            padding: 1.2rem;
         }
-
-        #orientation-warning i {
-            font-size: 3rem;
-            color: var(--primary-cyan);
-            margin-bottom: 1rem;
-            animation: rotatePhone 2s infinite ease-in-out;
-        }
-
-        #orientation-warning h3 {
-            font-size: 1.4rem;
-            margin-bottom: 0.5rem;
-        }
-
-        #orientation-warning p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            max-width: 300px;
-        }
-
-        @keyframes rotatePhone {
-            0%, 100% { transform: rotate(0deg); }
-            50% { transform: rotate(-90deg); }
-        }
-
         @media (max-width: 768px) and (orientation: portrait) {
-            #orientation-warning {
+            #orientation-warning:not(.dismissed) {
                 display: flex;
             }
+            .cg-stage {
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 92px);
+            }
+            .cg-hud-tl {
+                max-width: calc(100vw - 170px);
+            }
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.45rem;
+                font-size: 0.66rem;
+            }
+            .cg-mini-seg-btn {
+                padding: 0.16rem 0.34rem;
+                font-size: 0.62rem;
+            }
         }
-
-        /* Compact layout for short landscape screens (mobile landscape) */
-        @media (max-height: 500px) and (orientation: landscape) {
-            body {
-                padding: 0.25rem;
-            }
-            .header-bar {
-                margin-bottom: 0.25rem;
-            }
-            .header-bar h2 {
-                font-size: 1.1rem;
-            }
-            .settings-bar {
-                margin-bottom: 0.25rem;
-                gap: 0.4rem;
-            }
-            .mode-btn {
-                padding: 0.3rem 0.6rem;
-                font-size: 0.75rem;
-            }
-            .control-box {
-                padding: 0.25rem 0.5rem;
-                font-size: 0.75rem;
-            }
-            .instructions {
-                margin-top: 0.25rem;
-                font-size: 0.75rem;
+        @media (max-height: 480px) and (orientation: landscape) {
+            .cg-stage {
+                padding: calc(max(8px, env(safe-area-inset-top)) + 44px) 10px 8px 10px;
             }
             .game-wrapper {
-                border-radius: 10px;
+                width: min(96vw, calc((100dvh - 58px) * 1.6));
+                height: min(calc(100dvh - 58px), calc(96vw / 1.6));
             }
+        }
+        .cg-help-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
+        }
+        .cg-help-list strong { color: var(--ink); }
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--accent);
         }
     </style>
 </head>
 <body>
-
-    <div id="orientation-warning">
-        <i class="fa-solid fa-mobile-screen-button"></i>
-        <h3>Please Rotate Your Device</h3>
-        <p>For the best gaming experience, please turn your device sideways into landscape mode.</p>
-    </div>
-
-    <div class="header-bar">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h2>Neon Pong</h2>
-    </div>
-
-    <div class="settings-bar">
-        <div class="mode-selector">
-            <button class="mode-btn active" data-mode="ai">1 Player vs AI</button>
-            <button class="mode-btn" data-mode="pvp">2 Players</button>
+    <div id="orientation-warning" role="dialog" aria-label="Landscape recommended">
+        <div class="cg-card" style="max-width: 340px; text-align: center;">
+            <div class="cg-card-title">Rotate for Best Arena</div>
+            <div class="cg-card-sub">Pong plays widest in landscape mode, or continue in portrait with touch drag.</div>
+            <div class="cg-btn-row" style="justify-content: center;">
+                <button type="button" class="cg-btn-primary" id="dismissOrientBtn">Continue Portrait</button>
+            </div>
         </div>
+    </div>
 
-        <div class="control-box" id="ai-difficulty-box">
-            <label for="ai-diff">AI Level:</label>
-            <select id="ai-diff">
-                <option value="easy">Easy</option>
-                <option value="medium" selected>Medium</option>
-                <option value="hard">Hard</option>
-                <option value="impossible">Unbeatable</option>
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill">
+            <span>Best <strong id="highDisplay">0</strong></span>
+            <span>·</span>
+            <span>Streak <strong id="streakDisplay">0</strong></span>
+            <span class="rally-badge" id="rallyBadge">Rally x0</span>
+        </div>
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode">
+            <button type="button" class="cg-mini-seg-btn mode-btn active" data-mode="ai">1P</button>
+            <button type="button" class="cg-mini-seg-btn mode-btn" data-mode="pvp">2P</button>
+        </div>
+        <div class="cg-hud-pill compact-seg" id="ai-difficulty-box">
+            <select class="cg-hud-select" id="ai-diff" aria-label="AI Difficulty">
+                <option value="easy">AI: Easy</option>
+                <option value="medium" selected>AI: Med</option>
+                <option value="hard">AI: Hard</option>
+                <option value="impossible">AI: Max</option>
             </select>
         </div>
-
-        <div class="control-box">
-            <label for="score-limit">Target Score:</label>
-            <select id="score-limit">
-                <option value="3">3 Points</option>
-                <option value="5" selected>5 Points</option>
-                <option value="10">10 Points</option>
+        <div class="cg-hud-pill compact-seg">
+            <select class="cg-hud-select" id="score-limit" aria-label="Target Score">
+                <option value="3">To 3</option>
+                <option value="5" selected>To 5</option>
+                <option value="10">To 10</option>
             </select>
+            <button type="button" class="cg-mini-seg-btn active" id="orbsToggleBtn" title="Toggle Power-Up Orbs">Orbs</button>
         </div>
     </div>
 
-    <div class="game-wrapper">
-        <canvas id="gameCanvas"></canvas>
+    <main class="cg-stage">
+        <div class="game-wrapper" id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </main>
+
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="pauseTitle">Match Paused</div>
+            <div class="cg-card-sub" id="pauseModeLabel">1 Player vs AI</div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0 - 0</strong></div>
+                <div class="cg-stat-box"><span>Best AI Score</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span>Best Rally</span><strong id="pauseRally">0</strong></div>
+                <div class="cg-stat-box"><span>AI Win Streak</span><strong id="pauseStreak">0</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart Match</button>
+            </div>
+        </div>
     </div>
 
-    <p class="instructions" id="control-hint">P1: <strong>W/S or Touch Drag</strong> &nbsp;|&nbsp; AI Controlled Right Paddle</p>
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="helpTitle">How to Play Pong</div>
+            <div class="cg-help-list">
+                <div><strong>1P Controls:</strong> Move with <strong>W / S</strong>, <strong>Up / Down</strong> arrows, or drag anywhere on the left half of the court.</div>
+                <div><strong>2P Local:</strong> Left player uses <strong>W / S</strong> (or left touch); Right player uses <strong>Up / Down</strong> (or right touch).</div>
+                <div><strong>English & Spin:</strong> Moving your paddle on impact bends the ball angle and boosts speed!</div>
+                <div><strong>Power-Up Orbs:</strong> Hit glowing orbs mid-rally for <strong>Big Paddle</strong>, <strong>Multi-Ball</strong>, or <strong>Turbo Ball</strong>.</div>
+                <div><strong>Leaderboard:</strong> Winning points and matches in 1P vs AI mode builds your synced Hub High Score!</div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+            </div>
+        </div>
+    </div>
 
     <script src="pong.js"></script>
 </body>

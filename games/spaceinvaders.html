@@ -3,230 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Neon Space Invaders | Chromium Games</title>
+    <title>Space Invaders · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/spaceinvaders.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        :root {
-            --bg-color: #0b0d19;
-            --card-bg: rgba(22, 27, 46, 0.75);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-cyan: #00f2fe;
-            --text-main: #f0f4f8;
-            --text-muted: #94a3b8;
-        }
-
-        * {
+        html, body {
+            width: 100vw;
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-        }
-
-        html, body {
+            overflow: hidden;
             overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
-
         body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            min-height: 100vh;
-            min-height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-            overflow-x: hidden;
-            touch-action: manipulation;
-        }
-
-        .header-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 500px;
-            margin-bottom: 0.75rem;
-        }
-
-        .back-btn {
-            color: var(--text-main);
-            text-decoration: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: color 0.2s ease;
-        }
-
-        .back-btn:hover {
-            color: var(--primary-cyan);
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .icon-btn {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            color: var(--text-main);
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            -webkit-tap-highlight-color: transparent;
         }
-
-        .icon-btn:hover {
-            color: var(--primary-cyan);
-            border-color: var(--primary-cyan);
+        .cg-stage {
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            height: 100dvh;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 48px) 12px max(14px, env(safe-area-inset-bottom)) 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-
-        .icon-btn.active {
-            color: var(--primary-cyan);
-            border-color: var(--primary-cyan);
-            box-shadow: 0 0 12px rgba(0, 242, 254, 0.3);
-        }
-
         .game-wrapper {
             position: relative;
-            box-shadow: 0 20px 50px rgba(0, 242, 254, 0.15);
-            border-radius: 16px;
+            height: min(85dvh, calc(92vw * 1.2));
+            width: min(92vw, calc(85dvh * 0.8333));
+            max-width: 580px;
+            max-height: 696px;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
             overflow: hidden;
-            border: 1px solid var(--card-border);
-            width: 100%;
-            max-width: 500px;
-            aspect-ratio: 5 / 6;
+            background: var(--bg-1);
         }
-
         canvas {
             display: block;
             width: 100%;
             height: 100%;
-            background: #0d0614;
             touch-action: none;
         }
-
-        .instructions {
-            margin-top: 1rem;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            text-align: center;
-            max-width: 500px;
-            line-height: 1.5;
+        .cg-hud-tl {
+            gap: 0.35rem;
         }
-
-        .instructions strong {
-            color: var(--primary-cyan);
+        .cg-hud-pill.compact-seg {
+            padding: 0.2rem 0.3rem;
+            gap: 0.2rem;
         }
-
-        /* Pause overlay */
-        .pause-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(11, 13, 25, 0.85);
-            backdrop-filter: blur(4px);
-            z-index: 50;
+        .powerup-pill {
             display: none;
-            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 1.25rem;
-            text-align: center;
-            padding: 2rem;
+            gap: 0.35rem;
         }
-
-        .pause-overlay.show {
+        .powerup-pill.show {
+            display: inline-flex;
+        }
+        .combo-pill {
+            display: none;
+            padding: 0.1rem 0.36rem;
+            border-radius: var(--r-sm);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-size: 0.68rem;
+            font-weight: 800;
+        }
+        .combo-pill.show {
+            display: inline-flex;
+        }
+        .si-fire-btn {
+            position: fixed;
+            bottom: max(14px, env(safe-area-inset-bottom));
+            right: max(14px, env(safe-area-inset-right));
+            z-index: 110;
+            display: none;
+        }
+        .si-fire-btn.visible {
             display: flex;
         }
-
-        .pause-overlay h2 {
-            font-size: 2rem;
-            color: var(--primary-cyan);
-            letter-spacing: 2px;
+        .si-fire-btn button {
+            min-width: 72px;
+            min-height: 52px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
         }
-
-        .pause-overlay p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
+        .cg-help-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
         }
-
-        .pause-btn {
-            background: linear-gradient(135deg, var(--primary-cyan), #4facfe);
-            color: #000;
-            border: none;
-            font-weight: 800;
+        .cg-help-list strong { color: var(--ink); }
+        .cg-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+        }
+        .cg-table th, .cg-table td {
+            border-bottom: 1px solid var(--line-soft);
+            padding: 0.35rem 0.4rem;
+            text-align: left;
+        }
+        .cg-table th {
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            font-size: 0.66rem;
+        }
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
             font-size: 1rem;
-            padding: 0.8rem 2.5rem;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-            -webkit-tap-highlight-color: transparent;
+            color: var(--accent);
         }
-
-        .pause-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.35);
-        }
-
-        .pause-btn.secondary {
-            background: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--card-border);
-        }
-
-        .pause-btn.secondary:hover {
-            border-color: var(--primary-cyan);
-            color: var(--primary-cyan);
-        }
-
-        @media (max-width: 480px) {
-            body {
-                padding: 0.5rem;
+        @media (max-width: 640px) {
+            .cg-stage {
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 84px);
             }
-            .header-bar {
-                margin-bottom: 0.5rem;
+            .game-wrapper {
+                height: min(calc(100dvh - 108px), calc(92vw * 1.2));
+                width: min(92vw, calc((100dvh - 108px) * 0.8333));
             }
-            .instructions {
-                font-size: 0.78rem;
+            .cg-hud-tl {
+                max-width: calc(100vw - 175px);
+            }
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.5rem;
+                font-size: 0.68rem;
+                gap: 0.3rem;
+            }
+            .cg-mini-seg-btn {
+                padding: 0.16rem 0.34rem;
+                font-size: 0.64rem;
             }
         }
     </style>
 </head>
 <body>
-
-    <div class="header-bar">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h2>Space Invaders</h2>
-        <div class="header-actions">
-            <button class="icon-btn" id="pauseBtn" title="Pause (P)"><i class="fa-solid fa-pause"></i></button>
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill">
+            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span>·</span>
+            <span>Best <strong id="highDisplay">0</strong></span>
+            <span class="combo-pill" id="comboBadge">x2</span>
+        </div>
+        <div class="cg-hud-pill">
+            <span>Wave <strong id="waveDisplay">1</strong></span>
+            <span>·</span>
+            <span id="livesDisplay">❤️❤️❤️</span>
+        </div>
+        <div class="cg-hud-pill compact-seg">
+            <button type="button" class="cg-mini-seg-btn active" id="autoFireBtn" title="Toggle Touch Auto-Fire">Auto-Fire</button>
+        </div>
+        <div class="cg-hud-pill powerup-pill" id="powerupPill">
+            <span id="powerupText">SHIELD</span>
         </div>
     </div>
 
-    <div class="game-wrapper" id="gameWrapper">
-        <canvas id="gameCanvas" width="500" height="600"></canvas>
+    <main class="cg-stage">
+        <div class="game-wrapper" id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </main>
+
+    <div class="cg-touch-pad si-fire-btn" id="manualFirePad">
+        <button type="button" id="manualFireBtn">FIRE</button>
     </div>
 
-    <p class="instructions">
-        <strong>← / →</strong> or <strong>A / D</strong> Move &nbsp;|&nbsp; <strong>Space</strong> Shoot (hold for auto-fire)
-        <br><strong>Touch:</strong> Drag anywhere to move &nbsp;•&nbsp; auto-fires while touching
-    </p>
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="pauseTitle">Defense Paused</div>
+            <div class="cg-card-sub">Stand by for next alien salvo.</div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span>Wave</span><strong id="pauseWave">1</strong></div>
+                <div class="cg-stat-box"><span>Lives</span><strong id="pauseLives">3</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
+            </div>
+        </div>
+    </div>
 
-    <div class="pause-overlay" id="pauseOverlay">
-        <h2>PAUSED</h2>
-        <p>Take a breather, Commander.</p>
-        <button class="pause-btn" id="resumeBtn"><i class="fa-solid fa-play"></i> Resume</button>
-        <button class="pause-btn secondary" id="restartBtn"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="helpTitle">Space Invaders Briefing</div>
+            <div class="cg-help-list">
+                <div><strong>Move &amp; Shoot:</strong> Use <strong>← / →</strong> or <strong>A / D</strong> to strafe and <strong>Space</strong> to fire. On touch screens, drag to move (auto-fires when Auto-Fire is active).</div>
+                <div><strong>Power-Ups:</strong> <strong>TRIPLE</strong> (3-way cannon), <strong>SHIELD</strong> (absorbs 1 hit), and <strong>EMP</strong> (zaps random invaders).</div>
+                <div><strong>Boss Waves &amp; Bunkers:</strong> Every 5th wave deploys an Armored Mothership Boss! Bunkers repair partially between waves.</div>
+            </div>
+            <table class="cg-table" aria-label="Scoring table">
+                <thead>
+                    <tr><th>Target</th><th>Base Score</th><th>Notes</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Squid / Crab / Heavy</td><td>40 / 30 / 10</td><td>× Combo (up to x4)</td></tr>
+                    <tr><td>Mystery UFO</td><td>150 × Combo</td><td>Flies across top row</td></tr>
+                    <tr><td>Mothership Boss</td><td>500+</td><td>Every 5th wave</td></tr>
+                </tbody>
+            </table>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+            </div>
+        </div>
     </div>
 
     <script src="spaceinvaders.js"></script>

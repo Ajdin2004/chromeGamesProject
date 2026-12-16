@@ -2,122 +2,242 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Snake · Enhanced</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Snake · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/snake.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        * {
+        html, body {
+            width: 100vw;
+            height: 100dvh;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
         body {
-            background: #0b0d19;
-            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cg-stage {
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            height: 100dvh;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 48px) 12px max(14px, env(safe-area-inset-bottom)) 12px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 1rem;
-            color: #f0f4f8;
+            gap: 10px;
         }
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 460px;
-            margin-bottom: 0.8rem;
-        }
-        .back {
-            color: #f0f4f8;
-            text-decoration: none;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: 0.2s;
-        }
-        .back:hover { color: #00f2fe; }
-        .difficulty-wrap {
-            display: flex;
-            gap: 0.4rem;
-            background: rgba(255,255,255,0.04);
-            padding: 0.25rem 0.6rem;
-            border-radius: 40px;
-            border: 1px solid rgba(255,255,255,0.06);
-        }
-        .diff-btn {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            font-weight: 600;
-            font-size: 0.75rem;
-            padding: 0.2rem 0.6rem;
-            border-radius: 30px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .diff-btn.active {
-            background: #00f2fe22;
-            color: #00f2fe;
-            box-shadow: 0 0 12px #00f2fe22;
-        }
-        .diff-btn:hover { color: white; }
         .game-wrapper {
             position: relative;
-            border-radius: 20px;
+            width: min(92vw, 82dvh);
+            height: min(92vw, 82dvh);
+            max-width: 660px;
+            max-height: 660px;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
+            background: var(--bg-1);
             overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0, 242, 254, 0.12);
-            border: 1px solid rgba(255,255,255,0.06);
-            max-width: 460px;
-            width: 100%;
-            aspect-ratio: 1/1;
-            background: #101426;
+            flex-shrink: 1;
+        }
+        .game-wrapper.portal-active {
+            border-style: dashed;
+            border-color: var(--accent);
         }
         canvas {
             display: block;
-            width: 100% !important;
-            height: 100% !important;
-            background: transparent;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
         }
-        .info {
-            margin-top: 0.8rem;
+        .cg-hud-tl {
+            gap: 0.35rem;
+        }
+        .cg-hud-pill.compact-seg {
+            padding: 0.2rem 0.3rem;
+            gap: 0.2rem;
+        }
+        .hud-combo-badge {
+            display: none;
+            padding: 0.1rem 0.38rem;
+            border-radius: var(--r-sm);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-size: 0.68rem;
+            font-weight: 800;
+        }
+        .hud-combo-badge.show {
+            display: inline-flex;
+            align-items: center;
+        }
+        .snake-dpad {
+            position: fixed;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 110;
+            display: none;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(2, 46px);
+            gap: 6px;
+            touch-action: none;
+        }
+        .snake-dpad.visible {
+            display: grid;
+        }
+        @media (pointer: coarse) {
+            .snake-dpad {
+                display: grid;
+            }
+            .cg-stage {
+                padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 108px);
+            }
+            .game-wrapper {
+                width: min(92vw, calc(100dvh - 190px));
+                height: min(92vw, calc(100dvh - 190px));
+            }
+        }
+        .snake-dpad button {
+            min-width: 0;
+            min-height: 0;
+            width: 52px;
+            height: 46px;
+            padding: 0;
+        }
+        .dpad-up { grid-column: 2; grid-row: 1; }
+        .dpad-left { grid-column: 1; grid-row: 2; }
+        .dpad-down { grid-column: 2; grid-row: 2; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .cg-help-list {
             display: flex;
-            justify-content: center;
-            gap: 1.8rem;
-            font-weight: 400;
-            color: #94a3b8;
-            font-size: 0.85rem;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 0.55rem;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
         }
-        .info i { margin-right: 0.25rem; color: #4facfe; }
-        @media (max-width: 480px) {
-            .header { flex-wrap: wrap; gap: 0.4rem; }
-            .difficulty-wrap { margin-left: auto; }
+        .cg-help-list strong {
+            color: var(--ink);
+        }
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--accent);
+        }
+        @media (max-width: 640px) {
+            .cg-stage {
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 86px);
+            }
+            .cg-hud-tl {
+                max-width: calc(100vw - 175px);
+            }
+            .cg-hud-pill {
+                height: 32px;
+                padding: 0 0.5rem;
+                font-size: 0.68rem;
+            }
+            .cg-mini-seg-btn {
+                padding: 0.18rem 0.36rem;
+                font-size: 0.64rem;
+            }
         }
     </style>
 </head>
 <body>
-<div class="header">
-    <a href="../index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-    <h2 style="font-weight: 600; font-size: 1.2rem; letter-spacing: 0.5px;">Snake</h2>
-    <div class="difficulty-wrap" id="difficultyGroup">
-        <button class="diff-btn active" data-diff="easy">Easy</button>
-        <button class="diff-btn" data-diff="medium">Med</button>
-        <button class="diff-btn" data-diff="hard">Hard</button>
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill">
+            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span>·</span>
+            <span>Best <strong id="highDisplay">0</strong></span>
+            <span class="hud-combo-badge" id="comboBadge">x2</span>
+        </div>
+        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty">
+            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="easy">Easy</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="medium">Med</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Hard</button>
+        </div>
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Wall Mode">
+            <button type="button" class="cg-mini-seg-btn active" id="wallModeBtn" data-portal="0">Walls</button>
+            <button type="button" class="cg-mini-seg-btn" id="portalModeBtn" data-portal="1">Portal</button>
+        </div>
     </div>
-</div>
-<div class="game-wrapper">
-    <canvas id="gameCanvas" width="400" height="400"></canvas>
-</div>
-<div class="info">
-    <span><i class="fa-regular fa-keyboard"></i> Arrow / WASD</span>
-    <span><i class="fa-regular fa-trophy"></i> High: <span id="highDisplay">0</span></span>
-</div>
+
+    <main class="cg-stage">
+        <div class="game-wrapper" id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </main>
+
+    <div class="cg-touch-pad snake-dpad" id="snakeDpad" aria-label="Directional Controls">
+        <button type="button" class="dpad-up" data-dir="up" aria-label="Move Up">▲</button>
+        <button type="button" class="dpad-left" data-dir="left" aria-label="Move Left">◄</button>
+        <button type="button" class="dpad-down" data-dir="down" aria-label="Move Down">▼</button>
+        <button type="button" class="dpad-right" data-dir="right" aria-label="Move Right">►</button>
+    </div>
+
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="pauseTitle">Game Paused</div>
+            <div class="cg-card-sub" id="pauseSubtitle">Take a breather, then jump right back in.</div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span>Fruits Eaten</span><strong id="pauseFruits">0</strong></div>
+                <div class="cg-stat-box"><span>Max Combo</span><strong id="pauseCombo">x1</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
+                <button type="button" class="cg-btn-ghost" id="toggleDpadBtn">D-Pad</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="helpTitle">How to Play Snake</div>
+            <div class="cg-help-list">
+                <div><strong>Move:</strong> Arrow keys, WASD, swipe anywhere on the board, or use the touch D-Pad.</div>
+                <div><strong>Walls vs Portal:</strong> Classic <em>Walls</em> ends the run at borders. <em>Portal</em> wraps you cleanly across opposite edges.</div>
+                <div><strong>Speed Combo:</strong> Eat another fruit before the combo bar runs out to build up to a <strong>x5</strong> multiplier.</div>
+                <div><strong>Golden Fruit:</strong> Periodically appears for a limited time — grab it for +5× combo bonus points!</div>
+                <div><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>Space</strong> to start or restart.</div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+            </div>
+        </div>
+    </div>
+
     <script src="snake.js"></script>
 </body>
 </html>
