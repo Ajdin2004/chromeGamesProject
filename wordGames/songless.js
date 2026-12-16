@@ -4,12 +4,44 @@
  *  - 6 attempts, then reveal.
  */
 const ITUNES_BASE = 'https://itunes.apple.com/search';
+const STATS_KEY = 'songless_stats';
 
 function getLocalDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 let TODAY = getLocalDateStr();
 const SEED = new Date().getFullYear() * 10000 + (new Date().getMonth() + 1) * 100 + new Date().getDate();
+
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
+
+function isAudioMuted() {
+    return !!(window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted());
+}
+
+function playSfx(type) {
+    if (isAudioMuted()) return;
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx(type);
+    }
+}
+
+function hexToRgbTuple(hex) {
+    const clean = String(hex || '#00d9ee').replace('#', '');
+    if (clean.length === 3) {
+        return [
+            parseInt(clean[0] + clean[0], 16) || 0,
+            parseInt(clean[1] + clean[1], 16) || 217,
+            parseInt(clean[2] + clean[2], 16) || 238
+        ];
+    }
+    return [
+        parseInt(clean.slice(0, 2), 16) || 0,
+        parseInt(clean.slice(2, 4), 16) || 217,
+        parseInt(clean.slice(4, 6), 16) || 238
+    ];
+}
 
 const GENRES = [
     { key: 'pop',     label: 'Pop',     icon: 'fa-music',        terms: ['Taylor Swift', 'Ariana Grande', 'Dua Lipa', 'The Weeknd', 'Ed Sheeran', 'Katy Perry', 'Billie Eilish', 'Bruno Mars', 'Harry Styles', 'Justin Bieber', 'Lady Gaga', 'Rihanna', 'Shawn Mendes', 'Post Malone', 'Doja Cat', 'Adele', 'Sia', 'Camila Cabello', 'Lewis Capaldi', 'Olivia Rodrigo'] },
@@ -19,11 +51,11 @@ const GENRES = [
     { key: 'rnb',     label: 'R&B',     icon: 'fa-heart',        terms: ['Beyonce', 'Rihanna', 'SZA', 'Usher', 'Mariah Carey', 'Alicia Keys', 'John Legend', 'Chris Brown', 'Trey Songz'] },
     { key: 'country', label: 'Country', icon: 'fa-hat-cowboy',   terms: ['Taylor Swift', 'Luke Bryan', 'Carrie Underwood', 'Luke Combs', 'Dolly Parton', 'Garth Brooks', 'Kenny Chesney', 'Shania Twain', 'Morgan Wallen'] }
 ];
-let gameMode = 'daily'; 
+let gameMode = 'daily';
 
 const ENDLESS_BASE = 100;
-const ENDLESS_TIME_PENALTY = 2;       
-const ENDLESS_TIME_CAP_SEC = 30;      
+const ENDLESS_TIME_PENALTY = 2;
+const ENDLESS_TIME_CAP_SEC = 30;
 
 let currentGenreKey = GENRES[0].key;
 
@@ -38,7 +70,7 @@ const PREVIEW_RAMP = [1, 2, 4, 7, 11, 16];
 const MAX_PREVIEW_SECONDS = 16;
 const ARTWORK_BLUR_START_PX = 6;
 const ARTWORK_BLUR_STEP_PX = 1;
-const MAX_LYRIC_CHECKS = 8;   
+const MAX_LYRIC_CHECKS = 8;
 
 const STOP_WORDS = new Set([
     'A','AN','THE','IN','ON','AT','TO','OF','FOR','AND','YOU','I','ME','MY','IS','ARE',
@@ -55,6 +87,7 @@ const genreBar = document.getElementById('genreBar');
 const modeToggle = document.getElementById('modeToggle');
 const scoreBadge = document.getElementById('scoreBadge');
 const scoreDisplay = document.getElementById('scoreDisplay');
+const countdownBadge = document.getElementById('countdownBadge');
 const messageBox = document.getElementById('messageBox');
 const attemptDisplay = document.getElementById('attemptDisplay');
 const hintDisplay = document.getElementById('hintDisplay');
@@ -65,35 +98,117 @@ const lyricSrc = document.getElementById('lyricSrc');
 const progressFill = document.getElementById('progressFill');
 const progressCount = document.getElementById('progressCount');
 const progressTicks = document.getElementById('progressTicks');
+const statsModal = document.getElementById('stats-modal');
+const btnStats = document.getElementById('btn-stats');
+const btnCloseStats = document.getElementById('btn-close-stats');
 
 let suggestionTimer = null;
 let suggestionCache = {};
 let suggestionDisabled = false;
+let selectedSuggestion = null;
 let playBtn = playBtn0;
 
 let dailyTrack = null;
-let lyrics = null;        
-let lyricLines = [];      
+let lyrics = null;
+let lyricLines = [];
 let audio = new Audio();
-audio.crossOrigin = "anonymous"; // Required for Web Audio API Analyzer to access external media 
+audio.crossOrigin = "anonymous";
+audio.muted = isAudioMuted();
 let previewStopTimer = null;
 let attempts = 0;
 let guesses = [];
 let gameOver = false;
-let volume = 0.1;
+let volume = 0.25;
 audio.volume = volume;
 
 let endlessScore = 0;
 let endlessRounds = 0;
-let endlessRoundStartTime = 0;   
+let endlessRoundStartTime = 0;
 let endlessHistory = [];
-let endlessUsedTerms = [];       
+let endlessUsedTerms = [];
 let modeLoadToken = 0;
+
+if (window.CG && typeof window.CG.onMuteChange === 'function') {
+    window.CG.onMuteChange((muted) => {
+        audio.muted = muted;
+        updateVolumeIcon();
+    });
+}
+
+// --- Stats ---
+function defaultStats() {
+    return {
+        played: 0,
+        won: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        distribution: [0, 0, 0, 0, 0, 0],
+        lastPlayedDate: null
+    };
+}
+
+function getStats() {
+    try {
+        return Object.assign(defaultStats(), JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
+    } catch (e) {
+        return defaultStats();
+    }
+}
+
+function saveStats(st) {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+function recordDailyStats(won, attemptsUsed) {
+    const st = getStats();
+    const key = `${TODAY}_${currentGenreKey}`;
+    if (st.lastPlayedDate === key) return;
+    st.played++;
+    if (won) {
+        st.won++;
+        st.currentStreak++;
+        st.maxStreak = Math.max(st.maxStreak, st.currentStreak);
+        if (attemptsUsed >= 1 && attemptsUsed <= MAX_ATTEMPTS) {
+            st.distribution[attemptsUsed - 1]++;
+        }
+    } else {
+        st.currentStreak = 0;
+    }
+    st.lastPlayedDate = key;
+    saveStats(st);
+}
+
+function renderStatsModal() {
+    const st = getStats();
+    document.getElementById('stats-played').textContent = String(st.played);
+    document.getElementById('stats-won').textContent = String(st.won);
+    document.getElementById('stats-streak').textContent = String(st.currentStreak);
+    document.getElementById('stats-max-streak').textContent = String(st.maxStreak);
+
+    const dist = document.getElementById('stats-distribution');
+    dist.innerHTML = '';
+    const maxCount = Math.max(...st.distribution, 1);
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
+        const row = document.createElement('div');
+        row.className = 'dist-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'dist-label';
+        lbl.textContent = String(i + 1);
+        const bar = document.createElement('div');
+        bar.className = 'dist-bar';
+        bar.textContent = String(st.distribution[i]);
+        bar.style.width = Math.max(18, (st.distribution[i] / maxCount) * 100) + '%';
+        row.appendChild(lbl);
+        row.appendChild(bar);
+        dist.appendChild(row);
+    }
+}
 
 // --- Audio Visualizer ---
 let audioCtx = null;
 let analyser = null;
 let audioSource = null;
+let visualizerStarted = false;
 const canvas = document.getElementById('visualizerBg');
 let canvasCtx = canvas ? canvas.getContext('2d') : null;
 
@@ -103,12 +218,13 @@ function initVisualizer() {
         audioCtx = new AudioContext();
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
-        
+
         audioSource = audioCtx.createMediaElementSource(audio);
         audioSource.connect(analyser);
         analyser.connect(audioCtx.destination);
-        
-        if (canvas && canvasCtx) {
+
+        if (canvas && canvasCtx && !visualizerStarted) {
+            visualizerStarted = true;
             window.addEventListener('resize', resizeCanvas);
             resizeCanvas();
             drawVisualizer();
@@ -129,22 +245,24 @@ function drawVisualizer() {
     requestAnimationFrame(drawVisualizer);
     if (!analyser || !canvasCtx || !canvas) return;
 
+    canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!isMotionOn()) return;
+
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
     analyser.getByteFrequencyData(dataArray);
 
-    canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    const accentHex = (window.CG && window.CG.getTheme().accent) || '#00d9ee';
+    const [r, g, b] = hexToRgbTuple(accentHex);
 
     const barWidth = (canvas.width / bufferLength) * 2.5;
-    let barHeight;
     let x = 0;
 
     for (let i = 0; i < bufferLength; i++) {
-        barHeight = (dataArray[i] / 255) * (canvas.height / 2); 
-
-        canvasCtx.fillStyle = `rgba(0, 242, 254, ${dataArray[i] / 500})`; 
+        const barHeight = (dataArray[i] / 255) * (canvas.height / 2.2);
+        const alpha = (dataArray[i] / 255) * 0.38;
+        canvasCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
         canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-
         x += barWidth + 1;
     }
 }
@@ -206,12 +324,16 @@ async function fetchLyrics(artist, title) {
 function setMessage(text, type = 'info') {
     if (messageBox) {
         messageBox.textContent = text;
-        messageBox.className = `message-box ${type} msg-anim`;
+        messageBox.className = `message-box ${type}`;
     }
 }
 
 function normalizeForCompare(s) {
     return (s || '').toString().toUpperCase().replace(/[^A-Z0-9 ]+/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function stripFeaturedTag(s) {
+    return String(s || '').replace(/\s*\((feat\.?|ft\.?|with)[^)]*\)/gi, '').replace(/\s*-\s*(remaster|radio edit|single version).*$/i, '').trim();
 }
 
 function maskTitle(s) {
@@ -248,12 +370,12 @@ function titleMaskWords() {
 
 function maskLyricLine(line) {
     if (!line) return '';
-    if (gameOver) return line; 
+    if (gameOver) return line;
     const maskWords = titleMaskWords();
     if (maskWords.size === 0) return line;
     return line.replace(/[A-Za-z0-9']+/g, (tok) => {
         const key = tok.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-        if (key.length >= 2 && maskWords.has(key)) return tok.replace(/[A-Za-z0-9]/g, '•'); 
+        if (key.length >= 2 && maskWords.has(key)) return tok.replace(/[A-Za-z0-9]/g, '•');
         return tok;
     });
 }
@@ -279,11 +401,30 @@ function updateLyricClue() {
     const masked = maskedShown.join('  /  ');
     lyricClue.textContent = `"${masked}"`;
     lyricClue.className = 'lyric-clue' + (maskedShown.some((m, i) => m !== shown[i]) ? ' masked' : '');
-    if (lyricSrc) lyricSrc.textContent = `${lyrics.source === 'lyrclib' ? 'LRCLIB' : 'lyrics.ovh'} · ${shown.length}/${lyricLines.length} lines revealed`;
+    if (lyricSrc) lyricSrc.textContent = `${lyrics.source === 'lyrclib' ? 'LRCLIB' : 'lyrics.ovh'} · ${shown.length}/${lyricLines.length} lines`;
 }
 
 function revealSeconds() {
     return Math.min(MAX_PREVIEW_SECONDS, PREVIEW_RAMP[Math.min(attempts, MAX_ATTEMPTS - 1)]);
+}
+
+function updatePlayButtonState(isPlaying) {
+    if (!playBtn) return;
+    playBtn.classList.toggle('pulse-anim', isPlaying);
+    playBtn.innerHTML = isPlaying
+        ? '<i class="fa-solid fa-pause"></i> Pause'
+        : '<i class="fa-solid fa-play"></i> Play';
+}
+
+function togglePlayPause() {
+    if (!dailyTrack || !dailyTrack.previewUrl) return;
+    if (!audio.paused && !audio.ended) {
+        if (previewStopTimer) clearTimeout(previewStopTimer);
+        audio.pause();
+        updatePlayButtonState(false);
+        return;
+    }
+    playSnippet(revealSeconds(), false);
 }
 
 function playSnippet(seconds, preservePosition = false) {
@@ -297,12 +438,16 @@ function playSnippet(seconds, preservePosition = false) {
             audio.currentTime = 0;
         }
         audio.volume = volume;
-        if (playBtn) playBtn.classList.add('pulse-anim');
-        audio.play().catch(() => {});
+        audio.muted = isAudioMuted();
+        updatePlayButtonState(true);
+        audio.play().catch(() => updatePlayButtonState(false));
         const stopAfter = Math.min(seconds, MAX_PREVIEW_SECONDS);
         const remaining = Math.max(0, stopAfter - (Number.isFinite(audio.currentTime) ? audio.currentTime : 0));
         previewStopTimer = setTimeout(() => {
-            try { audio.pause(); if (playBtn) playBtn.classList.remove('pulse-anim'); } catch (e) {}
+            try {
+                audio.pause();
+                updatePlayButtonState(false);
+            } catch (e) {}
         }, remaining * 1000 + 250);
     } catch (e) {}
 }
@@ -319,21 +464,22 @@ function playSongRemainder() {
         if (!audio.src || !audio.src.includes(dailyTrack.previewUrl)) audio.src = dailyTrack.previewUrl;
         audio.currentTime = Math.max(0, currentPosition);
         audio.volume = volume;
+        audio.muted = isAudioMuted();
         audio.play().catch(() => {});
-        if (playBtn) playBtn.classList.add('pulse-anim');
-        audio.onended = () => playBtn && playBtn.classList.remove('pulse-anim');
+        updatePlayButtonState(true);
+        audio.onended = () => updatePlayButtonState(false);
     } catch (e) {}
 }
 
 function showResultPanel(won, matchedBy = '') {
     if (!dailyTrack || !messageBox) return;
-    const oldModal = document.getElementById('resultModal');
+    const oldModal = document.querySelector('#resultModal');
     if (oldModal) oldModal.remove();
     const panel = document.createElement('section');
     panel.id = 'resultPanel';
     panel.className = 'result-panel';
     const art = document.createElement('img');
-    art.className = 'result-art'; art.src = dailyTrack.artwork || ''; 
+    art.className = 'result-art'; art.src = dailyTrack.artwork || '';
     const details = document.createElement('div');
     const kicker = document.createElement('div'); kicker.className = 'result-kicker'; kicker.textContent = won ? `Solved${matchedBy ? ` by ${matchedBy}` : ''}` : 'Song revealed';
     const title = document.createElement('div'); title.className = 'result-title'; title.textContent = dailyTrack.trackName;
@@ -355,7 +501,7 @@ function showResultPanel(won, matchedBy = '') {
 }
 
 function setResultModalLoading(isLoading) {
-    const modal = document.getElementById('resultModal');
+    const modal = document.querySelector('#resultModal');
     if (modal) modal.classList.toggle('loading', isLoading);
 }
 
@@ -395,7 +541,7 @@ function updateAttemptDisplay() {
 }
 
 function getArtworkBlurPx() {
-    if (gameOver) return 0; 
+    if (gameOver) return 0;
     return Math.max(0, ARTWORK_BLUR_START_PX - attempts * ARTWORK_BLUR_STEP_PX);
 }
 
@@ -404,7 +550,7 @@ function updateArtworkBlur() {
     if (!art) return;
     const blurPx = getArtworkBlurPx();
     art.style.filter = `blur(${blurPx}px)`;
-    art.style.transform = blurPx > 0 ? 'scale(1.12)' : 'scale(1)';
+    art.style.transform = blurPx > 0 ? 'scale(1.1)' : 'scale(1)';
 }
 
 function buildProgressTicks() {
@@ -441,10 +587,16 @@ function updateSongProgress() {
             t.classList.toggle('active', isActive);
         });
     }
+    if (audio.paused || audio.ended) {
+        updatePlayButtonState(false);
+    }
 }
 
 function handleSkip() {
     if (gameOver || !skipBtn || skipBtn.disabled) return;
+    playSfx('click');
+    guesses.push({ text: 'Skipped', status: 'skip' });
+    updateBoardList();
     attempts++;
     updateAttemptDisplay();
     updateAutofillState();
@@ -453,6 +605,7 @@ function handleSkip() {
     updateArtworkBlur();
 
     if (attempts >= MAX_ATTEMPTS) {
+        playSfx('fail');
         if (gameMode === 'endless') {
             gameOver = true;
             setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
@@ -472,8 +625,9 @@ function handleSkip() {
     if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
     playSnippet(secs, true);
     setMessage(`Skipped a guess — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
-    saveState(false);
+    if (gameMode === 'daily') saveState(false);
     guessInput.value = '';
+    selectedSuggestion = null;
     hideSuggestions();
 }
 
@@ -506,7 +660,7 @@ function restoreState() {
 function albumRevealsSongName(collectionName) {
     const track = normalizeForCompare(dailyTrack && dailyTrack.trackName);
     const album = normalizeForCompare(collectionName);
-    if (!track || !album) return true; 
+    if (!track || !album) return true;
     return album === track || album.includes(track) || track.includes(album);
 }
 
@@ -525,23 +679,39 @@ function updateHint() {
 function updateBoardList() {
     if (!boardContainer) return;
     boardContainer.innerHTML = '';
-    guesses.forEach(g => {
+    guesses.forEach(entry => {
+        const item = typeof entry === 'string' ? { text: entry, status: 'wrong' } : entry;
         const div = document.createElement('div');
-        div.className = 'message-box guess-row-anim';
-        div.style.marginBottom = '6px';
-        div.textContent = g;
+        let statusClass = 'wrong-match';
+        let tagLabel = 'MISS';
+        if (item.status === 'correct') { statusClass = 'correct-match'; tagLabel = 'MATCH'; }
+        else if (item.status === 'artist') { statusClass = 'artist-match'; tagLabel = 'ARTIST MATCH'; }
+        else if (item.status === 'skip') { statusClass = ''; tagLabel = 'SKIP'; }
+
+        div.className = `guess-row-item guess-row-anim ${statusClass}`.trim();
+
+        const txt = document.createElement('span');
+        txt.textContent = item.text;
+        const tag = document.createElement('span');
+        tag.className = 'guess-tag';
+        tag.textContent = tagLabel;
+
+        div.appendChild(txt);
+        div.appendChild(tag);
         boardContainer.appendChild(div);
     });
     boardContainer.scrollTop = boardContainer.scrollHeight;
 }
 
 function celebrateSuccess() {
+    if (!isMotionOn()) return;
     const overlay = document.getElementById('celebrationOverlay');
     if (!overlay) return;
     overlay.innerHTML = '';
     overlay.classList.add('active');
-    const colors = ['#22c55e', '#34d399', '#38bdf8', '#fbbf24', '#00f2fe', '#22d3ee'];
-    const count = 25;
+    const accent = (window.CG && window.CG.getTheme().accent) || '#00d9ee';
+    const colors = [accent, '#22c55e', '#34d399', '#38bdf8', '#fbbf24'];
+    const count = 28;
     const width = window.innerWidth;
     for (let i = 0; i < count; i++) {
         const piece = document.createElement('div');
@@ -555,36 +725,41 @@ function celebrateSuccess() {
         piece.style.height = `${12 + Math.random() * 12}px`;
         overlay.appendChild(piece);
     }
-    if (messageBox) messageBox.classList.add('celebrate');
     setTimeout(() => {
         overlay.classList.remove('active');
         overlay.innerHTML = '';
-        if (messageBox) messageBox.classList.remove('celebrate');
     }, 2200);
 }
 
 function buildShareText() {
     if (!dailyTrack) return '';
-    const grid = attempts >= MAX_ATTEMPTS && !gameOver
-        ? '❌'
-        : '🟩'.repeat(Math.max(1, attempts)) + '⬜'.repeat(Math.max(0, MAX_ATTEMPTS - attempts));
-    return `SONGdless ${TODAY}\n${grid}\n${dailyTrack.trackName} — ${dailyTrack.artistName}`;
+    const cells = guesses.map(entry => {
+        const status = typeof entry === 'string' ? 'wrong' : entry.status;
+        if (status === 'correct') return '🟩';
+        if (status === 'artist') return '🟨';
+        if (status === 'skip') return '⬛';
+        return '🟥';
+    });
+    while (cells.length < MAX_ATTEMPTS) cells.push('⬜');
+    const grid = cells.slice(0, MAX_ATTEMPTS).join('');
+    return `SONGdless ${TODAY} (${currentGenre().label})\n${grid}\n${dailyTrack.trackName} — ${dailyTrack.artistName}`;
 }
 
 function showShareRow() {
-    const existing = document.getElementById('shareRow');
+    const existing = document.querySelector('#shareRow');
     if (existing) existing.remove();
     const row = document.createElement('div');
     row.id = 'shareRow'; row.className = 'share-row';
     const btn = document.createElement('button');
     btn.className = 'share-btn';
-    btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy result';
+    btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid';
     btn.addEventListener('click', () => {
         const text = buildShareText();
+        playSfx('click');
         try {
             navigator.clipboard.writeText(text).then(() => {
                 btn.textContent = '✓ Copied!';
-                setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy result'; }, 1500);
+                setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid'; }, 1500);
             }, () => fallbackCopy(text, btn));
         } catch (e) { fallbackCopy(text, btn); }
     });
@@ -599,7 +774,7 @@ function fallbackCopy(text, btn) {
         document.body.appendChild(ta); ta.select(); document.execCommand('copy');
         document.body.removeChild(ta);
         btn.textContent = '✓ Copied!';
-        setTimeout(() => { btn.textContent = 'Copy result'; }, 1500);
+        setTimeout(() => { btn.textContent = 'Copy Emoji Grid'; }, 1500);
     } catch (e) {}
 }
 
@@ -639,7 +814,7 @@ async function fetchDailyTrack(opts = {}) {
     if (!isCurrentLoad()) return false;
 
     const candidates = [];
-    let fallback = null; 
+    let fallback = null;
     for (let pass = 0; pass < ordered.length; pass++) {
         const data = resultsArrays[pass];
         const results = (data && data.results) || [];
@@ -654,7 +829,7 @@ async function fetchDailyTrack(opts = {}) {
     }
 
     let lyricChecks = 0;
-    const batchSize = 4; 
+    const batchSize = 4;
     for (let i = 0; i < candidates.length && lyricChecks < MAX_LYRIC_CHECKS; i += batchSize) {
         const batch = candidates.slice(i, i + batchSize);
         const take = Math.min(batch.length, MAX_LYRIC_CHECKS - lyricChecks);
@@ -744,10 +919,17 @@ function renderSuggestions(items) {
         const row = document.createElement('div');
         row.className = 'suggestion-row';
         row.dataset.trackName = it.trackName;
-        row.innerHTML = `<strong style="display:block;color:#fff">${it.trackName}</strong><span style="color:#9fb3cf">${it.artistName}</span>`;
+        row.dataset.artistName = it.artistName;
+        const strong = document.createElement('strong');
+        strong.textContent = it.trackName;
+        const span = document.createElement('span');
+        span.textContent = it.artistName;
+        row.appendChild(strong);
+        row.appendChild(span);
         row.addEventListener('mousedown', (ev) => ev.preventDefault());
         row.addEventListener('click', () => {
-            if (guessInput) guessInput.value = it.trackName;
+            selectedSuggestion = { trackName: it.trackName, artistName: it.artistName };
+            if (guessInput) guessInput.value = `${it.trackName} — ${it.artistName}`;
             hideSuggestions();
             if (guessInput) guessInput.focus();
         });
@@ -781,11 +963,29 @@ function scheduleSuggestions(term) {
 
 function checkCorrectGuess(guess) {
     if (!dailyTrack) return false;
-    const nGuess = normalizeForCompare(guess);
-    const nTitle = normalizeForCompare(dailyTrack.trackName);
+    const rawParts = String(guess || '').split('—').map(s => s.trim());
+    const guessTitle = normalizeForCompare(stripFeaturedTag(rawParts[0] || guess));
+    const guessArtist = normalizeForCompare(rawParts[1] || '');
+    const fullGuess = normalizeForCompare(guess);
+
+    const nTitle = normalizeForCompare(stripFeaturedTag(dailyTrack.trackName));
     const nArtist = normalizeForCompare(dailyTrack.artistName);
-    if (nGuess === nTitle || nTitle.includes(nGuess)) return 'title';
-    if (nGuess === nArtist || nArtist.includes(nGuess)) return 'artist';
+
+    if (
+        guessTitle === nTitle ||
+        fullGuess === nTitle ||
+        (nTitle.length >= 4 && guessTitle.length >= 4 && (guessTitle.includes(nTitle) || nTitle.includes(guessTitle)))
+    ) {
+        return 'title';
+    }
+
+    if (
+        (guessArtist && (guessArtist === nArtist || nArtist.includes(guessArtist) || guessArtist.includes(nArtist))) ||
+        (fullGuess.length >= 3 && (fullGuess === nArtist || nArtist.includes(fullGuess) || fullGuess.includes(nArtist)))
+    ) {
+        return 'artist';
+    }
+
     return false;
 }
 
@@ -793,26 +993,32 @@ function endGame(won) {
     gameOver = true;
     updateLyricClue();
     updateArtworkBlur();
+    const answerEl = document.getElementById('answerTitle');
+    if (answerEl && dailyTrack) {
+        answerEl.textContent = `${dailyTrack.trackName} — ${dailyTrack.artistName}`;
+    }
     playFullPreview();
-    showResultPanel(won);
+    showResultPanel(won, won ? 'song' : '');
     if (guessInput) guessInput.disabled = true;
     if (guessBtn) guessBtn.disabled = true;
     if (skipBtn) skipBtn.disabled = true;
     hideSuggestions();
     if (gameMode === 'daily') {
+        recordDailyStats(won, guesses.length);
         saveState(won);
         showShareRow();
     }
 }
 
 function updateEndlessUI() {
-    if (scoreBadge) scoreBadge.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    if (scoreBadge) scoreBadge.style.display = gameMode === 'endless' ? 'inline-flex' : 'none';
+    if (countdownBadge) countdownBadge.style.display = gameMode === 'daily' ? 'inline-flex' : 'none';
     if (scoreDisplay) scoreDisplay.textContent = String(endlessScore);
 }
 
 async function nextEndlessRound() {
     const loadToken = modeLoadToken;
-    attempts = 0; guesses = []; gameOver = false;
+    attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
     lyrics = null; lyricLines = [];
     setResultModalLoading(true);
     if (boardContainer) boardContainer.innerHTML = '';
@@ -833,7 +1039,7 @@ async function nextEndlessRound() {
         return;
     }
 
-    const resultModal = document.getElementById('resultModal');
+    const resultModal = document.querySelector('#resultModal');
     if (resultModal) resultModal.remove();
 
     endlessRounds++;
@@ -859,19 +1065,19 @@ function endlessRoundScore() {
 async function handleGuess() {
     if (gameOver || !guessInput) return;
     const raw = guessInput.value.trim();
-    if (!raw) { setMessage('Please type an artist or song title.', 'warning'); return; }
+    if (!raw) { setMessage('Please type a song title or artist.', 'warning'); return; }
 
-    if (guesses.map(x => x.toUpperCase()).includes(raw.toUpperCase())) {
+    if (guesses.map(x => (typeof x === 'string' ? x : x.text).toUpperCase()).includes(raw.toUpperCase())) {
         setMessage('You already guessed that.', 'warning');
         guessInput.value = '';
         return;
     }
 
-    guesses.push(raw);
-    updateBoardList();
-
     const res = checkCorrectGuess(raw);
-    if (res) {
+    if (res === 'title') {
+        guesses.push({ text: raw, status: 'correct' });
+        updateBoardList();
+        playSfx('win');
         if (gameMode === 'endless') {
             const pts = endlessRoundScore();
             gameOver = true;
@@ -881,24 +1087,30 @@ async function handleGuess() {
             celebrateSuccess();
             playFullPreview();
             updateLyricClue();
-            showResultPanel(true, res);
+            showResultPanel(true, 'song');
             recordEndlessHistory(true, pts);
             setTimeout(() => nextEndlessRound(), 1600);
         } else {
-            setMessage(`🎉 Correct — ${res === 'title' ? 'song' : 'artist'} matched! ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
+            setMessage(`🎉 Correct! ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
             celebrateSuccess();
             endGame(true);
         }
         return;
     }
 
+    const isArtistMatch = res === 'artist';
+    guesses.push({ text: raw, status: isArtistMatch ? 'artist' : 'wrong' });
+    updateBoardList();
+
     attempts++;
     updateAttemptDisplay();
     updateAutofillState();
     updateLyricClue();
+    updateHint();
     updateArtworkBlur();
 
     if (attempts >= MAX_ATTEMPTS) {
+        playSfx('fail');
         if (gameMode === 'endless') {
             gameOver = true;
             setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
@@ -917,10 +1129,29 @@ async function handleGuess() {
     const secs = revealSeconds();
     if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
     playSnippet(secs);
-    setMessage(`Not quite — try again. ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
+    if (isArtistMatch) {
+        playSfx('combo');
+        setMessage(`🟨 Right artist (${dailyTrack.artistName})! Now guess the song — ${MAX_ATTEMPTS - attempts} left.`, 'warning');
+    } else {
+        playSfx('hit');
+        setMessage(`Not quite — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
+    }
     if (gameMode === 'daily') saveState(false);
     guessInput.value = '';
+    selectedSuggestion = null;
     hideSuggestions();
+}
+
+let volIconEl = null;
+function updateVolumeIcon() {
+    if (!volIconEl) return;
+    if (isAudioMuted() || volume === 0) {
+        volIconEl.className = 'fa-solid fa-volume-xmark';
+    } else if (volume < 0.5) {
+        volIconEl.className = 'fa-solid fa-volume-low';
+    } else {
+        volIconEl.className = 'fa-solid fa-volume-high';
+    }
 }
 
 function buildMelodyBox() {
@@ -933,54 +1164,57 @@ function buildMelodyBox() {
     art.className = 'album-art';
     art.src = dailyTrack.artwork;
     art.alt = dailyTrack.trackName;
-    art.style.width = '64px'; art.style.height = '64px';
-    art.style.borderRadius = '10px'; art.style.marginRight = '10px';
-    art.style.objectFit = 'cover';
 
     const info = document.createElement('div');
+    info.style.minWidth = '0';
     const title = document.createElement('div');
     title.innerHTML = `<strong id="answerTitle">${gameOver ? dailyTrack.trackName + ' — ' + dailyTrack.artistName : maskTitle(dailyTrack.trackName)}</strong>`;
     title.style.marginBottom = '4px';
     const clue = document.createElement('div');
     clue.id = 'cluePreview'; clue.className = 'clue-text';
     clue.innerHTML = `<i class="fa-regular fa-lightbulb"></i> <strong>Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s</strong>`;
-    cluePreview = clue; 
+    cluePreview = clue;
     info.appendChild(title); info.appendChild(clue);
 
     const left = document.createElement('div');
-    left.style.display = 'flex'; left.style.alignItems = 'center';
+    left.className = 'melody-left';
     left.appendChild(art); left.appendChild(info);
 
     const right = document.createElement('div');
-    right.style.display = 'flex'; right.style.flexDirection = 'column';
-    right.style.alignItems = 'flex-end'; right.style.gap = '0.5rem';
+    right.className = 'melody-right';
 
     const play = document.createElement('button');
-    play.id = 'playMelodyBtn'; play.className = 'play-btn';
-    play.innerHTML = '<i class="fa-solid fa-play"></i> Play preview';
+    play.type = 'button';
+    play.id = 'playMelodyBtn';
+    play.className = 'play-btn';
+    play.innerHTML = '<i class="fa-solid fa-play"></i> Play';
     right.appendChild(play);
 
     const volControl = document.createElement('div');
     volControl.className = 'volume-control';
     const volIcon = document.createElement('i');
-    volIcon.className = 'fa-solid fa-volume-low';
+    volIconEl = volIcon;
     const volSlider = document.createElement('input');
     volSlider.type = 'range'; volSlider.className = 'volume-slider';
     volSlider.min = '0'; volSlider.max = '100';
-    volSlider.value = Math.round(volume * 100);
-    volSlider.setAttribute('aria-label', 'Volume');
+    volSlider.value = String(Math.round(volume * 100));
+    volSlider.setAttribute('aria-label', 'Music Volume');
     volControl.appendChild(volIcon); volControl.appendChild(volSlider);
     right.appendChild(volControl);
+    updateVolumeIcon();
 
     volSlider.addEventListener('input', () => {
         volume = volSlider.value / 100;
         audio.volume = volume;
-        volIcon.className = volume === 0 ? 'fa-solid fa-volume-xmark' : (volume < 0.5 ? 'fa-solid fa-volume-low' : 'fa-solid fa-volume-high');
+        if (volume > 0 && isAudioMuted() && window.CG && typeof window.CG.setMuted === 'function') {
+            window.CG.setMuted(false);
+        }
+        updateVolumeIcon();
     });
 
     melodyBox.appendChild(left); melodyBox.appendChild(right);
     playBtn = play;
-    play.addEventListener('click', () => playSnippet(revealSeconds()));
+    play.addEventListener('click', togglePlayPause);
     updateArtworkBlur();
 }
 
@@ -994,24 +1228,26 @@ function updateGenreBar() {
         chip.dataset.genre = g.key;
         chip.innerHTML = `<i class="fa-solid ${g.icon}"></i><span>${g.label}</span>`;
         chip.setAttribute('aria-pressed', g.key === currentGenreKey ? 'true' : 'false');
-        chip.addEventListener('click', () => loadGenre(g.key));
+        chip.addEventListener('click', () => {
+            playSfx('click');
+            loadGenre(g.key);
+        });
         genreBar.appendChild(chip);
     });
 }
 
 function loadGenre(key) {
-    if (key === currentGenreKey && dailyTrack && !document.getElementById('shareRow')) {
+    if (key === currentGenreKey && dailyTrack && !document.querySelector('#shareRow')) {
         updateGenreBar(); return;
     }
     currentGenreKey = key;
     try { localStorage.setItem('songless_genre', key); } catch (e) {}
 
     try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
-    const oldRow = document.getElementById('shareRow');
+    const oldRow = document.querySelector('#shareRow');
     if (oldRow) oldRow.remove();
-    if (messageBox) messageBox.classList.remove('celebrate');
 
-    attempts = 0; guesses = []; gameOver = false;
+    attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
     dailyTrack = null; lyrics = null; lyricLines = [];
     suggestionCache = {}; suggestionDisabled = false;
     if (boardContainer) boardContainer.innerHTML = '';
@@ -1062,9 +1298,12 @@ async function loadGenreTrack() {
         setTimeout(() => {
             if (cluePreview) cluePreview.textContent = `Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s`;
             playSnippet(revealSeconds());
-            setMessage(`Guess the song or artist from the clue AND the lyrics — ${MAX_ATTEMPTS} attempts.`, 'info');
+            setMessage(`Guess the song title from the clip AND lyrics — ${MAX_ATTEMPTS} attempts.`, 'info');
         }, 300);
     } else if (gameOver) {
+        if (guessInput) guessInput.disabled = true;
+        if (guessBtn) guessBtn.disabled = true;
+        if (skipBtn) skipBtn.disabled = true;
         showShareRow();
     }
 }
@@ -1080,6 +1319,7 @@ function updateModeUI() {
 
 function setMode(mode) {
     if (mode === gameMode) return;
+    playSfx('click');
     if (gameMode === 'daily') {
         saveDailyPlaceholder();
         if (!gameOver) saveState(false);
@@ -1092,14 +1332,13 @@ function setMode(mode) {
     updateModeUI();
 
     try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
-    const oldRow = document.getElementById('shareRow');
+    const oldRow = document.querySelector('#shareRow');
     if (oldRow) oldRow.remove();
-    const oldResult = document.getElementById('resultModal');
+    const oldResult = document.querySelector('#resultModal');
     if (oldResult) oldResult.remove();
-    if (messageBox) messageBox.classList.remove('celebrate');
     hideSuggestions();
 
-    attempts = 0; guesses = []; gameOver = false;
+    attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
     dailyTrack = null; lyrics = null; lyricLines = [];
     if (boardContainer) boardContainer.innerHTML = '';
     if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
@@ -1153,9 +1392,18 @@ async function init() {
         });
     }
 
-    // --- Help Modal Init ---
+    if (btnStats) {
+        btnStats.addEventListener('click', () => {
+            playSfx('click');
+            renderStatsModal();
+            statsModal.classList.add('active');
+        });
+    }
+    if (btnCloseStats) btnCloseStats.addEventListener('click', () => statsModal.classList.remove('active'));
+    if (statsModal) statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('active'); });
+
     const helpModal = document.getElementById('help-modal');
-    document.getElementById('help-btn')?.addEventListener('click', () => helpModal.classList.add('active'));
+    document.getElementById('help-btn')?.addEventListener('click', () => { playSfx('click'); helpModal.classList.add('active'); });
     document.getElementById('help-close')?.addEventListener('click', () => helpModal.classList.remove('active'));
     document.getElementById('help-ok')?.addEventListener('click', () => helpModal.classList.remove('active'));
     helpModal?.addEventListener('click', e => {
@@ -1176,13 +1424,18 @@ async function init() {
                 const first = suggestionBox.querySelector('.suggestion-row');
                 if (first) {
                     e.preventDefault();
-                    guessInput.value = first.dataset.trackName || guessInput.value;
+                    selectedSuggestion = {
+                        trackName: first.dataset.trackName || '',
+                        artistName: first.dataset.artistName || ''
+                    };
+                    guessInput.value = `${selectedSuggestion.trackName} — ${selectedSuggestion.artistName}`;
                     hideSuggestions();
                     guessInput.focus();
                 }
             }
         });
         guessInput.addEventListener('input', (e) => {
+            selectedSuggestion = null;
             const term = e.target.value.trim();
             if (!suggestionsAllowed() || term.length < 2) { hideSuggestions(); return; }
             scheduleSuggestions(term);
@@ -1198,6 +1451,17 @@ async function init() {
     document.addEventListener('click', (e) => {
         if (suggestionBox && guessInput && !suggestionBox.contains(e.target) && !guessInput.contains(e.target)) {
             hideSuggestions();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.target === guessInput || (e.target && e.target.tagName === 'INPUT')) return;
+        if (e.code === 'Space') {
+            e.preventDefault();
+            togglePlayPause();
+        } else if (e.key === '?') {
+            e.preventDefault();
+            helpModal?.classList.add('active');
         }
     });
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Video Game Showdown | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/videogames.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,20 +10,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        /* Video Game Showdown — page identity + matchup layout. The shared
-           Atelier shell (header, panel, modals, responsive) lives in
-           atelier-shared.css. Identity: box-office gold accent. */
+        /* Video Game Showdown — Fullscreen Personalization Studio layout */
         :root {
             --accent: #f5c518;
             --accent-fg: #0f0f11;
             --accent-soft: rgba(245, 197, 24, 0.15);
             --wallpaper: url('../assets/wallpapers/videogames.jpg');
 
-            /* Legacy tokens → Atelier so the game's own layout CSS resolves */
-            --primary-gold: #f5c518;
-            --secondary-red: #ef4444;
-            --correct-green: #2e9e4f;
+            --primary-gold: var(--accent);
+            --secondary-red: var(--wrong-red);
             --accent-cyan: var(--accent);
             --card-bg: var(--bg-1);
             --card-border: var(--line);
@@ -31,189 +29,294 @@
             --text-muted: var(--ink-muted);
         }
 
-        /* Matcup surface + badges — shell provides the base .game-panel */
+        body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            overflow: hidden;
+        }
 
-        /* Matchup cards, result box, buttons — game layout. */
+        body[data-theme-mode="light"].wallpaper-on::before {
+            background-image: linear-gradient(rgba(242, 240, 234, 0.85), rgba(242, 240, 234, 0.94)), var(--wallpaper, none);
+        }
+
+        .vg-workspace {
+            max-width: min(1040px, 100%) !important;
+            height: 100%;
+            max-height: 100%;
+            justify-content: center;
+            overflow: hidden;
+            gap: clamp(0.45rem, 1.2dvh, 0.85rem) !important;
+        }
+
+        /* HUD controls */
+        .cg-hud-tl .mode-toggle {
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 2px;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .cg-hud-tl .mode-btn {
+            min-height: 28px;
+            padding: 0.28rem 0.65rem;
+            font-size: 0.7rem;
+        }
+
+        .hud-stat-group {
+            gap: 0.65rem;
+        }
+
+        .hud-stat-group i {
+            color: var(--accent);
+        }
+
         .round-info {
             display: flex;
             justify-content: center;
-            gap: 1rem;
+            gap: 0.65rem;
             align-items: center;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
 
         .round-chip {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid var(--card-border);
-            padding: 0.45rem 1rem;
-            border-radius: 25px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--text-muted);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            padding: 0.3rem 0.85rem;
+            border-radius: var(--r-sm);
+            font: 700 0.76rem var(--font-mono);
+            color: var(--ink-muted);
         }
 
-        .round-chip span { color: var(--accent-cyan); }
+        .round-chip span { color: var(--accent); font-weight: 800; }
+        body[data-theme-mode="light"] .round-chip span { color: var(--ink); }
 
         .vs-container {
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            gap: 1rem;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: clamp(0.6rem, 1.5vw, 1.15rem);
             align-items: stretch;
+            width: 100%;
+            min-height: 0;
         }
 
         .movie-card {
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 1.25rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(0.75rem, 1.8dvh, 1.15rem);
             text-align: center;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.8rem;
+            justify-content: center;
+            gap: 0.48rem;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
             position: relative;
             overflow: hidden;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.24);
         }
 
-        .movie-card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 242, 254, 0.08);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
+        body[data-theme-mode="light"] .movie-card {
+            box-shadow: 4px 4px 0 var(--line);
         }
 
-        .movie-card:hover {
-            border-color: var(--accent-cyan);
-            box-shadow: 0 0 25px rgba(0, 242, 254, 0.3);
-            transform: translateY(-4px);
+        .movie-card:hover:not(.disabled) {
+            border-color: var(--accent);
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 var(--accent-contrast);
         }
 
-        .movie-card:hover::after { opacity: 1; }
+        body[data-theme-mode="light"] .movie-card:hover:not(.disabled) {
+            box-shadow: 6px 6px 0 var(--line);
+        }
 
-        .movie-card:active { transform: scale(0.97); }
+        .movie-card:active:not(.disabled) { transform: scale(0.985); }
 
         .movie-card.correct {
-            background: rgba(34, 197, 94, 0.2);
+            background: var(--correct-dim);
             border-color: var(--correct-green);
-            box-shadow: 0 0 25px rgba(34, 197, 94, 0.4);
+            color: var(--correct-ink);
         }
 
         .movie-card.wrong {
-            background: rgba(239, 68, 68, 0.2);
-            border-color: var(--secondary-red);
-            box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+            background: var(--wrong-dim);
+            border-color: var(--wrong-red);
+            color: var(--wrong-ink);
         }
 
         .movie-card.disabled { pointer-events: none; }
+
+        .card-keycap {
+            position: absolute;
+            top: 0.55rem;
+            left: 0.55rem;
+            font: 800 0.68rem var(--font-mono);
+            padding: 2px 7px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            color: var(--ink-muted);
+        }
 
         .vs-badge {
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2rem;
+            font-family: var(--font-display);
+            font-size: clamp(1.35rem, 2.8vw, 1.9rem);
             font-weight: 800;
-            color: var(--primary-gold);
-            text-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
-            writing-mode: horizontal-tb;
-            padding: 0 0.5rem;
+            color: var(--accent);
+            padding: 0 0.25rem;
+        }
+
+        body[data-theme-mode="light"] .vs-badge {
+            color: var(--ink);
         }
 
         .poster {
-            width: 100%;
-            max-width: 180px;
-            height: 250px;
+            width: auto;
+            max-width: min(175px, 42vw);
+            height: clamp(145px, 27dvh, 235px);
+            aspect-ratio: 3 / 4;
             object-fit: cover;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-            background: rgba(255,255,255,0.05);
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.3);
+            background: var(--bg-2);
+        }
+
+        .poster-skeleton {
+            position: relative;
+            overflow: hidden;
+        }
+
+        body[data-anim="on"] .poster-skeleton::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, var(--accent-soft), transparent);
+            animation: vgShimmer 1.3s infinite;
+        }
+
+        @keyframes vgShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
         }
 
         .movie-title {
-            font-size: 1.1rem;
-            font-weight: 800;
-            line-height: 1.2;
-            min-height: 2.4em;
+            font-family: var(--font-display);
+            font-size: clamp(0.92rem, 1.9dvh, 1.1rem);
+            font-weight: 700;
+            line-height: 1.22;
+            color: var(--ink);
+            min-height: 2.3em;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .movie-year {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-weight: 600;
+        .game-hint-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+
+        .game-hint-chip {
+            font: 700 0.7rem var(--font-mono);
+            padding: 0.2rem 0.55rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-muted);
+        }
+
+        .sales-badge {
+            display: none;
+            align-items: center;
+            gap: 0.38rem;
+            background: var(--accent-soft);
+            border: var(--b-w) solid var(--accent);
+            color: var(--ink);
+            padding: 0.28rem 0.85rem;
+            border-radius: var(--r-sm);
+            font: 800 0.94rem var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sales-badge.visible {
+            display: inline-flex;
         }
 
         .result-box {
             display: none;
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid var(--card-border);
-            border-radius: 14px;
-            padding: 1rem 1.25rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: 0.75rem 1.1rem;
             text-align: center;
             flex-direction: column;
-            gap: 0.6rem;
-            animation: fadeIn 0.5s ease-in-out;
+            gap: 0.45rem;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
+        }
+
+        body[data-theme-mode="light"] .result-box {
+            box-shadow: 4px 4px 0 var(--line);
         }
 
         .result-box.visible { display: flex; }
 
         .result-title {
-            font-size: 1.2rem;
+            font-family: var(--font-display);
+            font-size: 1.08rem;
             font-weight: 800;
+            color: var(--ink);
         }
 
         .result-title.correct-text { color: var(--correct-green); }
-        .result-title.overall-text { color: var(--primary-gold); }
+        .result-title.overall-text { color: var(--accent); }
+        body[data-theme-mode="light"] .result-title.overall-text { color: var(--ink); }
 
         .result-detail {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            line-height: 1.5;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.42;
         }
 
-        .result-detail strong { color: var(--text-main); }
+        .result-detail strong { color: var(--ink); }
 
         .btn-next {
-            background: linear-gradient(135deg, var(--primary-gold), #f59e0b);
-            border: none;
-            color: #000;
-            font-weight: 800;
-            padding: 0.8rem 2rem;
-            border-radius: 12px;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.84rem var(--font-body);
+            letter-spacing: 0.5px;
+            padding: 0.62rem 1.5rem;
+            border-radius: var(--r-sm);
             cursor: pointer;
-            font-size: 1rem;
-            transition: transform 0.1s ease, box-shadow 0.3s ease;
-            display: flex;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
             margin: 0 auto;
         }
 
-        .btn-next:hover {
-            box-shadow: 0 0 20px rgba(250, 204, 21, 0.4);
+        body[data-theme-mode="light"] .btn-next {
+            box-shadow: 3px 3px 0 var(--line);
         }
 
-        .btn-next:active { transform: scale(0.96); }
+        .btn-next:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
 
         .btn-next:disabled {
             opacity: 0.4;
             cursor: not-allowed;
-            box-shadow: none;
-        }
-
-        .toast {
-            text-align: center;
-            font-weight: 700;
-            color: var(--accent-cyan);
-            min-height: 20px;
-            font-size: 0.95rem;
         }
 
         .fallback-poster {
@@ -221,70 +324,100 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(15, 20, 38, 0.95), rgba(0, 242, 254, 0.15));
-            border: 1px solid var(--accent-cyan);
-            padding: 1rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--accent);
+            padding: 0.75rem;
             text-align: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            width: clamp(110px, 16vw, 170px);
         }
 
         .fallback-icon {
-            font-size: 2.5rem;
-            color: var(--accent-cyan);
-            margin-bottom: 0.5rem;
+            font-size: 2rem;
+            color: var(--accent);
+        }
+
+        body[data-theme-mode="light"] .fallback-icon {
+            color: var(--ink);
         }
 
         .fallback-title {
-            font-size: 0.95rem;
+            font-size: 0.84rem;
             font-weight: 800;
-            color: var(--text-main);
+            color: var(--ink);
         }
 
         .fallback-year {
-            font-size: 0.8rem;
-            color: var(--text-muted);
+            font-size: 0.74rem;
+            color: var(--ink-muted);
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+        .reset-btn {
+            width: 100%;
+            background: var(--wrong-dim);
+            border: var(--b-w) solid var(--wrong-red);
+            color: var(--wrong-ink);
+            padding: 0.6rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            font-weight: 800;
         }
 
-        .shake { animation: shakeKeyframe 0.5s ease-in-out; }
-
-        @keyframes shakeKeyframe {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-8px); }
-            40%, 80% { transform: translateX(8px); }
-        }
-
-        /* Responsive */
-        @media (max-width: 720px) {
-            .vs-container { grid-template-columns: 1fr; gap: 0.75rem; }
-            .vs-badge { writing-mode: horizontal-tb; font-size: 1.5rem; padding: 0.25rem 0; }
-            .poster { max-width: 140px; height: 200px; }
-            .movie-title { font-size: 0.95rem; }
-            .game-panel { padding: 1rem; border-radius: 16px; }
-            body { padding: 1rem 0.6rem; }
+        @media (max-width: 780px) {
+            body[data-cg-fullscreen="1"] {
+                overflow-y: auto;
+                height: auto;
+                min-height: 100dvh;
+            }
+            .vg-workspace {
+                height: auto;
+                max-height: none;
+                justify-content: flex-start;
+                padding-top: 4.8rem !important;
+            }
+            .vs-container { grid-template-columns: 1fr; gap: 0.55rem; }
+            .vs-badge { font-size: 1.2rem; padding: 0.1rem 0; }
+            .poster { max-width: 115px; height: 155px; }
+            .card-keycap { display: none; }
         }
     </style>
 </head>
-<body>
+<body data-cg-fullscreen="1">
 
-<header class="header-bar">
-    <div class="header-left">
-        <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-        <h1 class="header-title"><i class="fa-solid fa-gamepad"></i> Video Game Showdown</h1>
+<!-- Top-Left Compact HUD -->
+<div class="cg-hud-tl">
+    <div class="mode-toggle" role="tablist" aria-label="Game Mode">
+        <button id="btn-mode-showdown" class="mode-btn active" role="tab">10-Round</button>
+        <button id="btn-mode-endless" class="mode-btn" role="tab">Endless</button>
     </div>
-    <div class="header-controls">
-        <div class="stats-bar">
-            <div class="stat-item"><i class="fa-solid fa-trophy"></i> Score <strong id="score-val">0</strong></div>
-            <div class="stat-item"><i class="fa-solid fa-fire"></i> Streak <strong id="streak-val">0</strong></div>
+    <div class="cg-hud-pill hud-stat-group">
+        <span><i class="fa-solid fa-trophy"></i> <strong id="score-val">0</strong></span>
+        <span><i class="fa-solid fa-fire"></i> <strong id="streak-val">0</strong></span>
+        <span><i class="fa-solid fa-crown"></i> Best <strong id="best-val">0</strong></span>
+    </div>
+</div>
+
+<!-- Top-Right Action Cluster -->
+<div class="cg-topbar-actions">
+    <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+    <button id="stats-btn" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+    <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+</div>
+
+<!-- Stats modal -->
+<div id="stats-modal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-title">Statistics</div>
+        <div class="stats-grid">
+            <div class="stat-cell"><div class="stat-num" id="stat-played">0</div><div class="stat-label">Played</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-wins">0</div><div class="stat-label">Wins</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-best-streak">0</div><div class="stat-label">Best Streak</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-accuracy">0%</div><div class="stat-label">Accuracy</div></div>
         </div>
-        <button id="btn-wallpaper" class="icon-btn" title="Show wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="help-btn" class="icon-btn" title="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="reset-stats-btn" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> Reset Stats</button>
+        <button id="stats-close" class="btn-close-win">CLOSE</button>
     </div>
-</header>
+</div>
 
 <!-- Help modal -->
 <div id="help-modal" class="modal-overlay">
@@ -292,20 +425,24 @@
         <div class="modal-title">How to Play</div>
         <div class="help-content">
             <h3>Objective</h3>
-            <p>Pick which video game sold <strong>more copies</strong> worldwide across <strong>10 matchups</strong>.</p>
-            <h3>Feedback</h3>
-            <p>Your pick flashes <span class="demo-correct">green</span> when correct, <span class="demo-wrong">red</span> when wrong. Chain correct answers to grow your <strong>streak</strong>.</p>
+            <p>Pick which video game sold <strong>more copies</strong> worldwide.</p>
+            <h3>Modes</h3>
+            <ul>
+                <li><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory.</li>
+                <li><strong>Endless Survival</strong> — Keep your streak alive; one wrong pick ends the run.</li>
+            </ul>
+            <h3>Shortcuts</h3>
             <div class="help-shortcuts">
-                <p><kbd>Click</kbd> a card to lock in your choice</p>
+                <p><kbd>1</kbd>/<kbd>←</kbd> Left card &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right card &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>?</kbd> Help</p>
             </div>
         </div>
         <button id="help-close" class="btn-close-win">GOT IT</button>
     </div>
 </div>
 
-<div class="game-panel">
+<main class="game-panel vg-workspace">
     <div class="round-info">
-        <div class="round-chip">Round <span id="round-val">1</span></div>
+        <div class="round-chip" id="round-chip">Round <span id="round-val">1</span> / 10</div>
         <div class="round-chip">Highest Worldwide Sales (Units Sold)</div>
     </div>
 
@@ -318,7 +455,7 @@
     </div>
 
     <div id="toast" class="toast">Loading video game dataset...</div>
-</div>
+</main>
 
 <script src="atelier-shell.js"></script>
 <script src="videogames.js"></script>

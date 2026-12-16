@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>IMDb Showdown | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/boxoffice.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,20 +10,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
     <style>
-        /* IMDb Showdown — page identity + matchup layout. The shared Atelier
-           shell (header, panel, modals, responsive) lives in atelier-shared.css.
-           Identity: box-office gold accent. */
+        /* IMDb Showdown — Fullscreen Personalization Studio layout */
         :root {
             --accent: #f5c518;
             --accent-fg: #0f0f11;
             --accent-soft: rgba(245, 197, 24, 0.15);
             --wallpaper: url('../assets/wallpapers/boxoffice.jpg');
 
-            /* Legacy tokens → Atelier so the game's own layout CSS resolves */
-            --primary-gold: #f5c518;
-            --secondary-red: #ef4444;
-            --correct-green: #2e9e4f;
+            --primary-gold: var(--accent);
+            --secondary-red: var(--wrong-red);
             --accent-cyan: var(--accent);
             --card-bg: var(--bg-1);
             --card-border: var(--line);
@@ -31,215 +29,335 @@
             --text-muted: var(--ink-muted);
         }
 
-        /* Matchup, guess and stats layout — game CSS. The shell provides the base .game-panel. */
+        body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        body[data-theme-mode="light"].wallpaper-on::before {
+            background-image: linear-gradient(rgba(242, 240, 234, 0.85), rgba(242, 240, 234, 0.94)), var(--wallpaper, none);
+        }
+
+        .bo-workspace {
+            max-width: min(1040px, 100%) !important;
+            height: 100%;
+            max-height: 100%;
+            justify-content: center;
+            overflow: hidden;
+            gap: clamp(0.45rem, 1.2dvh, 0.85rem) !important;
+        }
+
+        /* HUD controls inside .cg-hud-tl */
+        .cg-hud-tl .mode-selector,
+        .cg-hud-tl .difficulty-selector {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 2px;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .cg-hud-tl .mode-btn,
+        .cg-hud-tl .difficulty-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-muted);
+            font: 700 0.7rem var(--font-body);
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            padding: 0.3rem 0.6rem;
+            min-height: 28px;
+            border-radius: 3px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            transition: all 0.14s ease;
+        }
+
+        .cg-hud-tl .mode-btn:hover,
+        .cg-hud-tl .difficulty-btn:hover {
+            color: var(--ink);
+        }
+
+        .cg-hud-tl .mode-btn.active,
+        .cg-hud-tl .difficulty-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .hud-stat-group {
+            gap: 0.65rem;
+        }
+
+        .hud-stat-group i {
+            color: var(--accent);
+        }
+
+        .mult-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--ink);
+            font: 800 0.68rem var(--font-mono);
+        }
+
+        /* Round info strip */
         .round-info {
             display: flex;
             justify-content: center;
-            gap: 1rem;
+            gap: 0.65rem;
             align-items: center;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
 
         .round-chip {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid var(--card-border);
-            padding: 0.45rem 1rem;
-            border-radius: 25px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--text-muted);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            padding: 0.3rem 0.85rem;
+            border-radius: var(--r-sm);
+            font: 700 0.76rem var(--font-mono);
+            color: var(--ink-muted);
         }
 
-        .round-chip span { color: var(--accent-cyan); }
+        .round-chip span { color: var(--accent); font-weight: 800; }
+        body[data-theme-mode="light"] .round-chip span { color: var(--ink); }
 
+        /* Duel Arena */
         .vs-container {
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            gap: 1rem;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: clamp(0.6rem, 1.5vw, 1.15rem);
             align-items: stretch;
+            width: 100%;
+            min-height: 0;
         }
 
         .movie-card {
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 1.25rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(0.75rem, 1.8dvh, 1.15rem);
             text-align: center;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.6rem;
+            justify-content: center;
+            gap: 0.42rem;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
             position: relative;
             overflow: hidden;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.24);
         }
 
-        .movie-card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 242, 254, 0.08);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
+        body[data-theme-mode="light"] .movie-card {
+            box-shadow: 4px 4px 0 var(--line);
         }
 
-        .movie-card:hover {
-            border-color: var(--accent-cyan);
-            box-shadow: 0 0 25px rgba(0, 242, 254, 0.3);
-            transform: translateY(-4px);
+        .movie-card:hover:not(.disabled) {
+            border-color: var(--accent);
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 var(--accent-contrast);
         }
 
-        .movie-card:hover::after { opacity: 1; }
+        body[data-theme-mode="light"] .movie-card:hover:not(.disabled) {
+            box-shadow: 6px 6px 0 var(--line);
+        }
 
-        .movie-card:active { transform: scale(0.97); }
+        .movie-card:active:not(.disabled) { transform: scale(0.985); }
 
         .movie-card.correct {
-            background: rgba(34, 197, 94, 0.2);
+            background: var(--correct-dim);
             border-color: var(--correct-green);
-            box-shadow: 0 0 25px rgba(34, 197, 94, 0.4);
+            color: var(--correct-ink);
         }
 
         .movie-card.wrong {
-            background: rgba(239, 68, 68, 0.2);
-            border-color: var(--secondary-red);
-            box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+            background: var(--wrong-dim);
+            border-color: var(--wrong-red);
+            color: var(--wrong-ink);
+        }
+
+        body[data-anim="on"] .movie-card.flash-win {
+            animation: cardPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes cardPop {
+            0% { transform: scale(0.97); }
+            50% { transform: scale(1.025); }
+            100% { transform: scale(1); }
         }
 
         .movie-card.disabled { pointer-events: none; }
+
+        .card-keycap {
+            position: absolute;
+            top: 0.55rem;
+            left: 0.55rem;
+            font: 800 0.68rem var(--font-mono);
+            padding: 2px 7px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            color: var(--ink-muted);
+        }
 
         .vs-badge {
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2rem;
+            font-family: var(--font-display);
+            font-size: clamp(1.35rem, 2.8vw, 1.9rem);
             font-weight: 800;
-            color: var(--primary-gold);
-            text-shadow: 0 0 20px rgba(245, 197, 24, 0.5);
-            writing-mode: horizontal-tb;
-            padding: 0 0.5rem;
+            color: var(--accent);
+            padding: 0 0.25rem;
+        }
+
+        body[data-theme-mode="light"] .vs-badge {
+            color: var(--ink);
         }
 
         .poster {
-            width: 100%;
-            max-width: 180px;
-            height: 250px;
+            width: auto;
+            max-width: min(175px, 42vw);
+            height: clamp(145px, 27dvh, 235px);
+            aspect-ratio: 2 / 3;
             object-fit: cover;
-            border-radius: 10px;
-            border: 1px solid var(--card-border);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-            background: rgba(255,255,255,0.05);
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.3);
+            background: var(--bg-2);
         }
 
         .movie-title {
-            font-size: 1.1rem;
-            font-weight: 800;
-            line-height: 1.2;
-            min-height: 2.4em;
+            font-family: var(--font-display);
+            font-size: clamp(0.92rem, 1.9dvh, 1.1rem);
+            font-weight: 700;
+            line-height: 1.22;
+            color: var(--ink);
+            min-height: 2.3em;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .movie-meta {
-            font-size: 0.8rem;
-            color: var(--text-muted);
+        .movie-meta,
+        .movie-director {
+            font-size: 0.78rem;
+            color: var(--ink-muted);
             font-weight: 600;
         }
 
-        .movie-director {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            opacity: 0.8;
-            font-style: italic;
+        .movie-meta.clue-locked,
+        .movie-director.clue-locked {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px dashed var(--line);
         }
 
         .movie-stars {
-            font-size: 0.9rem;
-            color: var(--primary-gold);
+            font-size: 0.88rem;
+            color: var(--accent);
             letter-spacing: 2px;
+        }
+
+        body[data-theme-mode="light"] .movie-stars {
+            color: var(--partial-yellow);
         }
 
         .rating-badge {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            background: rgba(245, 197, 24, 0.15);
-            border: 1px solid var(--primary-gold);
-            color: var(--primary-gold);
-            padding: 0.3rem 0.9rem;
-            border-radius: 20px;
-            font-weight: 800;
-            font-size: 1.1rem;
+            gap: 0.38rem;
+            background: var(--accent-soft);
+            border: var(--b-w) solid var(--accent);
+            color: var(--ink);
+            padding: 0.26rem 0.85rem;
+            border-radius: var(--r-sm);
+            font: 800 1.02rem var(--font-mono);
         }
 
-        .rating-badge i { font-size: 0.9rem; }
+        .rating-badge i { font-size: 0.86rem; color: var(--accent); }
+        body[data-theme-mode="light"] .rating-badge i { color: var(--ink); }
 
         .result-box {
             display: none;
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid var(--card-border);
-            border-radius: 14px;
-            padding: 1rem 1.25rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: 0.75rem 1.1rem;
             text-align: center;
             flex-direction: column;
-            gap: 0.6rem;
-            animation: fadeIn 0.5s ease-in-out;
+            gap: 0.45rem;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.22);
+            flex-shrink: 0;
+        }
+
+        body[data-theme-mode="light"] .result-box {
+            box-shadow: 4px 4px 0 var(--line);
         }
 
         .result-box.visible { display: flex; }
 
         .result-title {
-            font-size: 1.2rem;
+            font-family: var(--font-display);
+            font-size: 1.08rem;
             font-weight: 800;
+            color: var(--ink);
         }
 
         .result-title.correct-text { color: var(--correct-green); }
-        .result-title.overall-text { color: var(--primary-gold); }
+        .result-title.overall-text { color: var(--accent); }
+        body[data-theme-mode="light"] .result-title.overall-text { color: var(--ink); }
 
         .result-detail {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            line-height: 1.5;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.42;
         }
 
-        .result-detail strong { color: var(--text-main); }
+        .result-detail strong { color: var(--ink); }
 
         .btn-next {
-            background: linear-gradient(135deg, var(--primary-gold), #f59e0b);
-            border: none;
-            color: #000;
-            font-weight: 800;
-            padding: 0.8rem 2rem;
-            border-radius: 12px;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.84rem var(--font-body);
+            letter-spacing: 0.5px;
+            padding: 0.62rem 1.5rem;
+            border-radius: var(--r-sm);
             cursor: pointer;
-            font-size: 1rem;
-            transition: transform 0.1s ease, box-shadow 0.3s ease;
-            display: flex;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
             margin: 0 auto;
         }
 
-        .btn-next:hover {
-            box-shadow: 0 0 20px rgba(245, 197, 24, 0.4);
+        body[data-theme-mode="light"] .btn-next {
+            box-shadow: 3px 3px 0 var(--line);
         }
 
-        .btn-next:active { transform: scale(0.96); }
+        .btn-next:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
 
         .btn-next:disabled {
             opacity: 0.4;
             cursor: not-allowed;
-            box-shadow: none;
-        }
-
-        .toast {
-            text-align: center;
-            font-weight: 700;
-            color: var(--accent-cyan);
-            min-height: 20px;
-            font-size: 0.95rem;
         }
 
         .fallback-poster {
@@ -247,128 +365,94 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(15, 20, 38, 0.95), rgba(0, 242, 254, 0.15));
-            border: 1px solid var(--accent-cyan);
-            padding: 1rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--accent);
+            padding: 0.75rem;
             text-align: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            width: clamp(110px, 16vw, 170px);
         }
 
         .fallback-icon {
-            font-size: 2.5rem;
-            color: var(--accent-cyan);
-            margin-bottom: 0.5rem;
+            font-size: 2rem;
+            color: var(--accent);
+        }
+
+        body[data-theme-mode="light"] .fallback-icon {
+            color: var(--ink);
         }
 
         .fallback-title {
-            font-size: 0.95rem;
+            font-size: 0.86rem;
             font-weight: 800;
-            color: var(--text-main);
+            color: var(--ink);
         }
 
         .fallback-year {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        /* Mode Selector */
-        .mode-selector {
-            display: flex;
-            justify-content: center;
-            gap: 0.5rem;
-            flex-wrap: wrap;
-        }
-
-        .mode-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            color: var(--text-muted);
-            padding: 0.5rem 1.2rem;
-            border-radius: 25px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 0.85rem;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-
-        .mode-btn:hover { border-color: var(--accent-cyan); color: var(--text-main); }
-        .mode-btn.active {
-            background: linear-gradient(135deg, var(--primary-gold), #f59e0b);
-            color: #000;
-            border-color: transparent;
-        }
-
-        .difficulty-selector {
-            display: flex;
-            justify-content: center;
-            gap: 0.5rem;
-            flex-wrap: wrap;
-        }
-
-        .difficulty-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            color: var(--text-muted);
-            padding: 0.4rem 1rem;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 0.8rem;
-            transition: all 0.2s ease;
-        }
-
-        .difficulty-btn:hover { border-color: var(--accent-cyan); color: var(--text-main); }
-        .difficulty-btn.active {
-            background: rgba(0, 242, 254, 0.15);
-            color: var(--accent-cyan);
-            border-color: var(--accent-cyan);
+            font-size: 0.75rem;
+            color: var(--ink-muted);
         }
 
         /* Guess Mode */
         .guess-game {
             display: none;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.75rem;
             align-items: center;
+            width: 100%;
         }
 
         .guess-movie-card {
             display: flex;
-            gap: 1.5rem;
+            gap: 1.25rem;
             align-items: center;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 1.5rem;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: 1rem 1.25rem;
             width: 100%;
-            max-width: 500px;
+            max-width: 540px;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.22);
+        }
+
+        body[data-theme-mode="light"] .guess-movie-card {
+            box-shadow: 4px 4px 0 var(--line);
         }
 
         .guess-poster {
-            max-width: 140px;
-            height: 200px;
+            max-width: 120px;
+            height: 175px;
             flex-shrink: 0;
         }
 
         .guess-movie-info {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            gap: 0.42rem;
             text-align: left;
         }
 
         .guess-movie-title {
-            font-size: 1.3rem;
-            font-weight: 800;
+            font-family: var(--font-display);
+            font-size: 1.18rem;
+            font-weight: 700;
             line-height: 1.2;
+            color: var(--ink);
         }
 
         .guess-movie-meta {
-            font-size: 0.85rem;
-            color: var(--text-muted);
+            font-size: 0.84rem;
+            color: var(--ink-muted);
+        }
+
+        .guess-clue-banner {
+            display: none;
+            padding: 0.4rem 0.85rem;
+            border-radius: var(--r-sm);
+            background: var(--partial-dim);
+            border: 1px solid var(--partial-yellow);
+            color: var(--partial-ink);
+            font: 700 0.8rem var(--font-mono);
         }
 
         .guess-input-row {
@@ -380,42 +464,41 @@
 
         .guess-input-row input {
             flex: 1;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            color: var(--text-main);
-            padding: 0.7rem 1rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            padding: 0.68rem 0.9rem;
             font-size: 1rem;
             font-weight: 700;
             outline: none;
-            transition: border-color 0.2s ease;
         }
 
-        .guess-input-row input:focus { border-color: var(--accent-cyan); }
+        .guess-input-row input:focus { border-color: var(--accent); }
 
         .guess-submit-btn {
-            background: linear-gradient(135deg, var(--primary-gold), #f59e0b);
-            border: none;
-            color: #000;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
             font-weight: 800;
-            padding: 0.7rem 1.5rem;
-            border-radius: 10px;
+            padding: 0.68rem 1.35rem;
+            border-radius: var(--r-sm);
             cursor: pointer;
-            transition: transform 0.1s ease, box-shadow 0.3s ease;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
         }
 
-        .guess-submit-btn:hover { box-shadow: 0 0 15px rgba(245, 197, 24, 0.4); }
-        .guess-submit-btn:active { transform: scale(0.96); }
-
         .guess-feedback {
-            font-size: 1rem;
+            font-size: 0.92rem;
             font-weight: 700;
-            min-height: 1.5em;
+            min-height: 1.4em;
+            color: var(--ink);
         }
 
         .guess-history {
             width: 100%;
             max-width: 400px;
+            max-height: 140px;
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 0.3rem;
@@ -424,153 +507,158 @@
         .guess-history-row {
             display: flex;
             justify-content: space-between;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.4rem 0.8rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            padding: 0.38rem 0.75rem;
+            border-radius: var(--r-sm);
+            font-size: 0.84rem;
+            color: var(--ink);
         }
 
-        /* Stats modal card layout (shell provides .modal-overlay/.modal-card). */
+        /* Stats Modal Extras */
         .modal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 1.5rem;
+            width: 100%;
         }
 
         .modal-header h2 {
-            font-size: 1.4rem;
+            font-family: var(--font-display);
+            font-size: 1.2rem;
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            color: var(--ink);
         }
 
-        .modal-header h2 i { color: var(--primary-gold); }
+        .modal-header h2 i { color: var(--accent); }
 
         .close-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 1.5rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            width: 30px;
+            height: 30px;
             cursor: pointer;
-            transition: color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        .close-btn:hover { color: var(--text-main); }
+        .close-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-        .stats-grid {
+        .stats-modal-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin-bottom: 1.5rem;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.55rem;
+            width: 100%;
         }
 
         .stat-box {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--card-border);
-            border-radius: 12px;
-            padding: 1rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.65rem 0.5rem;
             text-align: center;
         }
 
         .stat-box .stat-value {
-            font-size: 1.8rem;
-            font-weight: 800;
-            color: var(--primary-gold);
+            font: 800 1.35rem var(--font-mono);
+            color: var(--accent);
+        }
+
+        body[data-theme-mode="light"] .stat-box .stat-value {
+            color: var(--ink);
         }
 
         .stat-box .stat-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
+            font: 700 0.62rem var(--font-mono);
+            color: var(--ink-muted);
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-top: 0.25rem;
+            margin-top: 0.2rem;
         }
 
         .stats-section-title {
-            font-size: 0.9rem;
-            color: var(--text-muted);
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink-muted);
             text-transform: uppercase;
             letter-spacing: 1px;
-            margin: 1rem 0 0.5rem;
-            border-bottom: 1px solid var(--card-border);
-            padding-bottom: 0.5rem;
+            width: 100%;
+            text-align: left;
+            border-bottom: 1px solid var(--line-soft);
+            padding-bottom: 0.35rem;
         }
 
         .reset-btn {
             width: 100%;
-            background: rgba(239, 68, 68, 0.1);
-            border: 1px solid var(--secondary-red);
-            color: var(--secondary-red);
-            padding: 0.7rem;
-            border-radius: 10px;
+            background: var(--wrong-dim);
+            border: var(--b-w) solid var(--wrong-red);
+            color: var(--wrong-ink);
+            padding: 0.6rem;
+            border-radius: var(--r-sm);
             cursor: pointer;
-            font-weight: 700;
-            transition: all 0.2s ease;
-            margin-top: 1rem;
+            font-weight: 800;
+            transition: opacity 0.15s ease;
         }
-        .reset-btn:hover { background: rgba(239, 68, 68, 0.2); }
+        .reset-btn:hover { opacity: 0.85; }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .shake { animation: shakeKeyframe 0.5s ease-in-out; }
-
-        @keyframes shakeKeyframe {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-8px); }
-            40%, 80% { transform: translateX(8px); }
-        }
-
-        /* Responsive */
-        @media (max-width: 720px) {
-            .vs-container { grid-template-columns: 1fr; gap: 0.75rem; }
-            .vs-badge { writing-mode: horizontal-tb; font-size: 1.5rem; padding: 0.25rem 0; }
-            .poster { max-width: 140px; height: 200px; }
-            .movie-title { font-size: 0.95rem; }
-            .game-panel { padding: 1rem; border-radius: 16px; }
-            body { padding: 1rem 0.6rem; }
+        @media (max-width: 780px) {
+            body[data-cg-fullscreen="1"] {
+                overflow-y: auto;
+                height: auto;
+                min-height: 100dvh;
+            }
+            .bo-workspace {
+                height: auto;
+                max-height: none;
+                justify-content: flex-start;
+                padding-top: 5.2rem !important;
+            }
+            .vs-container { grid-template-columns: 1fr; gap: 0.55rem; }
+            .vs-badge { font-size: 1.2rem; padding: 0.1rem 0; }
+            .poster { max-width: 115px; height: 165px; }
+            .card-keycap { display: none; }
             .guess-movie-card { flex-direction: column; text-align: center; }
             .guess-movie-info { text-align: center; align-items: center; }
         }
     </style>
 </head>
-<body>
+<body data-cg-fullscreen="1">
 
-    <header class="header-bar">
-        <div class="header-left">
-            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-            <h1 class="header-title"><i class="fa-solid fa-film"></i> IMDb Showdown</h1>
-        </div>
-        <div class="header-controls">
-            <div class="stats-bar">
-                <div class="stat-item"><i class="fa-solid fa-trophy"></i> Score <strong id="score-val">0</strong></div>
-                <div class="stat-item"><i class="fa-solid fa-fire"></i> Streak <strong id="streak-val">0</strong></div>
-            </div>
-            <button id="btn-wallpaper" class="icon-btn" title="Show wallpaper"><i class="fa-regular fa-image"></i></button>
-            <button id="stats-btn" class="icon-btn" title="Stats"><i class="fa-solid fa-chart-simple"></i></button>
-            <button id="help-btn" class="icon-btn" title="How to play"><i class="fa-solid fa-circle-question"></i></button>
-        </div>
-    </header>
-
-    <div class="game-panel">
-        <!-- Mode Selector -->
-        <div class="mode-selector">
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl">
+        <div class="mode-selector" role="tablist" aria-label="Game Mode">
             <button class="mode-btn active" data-mode="duel"><i class="fa-solid fa-scale-balanced"></i> Duel</button>
-            <button class="mode-btn" data-mode="guess"><i class="fa-solid fa-star"></i> Guess the Rating</button>
+            <button class="mode-btn" data-mode="guess"><i class="fa-solid fa-star"></i> Guess</button>
             <button class="mode-btn" data-mode="daily"><i class="fa-solid fa-calendar-day"></i> Daily</button>
         </div>
-
-        <!-- Difficulty Selector -->
-        <div class="difficulty-selector">
+        <div class="difficulty-selector" id="difficulty-selector">
             <button class="difficulty-btn" data-difficulty="easy">Easy</button>
             <button class="difficulty-btn active" data-difficulty="normal">Normal</button>
             <button class="difficulty-btn" data-difficulty="hard">Hard</button>
         </div>
+        <div class="cg-hud-pill hud-stat-group">
+            <span><i class="fa-solid fa-trophy"></i> <strong id="score-val">0</strong>/10</span>
+            <span><i class="fa-solid fa-bolt"></i> <strong id="points-val">0</strong></span>
+            <span><i class="fa-solid fa-fire"></i> <strong id="streak-val">0</strong> <span id="mult-val" class="mult-badge">1×</span></span>
+        </div>
+    </div>
 
+    <!-- Top-Right Action Cluster -->
+    <div class="cg-topbar-actions">
+        <button id="btn-lifeline" class="cg-pill-btn" title="Lifeline: Reveal Year, Genre &amp; Director (once per run)" aria-label="Use Reveal Clue Lifeline">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Clue
+        </button>
+        <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="stats-btn" class="cg-icon-btn" title="Stats" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <main class="game-panel bo-workspace">
         <div class="round-info" id="round-info">
-            <div class="round-chip">Round <span id="round-val">1</span></div>
+            <div class="round-chip">Round <span id="round-val">1</span> / 10</div>
             <div class="round-chip">Higher IMDb Rating Wins</div>
         </div>
 
@@ -579,6 +667,7 @@
         <!-- Guess Mode -->
         <div id="guess-game" class="guess-game">
             <div class="guess-movie-card" id="guess-movie-card"></div>
+            <div id="guess-clue-banner" class="guess-clue-banner"></div>
             <div class="guess-input-row">
                 <input type="number" id="guess-input" placeholder="0.0 - 10.0" min="0" max="10" step="0.1">
                 <button class="guess-submit-btn" id="guess-submit">Guess</button>
@@ -594,17 +683,17 @@
         </div>
 
         <div id="toast" class="toast">Loading movie data...</div>
-    </div>
+    </main>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
         <div class="modal-card">
             <div class="modal-header">
                 <h2><i class="fa-solid fa-chart-simple"></i> Your Stats</h2>
-                <button class="close-btn" id="close-stats-btn"><i class="fa-solid fa-xmark"></i></button>
+                <button class="close-btn" id="close-stats-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="stats-section-title">Duel Mode</div>
-            <div class="stats-grid">
+            <div class="stats-section-title">Duel &amp; Daily Mode</div>
+            <div class="stats-modal-grid">
                 <div class="stat-box">
                     <div class="stat-value" id="stat-games">0</div>
                     <div class="stat-label">Games Played</div>
@@ -631,7 +720,7 @@
                 </div>
             </div>
             <div class="stats-section-title">Guess the Rating</div>
-            <div class="stats-grid">
+            <div class="stats-modal-grid">
                 <div class="stat-box">
                     <div class="stat-value" id="stat-guessgames">0</div>
                     <div class="stat-label">Movies Guessed</div>
@@ -645,20 +734,21 @@
         </div>
     </div>
 
-    <!-- Help modal -->
+    <!-- Help Modal -->
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-header">
-                <h2><i class="fa-solid fa-circle-question"></i> How to Play</h2>
-            </div>
+            <div class="modal-title">How to Play</div>
             <div class="help-content">
-                <p>Top-movie showdowns with three modes.</p>
-                <h3>⚔️ Duel</h3>
-                <p>Pick the movie with the <strong>higher IMDb rating</strong> — chain <strong>8+</strong> correct picks to win the round.</p>
-                <h3>🎯 Guess the Rating</h3>
-                <p>Type a rating (0–10) and the game shows how close you were.</p>
-                <h3>📅 Daily</h3>
-                <p>One shared showdown/rating puzzle per day, tracked automatically.</p>
+                <h3>Duel &amp; Daily</h3>
+                <p>Pick the movie with the <strong>higher IMDb rating</strong> across 10 matchups. Score <strong>8+</strong> correct to win!</p>
+                <h3>Streak Multiplier &amp; Clue Lifeline</h3>
+                <p>Consecutive correct picks boost your score multiplier up to <strong>3×</strong>. Use your <strong>1× Clue</strong> lifeline to reveal Year, Genre &amp; Director before locking in.</p>
+                <h3>Guess the Rating</h3>
+                <p>Guess a film's IMDb rating within <strong>±0.5</strong> in 5 attempts. Use Clue for a <strong>±1.0</strong> bracket hint.</p>
+                <h3>Shortcuts</h3>
+                <div class="help-shortcuts">
+                    <p><kbd>1</kbd>/<kbd>←</kbd> Left &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>H</kbd> Clue &nbsp; <kbd>?</kbd> Help</p>
+                </div>
             </div>
             <button id="help-close" class="btn-close-win">GOT IT</button>
         </div>

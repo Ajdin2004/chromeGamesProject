@@ -4,85 +4,140 @@
 const ROUNDS_PER_GAME = 10;
 const TOTAL_MATCHUP_POOL = 2 * ROUNDS_PER_GAME;
 const WIKIDATA_TIMEOUT_MS = 14000;
+const VG_STATS_KEY = 'vg_stats';
+const VG_BEST_STREAK_KEY = 'vg_best_streak';
+
+const PLATFORM_HINTS = {
+    'minecraft': 'Multi-platform',
+    'grand theft auto v': 'Multi-platform',
+    'tetris': 'Multi-platform',
+    'wii sports': 'Nintendo Wii',
+    'pubg battlegrounds': 'PC / Console / Mobile',
+    'red dead redemption 2': 'Multi-platform',
+    'mario kart 8 deluxe': 'Nintendo Switch',
+    'the elder scrolls v skyrim': 'Multi-platform',
+    'terraria': 'Multi-platform',
+    'super mario bros': 'NES',
+    'the witcher 3 wild hunt': 'Multi-platform',
+    'overwatch': 'Multi-platform',
+    'human fall flat': 'Multi-platform',
+    'pokemon red': 'Game Boy',
+    'animal crossing new horizons': 'Nintendo Switch',
+    'wii fit': 'Nintendo Wii',
+    'pac man': 'Arcade / Multi',
+    'stardew valley': 'Multi-platform',
+    'call of duty modern warfare': 'Multi-platform',
+    'mario kart wii': 'Nintendo Wii',
+    'super smash bros ultimate': 'Nintendo Switch',
+    'the legend of zelda breath of the wild': 'Switch / Wii U',
+    'new super mario bros': 'Nintendo DS',
+    'call of duty black ops': 'Multi-platform',
+    'cyberpunk 2077': 'Multi-platform',
+    'hogwarts legacy': 'Multi-platform',
+    'borderlands 2': 'Multi-platform',
+    'elden ring': 'Multi-platform',
+    'super mario odyssey': 'Nintendo Switch',
+    'duck hunt': 'NES',
+    'wii play': 'Nintendo Wii',
+    'grand theft auto san andreas': 'Multi-platform',
+    'monster hunter world': 'Multi-platform',
+    'fifa 18': 'Multi-platform',
+    'god of war': 'PlayStation / PC',
+    'counter strike global offensive': 'PC',
+    'the last of us': 'PlayStation / PC',
+    'portal 2': 'Multi-platform',
+    'hollow knight': 'Multi-platform',
+    'half life 2': 'PC'
+};
 
 const CURATED_FALLBACK_GAMES = [
-    { title: 'Minecraft', year: 2011, unitsSold: 300000000, image: '' },
-    { title: 'Grand Theft Auto V', year: 2013, unitsSold: 205000000, image: '' },
-    { title: 'Tetris', year: 1984, unitsSold: 100000000, image: '' },
-    { title: 'Wii Sports', year: 2006, unitsSold: 82900000, image: '' },
-    { title: 'PUBG: Battlegrounds', year: 2017, unitsSold: 75000000, image: '' },
-    { title: 'Red Dead Redemption 2', year: 2018, unitsSold: 67000000, image: '' },
-    { title: 'Mario Kart 8 Deluxe', year: 2017, unitsSold: 64270000, image: '' },
-    { title: 'The Elder Scrolls V: Skyrim', year: 2011, unitsSold: 60000000, image: '' },
-    { title: 'Terraria', year: 2011, unitsSold: 58700000, image: '' },
-    { title: 'Super Mario Bros.', year: 1985, unitsSold: 58000000, image: '' },
-    { title: 'The Witcher 3: Wild Hunt', year: 2015, unitsSold: 50000000, image: '' },
-    { title: 'Overwatch', year: 2016, unitsSold: 50000000, image: '' },
-    { title: 'Human: Fall Flat', year: 2016, unitsSold: 50000000, image: '' },
-    { title: 'Pokemon Red', year: 1996, unitsSold: 47520000, image: '' },
-    { title: 'Animal Crossing: New Horizons', year: 2020, unitsSold: 46450000, image: '' },
-    { title: 'Wii Fit', year: 2007, unitsSold: 43800000, image: '' },
-    { title: 'Pac-Man', year: 1980, unitsSold: 42100000, image: '' },
-    { title: 'Stardew Valley', year: 2016, unitsSold: 41000000, image: '' },
-    { title: 'Call of Duty: Modern Warfare', year: 2019, unitsSold: 41000000, image: '' },
-    { title: 'Mario Kart Wii', year: 2008, unitsSold: 37380000, image: '' },
-    { title: 'Super Smash Bros. Ultimate', year: 2018, unitsSold: 35140000, image: '' },
-    { title: 'The Legend of Zelda: Breath of the Wild', year: 2017, unitsSold: 32290000, image: '' },
-    { title: 'New Super Mario Bros.', year: 2006, unitsSold: 30800000, image: '' },
-    { title: 'Call of Duty: Black Ops', year: 2010, unitsSold: 30720000, image: '' },
-    { title: 'Cyberpunk 2077', year: 2020, unitsSold: 30000000, image: '' },
-    { title: 'Hogwarts Legacy', year: 2023, unitsSold: 30000000, image: '' },
-    { title: 'Borderlands 2', year: 2012, unitsSold: 29000000, image: '' },
-    { title: 'Elden Ring', year: 2022, unitsSold: 28600000, image: '' },
-    { title: 'Super Mario Odyssey', year: 2017, unitsSold: 28500000, image: '' },
-    { title: 'Duck Hunt', year: 1984, unitsSold: 28300000, image: '' },
-    { title: 'Wii Play', year: 2006, unitsSold: 28020000, image: '' },
-    { title: 'Grand Theft Auto: San Andreas', year: 2004, unitsSold: 27500000, image: '' },
-    { title: 'Monster Hunter: World', year: 2018, unitsSold: 27000000, image: '' },
-    { title: 'FIFA 18', year: 2017, unitsSold: 26400000, image: '' },
-    { title: 'God of War', year: 2018, unitsSold: 23000000, image: '' },
-    { title: 'Counter-Strike: Global Offensive', year: 2012, unitsSold: 25000000, image: '' },
-    { title: 'The Last of Us', year: 2013, unitsSold: 20000000, image: '' },
-    { title: 'Portal 2', year: 2011, unitsSold: 15000000, image: '' },
-    { title: 'Hollow Knight', year: 2017, unitsSold: 15000000, image: '' },
-    { title: 'Half-Life 2', year: 2004, unitsSold: 12000000, image: '' }
+    { title: 'Minecraft', year: 2011, unitsSold: 300000000, image: '', platform: 'Multi-platform' },
+    { title: 'Grand Theft Auto V', year: 2013, unitsSold: 205000000, image: '', platform: 'Multi-platform' },
+    { title: 'Tetris', year: 1984, unitsSold: 100000000, image: '', platform: 'Multi-platform' },
+    { title: 'Wii Sports', year: 2006, unitsSold: 82900000, image: '', platform: 'Nintendo Wii' },
+    { title: 'PUBG: Battlegrounds', year: 2017, unitsSold: 75000000, image: '', platform: 'PC / Console / Mobile' },
+    { title: 'Red Dead Redemption 2', year: 2018, unitsSold: 67000000, image: '', platform: 'Multi-platform' },
+    { title: 'Mario Kart 8 Deluxe', year: 2017, unitsSold: 64270000, image: '', platform: 'Nintendo Switch' },
+    { title: 'The Elder Scrolls V: Skyrim', year: 2011, unitsSold: 60000000, image: '', platform: 'Multi-platform' },
+    { title: 'Terraria', year: 2011, unitsSold: 58700000, image: '', platform: 'Multi-platform' },
+    { title: 'Super Mario Bros.', year: 1985, unitsSold: 58000000, image: '', platform: 'NES' },
+    { title: 'The Witcher 3: Wild Hunt', year: 2015, unitsSold: 50000000, image: '', platform: 'Multi-platform' },
+    { title: 'Overwatch', year: 2016, unitsSold: 50000000, image: '', platform: 'Multi-platform' },
+    { title: 'Human: Fall Flat', year: 2016, unitsSold: 50000000, image: '', platform: 'Multi-platform' },
+    { title: 'Pokemon Red', year: 1996, unitsSold: 47520000, image: '', platform: 'Game Boy' },
+    { title: 'Animal Crossing: New Horizons', year: 2020, unitsSold: 46450000, image: '', platform: 'Nintendo Switch' },
+    { title: 'Wii Fit', year: 2007, unitsSold: 43800000, image: '', platform: 'Nintendo Wii' },
+    { title: 'Pac-Man', year: 1980, unitsSold: 42100000, image: '', platform: 'Arcade / Multi' },
+    { title: 'Stardew Valley', year: 2016, unitsSold: 41000000, image: '', platform: 'Multi-platform' },
+    { title: 'Call of Duty: Modern Warfare', year: 2019, unitsSold: 41000000, image: '', platform: 'Multi-platform' },
+    { title: 'Mario Kart Wii', year: 2008, unitsSold: 37380000, image: '', platform: 'Nintendo Wii' },
+    { title: 'Super Smash Bros. Ultimate', year: 2018, unitsSold: 35140000, image: '', platform: 'Nintendo Switch' },
+    { title: 'The Legend of Zelda: Breath of the Wild', year: 2017, unitsSold: 32290000, image: '', platform: 'Switch / Wii U' },
+    { title: 'New Super Mario Bros.', year: 2006, unitsSold: 30800000, image: '', platform: 'Nintendo DS' },
+    { title: 'Call of Duty: Black Ops', year: 2010, unitsSold: 30720000, image: '', platform: 'Multi-platform' },
+    { title: 'Cyberpunk 2077', year: 2020, unitsSold: 30000000, image: '', platform: 'Multi-platform' },
+    { title: 'Hogwarts Legacy', year: 2023, unitsSold: 30000000, image: '', platform: 'Multi-platform' },
+    { title: 'Borderlands 2', year: 2012, unitsSold: 29000000, image: '', platform: 'Multi-platform' },
+    { title: 'Elden Ring', year: 2022, unitsSold: 28600000, image: '', platform: 'Multi-platform' },
+    { title: 'Super Mario Odyssey', year: 2017, unitsSold: 28500000, image: '', platform: 'Nintendo Switch' },
+    { title: 'Duck Hunt', year: 1984, unitsSold: 28300000, image: '', platform: 'NES' },
+    { title: 'Wii Play', year: 2006, unitsSold: 28020000, image: '', platform: 'Nintendo Wii' },
+    { title: 'Grand Theft Auto: San Andreas', year: 2004, unitsSold: 27500000, image: '', platform: 'Multi-platform' },
+    { title: 'Monster Hunter: World', year: 2018, unitsSold: 27000000, image: '', platform: 'Multi-platform' },
+    { title: 'FIFA 18', year: 2017, unitsSold: 26400000, image: '', platform: 'Multi-platform' },
+    { title: 'God of War', year: 2018, unitsSold: 23000000, image: '', platform: 'PlayStation / PC' },
+    { title: 'Counter-Strike: Global Offensive', year: 2012, unitsSold: 25000000, image: '', platform: 'PC' },
+    { title: 'The Last of Us', year: 2013, unitsSold: 20000000, image: '', platform: 'PlayStation / PC' },
+    { title: 'Portal 2', year: 2011, unitsSold: 15000000, image: '', platform: 'Multi-platform' },
+    { title: 'Hollow Knight', year: 2017, unitsSold: 15000000, image: '', platform: 'Multi-platform' },
+    { title: 'Half-Life 2', year: 2004, unitsSold: 12000000, image: '', platform: 'PC' }
 ];
 
-// Sound Synthesizer
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+// --- Sound & Motion Integration ---
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
+
+function isAudioMuted() {
+    return !!(window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted());
 }
 
 const Sound = {
-    correct() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.1);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.25);
+    play(type) {
+        if (isAudioMuted()) return;
+        if (window.CG && typeof window.CG.sfx === 'function') {
+            window.CG.sfx(type);
+        }
     },
-    wrong() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.25);
-    }
+    correct() { this.play('score'); },
+    wrong() { this.play('hit'); },
+    click() { this.play('click'); },
+    win() { this.play('win'); }
 };
+
+// --- Stats Persistence ---
+function defaultStats() {
+    return { played: 0, wins: 0, totalCorrect: 0, totalWrong: 0, bestStreak: 0 };
+}
+
+function loadStats() {
+    const base = defaultStats();
+    try {
+        Object.assign(base, JSON.parse(localStorage.getItem(VG_STATS_KEY) || '{}'));
+    } catch (e) { /* ignore */ }
+    try {
+        const legacyBest = parseInt(localStorage.getItem(VG_BEST_STREAK_KEY) || '0', 10);
+        if (Number.isFinite(legacyBest) && legacyBest > base.bestStreak) {
+            base.bestStreak = legacyBest;
+        }
+    } catch (e) { /* ignore */ }
+    return base;
+}
+
+function saveStats(st) {
+    try { localStorage.setItem(VG_STATS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(VG_BEST_STREAK_KEY, String(st.bestStreak || 0)); } catch (e) { /* ignore */ }
+}
 
 // Game State
 let GAMES = [];
@@ -90,12 +145,13 @@ let currentPair = null;
 let round = 1;
 let score = 0;
 let streak = 0;
-let bestStreak = 0;
-try { bestStreak = parseInt(localStorage.getItem('vg_best_streak') || '0', 10); } catch (e) { /* ignore */ }
+let stats = loadStats();
+let bestStreak = stats.bestStreak || 0;
 let totalCorrect = 0;
 let totalWrong = 0;
 let answeredThisRound = false;
 let gameActive = true;
+let gameMode = 'showdown'; // 'showdown' | 'endless'
 let currentBatch = [];
 
 // Poster cache & in-flight deduplication
@@ -123,9 +179,9 @@ function preloadImageUrl(url) {
 }
 
 // 3-tier cached poster lookup:
-// a) Wikipedia exact/redirect pageimages (pilicense=any&redirects=1)
-// b) Wikipedia search ("<title> video game")
-// c) /api/poster?title=... (RAWG -> Wikipedia -> Steam Store Search)
+// a) Wikipedia exact/redirect pageimages
+// b) Wikipedia search
+// c) /api/poster?title=...
 async function fetchGamePoster(title) {
     if (posterCache.has(title)) return posterCache.get(title);
     if (posterInflight.has(title)) return posterInflight.get(title);
@@ -133,7 +189,6 @@ async function fetchGamePoster(title) {
     const task = (async () => {
         let posterUrl = null;
 
-        // Tier A: Wikipedia exact/redirect pageimages (pilicense=any includes fair-use box art)
         try {
             const exactRes = await fetch(
                 `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pilicense=any&redirects=1&format=json&pithumbsize=600&origin=*`
@@ -143,7 +198,6 @@ async function fetchGamePoster(title) {
             }
         } catch (err) { /* fall through to Tier B */ }
 
-        // Tier B: Wikipedia search
         if (!posterUrl) {
             try {
                 const searchRes = await fetch(
@@ -155,7 +209,6 @@ async function fetchGamePoster(title) {
             } catch (err) { /* fall through to Tier C */ }
         }
 
-        // Tier C: Backend /api/poster proxy (RAWG -> Wikipedia -> Steam Store Search)
         if (!posterUrl) {
             try {
                 const proxyRes = await fetch(`/api/poster?title=${encodeURIComponent(title)}`);
@@ -190,7 +243,18 @@ const btnNext = document.getElementById('btn-next');
 const toastEl = document.getElementById('toast');
 const scoreVal = document.getElementById('score-val');
 const streakVal = document.getElementById('streak-val');
+const bestVal = document.getElementById('best-val');
+const roundChip = document.getElementById('round-chip');
 const roundVal = document.getElementById('round-val');
+const btnModeShowdown = document.getElementById('btn-mode-showdown');
+const btnModeEndless = document.getElementById('btn-mode-endless');
+const statsModal = document.getElementById('stats-modal');
+const statsBtn = document.getElementById('stats-btn');
+const statsClose = document.getElementById('stats-close');
+const resetStatsBtn = document.getElementById('reset-stats-btn');
+const helpModal = document.getElementById('help-modal');
+const helpBtn = document.getElementById('help-btn');
+const helpClose = document.getElementById('help-close');
 
 function formatCopies(amount) {
     if (amount >= 1_000_000) {
@@ -210,6 +274,15 @@ function shuffleArray(arr) {
 
 function normalizeGameTitle(title) {
     return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function getPlatformHint(game) {
+    if (game.platform) return game.platform;
+    const key = normalizeGameTitle(game.title);
+    if (PLATFORM_HINTS[key]) return PLATFORM_HINTS[key];
+    if (key.includes('wii')) return 'Nintendo Wii';
+    if (key.includes('mario') || key.includes('zelda') || key.includes('pokemon')) return 'Nintendo';
+    return 'Multi-platform';
 }
 
 function deduplicateGames(rawGames) {
@@ -258,22 +331,17 @@ function buildPosterImage(src, game) {
 async function fetchWikidataGames() {
     toastEl.textContent = "Loading top video games from Wikidata...";
 
-    // SPARQL Query: Forces an explicit English language label (lang(?gameLabel) = "en")
     const sparqlQuery = `
         SELECT DISTINCT ?gameLabel ?year ?unitsSold ?image WHERE {
-          ?game wdt:P31 wd:Q7889;                          # Instance of video game
-                wdt:P2664 ?unitsSold;                      # Units sold
-                rdfs:label ?gameLabel.                     # Fetch direct label
-
-          # Force the label language strictly to English
+          ?game wdt:P31 wd:Q7889;
+                wdt:P2664 ?unitsSold;
+                rdfs:label ?gameLabel.
           FILTER(LANG(?gameLabel) = "en")
-
           OPTIONAL { ?game wdt:P18 ?image. }
-          OPTIONAL { 
-            ?game wdt:P577 ?pubdate. 
+          OPTIONAL {
+            ?game wdt:P577 ?pubdate.
             BIND(YEAR(?pubdate) AS ?rawYear)
           }
-
           BIND(COALESCE(?rawYear, 2020) AS ?year)
         }
         ORDER BY DESC(?unitsSold)
@@ -294,7 +362,6 @@ async function fetchWikidataGames() {
 
         const data = await response.json();
 
-        // Secondary JavaScript Filter & deduplication
         const filtered = data.results.bindings
             .map(item => ({
                 title: item.gameLabel.value,
@@ -348,10 +415,30 @@ function preloadGamePoster(game) {
 }
 
 function preloadNextRound() {
-    if (round >= ROUNDS_PER_GAME || currentBatch.length < 2) return;
+    if ((gameMode === 'showdown' && round >= ROUNDS_PER_GAME) || currentBatch.length < 2) return;
     const nextPair = getRoundPair(round + 1);
     preloadGamePoster(nextPair.a);
     preloadGamePoster(nextPair.b);
+}
+
+function updateHud() {
+    scoreVal.textContent = String(score);
+    streakVal.textContent = String(streak);
+    bestVal.textContent = String(bestStreak);
+    if (gameMode === 'showdown') {
+        roundChip.innerHTML = `Round <span id="round-val">${Math.min(round, ROUNDS_PER_GAME)}</span> / ${ROUNDS_PER_GAME}`;
+    } else {
+        roundChip.innerHTML = `Survival Round <span id="round-val">${round}</span>`;
+    }
+}
+
+function setMode(mode) {
+    if (mode === gameMode) return;
+    Sound.click();
+    gameMode = mode;
+    btnModeShowdown.classList.toggle('active', mode === 'showdown');
+    btnModeEndless.classList.toggle('active', mode === 'endless');
+    startGame();
 }
 
 function startGame() {
@@ -372,12 +459,11 @@ function startGame() {
     btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
     resultTitle.style.color = '';
 
-    scoreVal.textContent = score;
-    streakVal.textContent = streak;
-    roundVal.textContent = round;
-
+    updateHud();
     loadNextRound();
-    toastEl.textContent = 'Which game sold more copies worldwide?';
+    toastEl.textContent = gameMode === 'endless'
+        ? 'Endless Survival: one wrong pick ends the run!'
+        : 'Which game sold more copies worldwide?';
 }
 
 function loadNextRound() {
@@ -385,7 +471,12 @@ function loadNextRound() {
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
 
+    if (gameMode === 'endless' && (round * 2) >= currentBatch.length) {
+        currentBatch = currentBatch.concat(shuffleArray(GAMES));
+    }
+
     currentPair = getRoundPair(round);
+    updateHud();
     renderMatchup();
     preloadNextRound();
 }
@@ -421,11 +512,16 @@ function attachPosterToCard(card, game) {
     }
 
     const fallback = createStyledFallbackCard(game.title, game.year);
+    fallback.classList.add('poster-skeleton');
     card.appendChild(fallback);
 
-    if (cached === null) return;
+    if (cached === null) {
+        fallback.classList.remove('poster-skeleton');
+        return;
+    }
 
     fetchGamePoster(game.title).then(posterUrl => {
+        fallback.classList.remove('poster-skeleton');
         if (posterUrl && card.contains(fallback)) {
             const img = buildPosterImage(posterUrl, game);
             img.onerror = () => {
@@ -442,15 +538,20 @@ function renderMatchup() {
     vsContainer.innerHTML = '';
 
     const cards = [
-        { game: currentPair.a, side: 'a' },
-        { game: currentPair.b, side: 'b' }
+        { game: currentPair.a, side: 'a', key: '1' },
+        { game: currentPair.b, side: 'b', key: '2' }
     ];
 
-    cards.forEach(({ game, side }) => {
+    cards.forEach(({ game, side, key }) => {
         const card = document.createElement('div');
         card.className = 'movie-card';
         card.id = `game-${side}`;
         card.dataset.side = side;
+
+        const keycap = document.createElement('span');
+        keycap.className = 'card-keycap';
+        keycap.textContent = key;
+        card.appendChild(keycap);
 
         attachPosterToCard(card, game);
 
@@ -458,12 +559,21 @@ function renderMatchup() {
         title.className = 'movie-title';
         title.textContent = game.title;
 
-        const year = document.createElement('div');
-        year.className = 'movie-year';
-        year.textContent = `(${game.year})`;
+        const hints = document.createElement('div');
+        hints.className = 'game-hint-row';
+        hints.innerHTML = `
+            <span class="game-hint-chip"><i class="fa-regular fa-calendar"></i> ${game.year}</span>
+            <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${getPlatformHint(game)}</span>
+        `;
+
+        const sales = document.createElement('div');
+        sales.className = 'sales-badge';
+        sales.id = `sales-${side}`;
+        sales.textContent = formatCopies(game.unitsSold);
 
         card.appendChild(title);
-        card.appendChild(year);
+        card.appendChild(hints);
+        card.appendChild(sales);
 
         card.addEventListener('click', () => handleGuess(side));
         vsContainer.appendChild(card);
@@ -475,9 +585,38 @@ function renderMatchup() {
     vsContainer.insertBefore(vsBadge, vsContainer.children[1]);
 }
 
+function animateSalesCount(el, targetUnits) {
+    if (!el) return;
+    el.classList.add('visible');
+    if (!isMotionOn()) {
+        el.textContent = formatCopies(targetUnits);
+        return;
+    }
+    const duration = 420;
+    const start = performance.now();
+    function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(targetUnits * eased);
+        el.textContent = formatCopies(val);
+        if (t < 1) {
+            requestAnimationFrame(step);
+        } else {
+            el.textContent = formatCopies(targetUnits);
+        }
+    }
+    requestAnimationFrame(step);
+}
+
+function triggerShake(el) {
+    if (!isMotionOn() || !el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+}
+
 function handleGuess(side) {
     if (!gameActive || answeredThisRound || !currentPair) return;
-    initAudio();
 
     answeredThisRound = true;
 
@@ -485,6 +624,9 @@ function handleGuess(side) {
     const other = side === 'a' ? currentPair.b : currentPair.a;
     const pickedCorrect = picked.unitsSold >= other.unitsSold;
     const isTie = picked.unitsSold === other.unitsSold;
+
+    animateSalesCount(document.getElementById('sales-a'), currentPair.a.unitsSold);
+    animateSalesCount(document.getElementById('sales-b'), currentPair.b.unitsSold);
 
     document.querySelectorAll('.movie-card').forEach(c => c.classList.add('disabled'));
 
@@ -498,31 +640,47 @@ function handleGuess(side) {
         streak++;
         totalCorrect++;
         bestStreak = Math.max(bestStreak, streak);
-        try { localStorage.setItem('vg_best_streak', bestStreak); } catch (e) { /* ignore */ }
-        
+        stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
+        saveStats(stats);
+
         resultTitle.textContent = 'CORRECT! ✓';
         resultTitle.style.color = '';
         resultTitle.className = 'result-title correct-text';
-        resultDetail.innerHTML = `<strong>${picked.title}</strong> has sold <strong>${formatCopies(picked.unitsSold)}</strong> vs <strong>${formatCopies(other.unitsSold)}</strong> for ${other.title}.`;
+        resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatCopies(picked.unitsSold)}) vs <strong>${other.title}</strong> (${formatCopies(other.unitsSold)}).`;
         Sound.correct();
     } else {
         pickedCard.classList.add('wrong');
         otherCard.classList.add('correct');
+        triggerShake(pickedCard);
         streak = 0;
         totalWrong++;
-        
+
         resultTitle.textContent = 'WRONG! ✗';
         resultTitle.className = 'result-title';
         resultTitle.style.color = 'var(--secondary-red)';
         resultDetail.innerHTML = `<strong>${other.title}</strong> sold more: <strong>${formatCopies(other.unitsSold)}</strong> vs <strong>${formatCopies(picked.unitsSold)}</strong> for ${picked.title}.`;
         Sound.wrong();
+
+        if (gameMode === 'endless') {
+            gameActive = false;
+            recordRunStats(false);
+            btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
+            toastEl.textContent = `Survival run ended! Final streak: ${score}`;
+        }
     }
 
-    scoreVal.textContent = score;
-    streakVal.textContent = streak;
-
+    updateHud();
     resultBox.classList.add('visible');
     btnNext.disabled = false;
+}
+
+function recordRunStats(won) {
+    stats.played++;
+    if (won) stats.wins++;
+    stats.totalCorrect += totalCorrect;
+    stats.totalWrong += totalWrong;
+    stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
+    saveStats(stats);
 }
 
 btnNext.addEventListener('click', () => {
@@ -531,17 +689,18 @@ btnNext.addEventListener('click', () => {
         return;
     }
     round++;
-    if (round > ROUNDS_PER_GAME) {
+    if (gameMode === 'showdown' && round > ROUNDS_PER_GAME) {
         gameActive = false;
         endGame();
         return;
     }
-    roundVal.textContent = round;
     loadNextRound();
 });
 
 function endGame() {
-    resultTitle.textContent = 'GAME COMPLETE!';
+    const won = score >= 7;
+    recordRunStats(won);
+    resultTitle.textContent = won ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
     resultTitle.style.color = '';
     resultTitle.className = 'result-title overall-text';
     resultDetail.innerHTML = `
@@ -552,15 +711,108 @@ function endGame() {
 
     btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
     btnNext.disabled = false;
+    toastEl.textContent = 'Great job! Tap PLAY AGAIN (or press Enter) to start a new game.';
 
-    toastEl.textContent = 'Great job! Tap PLAY AGAIN to start a new game.';
+    if (won) {
+        Sound.win();
+        runConfetti();
+    }
 }
 
-// Start game
-fetchWikidataGames();
+function runConfetti() {
+    if (!isMotionOn()) return;
+    const accent = (window.CG && window.CG.getTheme().accent) || '#f5c518';
+    const colors = [accent, '#00f2fe', '#22c55e', '#ef4444', '#a855f7'];
 
-// --- Help Modal ---
-const helpModal = document.getElementById('help-modal');
-document.getElementById('help-btn').addEventListener('click', () => helpModal.classList.add('active'));
-document.getElementById('help-close').addEventListener('click', () => helpModal.classList.remove('active'));
+    if (!document.getElementById('vg-confetti-keyframes')) {
+        const style = document.createElement('style');
+        style.id = 'vg-confetti-keyframes';
+        style.textContent = `
+            @keyframes vgConfetti {
+                0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+                100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    for (let i = 0; i < 55; i++) {
+        const el = document.createElement('div');
+        const size = Math.random() * 10 + 5;
+        const duration = 2000 + Math.random() * 1200;
+        el.style.cssText = `
+            position: fixed;
+            top: -20px;
+            left: ${Math.random() * 100}vw;
+            width: ${size}px;
+            height: ${size * 0.6}px;
+            background: ${colors[Math.floor(Math.random() * colors.length)]};
+            border-radius: 2px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: vgConfetti ${duration}ms ease-out forwards;
+        `;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), duration);
+    }
+}
+
+function renderStatsModal() {
+    const total = stats.totalCorrect + stats.totalWrong;
+    const acc = total > 0 ? Math.round((stats.totalCorrect / total) * 100) : 0;
+    document.getElementById('stat-played').textContent = String(stats.played);
+    document.getElementById('stat-wins').textContent = String(stats.wins);
+    document.getElementById('stat-best-streak').textContent = String(stats.bestStreak);
+    document.getElementById('stat-accuracy').textContent = acc + '%';
+}
+
+// --- Event Wiring ---
+btnModeShowdown.addEventListener('click', () => setMode('showdown'));
+btnModeEndless.addEventListener('click', () => setMode('endless'));
+
+statsBtn.addEventListener('click', () => {
+    Sound.click();
+    renderStatsModal();
+    statsModal.classList.add('active');
+});
+statsClose.addEventListener('click', () => statsModal.classList.remove('active'));
+statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('active'); });
+resetStatsBtn.addEventListener('click', () => {
+    if (confirm('Reset all Video Game Showdown stats?')) {
+        stats = defaultStats();
+        bestStreak = 0;
+        saveStats(stats);
+        updateHud();
+        renderStatsModal();
+        toastEl.textContent = 'Stats reset!';
+    }
+});
+
+helpBtn.addEventListener('click', () => { Sound.click(); helpModal.classList.add('active'); });
+helpClose.addEventListener('click', () => helpModal.classList.remove('active'));
 helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.remove('active'); });
+
+document.addEventListener('keydown', (e) => {
+    if (helpModal.classList.contains('active') || statsModal.classList.contains('active')) return;
+    if (e.key === '?') {
+        e.preventDefault();
+        helpModal.classList.add('active');
+        return;
+    }
+    if (!answeredThisRound && gameActive) {
+        if (e.key === '1' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            handleGuess('a');
+        } else if (e.key === '2' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            handleGuess('b');
+        }
+    } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled) {
+        e.preventDefault();
+        btnNext.click();
+    }
+});
+
+// Start game
+updateHud();
+fetchWikidataGames();

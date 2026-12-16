@@ -21,47 +21,58 @@ const TIME_BY_DIFFICULTY = { easy: 20, medium: 25, hard: 30 };
 const MULT_BY_DIFFICULTY = { easy: 1, medium: 2, hard: 3 };
 const STORAGE_STATS = 'gauntlet_stats';
 const STORAGE_SFX = 'gauntlet_sfx';
+const STORAGE_HUB_BEST = 'gauntlet_best_score';
 
-// ---------------- Web Audio Synthesizer ----------------
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+// ---------------- Sound & Motion Integration ----------------
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
 }
 
-let sfxEnabled = true;
-try { sfxEnabled = localStorage.getItem(STORAGE_SFX) !== 'off'; } catch (e) { /* ignore */ }
+function isAudioMuted() {
+    if (window.CG && typeof window.CG.isMuted === 'function') {
+        return window.CG.isMuted();
+    }
+    try { return localStorage.getItem(STORAGE_SFX) === 'off'; } catch (e) { return false; }
+}
 
-function playTone(type, freqPoints, duration, volume = 0.12) {
-    if (!audioCtx || !sfxEnabled) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    freqPoints.forEach(([freq, offset]) => osc.frequency.setValueAtTime(freq, now + offset));
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + duration);
+if (window.CG && typeof window.CG.onMuteChange === 'function') {
+    window.CG.onMuteChange((muted) => {
+        try { localStorage.setItem(STORAGE_SFX, muted ? 'off' : 'on'); } catch (e) { /* ignore */ }
+    });
 }
 
 const Sound = {
-    correct() { playTone('triangle', [[523, 0], [659, 0.1]], 0.25); },
-    wrong() { playTone('sawtooth', [[180, 0], [80, 0.2]], 0.25); },
-    click() { playTone('sine', [[700, 0]], 0.08, 0.08); },
-    stageUp() { playTone('triangle', [[523, 0], [659, 0.08], [784, 0.16], [1046, 0.24]], 0.4); },
-    gameOver() { playTone('sawtooth', [[220, 0], [180, 0.15], [120, 0.3], [80, 0.45]], 0.6); }
+    play(type) {
+        if (isAudioMuted()) return;
+        if (window.CG && typeof window.CG.sfx === 'function') {
+            window.CG.sfx(type);
+        }
+    },
+    correct() { this.play('score'); },
+    wrong() { this.play('hit'); },
+    click() { this.play('click'); },
+    stageUp() { this.play('combo'); },
+    win() { this.play('win'); },
+    gameOver() { this.play('fail'); }
 };
+
+function syncHubBestScore(val) {
+    try { localStorage.setItem(STORAGE_HUB_BEST, String(Math.max(0, Number(val) || 0))); } catch (e) { /* ignore */ }
+}
 
 // ---------------- State ----------------
 let lives = MAX_LIVES;
 let score = 0;
+let streak = 0;
+let bestRunStreak = 0;
 let stageIdx = 0;
 let stageCorrect = 0;
 let questionQueue = [];
 let currentQuestion = null;
 let answeredThisQuestion = false;
 let runActive = false;
+let isPaused = false;
+let awaitingBonus = false;
 let fiftyUsed = false;
 let skipUsed = false;
 let totalCorrectThisRun = 0;
@@ -73,18 +84,24 @@ let timeLeft = 0;
 let timeTotal = 1;
 
 let stats = loadStats();
+syncHubBestScore(stats.bestScore);
 
 // ---------------- DOM Elements ----------------
 const startScreen = document.getElementById('start-screen');
+const stagePreviewGrid = document.getElementById('stage-preview-grid');
 const runUI = document.getElementById('run-ui');
+const runHudPill = document.getElementById('run-hud-pill');
 const loadingBox = document.getElementById('loading-box');
 const btnStart = document.getElementById('btn-start');
+const btnPause = document.getElementById('btn-pause');
 const livesRow = document.getElementById('lives-row');
 const scoreVal = document.getElementById('score-val');
+const streakMultEl = document.getElementById('streak-mult');
 const stageNumEl = document.getElementById('stage-num');
 const stageProgressText = document.getElementById('stage-progress-text');
 const stageDots = document.getElementById('stage-dots');
 const timerFill = document.getElementById('timer-fill');
+const qCard = document.getElementById('q-card');
 const qCategory = document.getElementById('q-category');
 const qDifficulty = document.getElementById('q-difficulty');
 const questionText = document.getElementById('question-text');
@@ -94,9 +111,12 @@ const btnFifty = document.getElementById('btn-fifty');
 const btnSkip = document.getElementById('btn-skip');
 const statBestScore = document.getElementById('stat-best-score');
 const statBestStage = document.getElementById('stat-best-stage');
-const btnSfx = document.getElementById('btn-sfx');
 const statsModal = document.getElementById('stats-modal');
 const helpModal = document.getElementById('help-modal');
+const pauseModal = document.getElementById('pause-modal');
+const stageBonusModal = document.getElementById('stage-bonus-modal');
+const bonusChoicesEl = document.getElementById('bonus-choices');
+const bonusSubtitleEl = document.getElementById('bonus-subtitle');
 const gameoverModal = document.getElementById('gameover-modal');
 const victoryModal = document.getElementById('victory-modal');
 const stageBanner = document.getElementById('stage-banner');
@@ -111,15 +131,18 @@ function shuffleArray(arr) {
     return a;
 }
 
-// Open Trivia DB returns HTML-encoded entities (&quot; &#039; &amp; ...)
 function decodeHtml(text) {
     const textarea = document.createElement('textarea');
     textarea.innerHTML = text;
     return textarea.value;
 }
 
+function defaultStats() {
+    return { played: 0, bestScore: 0, bestStage: 0, bestStreak: 0, totalCorrect: 0, totalAnswered: 0 };
+}
+
 function loadStats() {
-    const defaults = { played: 0, bestScore: 0, bestStage: 0, totalCorrect: 0, totalAnswered: 0 };
+    const defaults = defaultStats();
     try {
         return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_STATS) || '{}') };
     } catch (e) {
@@ -129,6 +152,7 @@ function loadStats() {
 
 function saveStats() {
     try { localStorage.setItem(STORAGE_STATS, JSON.stringify(stats)); } catch (e) { /* ignore */ }
+    syncHubBestScore(stats.bestScore);
 }
 
 function showModal(modal) {
@@ -139,6 +163,29 @@ function hideModal(modal) {
     modal.classList.remove('active');
 }
 
+function getStreakMultiplier(s) {
+    if (s >= 4) return 3;
+    if (s >= 2) return 2;
+    return 1;
+}
+
+function renderStagePreview() {
+    if (!stagePreviewGrid) return;
+    stagePreviewGrid.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+        const card = document.createElement('div');
+        card.className = 'stage-preview-card';
+        card.innerHTML = `
+            <div class="sp-head">
+                <span>Stage ${idx + 1} · ${st.required}Q</span>
+                <span class="sp-diff ${st.difficulty}">${st.difficulty}</span>
+            </div>
+            <div class="sp-name">${st.name}</div>
+        `;
+        stagePreviewGrid.appendChild(card);
+    });
+}
+
 // ---------------- Open Trivia DB API ----------------
 async function ensureToken() {
     if (sessionToken) return;
@@ -147,13 +194,12 @@ async function ensureToken() {
         const data = await res.json();
         if (data.token) sessionToken = data.token;
     } catch (err) {
-        // Token is optional — the API works without one (questions may repeat)
         console.warn('Could not obtain trivia session token:', err);
     }
 }
 
 async function fetchQuestions(stage) {
-    const amount = stage.required + 3; // buffer for wrong answers / skips
+    const amount = stage.required + 3;
     let url = `${API_BASE}/api.php?amount=${amount}&category=${stage.id}&difficulty=${stage.difficulty}&type=multiple`;
     if (sessionToken) url += `&token=${encodeURIComponent(sessionToken)}`;
 
@@ -165,7 +211,6 @@ async function fetchQuestions(stage) {
         throw new Error('Network error while fetching questions.');
     }
 
-    // response_code 3/4: token exhausted or invalid -> reset and retry once
     if ((data.response_code === 3 || data.response_code === 4)) {
         sessionToken = null;
         await ensureToken();
@@ -190,11 +235,12 @@ async function fetchQuestions(stage) {
 
 // ---------------- Run / Stage Flow ----------------
 function startRun() {
-    initAudio();
     Sound.click();
 
     lives = MAX_LIVES;
     score = 0;
+    streak = 0;
+    bestRunStreak = 0;
     stageIdx = 0;
     stageCorrect = 0;
     questionQueue = [];
@@ -204,12 +250,17 @@ function startRun() {
     totalCorrectThisRun = 0;
     totalAnsweredThisRun = 0;
     runActive = true;
+    isPaused = false;
+    awaitingBonus = false;
+    runUI.classList.remove('is-paused');
 
     stats.played++;
     saveStats();
 
     startScreen.style.display = 'none';
     runUI.style.display = 'flex';
+    runHudPill.style.display = 'inline-flex';
+    btnPause.style.display = 'inline-flex';
 
     btnFifty.disabled = false;
     btnSkip.disabled = false;
@@ -231,7 +282,6 @@ async function beginStage(index) {
     renderStageDots();
     updateHud();
 
-    // Cinematic stage banner
     document.getElementById('banner-stage').textContent = `STAGE ${index + 1} OF ${STAGES.length}`;
     document.getElementById('banner-name').textContent = stage.name;
     document.getElementById('banner-diff').textContent =
@@ -242,7 +292,7 @@ async function beginStage(index) {
 
     stopTimer();
     setQuestionLoading(true);
-    setTimeout(() => stageBanner.classList.remove('active'), 1600);
+    setTimeout(() => stageBanner.classList.remove('active'), 1500);
 
     try {
         questionQueue = shuffleArray(await fetchQuestions(stage));
@@ -261,15 +311,13 @@ async function beginStage(index) {
 function setQuestionLoading(loading) {
     loadingBox.style.display = loading ? 'flex' : 'none';
     answersGrid.innerHTML = '';
-    if (!loading) return;
 }
 
 // ---------------- Question Rendering & Timer ----------------
 function nextQuestion() {
-    if (!runActive) return;
+    if (!runActive || isPaused || awaitingBonus) return;
 
     if (questionQueue.length === 0) {
-        // Queue ran dry (many wrong answers/skips) — refill from the API
         setQuestionLoading(true);
         fetchQuestions(STAGES[stageIdx])
             .then(qs => {
@@ -301,10 +349,20 @@ function nextQuestion() {
 
     answersGrid.innerHTML = '';
     const answers = shuffleArray([currentQuestion.correct, ...currentQuestion.incorrect]);
-    answers.forEach(answerText => {
+    answers.forEach((answerText, idx) => {
         const btn = document.createElement('button');
         btn.className = 'answer-btn';
-        btn.textContent = answerText;
+        btn.dataset.answer = answerText;
+
+        const keycap = document.createElement('span');
+        keycap.className = 'answer-keycap';
+        keycap.textContent = String(idx + 1);
+
+        const label = document.createElement('span');
+        label.textContent = answerText;
+
+        btn.appendChild(keycap);
+        btn.appendChild(label);
         btn.onclick = () => handleAnswer(btn, answerText === currentQuestion.correct);
         answersGrid.appendChild(btn);
     });
@@ -312,13 +370,16 @@ function nextQuestion() {
     startTimer(diff);
 }
 
-function startTimer(difficulty) {
+function startTimer(difficulty, preserveLeft = false) {
     stopTimer();
-    timeTotal = TIME_BY_DIFFICULTY[difficulty] || 20;
-    timeLeft = timeTotal;
+    if (!preserveLeft) {
+        timeTotal = TIME_BY_DIFFICULTY[difficulty] || 20;
+        timeLeft = timeTotal;
+    }
     updateTimerBar();
 
     timerInterval = setInterval(() => {
+        if (isPaused) return;
         timeLeft -= 0.1;
         updateTimerBar();
         if (timeLeft <= 0) {
@@ -341,6 +402,27 @@ function updateTimerBar() {
     timerFill.classList.toggle('danger', pct < 30);
 }
 
+// ---------------- Pause Overlay (without leaking question) ----------------
+function togglePause(forceState = null) {
+    if (!runActive || awaitingBonus) return;
+    const next = forceState !== null ? forceState : !isPaused;
+    if (next === isPaused) return;
+
+    isPaused = next;
+    Sound.click();
+    if (isPaused) {
+        stopTimer();
+        runUI.classList.add('is-paused');
+        showModal(pauseModal);
+    } else {
+        hideModal(pauseModal);
+        runUI.classList.remove('is-paused');
+        if (!answeredThisQuestion && currentQuestion) {
+            startTimer(currentQuestion.difficulty, true);
+        }
+    }
+}
+
 // ---------------- Answering ----------------
 function lockAnswers() {
     answersGrid.querySelectorAll('.answer-btn').forEach(b => b.disabled = true);
@@ -348,12 +430,19 @@ function lockAnswers() {
 
 function revealCorrectAnswer() {
     answersGrid.querySelectorAll('.answer-btn').forEach(b => {
-        if (b.textContent === currentQuestion.correct) b.classList.add('correct');
+        if (b.dataset.answer === currentQuestion.correct) b.classList.add('correct');
     });
 }
 
+function triggerShake(el) {
+    if (!isMotionOn() || !el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+}
+
 function handleAnswer(btn, isCorrect) {
-    if (answeredThisQuestion || !runActive) return;
+    if (answeredThisQuestion || !runActive || isPaused || awaitingBonus) return;
     answeredThisQuestion = true;
     stopTimer();
     lockAnswers();
@@ -364,75 +453,155 @@ function handleAnswer(btn, isCorrect) {
         Sound.correct();
         totalCorrectThisRun++;
         stageCorrect++;
+        streak++;
+        bestRunStreak = Math.max(bestRunStreak, streak);
 
         const stage = STAGES[stageIdx];
-        const mult = MULT_BY_DIFFICULTY[currentQuestion.difficulty] || 1;
-        const basePoints = 100 * mult;
-        const timeBonus = Math.round(Math.max(0, timeLeft)) * mult;
+        const diffMult = MULT_BY_DIFFICULTY[currentQuestion.difficulty] || 1;
+        const streakMult = getStreakMultiplier(streak);
+        const basePoints = 100 * diffMult * streakMult;
+        const timeBonus = Math.round(Math.max(0, timeLeft)) * diffMult;
         score += basePoints + timeBonus;
-        feedbackEl.textContent = `✅ Correct! +${basePoints} pts${timeBonus > 0 ? ` · +${timeBonus} time bonus` : ''}`;
+        feedbackEl.textContent = `✅ Correct! +${basePoints} pts (${streakMult}×)${timeBonus > 0 ? ` · +${timeBonus} speed` : ''}`;
         feedbackEl.className = 'toast good';
 
         updateHud();
         setTimeout(() => {
+            if (!runActive) return;
             if (stageCorrect >= stage.required) advanceStage();
             else nextQuestion();
-        }, 1400);
+        }, 1250);
     } else {
         btn.classList.add('wrong');
         revealCorrectAnswer();
         Sound.wrong();
-        loseLife('❌ Wrong!');
+        streak = 0;
+        updateHud();
+        loseLife('❌ Wrong! Streak reset.');
     }
 }
 
 function handleTimeout() {
-    if (answeredThisQuestion || !runActive) return;
+    if (answeredThisQuestion || !runActive || isPaused) return;
     answeredThisQuestion = true;
     lockAnswers();
     revealCorrectAnswer();
     Sound.wrong();
     totalAnsweredThisRun++;
-    loseLife("⏰ Time's up!");
+    streak = 0;
+    updateHud();
+    loseLife("⏰ Time's up! Streak reset.");
 }
 
 function loseLife(message) {
     lives--;
     renderLives();
+    triggerShake(qCard);
     feedbackEl.textContent = message;
     feedbackEl.className = 'toast bad';
 
     if (lives <= 0) {
         runActive = false;
-        setTimeout(() => endRun(false), 1200);
+        setTimeout(() => endRun(false), 1150);
     } else {
-        setTimeout(() => nextQuestion(), 1600);
+        setTimeout(() => nextQuestion(), 1450);
     }
 }
 
+// ---------------- Stage Clear Bonus Choice ----------------
 function advanceStage() {
     if (stageIdx + 1 >= STAGES.length) {
         runActive = false;
         endRun(true);
-    } else {
-        beginStage(stageIdx + 1);
+        return;
     }
+    openStageBonusModal();
+}
+
+function openStageBonusModal() {
+    awaitingBonus = true;
+    stopTimer();
+    Sound.stageUp();
+    const clearedStage = STAGES[stageIdx];
+    bonusSubtitleEl.textContent = `${clearedStage.name} cleared! Pick a reward before Stage ${stageIdx + 2}:`;
+
+    const options = [
+        {
+            icon: 'fa-heart',
+            text: lives < MAX_LIVES ? 'Restore +1 Heart' : '+200 Bonus Points (Full Hearts)',
+            apply: () => {
+                if (lives < MAX_LIVES) {
+                    lives++;
+                    renderLives();
+                } else {
+                    score += 200;
+                }
+            }
+        },
+        {
+            icon: 'fa-scissors',
+            text: fiftyUsed ? 'Recharge 50/50 Lifeline' : '+150 Bonus Points (50/50 Ready)',
+            apply: () => {
+                if (fiftyUsed) {
+                    fiftyUsed = false;
+                    btnFifty.disabled = false;
+                } else {
+                    score += 150;
+                }
+            }
+        },
+        {
+            icon: 'fa-forward',
+            text: skipUsed ? 'Recharge Skip Lifeline' : '+150 Bonus Points (Skip Ready)',
+            apply: () => {
+                if (skipUsed) {
+                    skipUsed = false;
+                    btnSkip.disabled = false;
+                } else {
+                    score += 150;
+                }
+            }
+        }
+    ];
+
+    bonusChoicesEl.innerHTML = '';
+    options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bonus-choice-btn';
+        btn.innerHTML = `<span><i class="fa-solid ${opt.icon}"></i>${opt.text}</span><span class="bonus-key">${i + 1}</span>`;
+        btn.onclick = () => {
+            if (!awaitingBonus) return;
+            awaitingBonus = false;
+            Sound.click();
+            opt.apply();
+            updateHud();
+            hideModal(stageBonusModal);
+            beginStage(stageIdx + 1);
+        };
+        bonusChoicesEl.appendChild(btn);
+    });
+
+    showModal(stageBonusModal);
 }
 
 // ---------------- Lifelines ----------------
 function useFifty() {
-    if (fiftyUsed || answeredThisQuestion || !runActive || !currentQuestion) return;
+    if (fiftyUsed || answeredThisQuestion || !runActive || isPaused || awaitingBonus || !currentQuestion) return;
     fiftyUsed = true;
     btnFifty.disabled = true;
     Sound.click();
 
     const wrongButtons = [...answersGrid.querySelectorAll('.answer-btn')]
-        .filter(b => !b.classList.contains('correct') && b.textContent !== currentQuestion.correct);
-    shuffleArray(wrongButtons).slice(0, 2).forEach(b => b.classList.add('eliminated'));
+        .filter(b => b.dataset.answer !== currentQuestion.correct);
+    shuffleArray(wrongButtons).slice(0, 2).forEach(b => {
+        b.classList.add('eliminated');
+        b.disabled = true;
+    });
 }
 
 function useSkip() {
-    if (skipUsed || answeredThisQuestion || !runActive) return;
+    if (skipUsed || answeredThisQuestion || !runActive || isPaused || awaitingBonus) return;
     skipUsed = true;
     btnSkip.disabled = true;
     Sound.click();
@@ -445,11 +614,15 @@ function useSkip() {
 function endRun(victory) {
     stopTimer();
     runActive = false;
+    isPaused = false;
+    awaitingBonus = false;
+    runUI.classList.remove('is-paused');
+    btnPause.style.display = 'none';
 
-    // Persist lifetime stats
     const stageReached = victory ? STAGES.length : stageIdx + 1;
     stats.bestScore = Math.max(stats.bestScore, score);
     stats.bestStage = Math.max(stats.bestStage, stageReached);
+    stats.bestStreak = Math.max(stats.bestStreak || 0, bestRunStreak);
     stats.totalCorrect += totalCorrectThisRun;
     stats.totalAnswered += totalAnsweredThisRun;
     saveStats();
@@ -462,14 +635,13 @@ function endRun(victory) {
         document.getElementById('vic-best').textContent = stats.bestScore;
         const newBest = score >= stats.bestScore && score > 0;
         document.getElementById('vic-newbest').style.display = newBest ? 'block' : 'none';
-        Sound.stageUp();
+        Sound.win();
         showModal(victoryModal);
         runConfetti();
     } else {
         document.getElementById('go-score').textContent = score;
         document.getElementById('go-stage').textContent = `${stageReached} / ${STAGES.length}`;
-        document.getElementById('go-correct').textContent =
-            `${totalCorrectThisRun} of ${totalAnsweredThisRun}`;
+        document.getElementById('go-correct').textContent = `${totalCorrectThisRun} of ${totalAnsweredThisRun}`;
         document.getElementById('go-best').textContent = stats.bestScore;
         const newBest = score >= stats.bestScore && score > 0;
         document.getElementById('go-newbest').style.display = newBest ? 'block' : 'none';
@@ -479,9 +651,18 @@ function endRun(victory) {
 }
 
 function backToStart() {
+    stopTimer();
+    runActive = false;
+    isPaused = false;
+    awaitingBonus = false;
+    runUI.classList.remove('is-paused');
+    hideModal(pauseModal);
+    hideModal(stageBonusModal);
     hideModal(gameoverModal);
     hideModal(victoryModal);
     runUI.style.display = 'none';
+    runHudPill.style.display = 'none';
+    btnPause.style.display = 'none';
     startScreen.style.display = 'flex';
     questionText.textContent = 'Loading...';
 }
@@ -506,7 +687,8 @@ function renderStageDots() {
 }
 
 function updateHud() {
-    scoreVal.textContent = score;
+    scoreVal.textContent = String(score);
+    streakMultEl.textContent = `${getStreakMultiplier(streak)}×`;
     const required = STAGES[stageIdx] ? STAGES[stageIdx].required : 3;
     stageProgressText.textContent = `${stageCorrect}/${required}`;
 }
@@ -527,12 +709,15 @@ function renderStatsModal() {
     document.getElementById('stats-best-stage').textContent = stats.bestStage > 0 ? `${stats.bestStage}/${STAGES.length}` : '–';
     const acc = stats.totalAnswered > 0 ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100) : 0;
     document.getElementById('stats-accuracy').textContent = acc + '%';
+    document.getElementById('stats-total-correct').textContent = stats.totalCorrect;
+    document.getElementById('stats-best-streak').textContent = stats.bestStreak || 0;
 }
 
-// ---------------- Confetti ----------------
+// ---------------- Confetti (motion-gated) ----------------
 let confettiAnimId = null;
 
 function runConfetti() {
+    if (!isMotionOn()) return;
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas || !victoryModal) return;
 
@@ -549,11 +734,12 @@ function runConfetti() {
     const width = rect.width;
     const height = rect.height;
 
-    const pieces = Array.from({ length: 140 }, () => ({
+    const accent = (window.CG && window.CG.getTheme().accent) || '#e4572e';
+    const pieces = Array.from({ length: 120 }, () => ({
         x: Math.random() * width,
         y: Math.random() * height - height,
-        size: Math.random() * 12 + 6,
-        color: ['#facc15', '#00f2fe', '#22c55e', '#eab308', '#ef4444', '#a855f7'][Math.floor(Math.random() * 6)],
+        size: Math.random() * 10 + 5,
+        color: [accent, '#facc15', '#22c55e', '#eab308', '#ef4444', '#a855f7'][Math.floor(Math.random() * 6)],
         speedY: Math.random() * 120 + 80,
         speedX: (Math.random() - 0.5) * 120,
         rotation: Math.random() * 360,
@@ -563,6 +749,11 @@ function runConfetti() {
     let lastTime = performance.now();
 
     function draw(now) {
+        if (!isMotionOn()) {
+            confettiAnimId = null;
+            ctx.clearRect(0, 0, width, height);
+            return;
+        }
         const dt = Math.min(100, now - lastTime) / 1000;
         lastTime = now;
         ctx.clearRect(0, 0, width, height);
@@ -597,19 +788,11 @@ function runConfetti() {
     confettiAnimId = requestAnimationFrame(draw);
 }
 
-// ---------------- SFX Toggle ----------------
-function updateSfxButton() {
-    if (sfxEnabled) {
-        btnSfx.classList.add('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-    } else {
-        btnSfx.classList.remove('active');
-        btnSfx.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-    }
-}
-
 // ---------------- Event Wiring & Init ----------------
 btnStart.addEventListener('click', startRun);
+btnPause.addEventListener('click', () => togglePause());
+document.getElementById('btn-resume').addEventListener('click', () => togglePause(false));
+document.getElementById('btn-quit-run').addEventListener('click', backToStart);
 document.getElementById('btn-play-again-lose').addEventListener('click', () => { hideModal(gameoverModal); startRun(); });
 document.getElementById('btn-play-again-vic').addEventListener('click', () => { hideModal(victoryModal); startRun(); });
 document.getElementById('btn-close-lose').addEventListener('click', backToStart);
@@ -618,20 +801,57 @@ document.getElementById('btn-close-vic').addEventListener('click', backToStart);
 btnFifty.addEventListener('click', useFifty);
 btnSkip.addEventListener('click', useSkip);
 
-document.getElementById('btn-stats').addEventListener('click', () => { initAudio(); Sound.click(); renderStatsModal(); showModal(statsModal); });
+document.getElementById('btn-stats').addEventListener('click', () => { Sound.click(); renderStatsModal(); showModal(statsModal); });
 document.getElementById('btn-close-stats').addEventListener('click', () => hideModal(statsModal));
-document.getElementById('btn-help').addEventListener('click', () => { initAudio(); Sound.click(); showModal(helpModal); });
-document.getElementById('btn-close-help').addEventListener('click', () => hideModal(helpModal));
+statsModal.addEventListener('click', (e) => { if (e.target === statsModal) hideModal(statsModal); });
 
-btnSfx.addEventListener('click', () => {
-    initAudio();
-    sfxEnabled = !sfxEnabled;
-    try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
-    updateSfxButton();
-    if (sfxEnabled) Sound.click();
+document.getElementById('btn-reset-stats').addEventListener('click', () => {
+    if (confirm('Reset all Category Gauntlet stats?')) {
+        stats = defaultStats();
+        saveStats();
+        updateStatsBar();
+        renderStatsModal();
+    }
 });
 
+document.getElementById('btn-help').addEventListener('click', () => { Sound.click(); showModal(helpModal); });
+document.getElementById('btn-close-help').addEventListener('click', () => hideModal(helpModal));
+helpModal.addEventListener('click', (e) => { if (e.target === helpModal) hideModal(helpModal); });
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === '?' && !runActive) {
+        e.preventDefault();
+        showModal(helpModal);
+        return;
+    }
+
+    if (awaitingBonus && ['1', '2', '3'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const btns = bonusChoicesEl.querySelectorAll('.bonus-choice-btn');
+        if (btns[idx]) {
+            e.preventDefault();
+            btns[idx].click();
+        }
+        return;
+    }
+
+    if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && runActive && !awaitingBonus && !statsModal.classList.contains('active') && !helpModal.classList.contains('active')) {
+        e.preventDefault();
+        togglePause();
+        return;
+    }
+
+    if (runActive && !isPaused && !awaitingBonus && !answeredThisQuestion && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const btns = answersGrid.querySelectorAll('.answer-btn');
+        if (btns[idx] && !btns[idx].disabled) {
+            e.preventDefault();
+            btns[idx].click();
+        }
+    }
+});
+
+renderStagePreview();
 updateStatsBar();
-updateSfxButton();
 renderLives();
 renderStageDots();

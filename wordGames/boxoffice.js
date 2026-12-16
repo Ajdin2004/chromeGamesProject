@@ -1,71 +1,54 @@
 // ============================================================
-//  IMDb Rating Rumble
+//  IMDb Showdown
 //  Guess which movie has the higher IMDb rating (or guess the rating!)
 // ============================================================
 
 const DATA_URL = '../data/moviedle_data.json';
 const ROUNDS_PER_GAME = 10;
 const STORAGE_KEY = 'imdb_rumble_stats';
+const HUB_BEST_STREAK_KEY = 'boxoffice_best_streak';
 
-// ---------------- Web Audio Synthesizer ----------------
-let audioCtx = null;
-function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+// ---------------- Sound & Motion Integration ----------------
+function isMotionOn() {
+    return !window.CG || window.CG.getTheme().motion === 'on';
+}
+
+function isAudioMuted() {
+    return !!(window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted());
 }
 
 const Sound = {
-    correct() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.1);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.25);
+    play(type) {
+        if (isAudioMuted()) return;
+        if (window.CG && typeof window.CG.sfx === 'function') {
+            window.CG.sfx(type);
+        }
     },
-    wrong() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.25);
-    },
-    click() {
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(700, now);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.08);
-    }
+    correct() { this.play('score'); },
+    wrong() { this.play('hit'); },
+    click() { this.play('click'); },
+    win() { this.play('win'); }
 };
+
+function syncHubBestStreak(bestVal) {
+    try {
+        localStorage.setItem(HUB_BEST_STREAK_KEY, String(Math.max(0, Number(bestVal) || 0)));
+    } catch (e) { /* ignore */ }
+}
 
 // ---------------- State ----------------
 let MOVIES = [];
 let currentPair = null;
 let round = 1;
 let score = 0;
+let points = 0;
 let streak = 0;
 let bestStreak = 0;
 let totalCorrect = 0;
 let totalWrong = 0;
 let answeredThisRound = false;
 let gameActive = true;
+let lifelineUsed = false;
 let currentBatch = [];
 let currentMode = 'duel'; // 'duel' | 'guess' | 'daily'
 let currentDifficulty = 'normal';
@@ -105,9 +88,6 @@ function preloadPosterUrl(url) {
     img.src = url;
 }
 
-// Cached multi-tier poster fallback:
-// a) /api/movie-poster?title=...&year=... (iTunes Movie Search 600x600)
-// b) Wikipedia film poster search ("<title> <year> film", pilicense=any)
 async function resolveMoviePoster(movie) {
     if (!movie || !movie.title) return null;
     const key = getMoviePosterKey(movie);
@@ -237,18 +217,26 @@ const resultDetail = document.getElementById('result-detail');
 const btnNext = document.getElementById('btn-next');
 const toastEl = document.getElementById('toast');
 const scoreVal = document.getElementById('score-val');
+const pointsVal = document.getElementById('points-val');
 const streakVal = document.getElementById('streak-val');
+const multVal = document.getElementById('mult-val');
 const roundVal = document.getElementById('round-val');
 const modeBtns = document.querySelectorAll('.mode-btn');
 const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+const difficultySelector = document.getElementById('difficulty-selector');
+const btnLifeline = document.getElementById('btn-lifeline');
 const statsBtn = document.getElementById('stats-btn');
 const statsModal = document.getElementById('stats-modal');
 const closeStatsBtn = document.getElementById('close-stats-btn');
 const resetStatsBtn = document.getElementById('reset-stats-btn');
+const helpBtn = document.getElementById('help-btn');
+const helpModal = document.getElementById('help-modal');
+const helpClose = document.getElementById('help-close');
 const guessInput = document.getElementById('guess-input');
 const guessSubmit = document.getElementById('guess-submit');
 const guessFeedback = document.getElementById('guess-feedback');
 const guessHistory = document.getElementById('guess-history');
+const guessClueBanner = document.getElementById('guess-clue-banner');
 
 // ---------------- Utilities ----------------
 function shuffleArray(arr) {
@@ -274,7 +262,7 @@ function starsHTML(rating) {
     if (rating === null || rating === undefined || isNaN(rating)) {
         return '<span class="stars stars-empty">No rating</span>';
     }
-    const full = Math.round(rating / 2); // out of 5
+    const full = Math.round(rating / 2);
     let html = '<span class="stars">';
     for (let i = 1; i <= 5; i++) {
         html += `<i class="fa-star ${i <= full ? 'fas' : 'far'}"></i>`;
@@ -288,7 +276,6 @@ function getTodayStr() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Deterministic hash for daily seed
 function hashString(str) {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -298,15 +285,22 @@ function hashString(str) {
     return Math.abs(hash);
 }
 
-// ---------------- Stats ----------------
-function getStats() {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultStats();
-    } catch (e) {
-        return defaultStats();
-    }
+function getMultiplier(currStreak) {
+    if (currStreak >= 6) return 3;
+    if (currStreak >= 4) return 2;
+    if (currStreak >= 2) return 1.5;
+    return 1;
 }
 
+function updateHud() {
+    scoreVal.textContent = String(score);
+    pointsVal.textContent = String(points);
+    streakVal.textContent = String(streak);
+    multVal.textContent = `${getMultiplier(streak)}×`;
+    roundVal.textContent = String(Math.min(round, ROUNDS_PER_GAME));
+}
+
+// ---------------- Stats ----------------
 function defaultStats() {
     return {
         gamesPlayed: 0,
@@ -322,15 +316,17 @@ function defaultStats() {
     };
 }
 
-function saveStats(stats) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
+function getStats() {
+    try {
+        return Object.assign(defaultStats(), JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+    } catch (e) {
+        return defaultStats();
+    }
 }
 
-function updateStatsUI() {
-    const stats = getStats();
-    bestStreak = Math.max(bestStreak, stats.bestStreak);
-    streakVal.textContent = streak;
-    scoreVal.textContent = score;
+function saveStats(stats) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
+    syncHubBestStreak(stats.bestStreak);
 }
 
 // ---------------- Data Loading ----------------
@@ -350,13 +346,52 @@ async function loadMovies() {
     }
 }
 
+// ---------------- Lifeline (Reveal Year/Genre/Director) ----------------
+function useLifeline() {
+    if (lifelineUsed) return;
+    if (currentMode === 'guess') {
+        if (!guessMovie) return;
+        lifelineUsed = true;
+        btnLifeline.disabled = true;
+        Sound.click();
+        const low = Math.max(0, Math.floor((guessMovie.rating - 1.0) * 10) / 10).toFixed(1);
+        const high = Math.min(10, Math.ceil((guessMovie.rating + 1.0) * 10) / 10).toFixed(1);
+        guessClueBanner.style.display = 'block';
+        guessClueBanner.textContent = `Clue: Rating is between ${low} and ${high}`;
+        return;
+    }
+
+    if (!gameActive || answeredThisRound || !currentPair) return;
+    lifelineUsed = true;
+    btnLifeline.disabled = true;
+    Sound.click();
+    revealPairClues();
+    toastEl.textContent = 'Clue revealed: Year, Genre & Director unlocked!';
+}
+
+function revealPairClues() {
+    if (!currentPair) return;
+    ['a', 'b'].forEach(side => {
+        const movie = side === 'a' ? currentPair.a : currentPair.b;
+        const meta = document.getElementById(`meta-${side}`);
+        const dir = document.getElementById(`dir-${side}`);
+        if (meta) {
+            meta.classList.remove('clue-locked');
+            meta.textContent = `${movie.releaseVersion || '—'} · ${(movie.genre || 'N/A').split(',')[0]}`;
+        }
+        if (dir) {
+            dir.classList.remove('clue-locked');
+            dir.textContent = movie.director ? `Dir. ${movie.director}` : '';
+        }
+    });
+}
+
 // ---------------- Init ----------------
 function init() {
-    // Load best streak
     const stats = getStats();
     bestStreak = stats.bestStreak || 0;
+    syncHubBestStreak(bestStreak);
 
-    // Event listeners
     modeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             if (btn.dataset.mode === currentMode) return;
@@ -364,8 +399,7 @@ function init() {
             modeBtns.forEach(b => b.classList.toggle('active', b === btn));
             currentMode = btn.dataset.mode;
             document.body.dataset.mode = currentMode;
-            // Toggle difficulty visibility
-            document.querySelector('.difficulty-selector').style.display = currentMode === 'daily' ? 'none' : 'flex';
+            difficultySelector.style.display = currentMode === 'daily' ? 'none' : 'flex';
             startGame();
         });
     });
@@ -379,6 +413,8 @@ function init() {
         });
     });
 
+    btnLifeline.addEventListener('click', useLifeline);
+
     statsBtn.addEventListener('click', () => {
         Sound.click();
         renderStats();
@@ -387,14 +423,15 @@ function init() {
     closeStatsBtn.addEventListener('click', () => statsModal.classList.remove('active'));
     statsModal.addEventListener('click', (e) => { if (e.target === statsModal) statsModal.classList.remove('active'); });
 
-    // --- Help Modal ---
-    const helpModal = document.getElementById('help-modal');
-    document.getElementById('help-btn').addEventListener('click', () => helpModal.classList.add('active'));
-    document.getElementById('help-close').addEventListener('click', () => helpModal.classList.remove('active'));
+    helpBtn.addEventListener('click', () => { Sound.click(); helpModal.classList.add('active'); });
+    helpClose.addEventListener('click', () => helpModal.classList.remove('active'));
     helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.remove('active'); });
+
     resetStatsBtn.addEventListener('click', () => {
         if (confirm('Reset all stats?')) {
             try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+            bestStreak = 0;
+            syncHubBestStreak(0);
             renderStats();
             toastEl.textContent = 'Stats reset!';
         }
@@ -402,6 +439,36 @@ function init() {
 
     guessSubmit.addEventListener('click', handleGuessSubmit);
     guessInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleGuessSubmit(); });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.target === guessInput || statsModal.classList.contains('active') || helpModal.classList.contains('active')) {
+            return;
+        }
+        if (e.key === '?') {
+            e.preventDefault();
+            helpModal.classList.add('active');
+            return;
+        }
+        if (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'l') {
+            e.preventDefault();
+            useLifeline();
+            return;
+        }
+        if (currentMode !== 'guess') {
+            if (!answeredThisRound && gameActive) {
+                if (e.key === '1' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    handleGuess('a');
+                } else if (e.key === '2' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    handleGuess('b');
+                }
+            } else if ((e.key === 'Enter' || e.key === ' ') && !btnNext.disabled) {
+                e.preventDefault();
+                btnNext.click();
+            }
+        }
+    });
 
     startGame();
 }
@@ -412,11 +479,14 @@ function startGame() {
 
     round = 1;
     score = 0;
+    points = 0;
     streak = 0;
     totalCorrect = 0;
     totalWrong = 0;
     gameActive = true;
     answeredThisRound = false;
+    lifelineUsed = false;
+    btnLifeline.disabled = false;
     btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
     resultTitle.style.color = '';
 
@@ -431,12 +501,10 @@ function startGame() {
         return;
     }
 
-    // Duel mode
     setupDuelMode();
 }
 
 function setupDuelMode() {
-    // Filter movies by difficulty
     let pool = MOVIES;
     if (currentDifficulty === 'easy') {
         pool = MOVIES.filter(m => m.rating >= 7.5);
@@ -450,30 +518,21 @@ function setupDuelMode() {
         currentBatch = shuffleArray(pool.concat(pool));
     }
 
-    scoreVal.textContent = score;
-    streakVal.textContent = streak;
-    roundVal.textContent = round;
-
+    updateHud();
     loadNextRound();
     toastEl.textContent = 'Which movie has the higher IMDb rating?';
 }
 
 function setupDaily() {
-    // Deterministic daily selection
-    const seed = hashString(dailyDate);
     const dailyMovies = [...MOVIES].sort((a, b) => hashString(a.title + dailyDate) - hashString(b.title + dailyDate));
     currentBatch = dailyMovies.slice(0, ROUNDS_PER_GAME * 2);
 
-    scoreVal.textContent = score;
-    streakVal.textContent = streak;
-    roundVal.textContent = round;
-
+    updateHud();
     loadNextRound();
     toastEl.textContent = `Daily Challenge: ${dailyDate}`;
 }
 
 function setupGuessMode() {
-    // Pick a random movie
     pickNewGuessMovie();
     guessAttempts = 0;
     guessHistory.innerHTML = '';
@@ -486,7 +545,7 @@ function setupGuessMode() {
     resultBox.classList.remove('visible');
     btnNext.style.display = 'none';
     vsContainer.style.display = 'none';
-    document.getElementById('guess-game').style.display = 'block';
+    document.getElementById('guess-game').style.display = 'flex';
     document.getElementById('round-info').style.display = 'none';
 
     toastEl.textContent = 'Guess the IMDb rating (0.0 - 10.0)';
@@ -509,6 +568,8 @@ function pickNewGuessMovie() {
     guessAttempts = 0;
     guessHistory.innerHTML = '';
     guessFeedback.textContent = '';
+    guessClueBanner.style.display = 'none';
+    guessClueBanner.textContent = '';
     guessInput.value = '';
     guessInput.disabled = false;
     guessSubmit.disabled = false;
@@ -516,7 +577,6 @@ function pickNewGuessMovie() {
     btnNext.disabled = true;
     guessInput.focus();
 
-    // Render the movie card
     const card = document.getElementById('guess-movie-card');
     card.innerHTML = '';
 
@@ -532,12 +592,20 @@ function pickNewGuessMovie() {
     card.appendChild(info);
 }
 
+function triggerShake(el) {
+    if (!isMotionOn() || !el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+}
+
 function handleGuessSubmit() {
     if (!guessMovie) return;
     const val = parseFloat(guessInput.value);
     if (isNaN(val) || val < 0 || val > 10) {
         guessFeedback.textContent = 'Enter a number between 0.0 and 10.0';
-        guessFeedback.style.color = '#f87171';
+        guessFeedback.style.color = 'var(--wrong-red)';
+        triggerShake(guessInput);
         return;
     }
 
@@ -546,16 +614,14 @@ function handleGuessSubmit() {
     const diff = Math.abs(val - actual);
     const isCorrect = diff <= 0.5;
 
-    // Add to history
     const row = document.createElement('div');
     row.className = 'guess-history-row';
     row.innerHTML = `<span>Guess ${guessAttempts}: <strong>${val.toFixed(1)}</strong></span><span>${isCorrect ? '🎯' : (val < actual ? '⬆️' : '⬇️')}</span>`;
     guessHistory.prepend(row);
 
     if (isCorrect) {
-        // Win!
         guessFeedback.textContent = `Correct! ${guessMovie.title} is rated ${actual.toFixed(1)}.`;
-        guessFeedback.style.color = '#4ade80';
+        guessFeedback.style.color = 'var(--correct-green)';
         Sound.correct();
         const stats = getStats();
         stats.guessGamesPlayed++;
@@ -566,26 +632,26 @@ function handleGuessSubmit() {
         saveStats(stats);
         guessInput.disabled = true;
         guessSubmit.disabled = true;
-        btnNext.style.display = 'block';
+        btnNext.style.display = 'inline-flex';
         btnNext.disabled = false;
         btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
     } else if (guessAttempts >= MAX_GUESS_ATTEMPTS) {
-        // Lose
         guessFeedback.textContent = `Out of guesses! It was ${actual.toFixed(1)}.`;
-        guessFeedback.style.color = '#f87171';
+        guessFeedback.style.color = 'var(--wrong-red)';
         Sound.wrong();
+        triggerShake(document.getElementById('guess-movie-card'));
         const stats = getStats();
         stats.guessGamesPlayed++;
         stats.guessTotalGuesses += guessAttempts;
         saveStats(stats);
         guessInput.disabled = true;
         guessSubmit.disabled = true;
-        btnNext.style.display = 'block';
+        btnNext.style.display = 'inline-flex';
         btnNext.disabled = false;
         btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
     } else {
         guessFeedback.textContent = val < actual ? 'Too low! Try higher.' : 'Too high! Try lower.';
-        guessFeedback.style.color = '#fbbf24';
+        guessFeedback.style.color = 'var(--partial-yellow)';
         Sound.click();
     }
 
@@ -597,7 +663,6 @@ function getRoundPair(roundNumber) {
     let idxA = ((roundNumber - 1) * 2) % currentBatch.length;
     let idxB = (idxA + 1) % currentBatch.length;
 
-    // Ensure distinct
     if (currentBatch[idxA].title === currentBatch[idxB].title) {
         idxB = (idxB + 1) % currentBatch.length;
     }
@@ -617,7 +682,7 @@ function loadNextRound() {
     answeredThisRound = false;
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
-    btnNext.style.display = 'block';
+    btnNext.style.display = 'inline-flex';
     vsContainer.style.display = 'grid';
     document.getElementById('guess-game').style.display = 'none';
     document.getElementById('round-info').style.display = 'flex';
@@ -633,7 +698,7 @@ function createStyledFallbackCard(title, year) {
     cardContainer.innerHTML = `
         <i class="fa-solid fa-film fallback-icon"></i>
         <div class="fallback-title">${title}</div>
-        <div class="fallback-year">(${year})</div>
+        <div class="fallback-year">(${year || '—'})</div>
     `;
     return cardContainer;
 }
@@ -644,38 +709,40 @@ function renderMatchup() {
     vsContainer.innerHTML = '';
 
     const cards = [
-        { movie: currentPair.a, side: 'a' },
-        { movie: currentPair.b, side: 'b' }
+        { movie: currentPair.a, side: 'a', key: '1' },
+        { movie: currentPair.b, side: 'b', key: '2' }
     ];
 
-    cards.forEach(({ movie, side }) => {
+    cards.forEach(({ movie, side, key }) => {
         const card = document.createElement('div');
         card.className = 'movie-card';
         card.id = `movie-${side}`;
         card.dataset.side = side;
 
-        // Poster
+        const keycap = document.createElement('span');
+        keycap.className = 'card-keycap';
+        keycap.textContent = key;
+        card.appendChild(keycap);
+
         attachMoviePoster(card, movie);
 
-        // Title
         const title = document.createElement('div');
         title.className = 'movie-title';
         title.textContent = movie.title;
         card.appendChild(title);
 
-        // Year + genre
         const meta = document.createElement('div');
-        meta.className = 'movie-meta';
-        meta.textContent = `${movie.releaseVersion} · ${(movie.genre || 'N/A').split(',')[0]}`;
+        meta.className = 'movie-meta clue-locked';
+        meta.id = `meta-${side}`;
+        meta.textContent = 'Year & Genre hidden (H for Clue)';
         card.appendChild(meta);
 
-        // Director
         const director = document.createElement('div');
-        director.className = 'movie-director';
-        director.textContent = movie.director || '';
+        director.className = 'movie-director clue-locked';
+        director.id = `dir-${side}`;
+        director.textContent = 'Director hidden';
         card.appendChild(director);
 
-        // Stars (hidden until reveal)
         const stars = document.createElement('div');
         stars.className = 'movie-stars';
         stars.id = `stars-${side}`;
@@ -683,7 +750,6 @@ function renderMatchup() {
         stars.innerHTML = starsHTML(movie.rating);
         card.appendChild(stars);
 
-        // Rating badge (hidden until reveal)
         const ratingBadge = document.createElement('div');
         ratingBadge.className = 'rating-badge';
         ratingBadge.id = `rating-${side}`;
@@ -695,7 +761,6 @@ function renderMatchup() {
         vsContainer.appendChild(card);
     });
 
-    // VS badge
     const vsBadge = document.createElement('div');
     vsBadge.className = 'vs-badge';
     vsBadge.textContent = 'VS';
@@ -704,20 +769,19 @@ function renderMatchup() {
 
 function handleGuess(side) {
     if (!gameActive || answeredThisRound || !currentPair) return;
-    initAudio();
 
     answeredThisRound = true;
+    revealPairClues();
 
     const picked = side === 'a' ? currentPair.a : currentPair.b;
     const other = side === 'a' ? currentPair.b : currentPair.a;
     const pickedCorrect = picked.rating >= other.rating;
     const isTie = picked.rating === other.rating;
 
-    // Reveal ratings
     ['a', 'b'].forEach(s => {
         const badge = document.getElementById(`rating-${s}`);
         if (badge) {
-            badge.style.display = 'flex';
+            badge.style.display = 'inline-flex';
             const movie = s === 'a' ? currentPair.a : currentPair.b;
             badge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
         }
@@ -732,31 +796,41 @@ function handleGuess(side) {
 
     if (isTie || pickedCorrect) {
         pickedCard.classList.add('correct');
+        if (isMotionOn()) pickedCard.classList.add('flash-win');
         if (!isTie) otherCard.classList.add('wrong');
         score++;
         streak++;
         totalCorrect++;
+        const mult = getMultiplier(streak);
+        const gained = Math.round(100 * mult);
+        points += gained;
         bestStreak = Math.max(bestStreak, streak);
-        resultTitle.textContent = isTie ? 'TIE! ✓' : 'CORRECT! ✓';
+
+        const stats = getStats();
+        if (bestStreak > stats.bestStreak) {
+            stats.bestStreak = bestStreak;
+            saveStats(stats);
+        }
+
+        resultTitle.textContent = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)`;
         resultTitle.style.color = '';
         resultTitle.className = 'result-title correct-text';
-        resultDetail.innerHTML = `<strong>${picked.title}</strong> is rated <strong>${formatRating(picked.rating)}</strong> vs <strong>${formatRating(other.rating)}</strong> for ${other.title}.`;
+        resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatRating(picked.rating)}) vs <strong>${other.title}</strong> (${formatRating(other.rating)}).`;
         Sound.correct();
     } else {
         pickedCard.classList.add('wrong');
         otherCard.classList.add('correct');
+        triggerShake(pickedCard);
         streak = 0;
         totalWrong++;
-        resultTitle.textContent = 'WRONG! ✗';
+        resultTitle.textContent = 'WRONG! Streak reset';
         resultTitle.className = 'result-title';
         resultTitle.style.color = 'var(--secondary-red)';
-        resultDetail.innerHTML = `<strong>${other.title}</strong> is rated <strong>${formatRating(other.rating)}</strong> vs <strong>${formatRating(picked.rating)}</strong> for ${picked.title}.`;
+        resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatRating(other.rating)}) beats <strong>${picked.title}</strong> (${formatRating(picked.rating)}).`;
         Sound.wrong();
     }
 
-    scoreVal.textContent = score;
-    streakVal.textContent = streak;
-
+    updateHud();
     resultBox.classList.add('visible');
     btnNext.disabled = false;
 }
@@ -776,21 +850,19 @@ btnNext.addEventListener('click', () => {
         endGame();
         return;
     }
-    roundVal.textContent = round;
+    roundVal.textContent = String(round);
     loadNextRound();
 });
 
 function endGame() {
-    resultTitle.textContent = 'GAME COMPLETE!';
+    resultTitle.textContent = score >= 8 ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
     resultTitle.style.color = '';
     resultTitle.className = 'result-title overall-text';
     resultDetail.innerHTML = `
-        <div><strong>Final Score:</strong> ${score} / ${ROUNDS_PER_GAME}</div>
-        <div><strong>Correct:</strong> ${totalCorrect} &nbsp;|&nbsp; <strong>Wrong:</strong> ${totalWrong}</div>
+        <div><strong>Score:</strong> ${score} / ${ROUNDS_PER_GAME} &nbsp;|&nbsp; <strong>Points:</strong> ${points}</div>
         <div><strong>Best Streak:</strong> ${bestStreak}</div>
     `;
 
-    // Update stats
     const stats = getStats();
     stats.gamesPlayed++;
     if (score >= 8) stats.wins++;
@@ -798,9 +870,7 @@ function endGame() {
     stats.totalWrong += totalWrong;
     stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
     if (currentMode === 'daily') {
-        if (stats.lastDaily === dailyDate) {
-            // Already played today
-        } else {
+        if (stats.lastDaily !== dailyDate) {
             stats.lastDaily = dailyDate;
             if (score >= 8) stats.dailyStreak++;
             else stats.dailyStreak = 0;
@@ -810,12 +880,11 @@ function endGame() {
 
     btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
     btnNext.disabled = false;
+    toastEl.textContent = 'Great job! Tap PLAY AGAIN (or press Enter) for a new run.';
 
-    toastEl.textContent = 'Great job! Tap PLAY AGAIN to start a new game.';
-
-    // Confetti burst if score >= 8/10
     if (score >= 8) {
-        try { runConfetti(); } catch (e) { /* ignore */ }
+        Sound.win();
+        runConfetti();
     }
 }
 
@@ -836,11 +905,25 @@ function renderStats() {
     document.getElementById('stat-guessbest').textContent = stats.guessBestScore !== null ? stats.guessBestScore : '—';
 }
 
-// ---------------- Confetti ----------------
+// ---------------- Confetti (motion-gated) ----------------
 function runConfetti() {
-    const confettiColors = ['#f5c518', '#00f2fe', '#ef4444', '#22c55e', '#a855f7', '#06b6d4'];
+    if (!isMotionOn()) return;
+    const accent = (window.CG && window.CG.getTheme().accent) || '#f5c518';
+    const confettiColors = [accent, '#00f2fe', '#ef4444', '#22c55e', '#a855f7', '#06b6d4'];
     const count = 60;
     const durations = [2500, 2000, 3000, 2800, 3500];
+
+    if (!document.getElementById('box-confetti-keyframes')) {
+        const style = document.createElement('style');
+        style.id = 'box-confetti-keyframes';
+        style.textContent = `
+            @keyframes boxConfetti {
+                0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+                100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
 
     for (let i = 0; i < count; i++) {
         const el = document.createElement('div');
@@ -865,18 +948,6 @@ function runConfetti() {
 
         document.body.appendChild(el);
         setTimeout(() => el.remove(), duration);
-    }
-
-    if (!document.getElementById('box-confetti-keyframes')) {
-        const style = document.createElement('style');
-        style.id = 'box-confetti-keyframes';
-        style.textContent = `
-            @keyframes boxConfetti {
-                0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
-                100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
-            }
-        `;
-        document.head.appendChild(style);
     }
 }
 
