@@ -125,7 +125,7 @@ const btnCloseHelp = document.getElementById('btn-close-help');
 
 let confettiAnimId = null;
 
-// --- Crisp Monogram / Crest SVG Avatar Generator ---
+// --- Element Color Helpers ---
 function getElementColor(element) {
     return ELEMENT_COLORS[element] || '#f5c400';
 }
@@ -136,38 +136,6 @@ function createElementDot(element) {
     dot.style.backgroundColor = getElementColor(element);
     dot.setAttribute('aria-hidden', 'true');
     return dot;
-}
-
-function escapeXml(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
-
-function buildOperatorCrestUri(op, silhouette = false) {
-    const accent = silhouette ? '#e5e7eb' : (op.accentColor || '#f5c400');
-    const elemColor = silhouette ? '#94a3b8' : getElementColor(op.element);
-    const code = silhouette ? '??' : escapeXml((op.codeName || op.name.slice(0, 2)).toUpperCase());
-    const stars = Math.max(4, Math.min(6, parseInt(op.rarity, 10) || 5));
-
-    let pipMarks = '';
-    for (let i = 0; i < stars; i++) {
-        const px = 14 + i * 7;
-        pipMarks += `<rect x="${px}" y="68" width="5" height="3" rx="1" fill="${accent}"/>`;
-    }
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
-  <rect width="80" height="80" rx="8" fill="#11141b"/>
-  <path d="M8 15 L15 8 H72 V65 L65 72 H8 Z" fill="#181c26" stroke="${accent}" stroke-width="2.5"/>
-  <polygon points="40,14 64,40 40,66 16,40" fill="none" stroke="${elemColor}" stroke-opacity="0.45" stroke-width="1.8"/>
-  <rect x="61" y="12" width="7" height="7" rx="1.5" fill="${elemColor}"/>
-  <path d="M8 61 L19 72 H8 Z" fill="${accent}"/>
-  <text x="40" y="47" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-weight="800" font-size="22" letter-spacing="1" fill="#f3f4f6">${code}</text>
-  ${pipMarks}
-</svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 // --- Stats System ---
@@ -677,7 +645,7 @@ async function fetchCharactersData() {
 
         CHARACTERS = Object.keys(data).map(key => {
             const c = data[key];
-            const op = {
+            return {
                 id: key,
                 name: c.name || key,
                 gender: c.gender || 'Unknown',
@@ -688,10 +656,9 @@ async function fetchCharactersData() {
                 faction: c.faction || 'Unknown',
                 accentColor: c.accentColor || '#f5c400',
                 codeName: c.codeName || (c.name || key).slice(0, 2).toUpperCase(),
-                title: c.title || ''
+                title: c.title || '',
+                image: c.image || ''
             };
-            op.avatarUri = buildOperatorCrestUri(op, false);
-            return op;
         }).sort((a, b) => a.name.localeCompare(b.name));
 
         if (!CHARACTERS || CHARACTERS.length === 0) {
@@ -785,14 +752,17 @@ function handleAutocomplete() {
             const info = document.createElement('div');
             info.className = 'suggestion-info';
 
-            const img = document.createElement('img');
-            img.src = op.avatarUri;
-            img.alt = op.name;
+            if (op.image) {
+                const img = document.createElement('img');
+                img.src = op.image;
+                img.alt = op.name;
+                img.onerror = () => { img.style.display = 'none'; };
+                info.appendChild(img);
+            }
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = op.name;
 
-            info.appendChild(img);
             info.appendChild(nameSpan);
             div.appendChild(info);
 
@@ -1002,15 +972,18 @@ function checkHintState() {
     }
     hintBox.appendChild(c2);
 
-    // Tier 3 (7 guesses): Faction & Lore Title + Masked Crest Silhouette
+    // Tier 3 (7 guesses): Faction & Lore Title + Silhouette
     const c3 = document.createElement('div');
     c3.className = 'clue-pill' + (n >= 7 ? ' unlocked' : '');
     if (n >= 7) {
-        const img = document.createElement('img');
-        img.src = buildOperatorCrestUri(TARGET_CHARACTER, true);
-        img.alt = 'Operator silhouette';
-        img.className = 'clue-silhouette';
-        c3.appendChild(img);
+        if (TARGET_CHARACTER.image) {
+            const img = document.createElement('img');
+            img.src = TARGET_CHARACTER.image;
+            img.alt = 'Operator silhouette';
+            img.className = 'clue-silhouette';
+            img.onerror = () => { img.style.display = 'none'; };
+            c3.appendChild(img);
+        }
         const span = document.createElement('span');
         span.innerHTML = `<strong>${TARGET_CHARACTER.faction}</strong> · "${TARGET_CHARACTER.title}"`;
         c3.appendChild(span);
@@ -1123,15 +1096,18 @@ function renderRowUI(op, shouldAnimate = false) {
     opCard.className = 'attribute-box character-card';
     if (animate) opCard.classList.add('animate-flip');
 
-    const avatar = document.createElement('img');
-    avatar.src = op.avatarUri;
-    avatar.className = 'character-avatar';
-    avatar.alt = op.name;
+    if (op.image) {
+        const avatar = document.createElement('img');
+        avatar.src = op.image;
+        avatar.className = 'character-avatar';
+        avatar.alt = op.name;
+        avatar.onerror = () => { avatar.style.display = 'none'; };
+        opCard.appendChild(avatar);
+    }
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = op.name;
 
-    opCard.appendChild(avatar);
     opCard.appendChild(nameSpan);
     row.appendChild(opCard);
 
@@ -1199,7 +1175,13 @@ function populateResultElement(el, elementName) {
 function triggerVictoryModal(op) {
     if (!op) return;
 
-    winAvatar.src = op.avatarUri || '';
+    if (op.image) {
+        winAvatar.src = op.image;
+        winAvatar.style.display = '';
+    } else {
+        winAvatar.removeAttribute('src');
+        winAvatar.style.display = 'none';
+    }
     winName.textContent = op.name || 'Operator';
     if (winTitle) winTitle.textContent = op.title || '';
     winClass.textContent = op.class || 'Unknown';
@@ -1221,7 +1203,13 @@ function triggerVictoryModal(op) {
 function triggerGameOverModal(op) {
     if (!op) return;
 
-    loseAvatar.src = op.avatarUri || '';
+    if (op.image) {
+        loseAvatar.src = op.image;
+        loseAvatar.style.display = '';
+    } else {
+        loseAvatar.removeAttribute('src');
+        loseAvatar.style.display = 'none';
+    }
     loseName.textContent = op.name || 'Operator';
     if (loseTitle) loseTitle.textContent = op.title || '';
     loseClass.textContent = op.class || 'Unknown';

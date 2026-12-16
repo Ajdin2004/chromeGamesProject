@@ -1,7 +1,7 @@
 {
   "Endministrator": {
     "name": "Endministrator",
-    "gender": "Male, Female",
+    "gender": "Unknown",
     "class": "Guard",
     "element": "Physical",
     "weapon": "Sword",
@@ -9,7 +9,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#f5c400",
     "codeName": "EN",
-    "title": "Protocol Enforcer & Key Anchor of Talos-II"
+    "title": "Protocol Enforcer & Key Anchor of Talos-II",
+    "image": "https://img.game8.co/4362050/1a1e3d43a7d95eb80f064131405d748b.png/show"
   },
   "Laevatain": {
     "name": "Laevatain",
@@ -21,7 +22,8 @@
     "faction": "Rhodes Island",
     "accentColor": "#ef4444",
     "codeName": "LV",
-    "title": "Ashen Blade of Cindered Memory"
+    "title": "Ashen Blade of Cindered Memory",
+    "image": "https://img.game8.co/4362046/35f5724c52540531d6989f98bfffebc3.png/show"
   },
   "Last Rite": {
     "name": "Last Rite",
@@ -33,7 +35,8 @@
     "faction": "Ses'qa",
     "accentColor": "#60a5fa",
     "codeName": "LR",
-    "title": "Frost-Bound Warden of Ses'qa"
+    "title": "Frost-Bound Warden of Ses'qa",
+    "image": "https://img.game8.co/4321823/b8df16c406bb3a7486c5c7f423a98c2e.png/show"
   },
   "Pogranichnik": {
     "name": "Pogranichnik",
@@ -45,7 +48,8 @@
     "faction": "Rhodes Island",
     "accentColor": "#94a3b8",
     "codeName": "PG",
-    "title": "Shield-Bearer of the Northern Frontier"
+    "title": "Shield-Bearer of the Northern Frontier",
+    "image": "https://img.game8.co/4321824/5ba321b6190bbeb3bb7c97c628bc0b2e.png/show"
   },
   "Ardelia": {
     "name": "Ardelia",
@@ -57,7 +61,8 @@
     "faction": "Rhodes Island",
     "accentColor": "#34d399",
     "codeName": "AD",
-    "title": "Volcanic Geologist & Originium Researcher"
+    "title": "Volcanic Geologist & Originium Researcher",
+    "image": "https://img.game8.co/4321820/fdccc0ce0111804d3f5f42be73cb2309.png/show"
   },
   "Ember": {
     "name": "Ember",
@@ -69,7 +74,8 @@
     "faction": "Order of Steel Oath",
     "accentColor": "#fb923c",
     "codeName": "EM",
-    "title": "Knight-Errant of the Steel Oath"
+    "title": "Knight-Errant of the Steel Oath",
+    "image": "https://img.game8.co/4362052/f556d8d19cfbf9e3a2d0e88b67b427df.png/show"
   },
   "Lifeng": {
     "name": "Lifeng",
@@ -81,7 +87,8 @@
     "faction": "Hongshan Academy",
     "accentColor": "#e2e8f0",
     "codeName": "LF",
-    "title": "Spear Vanguard of Hongshan Academy"
+    "title": "Spear Vanguard of Hongshan Academy",
+    "image": "https://img.game8.co/4362045/7f15326e507c60025af29e1feef62d50.png/show"
   },
   "Gilberta": {
     "name": "Gilberta",
@@ -93,7 +100,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#4ade80",
     "codeName": "GB",
-    "title": "Gravity Messenger of the Frontier"
+    "title": "Gravity Messenger of the Frontier",
+    "image": "https://img.game8.co/4362044/7ff074522fcdb90a922114e43d1a3fb8.png/show"
   },
   "Yvonne": {
     "name": "Yvonne",
@@ -105,7 +113,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#22d3ee",
     "codeName": "YV",
-    "title": "Cryo-Tech Ballistics Specialist"
+    "title": "Cryo-Tech Ballistics Specialist",
+    "image": "https://img.game8.co/4362051/1d2e1eaf4e8e8679819d496212ba4f64.png/show"
   },
   "Perlica": {
     "name": "Perlica",
@@ -117,7 +126,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#facc15",
     "codeName": "PL",
-    "title": "Supervisor of the Endfield Crisis Team"
+    "title": "Supervisor of the Endfield Crisis Team",
+    "image": "https://img.game8.co/4362041/78a3cbc07efcf4d1f0312a9302aaf4ab.png/show"
   },
   "Chen Qianyu": {
     "name": "Chen Qianyu",
@@ -129,7 +139,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#f59e0b",
     "codeName": "CQ",
-    "title": "Swordswoman of the Talosian Vanguard"
+    "title": "Swordswoman of the Talosian Vanguard",
+    "image": "https://img.game8.co/4362053/04a87f85144c8e5cfe1c8217cd1f3981.png/show"
   },
   "Wulfgard": {
     "name": "Wulfgard",
@@ -141,7 +152,8 @@
     "faction": "Independent",
     "accentColor": "#ea580c",
     "codeName": "WG",
-    "title": "Pack-Leader Mercenary of the Badlands"
+    "title": "Pack-Leader Mercenary of the Badlands",
+    "image": "https://img.game8.co/4362043/44cacaf9ba5ab11c644318af81790608.png/show"
   },
   "Da Pan": {
     "name": "Da Pan",
@@ -153,7 +165,8 @@
     "faction": "Hongshan",
     "accentColor": "#d97706",
     "codeName": "DP",
-    "title": "Field Quartermaster & Iron-Wok Brawler"
+    "title": "Field Quartermaster & Iron-Wok Brawler",
+    "image": "https://img.game8.co/4362055/487cfd2e67296cafde49767a8234bbfa.png/show"
   },
   "Avywenna": {
     "name": "Avywenna",
@@ -165,7 +178,8 @@
     "faction": "TGCC",
     "accentColor": "#fde047",
     "codeName": "AW",
-    "title": "High-Voltage Courier of the Chamber"
+    "title": "High-Voltage Courier of the Chamber",
+    "image": "https://img.game8.co/4362048/ca6c1c9849d45c1afe4d813030b68bc5.png/show"
   },
   "Xaihi": {
     "name": "Xaihi",
@@ -177,7 +191,8 @@
     "faction": "Cabal of Tranquility",
     "accentColor": "#7dd3fc",
     "codeName": "XH",
-    "title": "Digital Archivist of Tranquil Truth"
+    "title": "Digital Archivist of Tranquil Truth",
+    "image": "https://img.game8.co/4362054/bcfe4da09e2e0a28b3e17e7d726e1fc9.png/show"
   },
   "Snowshine": {
     "name": "Snowshine",
@@ -189,7 +204,8 @@
     "faction": "Rhodes Island",
     "accentColor": "#bae6fd",
     "codeName": "SS",
-    "title": "Polar Search-and-Rescue Specialist"
+    "title": "Polar Search-and-Rescue Specialist",
+    "image": "https://img.game8.co/4362042/429dd1f1fd5b751f964a650d074cf39b.png/show"
   },
   "Arclight": {
     "name": "Arclight",
@@ -201,7 +217,8 @@
     "faction": "Hannibal",
     "accentColor": "#eab308",
     "codeName": "AR",
-    "title": "Arc-Blade Outrider of the Steppe"
+    "title": "Arc-Blade Outrider of the Steppe",
+    "image": "https://img.game8.co/4362047/cc5e260cbbcc226ec5e86298d6994a12.png/show"
   },
   "Alesh": {
     "name": "Alesh",
@@ -213,7 +230,8 @@
     "faction": "Independent",
     "accentColor": "#38bdf8",
     "codeName": "AL",
-    "title": "Frost-River Angler & Recon Agent"
+    "title": "Frost-River Angler & Recon Agent",
+    "image": "https://img.game8.co/4321818/fb791c7bb5caabaf734d5c54e4f35afe.png/show"
   },
   "Antal": {
     "name": "Antal",
@@ -225,7 +243,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#fcd34d",
     "codeName": "AN",
-    "title": "Field Originium-Arts Technician"
+    "title": "Field Originium-Arts Technician",
+    "image": "https://img.game8.co/4321816/41b200d7edae8b073925431f83075bb5.png/show"
   },
   "Fluorite": {
     "name": "Fluorite",
@@ -237,7 +256,8 @@
     "faction": "Independent",
     "accentColor": "#86efac",
     "codeName": "FL",
-    "title": "Frontier Scout & Marksman"
+    "title": "Frontier Scout & Marksman",
+    "image": "https://img.game8.co/4321817/0e83769a6e559de584d1f7ad8a2dc866.png/show"
   },
   "Estella": {
     "name": "Estella",
@@ -249,7 +269,8 @@
     "faction": "Independent",
     "accentColor": "#93c5fd",
     "codeName": "ES",
-    "title": "Glacial Halberdier of the Outlands"
+    "title": "Glacial Halberdier of the Outlands",
+    "image": "https://img.game8.co/4321822/4ae17c7264b2a8d25192dbde43e753b9.png/show"
   },
   "Catcher": {
     "name": "Catcher",
@@ -261,7 +282,8 @@
     "faction": "Endfield Industries",
     "accentColor": "#cbd5e1",
     "codeName": "CT",
-    "title": "Heavy-Armor Escort & Breacher"
+    "title": "Heavy-Armor Escort & Breacher",
+    "image": "https://img.game8.co/4321819/237b23399da2a5f9920b85f078e22414.png/show"
   },
   "Akekuri": {
     "name": "Akekuri",
@@ -273,6 +295,176 @@
     "faction": "Endfield Industries",
     "accentColor": "#fb7185",
     "codeName": "AK",
-    "title": "Pyro-Edge Squad Captain"
+    "title": "Pyro-Edge Squad Captain",
+    "image": "https://img.game8.co/4321821/1b836a331385850640bc1eface2a0d35.png/show"
+  },
+  "Mimino": {
+    "name": "Mimino",
+    "gender": "Female",
+    "class": "Support",
+    "element": "Physical",
+    "weapon": "Handcannon",
+    "rarity": "5★",
+    "faction": "United Workers' Syndicates of Talos II",
+    "accentColor": "#fb7185",
+    "codeName": "MI",
+    "title": "-",
+    "image": "https://img.game8.co/wtq4gkihguzwueeki6e5tfja4h5f"
+  },
+  "Purrchena": {
+    "name": "Purrchena",
+    "gender": "Female",
+    "class": "Defender",
+    "element": "Physical",
+    "weapon": "Sword",
+    "rarity": "5★",
+    "faction": "Talos-II General Chamber of Commerce",
+    "accentColor": "#fb7185",
+    "codeName": "PU",
+    "title": "-",
+    "image": "https://img.game8.co/4596524/60197b269f742ee4659fcf4bcb0e8ea5.png/show"
+  },
+  "Kay": {
+    "name": "Kay",
+    "gender": "Female",
+    "class": "Vanguard",
+    "element": "Nature",
+    "weapon": "Polearm",
+    "rarity": "6★",
+    "faction": "Rhodes Island",
+    "accentColor": "#fb7185",
+    "codeName": "KE",
+    "title": "-",
+    "image": "https://img.game8.co/gszti5iom8x9fat7j63rwxs9e7u7"
+  },
+  "Argent Flow": {
+    "name": "Argent Flow",
+    "gender": "Male",
+    "class": "Guard",
+    "element": "Electric",
+    "weapon": "Sword",
+    "rarity": "6★",
+    "faction": "Hongshan Academy of Sciences",
+    "accentColor": "#fb7185",
+    "codeName": "AF",
+    "title": "-",
+    "image": "https://img.game8.co/4641239/a15d4fddccb3a05d6a7d7f02ae599d9e.png/show"
+  },
+  "Typhoeus": {
+    "name": "Typhoeus",
+    "gender": "Female",
+    "class": "Striker",
+    "element": "Nature",
+    "weapon": "Arts Unit",
+    "rarity": "6★",
+    "faction": "Rhodes Island",
+    "accentColor": "#fb7185",
+    "codeName": "TY",
+    "title": "-",
+    "image": "https://img.game8.co/4596574/2c68e6e7dd9677a92f383022aee34dba.png/show"
+  },
+  "Si": {
+    "name": "Si",
+    "gender": "Female",
+    "class": "Support",
+    "element": "Cryo",
+    "weapon": "Greatsword",
+    "rarity": "6★",
+    "faction": "Hongshan Academy of Sciences",
+    "accentColor": "#fb7185",
+    "codeName": "SI",
+    "title": "-",
+    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show"
+  },
+  "Liino": {
+    "name": "Liino",
+    "gender": "Female",
+    "class": "Support",
+    "element": "Electric",
+    "weapon": "Polearm",
+    "rarity": "6★",
+    "faction": "Talos-II General Chamber of Commerce",
+    "accentColor": "#fb7185",
+    "codeName": "LI",
+    "title": "-",
+    "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show"
+  },
+  "Camille": {
+    "name": "Camille",
+    "gender": "Male",
+    "class": "Vanguard",
+    "element": "Heat",
+    "weapon": "Polearm",
+    "rarity": "6★",
+    "faction": "Seš'qa",
+    "accentColor": "#fb7185",
+    "codeName": "CA",
+    "title": "-",
+    "image": "https://img.game8.co/4510427/9507e48c4fde4ac0d4b29108150e5fa5.png/show"
+  },
+  "Arcane": {
+    "name": "Arcane",
+    "gender": "Female",
+    "class": "Caster",
+    "element": "Nature",
+    "weapon": "Arts Unit",
+    "rarity": "6★",
+    "faction": "Hongshan Academy of Sciences",
+    "accentColor": "#fb7185",
+    "codeName": "AR",
+    "title": "-",
+    "image": "https://img.game8.co/4556232/8a5e6b9fd8abf9be343c2f37e9b040f4.png/show"
+  },
+  "Zhuang Fangyi": {
+    "name": "Zhuang Fangyi",
+    "gender": "Female",
+    "class": "Striker",
+    "element": "Electric",
+    "weapon": "Arts Unit",
+    "rarity": "6★",
+    "faction": "Hongshan Academy of Sciences",
+    "accentColor": "#fb7185",
+    "codeName": "ZF",
+    "title": "-",
+    "image": "https://img.game8.co/4466317/cd2ecbd63c5caca432f3ebc3ff5b096f.png/show"
+  },
+  "Mi Fu": {
+    "name": "Mi Fu",
+    "gender": "Female",
+    "class": "Guard",
+    "element": "Physical",
+    "weapon": "Greatsword",
+    "rarity": "6★",
+    "faction": "Hongshan Academy of Sciences",
+    "accentColor": "#fb7185",
+    "codeName": "MF",
+    "title": "-",
+    "image": "https://img.game8.co/4511453/c4183abf6c12dde1e74fbb855dd1440e.png/show"
+  },
+  "Rossi": {
+    "name": "Rossi",
+    "gender": "Female",
+    "class": "Guard",
+    "element": "Physical",
+    "weapon": "Greatsword",
+    "rarity": "6★",
+    "faction": "Endfield Industries",
+    "accentColor": "#fb7185",
+    "codeName": "RO",
+    "title": "-",
+    "image": "https://img.game8.co/4428505/43f4c2e867186d21447864e3537cd87b.png/show"
+  },
+  "Tangtang": {
+    "name": "Tangtang",
+    "gender": "Female",
+    "class": "Caster",
+    "element": "Cryo",
+    "weapon": "Handcannon",
+    "rarity": "6★",
+    "faction": "Endfield Industries",
+    "accentColor": "#fb7185",
+    "codeName": "TT",
+    "title": "-",
+    "image": "https://img.game8.co/4428506/7b9ec26b801a7e155614e7338c61bf55.png/show"
   }
 }

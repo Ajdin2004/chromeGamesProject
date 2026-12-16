@@ -66,8 +66,6 @@ let activeReactor = null;
 let activeArchetype = null;
 let confettiAnimId = null;
 
-const crestCache = new Map();
-
 function getLocalDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -146,37 +144,6 @@ const btnCloseStats = document.getElementById('btn-close-stats');
 
 // Help modal
 const btnCloseHelp = document.getElementById('btn-close-help');
-
-// --- Victorian Crest Monogram Avatar Generator ---
-function getMonogram(name) {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    if (parts[1] === 'II') return `${parts[0].charAt(0).toUpperCase()}II`;
-    return `${parts[0].charAt(0).toUpperCase()}${parts[1].charAt(0).toUpperCase()}`;
-}
-
-function getCrestDataUri(char) {
-    if (!char) return '';
-    if (crestCache.has(char.name)) return crestCache.get(char.name);
-
-    const accent = char.accentColor || REACTOR_COLORS[char.attribute] || '#d4a359';
-    const monogram = getMonogram(char.name);
-    const fontSize = monogram.length >= 3 ? 21 : (monogram.length === 2 ? 25 : 30);
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">` +
-        `<rect width="88" height="88" rx="10" fill="#111520"/>` +
-        `<path d="M44 7 L75 21 L70 59 L44 80 L18 59 L13 21 Z" fill="#182032" stroke="${accent}" stroke-width="3" stroke-linejoin="round"/>` +
-        `<path d="M44 13 L69 25 L65 56 L44 73 L23 56 L19 25 Z" fill="none" stroke="#d8dee9" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round"/>` +
-        `<circle cx="44" cy="13" r="2.6" fill="#d4a359"/>` +
-        `<circle cx="44" cy="73" r="2.2" fill="${accent}"/>` +
-        `<text x="44" y="51" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="${fontSize}" fill="#f8fafc" letter-spacing="0.5">${monogram}</text>` +
-        `</svg>`;
-
-    const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-    crestCache.set(char.name, uri);
-    return uri;
-}
 
 // --- Stats System ---
 function getStats() {
@@ -749,7 +716,8 @@ async function fetchCharactersData() {
             rarity: c.rarity || 'Unknown',
             banner: c.banner || 'Standard',
             accentColor: c.accentColor || REACTOR_COLORS[c.attribute] || '#d4a359',
-            title: c.title || 'Silvernia Operative'
+            title: c.title || 'Silvernia Operative',
+            image: c.image || ''
         })).sort((a, b) => a.name.localeCompare(b.name));
 
         if (!CHARACTERS.length) {
@@ -818,14 +786,17 @@ function handleAutocomplete(forceOpen = false) {
             const info = document.createElement('div');
             info.className = 'suggestion-info';
 
-            const img = document.createElement('img');
-            img.src = getCrestDataUri(c);
-            img.alt = c.name;
+            if (c.image) {
+                const img = document.createElement('img');
+                img.src = c.image;
+                img.alt = c.name;
+                img.onerror = () => { img.style.display = 'none'; };
+                info.appendChild(img);
+            }
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = c.name;
 
-            info.appendChild(img);
             info.appendChild(nameSpan);
             div.appendChild(info);
 
@@ -1016,11 +987,14 @@ function checkHintState() {
     const c3 = document.createElement('div');
     c3.className = 'clue-pill' + (n >= 7 ? ' unlocked' : '');
     if (n >= 7) {
-        const img = document.createElement('img');
-        img.src = getCrestDataUri(TARGET_CHARACTER);
-        img.alt = 'Operative crest silhouette';
-        img.className = 'clue-silhouette';
-        c3.appendChild(img);
+        if (TARGET_CHARACTER.image) {
+            const img = document.createElement('img');
+            img.src = TARGET_CHARACTER.image;
+            img.alt = 'Operative silhouette';
+            img.className = 'clue-silhouette';
+            img.onerror = () => { img.style.display = 'none'; };
+            c3.appendChild(img);
+        }
 
         const span = document.createElement('span');
         span.innerHTML = `<strong>${TARGET_CHARACTER.title}</strong> · ${TARGET_CHARACTER.banner}`;
@@ -1143,15 +1117,18 @@ function renderRowUI(char, shouldAnimate = false) {
     charCard.className = 'attribute-box character-card';
     if (animate) charCard.classList.add('animate-flip');
 
-    const avatar = document.createElement('img');
-    avatar.src = getCrestDataUri(char);
-    avatar.className = 'character-avatar';
-    avatar.alt = char.name;
+    if (char.image) {
+        const avatar = document.createElement('img');
+        avatar.src = char.image;
+        avatar.className = 'character-avatar';
+        avatar.alt = char.name;
+        avatar.onerror = () => { avatar.style.display = 'none'; };
+        charCard.appendChild(avatar);
+    }
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = char.name;
 
-    charCard.appendChild(avatar);
     charCard.appendChild(nameSpan);
     row.appendChild(charCard);
 
@@ -1213,7 +1190,13 @@ function populateReactorSpan(el, attribute) {
 function triggerVictoryModal(char) {
     if (!char) return;
 
-    winAvatar.src = getCrestDataUri(char);
+    if (char.image) {
+        winAvatar.src = char.image;
+        winAvatar.style.display = '';
+    } else {
+        winAvatar.removeAttribute('src');
+        winAvatar.style.display = 'none';
+    }
     winName.textContent = char.name || 'Operative';
     winTitle.textContent = char.title || '';
     winGender.textContent = char.gender || 'Unknown';
@@ -1235,7 +1218,13 @@ function triggerVictoryModal(char) {
 function triggerGameOverModal(char) {
     if (!char) return;
 
-    loseAvatar.src = getCrestDataUri(char);
+    if (char.image) {
+        loseAvatar.src = char.image;
+        loseAvatar.style.display = '';
+    } else {
+        loseAvatar.removeAttribute('src');
+        loseAvatar.style.display = 'none';
+    }
     loseName.textContent = char.name || 'Operative';
     loseTitle.textContent = char.title || '';
     loseGender.textContent = char.gender || 'Unknown';
