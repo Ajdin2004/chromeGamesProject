@@ -7,9 +7,9 @@
    ============================================================ */
 'use strict';
 
-function playSfx(type) {
+function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -426,14 +426,14 @@ async function handleGuessSubmit() {
     if (currentGuess.length < MIN_GUESS_LENGTH || currentGuess.length > MAX_GUESS_LENGTH) {
         setMessage(`Guess must be ${MIN_GUESS_LENGTH} to ${MAX_GUESS_LENGTH} letters.`, 'warning');
         shakeBoard();
-        playSfx('hit');
+        playSfx('wrong');
         return;
     }
 
     if (previousGuesses.some(entry => entry.guess === currentGuess)) {
         setMessage('You already tried that word.', 'warning');
         shakeBoard();
-        playSfx('hit');
+        playSfx('wrong');
         return;
     }
 
@@ -444,7 +444,7 @@ async function handleGuessSubmit() {
     if (!inDictionary) {
         setMessage(`"${currentGuess}" is not valid.`, 'warning');
         shakeBoard();
-        playSfx('hit');
+        playSfx('wrong');
         return;
     }
 

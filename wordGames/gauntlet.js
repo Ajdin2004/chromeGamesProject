@@ -48,8 +48,8 @@ const Sound = {
             window.CG.sfx(type);
         }
     },
-    correct() { this.play('score'); },
-    wrong() { this.play('hit'); },
+    correct() { this.play('correct'); },
+    wrong() { this.play('wrong'); },
     click() { this.play('click'); },
     stageUp() { this.play('combo'); },
     win() { this.play('win'); },

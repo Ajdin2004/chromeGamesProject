@@ -53,7 +53,7 @@
         }
 
         .cg-hud-tl .mode-btn {
-            min-height: 28px;
+            min-height: 36px;
             padding: 0.28rem 0.65rem;
             font-size: 0.7rem;
         }
@@ -461,7 +461,8 @@
                 gap: 0.35rem;
             }
             .cg-hud-tl .cg-hud-pill {
-                height: 32px;
+                min-height: 36px;
+                height: auto;
                 padding: 0 0.58rem;
                 font-size: 0.7rem;
             }
@@ -510,6 +511,29 @@
                 gap: 0.35rem;
             }
             .btn-next { margin: 0 auto; }
+        }
+
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                max-width: calc(100vw - 270px);
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                gap: 0.3rem;
+            }
+            .cg-hud-tl::-webkit-scrollbar { display: none; }
+            .vg-workspace {
+                height: 100%;
+                max-height: 100%;
+                overflow-y: auto;
+                justify-content: flex-start;
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 52px) !important;
+                padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+            }
+            .poster {
+                height: clamp(120px, 34dvh, 195px);
+            }
         }
     </style>
 </head>

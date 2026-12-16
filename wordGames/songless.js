@@ -20,10 +20,10 @@ function isAudioMuted() {
     return !!(window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted());
 }
 
-function playSfx(type) {
+function playSfx(type, opts) {
     if (isAudioMuted()) return;
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -118,8 +118,20 @@ let previewStopTimer = null;
 let attempts = 0;
 let guesses = [];
 let gameOver = false;
-let volume = 0.10;
-audio.volume = volume;
+const SONG_MAX_SCALE = 0.36;
+let volume = 0.35;
+
+function syncSonglessAudio() {
+    const clampedVol = Math.max(0, Math.min(1, Number(volume) || 0));
+    if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
+        window.CG.audio.registerMedia(audio, clampedVol * SONG_MAX_SCALE);
+    } else {
+        const master = (window.CG && typeof window.CG.getVolume === 'function') ? window.CG.getVolume() : 0.7;
+        audio.muted = isAudioMuted();
+        audio.volume = isAudioMuted() ? 0 : Math.min(SONG_MAX_SCALE, clampedVol * SONG_MAX_SCALE * master);
+    }
+}
+syncSonglessAudio();
 
 let endlessScore = 0;
 let endlessRounds = 0;
@@ -128,11 +140,19 @@ let endlessHistory = [];
 let endlessUsedTerms = [];
 let modeLoadToken = 0;
 
-if (window.CG && typeof window.CG.onMuteChange === 'function') {
-    window.CG.onMuteChange((muted) => {
-        audio.muted = muted;
-        updateVolumeIcon();
-    });
+if (window.CG) {
+    if (typeof window.CG.onMuteChange === 'function') {
+        window.CG.onMuteChange(() => {
+            syncSonglessAudio();
+            updateVolumeIcon();
+        });
+    }
+    if (typeof window.CG.onVolumeChange === 'function') {
+        window.CG.onVolumeChange(() => {
+            syncSonglessAudio();
+            updateVolumeIcon();
+        });
+    }
 }
 
 // --- Stats ---
@@ -214,8 +234,11 @@ let canvasCtx = canvas ? canvas.getContext('2d') : null;
 
 function initVisualizer() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        const sharedCtx = window.CG && window.CG.audio && typeof window.CG.audio.getContext === 'function'
+            ? window.CG.audio.getContext()
+            : null;
         const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContext();
+        audioCtx = sharedCtx || new AudioContext();
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
 
@@ -437,8 +460,7 @@ function playSnippet(seconds, preservePosition = false) {
             audio.src = dailyTrack.previewUrl;
             audio.currentTime = 0;
         }
-        audio.volume = volume;
-        audio.muted = isAudioMuted();
+        syncSonglessAudio();
         updatePlayButtonState(true);
         audio.play().catch(() => updatePlayButtonState(false));
         const stopAfter = Math.min(seconds, MAX_PREVIEW_SECONDS);
@@ -463,8 +485,7 @@ function playSongRemainder() {
         audio.pause();
         if (!audio.src || !audio.src.includes(dailyTrack.previewUrl)) audio.src = dailyTrack.previewUrl;
         audio.currentTime = Math.max(0, currentPosition);
-        audio.volume = volume;
-        audio.muted = isAudioMuted();
+        syncSonglessAudio();
         audio.play().catch(() => {});
         updatePlayButtonState(true);
         audio.onended = () => updatePlayButtonState(false);
@@ -1133,7 +1154,7 @@ async function handleGuess() {
         playSfx('combo');
         setMessage(`🟨 Right artist (${dailyTrack.artistName})! Now guess the song — ${MAX_ATTEMPTS - attempts} left.`, 'warning');
     } else {
-        playSfx('hit');
+        playSfx('wrong');
         setMessage(`Not quite — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
     }
     if (gameMode === 'daily') saveState(false);
@@ -1145,7 +1166,8 @@ async function handleGuess() {
 let volIconEl = null;
 function updateVolumeIcon() {
     if (!volIconEl) return;
-    if (isAudioMuted() || volume === 0) {
+    const masterZero = window.CG && typeof window.CG.getVolume === 'function' && window.CG.getVolume() <= 0;
+    if (isAudioMuted() || volume === 0 || masterZero) {
         volIconEl.className = 'fa-solid fa-volume-xmark';
     } else if (volume < 0.5) {
         volIconEl.className = 'fa-solid fa-volume-low';
@@ -1205,7 +1227,7 @@ function buildMelodyBox() {
 
     volSlider.addEventListener('input', () => {
         volume = volSlider.value / 100;
-        audio.volume = volume;
+        syncSonglessAudio();
         if (volume > 0 && isAudioMuted() && window.CG && typeof window.CG.setMuted === 'function') {
             window.CG.setMuted(false);
         }

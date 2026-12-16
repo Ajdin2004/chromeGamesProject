@@ -29,6 +29,8 @@ const Sound = {
         }
     },
     guess() { this.play('pop'); },
+    correct() { this.play('correct'); },
+    wrong() { this.play('wrong'); },
     win() { this.play('win'); },
     lose() { this.play('fail'); },
     hint() { this.play('score'); },
@@ -748,7 +750,7 @@ function handleQuizTimeout() {
     quizStreak = 0;
     mcStreakEl.textContent = quizStreak;
     mcFeedback.textContent = `⏰ Time's up! It was ${TARGET_COUNTRY.name}`;
-    Sound.lose();
+    Sound.wrong();
 
     setTimeout(() => {
         if (gameMode !== 'quiz') return;
@@ -786,13 +788,13 @@ function handleQuizAnswer(country, btn) {
         mcFeedback.textContent = speedBonus > 0
             ? `✅ Correct! +${gained} pts (+${speedBonus} speed)`
             : `✅ Correct! ${TARGET_COUNTRY.name}`;
-        Sound.win();
+        Sound.correct();
     } else {
         btn.classList.add('wrong');
         quizStreak = 0;
         mcStreakEl.textContent = quizStreak;
         mcFeedback.textContent = `❌ Wrong! It was ${TARGET_COUNTRY.name}`;
-        Sound.lose();
+        Sound.wrong();
     }
 
     setTimeout(() => {

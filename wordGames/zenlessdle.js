@@ -1,8 +1,8 @@
 // --- Audio & CG Shell Sync ---
-let audioCtx = null;
 function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (window.CG && window.CG.audio && typeof window.CG.audio.getContext === 'function') {
+        window.CG.audio.getContext();
+    }
 }
 
 const SFX_PREF_KEY = 'zenlessdle_sfx_enabled';
@@ -27,51 +27,16 @@ function isMotionOn() {
 }
 
 const Sound = {
-    guess() {
-        if (window.CG) { window.CG.sfx('click'); return; }
-        if (!sfxEnabled || !audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(320, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+    play(cue) {
+        if (!sfxEnabled) return;
+        if (window.CG && typeof window.CG.sfx === 'function') {
+            window.CG.sfx(cue);
+        }
     },
-    win() {
-        if (window.CG) { window.CG.sfx('win'); return; }
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.1);
-        osc.frequency.setValueAtTime(783, now + 0.2);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-    },
-    lose() {
-        if (window.CG) { window.CG.sfx('fail'); return; }
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.4);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.4);
-    },
-    invalid() {
-        if (window.CG) window.CG.sfx('hit');
-    }
+    guess() { this.play('pop'); },
+    win() { this.play('win'); },
+    lose() { this.play('fail'); },
+    invalid() { this.play('wrong'); }
 };
 
 function debounce(fn, wait = 150) {
@@ -450,7 +415,11 @@ function renderGuessDistribution(container, stats, highlightGuess = null) {
 // --- Background Music Control ---
 if (bgMusic) {
     try { bgMusic.crossOrigin = 'anonymous'; } catch (e) { /* ignore */ }
-    bgMusic.volume = 0.10;
+    if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
+        window.CG.audio.registerMedia(bgMusic, 0.14);
+    } else {
+        bgMusic.volume = 0.08;
+    }
     bgMusic.addEventListener('error', (ev) => {
         console.error('Background music failed to load or play', ev, bgMusic.error);
         if (toastEl) toastEl.textContent = 'Background music failed to load.';

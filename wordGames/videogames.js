@@ -109,8 +109,8 @@ const Sound = {
             window.CG.sfx(type);
         }
     },
-    correct() { this.play('score'); },
-    wrong() { this.play('hit'); },
+    correct() { this.play('correct'); },
+    wrong() { this.play('wrong'); },
     click() { this.play('click'); },
     win() { this.play('win'); }
 };
@@ -155,27 +155,12 @@ let gameMode = 'showdown'; // 'showdown' | 'endless'
 let currentBatch = [];
 let revealToken = 0;
 let isRevealing = false;
-let revealAudioCtx = null;
 
 function playRevealTick(progress) {
     if (isAudioMuted()) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-        if (!revealAudioCtx) revealAudioCtx = new AudioCtx();
-        if (revealAudioCtx.state === 'suspended') revealAudioCtx.resume();
-        const now = revealAudioCtx.currentTime;
-        const osc = revealAudioCtx.createOscillator();
-        const gain = revealAudioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300 + progress * 460, now);
-        gain.gain.setValueAtTime(0.035, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-        osc.connect(gain);
-        gain.connect(revealAudioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.05);
-    } catch (e) { /* ignore */ }
+    if (window.CG && typeof window.CG.sfx === 'function') {
+        window.CG.sfx('tick', { progress });
+    }
 }
 
 // Poster cache & in-flight deduplication

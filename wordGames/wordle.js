@@ -6,9 +6,9 @@
 'use strict';
 
 // ---- Audio (synced with CG.sfx & CG.isMuted) ----
-function playSfx(type) {
+function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -418,7 +418,7 @@ async function handleKey(key) {
             if (hardErr) {
                 showToast(hardErr);
                 shakeCurrentRow();
-                playSfx('hit');
+                playSfx('wrong');
                 return;
             }
             isSubmitting = true;
@@ -433,12 +433,12 @@ async function handleKey(key) {
             } else {
                 showToast('Not in word list');
                 shakeCurrentRow();
-                playSfx('hit');
+                playSfx('wrong');
             }
         } else {
             showToast('Not enough letters');
             shakeCurrentRow();
-            playSfx('hit');
+            playSfx('wrong');
         }
     } else if (key === 'BACKSPACE' || key === 'BACK') {
         if (currentGuess.length > 0) {

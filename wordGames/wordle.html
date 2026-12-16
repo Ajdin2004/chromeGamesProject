@@ -510,18 +510,89 @@
                 max-width: calc(100vw - 24px);
                 gap: 0.32rem;
             }
-            .cg-hud-tl .cg-seg,
-            .cg-hud-tl .cg-pill-btn,
-            .cg-hud-tl .cg-hud-pill {
-                height: 32px;
+            .cg-hud-tl .cg-seg {
+                height: auto;
+                min-height: 40px;
                 font-size: 0.7rem;
             }
-            .cg-hud-tl .cg-hud-pill,
-            .cg-hud-tl .cg-pill-btn {
-                padding: 0 0.5rem;
+            .cg-hud-tl .cg-seg-btn {
+                min-height: 36px;
+                padding: 0 0.56rem;
+            }
+            .cg-hud-tl .cg-pill-btn,
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 38px;
+                height: auto;
+                font-size: 0.7rem;
+                padding: 0 0.55rem;
             }
             .wordle-workspace {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 92px);
+                padding-top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+            }
+        }
+
+        @media (max-width: 420px) {
+            .wordle-workspace {
+                padding-left: 0.25rem;
+                padding-right: 0.25rem;
+            }
+            .key-row {
+                gap: 2px;
+            }
+        }
+
+        @media (max-height: 500px) {
+            :root {
+                --tile-size: clamp(24px, 5.8dvh, 32px);
+                --key-h: 36px;
+            }
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                max-width: calc(100vw - 320px);
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                gap: 0.3rem;
+            }
+            .cg-hud-tl::-webkit-scrollbar { display: none; }
+            .cg-hud-tl .cg-seg {
+                height: auto;
+                min-height: 36px;
+            }
+            .cg-hud-tl .cg-seg-btn {
+                min-height: 36px;
+            }
+            .cg-hud-tl .cg-pill-btn,
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 36px;
+                height: 36px;
+                font-size: 0.68rem;
+                padding: 0 0.48rem;
+            }
+            .wordle-workspace {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 48px)
+                         max(0.5rem, env(safe-area-inset-right))
+                         max(0.35rem, env(safe-area-inset-bottom))
+                         max(0.5rem, env(safe-area-inset-left));
+                gap: 0.25rem;
+            }
+            .board-container,
+            .row {
+                gap: 3px;
+            }
+            .tile {
+                font-size: 0.95rem;
+            }
+            .keyboard {
+                gap: 3px;
+                padding-bottom: 0;
+            }
+            .key-row {
+                gap: 3px;
+            }
+            .endless-bar {
+                padding: 0.2rem 0.55rem;
+                font-size: 0.7rem;
             }
         }
     </style>
@@ -609,7 +680,7 @@
                 <button type="button" class="key" data-key="B">B</button>
                 <button type="button" class="key" data-key="N">N</button>
                 <button type="button" class="key" data-key="M">M</button>
-                <button type="button" class="key wide" data-key="BACKSPACE"><i class="fa-solid fa-delete-left"></i></button>
+                <button type="button" class="key wide" data-key="BACKSPACE" aria-label="Backspace" title="Backspace"><i class="fa-solid fa-delete-left"></i></button>
             </div>
         </div>
     </main>

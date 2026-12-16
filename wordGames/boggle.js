@@ -5,9 +5,9 @@
    ============================================================ */
 'use strict';
 
-function playSfx(type) {
+function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -421,7 +421,7 @@ window.addEventListener('keydown', e => {
             playSfx('move');
             updateSelection();
         } else {
-            playSfx('hit');
+            playSfx('wrong');
             flashToast(`No board path for "${prefix}"`);
         }
     }
@@ -464,19 +464,19 @@ function submitCurrent() {
 
     if (w.length < minLen) {
         if (w.length > 0) flashToast(`Too short (min ${minLen} letters)`);
-        playSfx('hit');
+        playSfx('wrong');
         flashInvalid(selected);
         return;
     }
     if (found.has(w)) {
         flashToast('Already found!');
-        playSfx('hit');
+        playSfx('wrong');
         flashInvalid(selected);
         return;
     }
     if (!WORDS.has(w)) {
         flashToast('Not in dictionary');
-        playSfx('hit');
+        playSfx('wrong');
         flashInvalid(selected);
         return;
     }
@@ -508,7 +508,7 @@ function submitCurrent() {
 
     scoreEl.textContent = String(score);
     addFound(w, totalPts);
-    playSfx(comboCount >= 2 ? 'combo' : 'score');
+    playSfx(comboCount >= 2 ? 'combo' : 'correct', comboCount >= 2 ? { step: comboCount - 2 } : undefined);
     spawnScorePop(`+${totalPts}`);
     flashToast(bonusPts > 0 ? `+${totalPts} pts (×${mult.toFixed(1)} combo!)` : `+${totalPts} pts!`);
 }

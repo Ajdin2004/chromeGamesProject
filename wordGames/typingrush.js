@@ -7,9 +7,9 @@
    ============================================================ */
 'use strict';
 
-function playSfx(type) {
+function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
-        window.CG.sfx(type);
+        window.CG.sfx(type, opts);
     }
 }
 
@@ -373,7 +373,7 @@ function handleChar(ch) {
         const tile = tiles[progress];
         tile.classList.remove('active');
         tile.classList.add('wrong');
-        playSfx('hit');
+        playSfx('wrong');
         setTimeout(() => {
             if (tile) {
                 tile.classList.remove('wrong');
@@ -420,7 +420,7 @@ function wordComplete() {
     maxTierReached = Math.max(maxTierReached, tier);
     renderHUD();
     floatScore('+' + gain.toLocaleString() + (combo >= 5 ? ' 🔥' : ''));
-    playSfx(combo > 0 && combo % 5 === 0 ? 'combo' : 'score');
+    playSfx(combo > 0 && combo % 5 === 0 ? 'combo' : 'correct', combo > 0 && combo % 5 === 0 ? { step: Math.floor(combo / 5) - 1 } : undefined);
 
     let extraMsg = '';
     if (mode === 'rush' && wordsCompleted % EXTRA_LIFE_EVERY === 0 && lives < MAX_LIVES) {
@@ -452,7 +452,7 @@ function loseLife(reason) {
     lives--;
     renderHearts();
     shake();
-    playSfx('hit');
+    playSfx('wrong');
     if (lives <= 0) {
         endGame();
         return;

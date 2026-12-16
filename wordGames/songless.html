@@ -64,7 +64,7 @@
         }
 
         .cg-hud-tl .mode-btn {
-            min-height: 28px;
+            min-height: 36px;
             padding: 0.28rem 0.62rem;
             font-size: 0.7rem;
             display: inline-flex;
@@ -89,6 +89,7 @@
         .genre-chip {
             flex: 1 0 auto;
             min-width: 72px;
+            min-height: 36px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -169,6 +170,7 @@
         .clue-text strong { color: var(--ink); }
 
         .play-btn {
+            min-height: 38px;
             background: var(--accent);
             border: var(--b-w) solid var(--accent);
             border-radius: var(--r-sm);
@@ -442,6 +444,7 @@
         .suggestion-row span { color: var(--ink-muted); font-size: 0.78rem; }
 
         .guess-btn {
+            min-height: 38px;
             background: var(--accent);
             border: var(--b-w) solid var(--accent);
             border-radius: var(--r-sm);
@@ -456,6 +459,7 @@
         .guess-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .skip-btn {
+            min-height: 38px;
             background: var(--bg-2);
             border: var(--b-w) solid var(--line);
             border-radius: var(--r-sm);
@@ -647,6 +651,29 @@
             .guess-area { flex-wrap: wrap; }
             .input-wrapper { flex: 1 1 100%; }
             .skip-btn, .guess-btn { flex: 1; }
+        }
+
+        @media (max-height: 500px) {
+            .cg-hud-tl {
+                top: max(6px, env(safe-area-inset-top));
+                max-width: calc(100vw - 260px);
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                gap: 0.3rem;
+            }
+            .cg-hud-tl::-webkit-scrollbar { display: none; }
+            .sl-workspace {
+                height: 100%;
+                max-height: 100%;
+                overflow-y: auto;
+                justify-content: flex-start;
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 52px) !important;
+                padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+                gap: 0.4rem !important;
+            }
+            .melody-box { padding: 0.45rem 0.75rem; }
+            .lyric-box { padding: 0.45rem 0.75rem; }
         }
     </style>
 </head>
