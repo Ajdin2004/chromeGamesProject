@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070a0f"/>
+      <stop offset="55%" stop-color="#10151f"/>
+      <stop offset="100%" stop-color="#191e28"/>
+    </linearGradient>
+    <radialGradient id="amberHorizon" cx="50%" cy="68%" r="52%">
+      <stop offset="0%" stop-color="#f5c400" stop-opacity="0.18"/>
+      <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b0e14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbitalGlow" cx="76%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#070a0f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="techGrid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#94a3b8" stroke-opacity="0.065" stroke-width="1"/>
+      <path d="M 40 36 V 44 M 36 40 H 44" stroke="#f5c400" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <pattern id="hazardStrip" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="24" fill="#f5c400" fill-opacity="0.18"/>
+      <rect x="12" width="12" height="24" fill="#0b0e14" fill-opacity="0.25"/>
+    </pattern>
+  </defs>
+
+  <!-- Sky & Technical Blueprint Grid -->
+  <rect width="1920" height="1080" fill="url(#skyGrad)"/>
+  <rect width="1920" height="1080" fill="url(#techGrid)"/>
+  <rect width="1920" height="1080" fill="url(#amberHorizon)"/>
+  <rect width="1920" height="1080" fill="url(#orbitalGlow)"/>
+
+  <!-- Talos-II Orbital Ring & Moon Arc -->
+  <g opacity="0.45">
+    <ellipse cx="1450" cy="240" rx="680" ry="175" transform="rotate(-14 1450 240)" fill="none" stroke="#38bdf8" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="14 8"/>
+    <ellipse cx="1450" cy="240" rx="590" ry="145" transform="rotate(-14 1450 240)" fill="none" stroke="#f5c400" stroke-opacity="0.16" stroke-width="1"/>
+    <circle cx="1450" cy="240" r="108" fill="#0d131d" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5"/>
+    <path d="M1370 190 A108 108 0 0 1 1530 290" fill="none" stroke="#f5c400" stroke-opacity="0.22" stroke-width="2"/>
+  </g>
+
+  <!-- Distant Talos-II Mountain Ridges -->
+  <polygon points="0,780 180,640 370,715 560,590 790,695 1010,575 1240,680 1480,610 1710,700 1920,620 1920,1080 0,1080" fill="#111620" opacity="0.9"/>
+  <polygon points="0,840 240,740 480,805 710,705 960,790 1210,720 1440,810 1690,730 1920,795 1920,1080 0,1080" fill="#0c1017"/>
+
+  <!-- Automated Industry Complex (AIC) Towers & Gantry Silhouettes -->
+  <g fill="#090c11" stroke="#283140" stroke-width="1.5">
+    <!-- Left Pylon Array -->
+    <rect x="110" y="610" width="76" height="470"/>
+    <polygon points="110,610 148,530 186,610"/>
+    <rect x="210" y="680" width="110" height="400"/>
+    <line x1="80" y1="660" x2="360" y2="660" stroke="#f5c400" stroke-opacity="0.25" stroke-width="2"/>
+    <line x1="148" y1="530" x2="340" y2="660" stroke="#475569" stroke-opacity="0.35" stroke-width="1.5"/>
+
+    <!-- Central Core Anchor Spire -->
+    <polygon points="885,430 960,340 1035,430 1060,1080 860,1080"/>
+    <rect x="935" y="455" width="50" height="220" fill="#111722" stroke="#f5c400" stroke-opacity="0.28"/>
+    <line x1="960" y1="220" x2="960" y2="340" stroke="#f5c400" stroke-opacity="0.45" stroke-width="2"/>
+    <circle cx="960" cy="220" r="5" fill="#f5c400" fill-opacity="0.7"/>
+
+    <!-- Right Foundry & Crane -->
+    <rect x="1480" y="640" width="145" height="440"/>
+    <rect x="1660" y="570" width="92" height="510"/>
+    <polygon points="1590,570 1790,515 1790,545 1590,590"/>
+    <line x1="1620" y1="578" x2="1620" y2="710" stroke="#f5c400" stroke-opacity="0.22" stroke-width="1.5"/>
+  </g>
+
+  <!-- Originium Shard Accents & Hazard Trim -->
+  <polygon points="440,940 475,835 510,940 475,980" fill="#f5c400" fill-opacity="0.11" stroke="#f5c400" stroke-opacity="0.3"/>
+  <polygon points="1335,910 1378,790 1418,910 1378,955" fill="#38bdf8" fill-opacity="0.09" stroke="#38bdf8" stroke-opacity="0.28"/>
+  <rect x="0" y="1028" width="1920" height="14" fill="url(#hazardStrip)"/>
+  <line x1="0" y1="1028" x2="1920" y2="1028" stroke="#f5c400" stroke-opacity="0.26" stroke-width="1"/>
+
+  <!-- Subtle Tactical HUD Frame Brackets -->
+  <g stroke="#f5c400" stroke-opacity="0.22" stroke-width="2" fill="none">
+    <path d="M40 90 V40 H90"/>
+    <path d="M1830 40 H1880 V90"/>
+    <path d="M40 990 V1040 H90"/>
+    <path d="M1830 1040 H1880 V990"/>
+  </g>
+</svg>
