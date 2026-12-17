@@ -1,7 +1,11 @@
 /* ============================================================
    ATELIER NO.5 · GAME SHELL — shared behaviour
-   Wallpaper toggle: flat charcoal by default, opt-in per-game
-   wallpaper, preference persisted in localStorage.
+   1. Wallpaper toggle: flat charcoal by default, opt-in per-game
+      wallpaper, preference persisted in localStorage.
+   2. Unified Mobile Burger Menu (<= 780px or max-height <= 500px):
+      Collapses secondary header/HUD controls into a single compact
+      burger button + slide-down popover drawer so gameplay stays
+      unobstructed on phones and compact landscape screens.
    Loaded before each game's own script.
    ============================================================ */
 (function () {
@@ -35,6 +39,347 @@
         img.referrerPolicy = 'no-referrer';
         if (onError) img.onerror = onError;
         img.src = url;
+    }
+
+    function hasVisibleTextLabel(el) {
+        if (!el) return false;
+        if (el.classList.contains('cg-hub-btn') || el.classList.contains('back-btn') || el.classList.contains('back-link')) {
+            return true;
+        }
+        var clone = el.cloneNode(true);
+        var icons = clone.querySelectorAll('i, svg');
+        for (var i = 0; i < icons.length; i++) {
+            icons[i].remove();
+        }
+        return clone.textContent.trim().length > 0;
+    }
+
+    function getLabelForAction(el) {
+        if (!el) return 'Option';
+        var id = el.id || '';
+        if (id === 'btn-wallpaper') return 'Wallpaper';
+        if (id === 'btn-music') return 'Music';
+        if (id === 'btn_sound') return 'Sound';
+        if (id === 'btn-stats' || id === 'stats-btn' || id === 'btn_stats') return 'Stats';
+        if (id === 'btn-help' || id === 'help-btn' || id === 'btn_help') return 'Help';
+        if (id === 'share-btn') return 'Share';
+        if (id === 'btn-settings') return 'Settings';
+        if (id === 'btn-rotate') return 'Rotate';
+        if (el.classList.contains('cg-mute-btn')) {
+            return (window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted()) ? 'Muted' : 'Sound';
+        }
+        if (el.classList.contains('cg-theme-btn')) return 'Theme';
+        var raw = el.getAttribute('aria-label') || el.getAttribute('title') || 'Option';
+        return raw.length > 16 ? raw.split(/[\s(:-]/)[0] : raw;
+    }
+
+    function isAutoCloseAction(el) {
+        if (!el) return false;
+        if (el.tagName === 'A') return true;
+        if (el.classList.contains('cg-theme-btn') || el.classList.contains('cg-hub-btn')) return true;
+        var id = el.id || '';
+        return id === 'btn-stats' || id === 'stats-btn' || id === 'btn_stats' ||
+               id === 'btn-help' || id === 'help-btn' || id === 'btn_help' ||
+               id === 'share-btn' || id === 'btn-settings' || id === 'open-lobby-btn';
+    }
+
+    function isQuickTopbarButton(el) {
+        if (!el) return false;
+        var id = el.id || '';
+        return id === 'btn-pause' || id === 'pause-btn' || id === 'btn-hint' || id === 'btn-lifeline';
+    }
+
+    function initMobileMenu() {
+        if (!document.body) return;
+        if (document.body.getAttribute('data-atelier-no-mobile-menu') === '1') return;
+        if (document.getElementById('atelier-mobile-drawer')) return;
+
+        var isFullscreen = document.body.getAttribute('data-cg-fullscreen') === '1';
+        var topbarActions = isFullscreen ? document.querySelector('.cg-topbar-actions') : null;
+        var hudTl = isFullscreen ? document.querySelector('.cg-hud-tl') : null;
+        var headerBar = !isFullscreen ? document.querySelector('header.header-bar') : null;
+        var panoHudBar = !isFullscreen ? document.querySelector('header.hud-bar') : null;
+
+        var mountTarget = null;
+        var modeItems = [];
+        var actionItems = [];
+        var infoItems = [];
+
+        if (topbarActions) {
+            mountTarget = topbarActions;
+            if (hudTl) {
+                var hudModeNodes = hudTl.querySelectorAll(':scope > .cg-mode-pill, :scope > .mode-toggle, :scope > .mode-selector, :scope > .difficulty-selector, :scope > .cg-seg, :scope > #hard-toggle');
+                for (var i = 0; i < hudModeNodes.length; i++) {
+                    modeItems.push(hudModeNodes[i]);
+                }
+            }
+            var topChildren = Array.prototype.slice.call(topbarActions.children);
+            for (var j = 0; j < topChildren.length; j++) {
+                var child = topChildren[j];
+                if (child.classList.contains('atelier-burger-btn')) continue;
+                if (isQuickTopbarButton(child)) continue;
+                actionItems.push(child);
+            }
+        } else if (headerBar) {
+            mountTarget = headerBar.querySelector('.header-actions, .header-controls') || headerBar;
+            var hdrModes = headerBar.querySelectorAll('.mode-toggle, .mode-selector, .difficulty-selector');
+            for (var hm = 0; hm < hdrModes.length; hm++) {
+                modeItems.push(hdrModes[hm]);
+            }
+            var panelModes = document.querySelectorAll('.selectors-row > .mode-selector, .selectors-row > .difficulty-selector');
+            for (var pm = 0; pm < panelModes.length; pm++) {
+                modeItems.push(panelModes[pm]);
+            }
+            var hdrChildren = Array.prototype.slice.call(mountTarget.children);
+            for (var hc = 0; hc < hdrChildren.length; hc++) {
+                var el = hdrChildren[hc];
+                if (el.classList.contains('atelier-burger-btn') || el.classList.contains('stats-bar')) continue;
+                if (modeItems.indexOf(el) !== -1) continue;
+                if (isQuickTopbarButton(el)) continue;
+                if (el.tagName === 'BUTTON' || el.tagName === 'A') {
+                    actionItems.push(el);
+                }
+            }
+            var backBtn = headerBar.querySelector('.back-btn');
+            if (backBtn && actionItems.indexOf(backBtn) === -1) {
+                actionItems.push(backBtn);
+            }
+        } else if (panoHudBar) {
+            mountTarget = panoHudBar.querySelector('.hud-right') || panoHudBar;
+            var hudModeEl = document.getElementById('hud-mode');
+            if (hudModeEl && hudModeEl.closest('.hud-stat')) {
+                infoItems.push(hudModeEl.closest('.hud-stat'));
+            }
+            var lobbyBtn = document.getElementById('open-lobby-btn');
+            if (lobbyBtn) actionItems.push(lobbyBtn);
+            var backLink = panoHudBar.querySelector('.back-link');
+            if (backLink) actionItems.push(backLink);
+        } else {
+            return;
+        }
+
+        if (!mountTarget || (modeItems.length === 0 && actionItems.length === 0 && infoItems.length === 0)) {
+            return;
+        }
+
+        // Create anchor comment nodes so elements return to their exact original DOM slots on desktop
+        var tracked = [];
+        function trackList(list, slot) {
+            for (var k = 0; k < list.length; k++) {
+                var node = list[k];
+                if (!node || !node.parentNode) continue;
+                var anchor = document.createComment('atelier-slot');
+                node.parentNode.insertBefore(anchor, node);
+                if (slot === 'action' && !hasVisibleTextLabel(node)) {
+                    node.setAttribute('data-menu-label', getLabelForAction(node));
+                }
+                tracked.push({ el: node, anchor: anchor, slot: slot });
+            }
+        }
+
+        trackList(infoItems, 'info');
+        trackList(modeItems, 'mode');
+        trackList(actionItems, 'action');
+
+        // Keep mute button drawer label synced with CG mute state
+        if (window.CG && typeof window.CG.onMuteChange === 'function') {
+            window.CG.onMuteChange(function (muted) {
+                var muteBtns = document.querySelectorAll('.cg-mute-btn');
+                for (var m = 0; m < muteBtns.length; m++) {
+                    muteBtns[m].setAttribute('data-menu-label', muted ? 'Muted' : 'Sound');
+                }
+            });
+        }
+
+        // Build burger button
+        var burgerBtn = document.createElement('button');
+        burgerBtn.type = 'button';
+        burgerBtn.id = 'atelier-burger-btn';
+        burgerBtn.className = 'atelier-burger-btn';
+        burgerBtn.setAttribute('aria-label', 'Open game menu');
+        burgerBtn.setAttribute('aria-expanded', 'false');
+        burgerBtn.setAttribute('aria-controls', 'atelier-mobile-drawer');
+        burgerBtn.innerHTML = '<span class="atelier-burger-lines" aria-hidden="true"><span></span><span></span><span></span></span>';
+        mountTarget.appendChild(burgerBtn);
+
+        // Build dimmed backdrop
+        var backdrop = document.createElement('div');
+        backdrop.id = 'atelier-mobile-backdrop';
+        backdrop.className = 'atelier-mobile-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(backdrop);
+
+        // Build slide-down popover drawer
+        var drawer = document.createElement('div');
+        drawer.id = 'atelier-mobile-drawer';
+        drawer.className = 'atelier-mobile-drawer';
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-label', 'Game Menu');
+
+        var head = document.createElement('div');
+        head.className = 'atelier-drawer-head';
+        var title = document.createElement('div');
+        title.className = 'atelier-drawer-title';
+        title.textContent = 'Menu';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'atelier-drawer-close';
+        closeBtn.setAttribute('aria-label', 'Close menu');
+        closeBtn.textContent = '\u00D7';
+        head.appendChild(title);
+        head.appendChild(closeBtn);
+        drawer.appendChild(head);
+
+        var infoWrap = document.createElement('div');
+        infoWrap.className = 'atelier-drawer-section atelier-drawer-info';
+        infoWrap.hidden = infoItems.length === 0;
+        drawer.appendChild(infoWrap);
+
+        var modeSec = document.createElement('div');
+        modeSec.className = 'atelier-drawer-section';
+        modeSec.hidden = modeItems.length === 0;
+        var modeLbl = document.createElement('div');
+        modeLbl.className = 'atelier-drawer-label';
+        modeLbl.textContent = 'Mode & Options';
+        var modeBox = document.createElement('div');
+        modeBox.className = 'atelier-drawer-modes';
+        modeSec.appendChild(modeLbl);
+        modeSec.appendChild(modeBox);
+        drawer.appendChild(modeSec);
+
+        var actSec = document.createElement('div');
+        actSec.className = 'atelier-drawer-section';
+        actSec.hidden = actionItems.length === 0;
+        var actLbl = document.createElement('div');
+        actLbl.className = 'atelier-drawer-label';
+        actLbl.textContent = 'Controls';
+        var actBox = document.createElement('div');
+        actBox.className = 'atelier-drawer-actions';
+        actSec.appendChild(actLbl);
+        actSec.appendChild(actBox);
+        drawer.appendChild(actSec);
+
+        document.body.appendChild(drawer);
+
+        var isOpen = false;
+        var isMobile = false;
+
+        function setOpen(next) {
+            isOpen = Boolean(next);
+            if (isOpen) {
+                var btnRect = burgerBtn.getBoundingClientRect();
+                var topPx = Math.max(52, Math.min(Math.round(btnRect.bottom + 8), Math.max(60, window.innerHeight - 180)));
+                drawer.style.top = topPx + 'px';
+                drawer.style.maxHeight = 'calc(100dvh - ' + (topPx + 14) + 'px)';
+            }
+            drawer.classList.toggle('open', isOpen);
+            backdrop.classList.toggle('open', isOpen);
+            document.body.classList.toggle('atelier-menu-open', isOpen);
+            burgerBtn.setAttribute('aria-expanded', String(isOpen));
+            burgerBtn.setAttribute('aria-label', isOpen ? 'Close game menu' : 'Open game menu');
+            if (isOpen) {
+                var themePop = document.getElementById('cg-theme-popover');
+                if (themePop && themePop.classList.contains('open')) {
+                    themePop.classList.remove('open');
+                    var tb = document.querySelector('.cg-theme-btn');
+                    if (tb) tb.setAttribute('aria-expanded', 'false');
+                }
+                if (window.CG && typeof window.CG.sfx === 'function') window.CG.sfx('open');
+            } else {
+                if (window.CG && typeof window.CG.sfx === 'function') window.CG.sfx('close');
+            }
+        }
+
+        function syncHudClearance() {
+            if (!isMobile || !topbarActions) return;
+            var rect = topbarActions.getBoundingClientRect();
+            var w = Math.max(44, Math.ceil(rect.width));
+            document.body.style.setProperty('--atelier-topbar-right-w', (w + 8) + 'px');
+        }
+
+        function applyLayout(mobile) {
+            if (mobile === isMobile) {
+                if (mobile) syncHudClearance();
+                return;
+            }
+            isMobile = mobile;
+            if (!mobile && isOpen) {
+                isOpen = false;
+                drawer.classList.remove('open');
+                backdrop.classList.remove('open');
+                document.body.classList.remove('atelier-menu-open');
+                burgerBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            if (mobile) {
+                for (var idx = 0; idx < tracked.length; idx++) {
+                    var item = tracked[idx];
+                    if (item.slot === 'info') {
+                        infoWrap.appendChild(item.el);
+                    } else if (item.slot === 'mode') {
+                        modeBox.appendChild(item.el);
+                    } else {
+                        actBox.appendChild(item.el);
+                    }
+                }
+                document.body.classList.add('atelier-mobile-nav');
+                requestAnimationFrame(syncHudClearance);
+            } else {
+                for (var r = tracked.length - 1; r >= 0; r--) {
+                    var rec = tracked[r];
+                    if (rec.anchor.parentNode) {
+                        rec.anchor.parentNode.insertBefore(rec.el, rec.anchor.nextSibling);
+                    }
+                }
+                document.body.classList.remove('atelier-mobile-nav');
+                document.body.style.removeProperty('--atelier-topbar-right-w');
+            }
+        }
+
+        burgerBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            setOpen(!isOpen);
+        });
+
+        closeBtn.addEventListener('click', function () {
+            setOpen(false);
+        });
+
+        backdrop.addEventListener('click', function () {
+            setOpen(false);
+        });
+
+        // Capture phase so buttons that stopPropagation (like .cg-theme-btn) still close our drawer
+        drawer.addEventListener('click', function (e) {
+            var targetBtn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+            if (targetBtn && isAutoCloseAction(targetBtn)) {
+                setOpen(false);
+            }
+        }, true);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && isOpen) {
+                setOpen(false);
+            }
+        });
+
+        var mq = window.matchMedia('(max-width: 780px), (max-height: 500px)');
+        applyLayout(mq.matches);
+        if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', function (ev) { applyLayout(ev.matches); });
+        } else if (typeof mq.addListener === 'function') {
+            mq.addListener(function (ev) { applyLayout(ev.matches); });
+        }
+
+        window.addEventListener('resize', syncHudClearance, { passive: true });
+        if (topbarActions && typeof MutationObserver === 'function') {
+            var mo = new MutationObserver(syncHudClearance);
+            mo.observe(topbarActions, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+        }
+        if (topbarActions && typeof ResizeObserver === 'function') {
+            var ro = new ResizeObserver(syncHudClearance);
+            ro.observe(topbarActions);
+        }
     }
 
     function init() {
@@ -94,6 +439,8 @@
                 window.CG.onMuteChange(syncLegacySfx);
             }
         }
+
+        initMobileMenu();
     }
 
     if (document.readyState === 'loading') {

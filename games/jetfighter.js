@@ -1606,39 +1606,46 @@ function drawHUD() {
     const hudMuted = theme.inkMuted;
 
     const compact = W < 760;
-    const topPanelY = compact ? 58 : 62;
-    const topPanelW = compact ? 182 : 258;
-    const topPanelH = compact ? 104 : 124;
+    const shortLandscape = H < 440;
+    const topPanelY = compact ? 56 : 62;
+    const topPanelW = compact ? Math.min(182, Math.max(146, Math.floor(W * 0.46))) : 258;
+    const topPanelH = compact ? (shortLandscape ? 92 : 104) : 124;
+    const barX = compact ? 54 : 74;
+    const barW = compact ? Math.max(76, topPanelW - 56) : 180;
     panel(12, topPanelY, topPanelW, topPanelH);
     ctx.fillStyle = hudInk; ctx.font = compact ? '800 12px Inter, sans-serif' : '800 14px Inter, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(s.name, 22, topPanelY + 16);
     ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillText('HULL', 22, topPanelY + 37);
 
     const hp = player.hp / player.maxHp, hue = hp * 120;
-    drawBar(compact ? 58 : 74, topPanelY + 32, compact ? 124 : 180, 9, hp, `hsl(${hue} 85% 48%)`);
+    drawBar(barX, topPanelY + 32, barW, 9, hp, `hsl(${hue} 85% 48%)`);
     ctx.fillStyle = hudInk; ctx.fillText('AB', 22, topPanelY + 57);
-    drawBar(compact ? 58 : 74, topPanelY + 52, compact ? 124 : 180, 7, player.boost / 100, ui.afterburner ? '#fb923c' : theme.accent);
+    drawBar(barX, topPanelY + 52, barW, 7, player.boost / 100, ui.afterburner ? '#fb923c' : theme.accent);
     ctx.fillStyle = hudMuted;
-    ctx.fillText(`THR ${Math.round(player.throttle * 100)}%  ${Math.round(player.speed * 115)} KTS`, 22, topPanelY + 78);
+    ctx.fillText(`THR ${Math.round(player.throttle * 100)}%  ${Math.round(player.speed * 115)} KTS`, 22, topPanelY + (shortLandscape ? 75 : 78));
     if (ui.rtbActive) {
         ctx.fillStyle = '#22c55e'; ctx.font = '800 10px "JetBrains Mono", monospace';
-        ctx.fillText('● RTB: REPAIR & REARM', 22, topPanelY + 95);
+        ctx.fillText('● RTB: REPAIR & REARM', 22, topPanelY + (shortLandscape ? 88 : 95));
     }
 
-    const weapW = compact ? 206 : 270;
-    const weapY = touchDevice ? (compact ? H - 182 : H - 100) : (H - (compact ? 78 : 86));
-    panel(12, weapY, weapW, compact ? 58 : 66);
+    const weapW = compact ? Math.min(206, Math.max(168, W - 24)) : 270;
+    const weapH = compact ? 58 : 66;
+    const weapCentered = touchDevice && shortLandscape;
+    const weapX = weapCentered ? Math.round((W - weapW) / 2) : 12;
+    const weapY = weapCentered ? (H - weapH - 10) : (touchDevice ? (compact ? H - 182 : H - 100) : (H - (compact ? 78 : 86)));
+    panel(weapX, weapY, weapW, weapH);
     ctx.fillStyle = hudInk; ctx.font = compact ? '700 11px "JetBrains Mono", monospace' : '700 13px "JetBrains Mono", monospace';
-    ctx.fillText(`MSL ${player.missiles}/${s.missiles} ${'◆'.repeat(player.missiles)}`, 22, weapY + 18);
-    ctx.fillText(`FLR ${player.flares}/${s.flares} • Q`, 22, weapY + 44);
+    ctx.fillText(`MSL ${player.missiles}/${s.missiles} ${'◆'.repeat(player.missiles)}`, weapX + 10, weapY + 18);
+    ctx.fillText(`FLR ${player.flares}/${s.flares} • Q`, weapX + 10, weapY + 44);
     const regenInterval = missileRegenInterval();
     const reloading = player.missiles < s.missiles;
     const regenPct = reloading ? clamp(player.missileRegen / regenInterval, 0, 1) : 1;
     const regenY = weapY + 29;
-    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.15)'; ctx.fillRect(22, regenY, compact ? 105 : 140, 4);
-    ctx.fillStyle = reloading ? theme.accent : '#22c55e'; ctx.fillRect(22, regenY, (compact ? 105 : 140) * regenPct, 4);
+    const regenBarW = compact ? Math.min(105, weapW - 72) : 140;
+    ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.15)'; ctx.fillRect(weapX + 10, regenY, regenBarW, 4);
+    ctx.fillStyle = reloading ? theme.accent : '#22c55e'; ctx.fillRect(weapX + 10, regenY, regenBarW * regenPct, 4);
     ctx.fillStyle = hudMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillText(reloading ? `${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : 'FULL', compact ? 134 : 170, regenY + 2);
+    ctx.fillText(reloading ? `${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : 'FULL', weapX + 18 + regenBarW, regenY + 2);
 
     // Top-left compact score pill on canvas above telemetry on desktop, or top-center
     const scoreX = compact ? 12 : W / 2;
@@ -1740,10 +1747,10 @@ function drawHUD() {
 
 function drawMinimap() {
     const compact = W < 760;
-    const mw = compact ? 128 : 180;
-    const mh = compact ? 104 : 150;
+    const mw = compact ? Math.min(128, Math.max(96, Math.floor(W * 0.34))) : 180;
+    const mh = compact ? Math.min(104, Math.max(82, Math.floor(H * 0.2))) : 150;
     const x = W - mw - 12;
-    const y = 60;
+    const y = compact ? 56 : 60;
     panel(x, y, mw, mh);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 5, mw - 10, mh - 10); ctx.clip();
     if (minimapCanvas) ctx.drawImage(minimapCanvas, x + 5, y + 5, mw - 10, mh - 10);

@@ -122,80 +122,34 @@
                 display: flex;
             }
         }
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.3rem;
-            }
+        @media (max-width: 780px) {
             .cg-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 148px);
+                padding: calc(max(8px, env(safe-area-inset-top)) + 50px) 10px max(10px, env(safe-area-inset-bottom)) 10px;
             }
             .game-wrapper {
-                width: min(96vw, calc((100dvh - 168px) * 1.6));
-                height: min(calc(100dvh - 168px), calc(96vw / 1.6));
+                width: min(96vw, calc((100dvh - 70px) * 1.6));
+                height: min(calc(100dvh - 70px), calc(96vw / 1.6));
             }
             .cg-hud-pill {
                 height: 34px;
+                min-height: 34px;
                 padding: 0 0.48rem;
-                font-size: 0.66rem;
-            }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 42px;
-                padding: 0.18rem 0.25rem;
-            }
-            .mode-btn,
-            #orbsToggleBtn {
-                min-height: 38px;
-                min-width: 40px;
-                padding: 0.28rem 0.46rem;
-                font-size: 0.7rem;
-            }
-            .cg-hud-select {
-                min-height: 38px;
-                min-width: 48px;
-                padding: 0.24rem 0.34rem;
-                font-size: 0.7rem;
+                font-size: 0.68rem;
             }
         }
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 230px);
-                gap: 0.28rem;
-            }
             .cg-hud-pill {
-                height: 34px;
+                height: 32px;
+                min-height: 32px;
                 padding: 0 0.48rem;
                 font-size: 0.66rem;
             }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 40px;
-                padding: 0.16rem 0.24rem;
-            }
-            .mode-btn,
-            #orbsToggleBtn {
-                min-height: 38px;
-                min-width: 40px;
-                padding: 0.24rem 0.46rem;
-                font-size: 0.7rem;
-            }
-            .cg-hud-select {
-                min-height: 38px;
-                min-width: 48px;
-                padding: 0.22rem 0.34rem;
-                font-size: 0.7rem;
-            }
             .cg-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 10px 8px 10px;
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 10px 8px 10px;
             }
             .game-wrapper {
-                width: min(96vw, calc((100dvh - 64px) * 1.6));
-                height: min(calc(100dvh - 64px), calc(96vw / 1.6));
+                width: min(96vw, calc((100dvh - 58px) * 1.6));
+                height: min(calc(100dvh - 58px), calc(96vw / 1.6));
             }
         }
         .cg-help-list {
@@ -233,6 +187,7 @@
             color: var(--accent);
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
     <div id="orientation-warning" role="dialog" aria-label="Landscape recommended">
@@ -252,11 +207,11 @@
             <span>Streak <strong id="streakDisplay">0</strong></span>
             <span class="rally-badge" id="rallyBadge">Rally x0</span>
         </div>
-        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode">
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
             <button type="button" class="cg-mini-seg-btn mode-btn active" data-mode="ai">1P</button>
             <button type="button" class="cg-mini-seg-btn mode-btn" data-mode="pvp">2P</button>
         </div>
-        <div class="cg-hud-pill compact-seg" id="ai-difficulty-box">
+        <div class="cg-hud-pill compact-seg" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <select class="cg-hud-select" id="ai-diff" aria-label="AI Difficulty">
                 <option value="easy">AI: Easy</option>
                 <option value="medium" selected>AI: Med</option>
@@ -264,7 +219,7 @@
                 <option value="impossible">AI: Max</option>
             </select>
         </div>
-        <div class="cg-hud-pill compact-seg">
+        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Match Settings">
             <select class="cg-hud-select" id="score-limit" aria-label="Target Score">
                 <option value="3">To 3</option>
                 <option value="5" selected>To 5</option>
@@ -314,5 +269,6 @@
     </div>
 
     <script src="pong.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

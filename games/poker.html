@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Texas Hold'em · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/poker.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -410,27 +410,17 @@
         .rank-row strong { color: var(--ink); }
         .rank-row span { color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.72rem; }
 
-        @media (max-width: 720px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                gap: 0.28rem;
-                max-width: calc(100vw - 16px);
-            }
+        @media (max-width: 780px) {
             .cg-hud-tl .cg-hud-pill,
             #rebuy-hud-btn {
-                min-height: 40px;
-                height: 40px;
+                min-height: 36px;
+                height: 36px;
                 padding: 0 0.48rem;
                 font-size: 0.68rem;
             }
-            .cg-seg-pill {
-                min-height: 40px;
-                height: 40px;
-            }
             .controls {
-                left: 6px;
-                right: 6px;
+                left: max(6px, var(--safe-left));
+                right: max(6px, var(--safe-right));
                 bottom: max(6px, var(--safe-bottom));
                 padding: 6px 7px;
                 gap: 5px;
@@ -449,23 +439,16 @@
                 gap: 5px;
             }
             .btn {
-                min-height: 38px;
-                font-size: 0.74rem;
+                min-height: 40px;
+                font-size: 0.75rem;
             }
         }
 
         @media (orientation: landscape) and (max-height: 520px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 260px);
-                gap: 0.26rem;
-            }
             .cg-hud-tl .cg-hud-pill,
-            .cg-seg-pill,
             #rebuy-hud-btn {
-                min-height: 40px;
-                height: 40px;
+                min-height: 34px;
+                height: 34px;
             }
             .controls {
                 padding: 4px 8px;
@@ -484,6 +467,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
 
@@ -496,7 +480,7 @@
             <span>Chips</span>
             <strong id="hud-chips">1000</strong>
         </div>
-        <div class="cg-hud-pill" title="Personal Best Stack">
+        <div class="cg-hud-pill" title="Personal Best Stack" data-mobile-drawer="Table Format">
             <span>Best</span>
             <strong id="hud-best">1000</strong>
         </div>
@@ -506,7 +490,7 @@
             <span>· Pot</span>
             <strong id="hud-pot">0</strong>
         </div>
-        <div class="cg-seg-pill" role="group" aria-label="Table Format">
+        <div class="cg-seg-pill" role="group" aria-label="Table Format" data-mobile-drawer="Table Format">
             <button type="button" class="cg-seg-btn active" id="mode-cash-btn">Cash</button>
             <button type="button" class="cg-seg-btn" id="mode-tourney-btn">Sit-n-Go</button>
         </div>
@@ -586,5 +570,6 @@
     </aside>
 
     <script src="poker.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

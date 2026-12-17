@@ -530,23 +530,25 @@
 
         @media (max-width: 840px) and (min-height: 501px) {
             .arena-stage {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 108px);
-                align-items: flex-start;
+                padding-top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+                padding-bottom: max(10px, env(safe-area-inset-bottom));
+                align-items: center;
             }
             .main-layout {
                 grid-template-columns: 1fr;
-                grid-template-rows: auto 1fr;
-                gap: 0.5rem;
-                height: 100%;
+                grid-template-rows: auto auto;
+                gap: 0.55rem;
+                height: auto;
+                max-height: 100%;
             }
             .piece-bar-wrap,
             .game-wrapper {
-                width: min(50dvh, 92vw);
+                width: min(56dvh, 94vw);
             }
             .sidebar {
                 height: auto;
                 gap: 0.45rem;
-                width: min(50dvh, 92vw);
+                width: min(56dvh, 94vw);
                 margin: 0 auto;
             }
             .log-panel {
@@ -557,50 +559,30 @@
             }
         }
 
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.28rem;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 40px;
-                height: auto;
-                padding: 0 0.45rem;
-            }
-            .mode-btn {
-                padding: 0 0.48rem;
-                font-size: 0.72rem;
-            }
-            .hud-slider-pill input[type="range"] {
-                width: 46px;
-            }
+        @media (max-width: 780px) and (min-height: 501px) {
             .arena-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 144px);
+                padding: calc(max(8px, env(safe-area-inset-top)) + 50px)
+                         max(10px, env(safe-area-inset-right))
+                         max(10px, env(safe-area-inset-bottom))
+                         max(10px, env(safe-area-inset-left));
             }
             .piece-bar-wrap,
             .game-wrapper,
             .sidebar {
-                width: min(46dvh, 92vw);
+                width: min(55dvh, 94vw);
+            }
+            .panel {
+                padding: 0.5rem 0.7rem;
+            }
+            .panel h3 {
+                margin-bottom: 0.2rem;
+            }
+            .btn-action {
+                min-height: 42px;
             }
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 320px);
-                gap: 0.26rem;
-            }
-            .cg-hud-tl .cg-seg-group,
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 38px;
-                height: 38px;
-            }
-            .hud-slider-pill input[type="range"] {
-                width: 50px;
-            }
             .arena-stage {
                 padding: calc(max(6px, env(safe-area-inset-top)) + 44px)
                          max(12px, env(safe-area-inset-right))
@@ -648,16 +630,17 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
 
     <div class="cg-hud-tl">
         <div class="cg-hud-pill" id="hud-turn-pill">Turn: <strong id="hud-turn">White</strong></div>
-        <div class="cg-seg-group" role="group" aria-label="Game Mode">
+        <div class="cg-seg-group" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
             <button class="mode-btn active" id="btn-vs-ai">Vs AI</button>
             <button class="mode-btn" id="btn-2p">2P</button>
         </div>
-        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box">
+        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
             <input type="range" id="difficulty-slider" min="1" max="5" value="3">
         </div>
@@ -741,5 +724,6 @@
     <div class="cg-fx-layer" id="fx-layer" aria-hidden="true"></div>
 
     <script src="checkers.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

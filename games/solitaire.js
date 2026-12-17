@@ -780,11 +780,16 @@ function computeLayout() {
     // Measure actual corner HUDs so cards never overlap HUD pills on mobile or desktop
     const hudTl = document.getElementById('hud-tl');
     const topbar = document.getElementById('topbar-actions');
+    const burger = document.getElementById('cg-mobile-burger');
     const hudBl = document.getElementById('hud-bl');
 
     let topClear = 56;
     if (hudTl) topClear = Math.max(topClear, hudTl.getBoundingClientRect().bottom + 10);
     if (topbar) topClear = Math.max(topClear, topbar.getBoundingClientRect().bottom + 10);
+    if (burger) {
+        const br = burger.getBoundingClientRect();
+        if (br.height > 0) topClear = Math.max(topClear, br.bottom + 10);
+    }
 
     let bottomClear = 54;
     if (hudBl) {

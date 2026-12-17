@@ -236,73 +236,20 @@
         }
 
         @media (pointer: coarse), (max-width: 780px) {
-            .cg-topbar-actions .cg-icon-btn {
-                width: 44px;
-                min-width: 44px;
-                height: 44px;
-            }
-            .cg-topbar-actions .cg-pill-btn {
-                min-height: 44px;
-                height: 44px;
-            }
-            .cg-topbar-actions .cg-pill-btn.cg-hub-btn {
-                width: 44px;
-                padding: 0;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 44px;
-                height: auto;
-            }
-            .cg-hud-tl .mode-btn {
-                min-height: 36px;
-            }
             .btn-share, .btn-close-win {
                 min-height: 44px;
             }
         }
 
-        @media (max-width: 680px) {
-            .cg-topbar-actions {
-                top: max(8px, env(safe-area-inset-top));
-                right: max(8px, env(safe-area-inset-right));
-                gap: 4px;
-                max-width: calc(100vw - 16px);
-            }
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 50px);
-                left: max(8px, env(safe-area-inset-left));
-                right: max(8px, env(safe-area-inset-right));
-                max-width: calc(100vw - 16px);
-                gap: 4px;
-            }
+        @media (max-width: 780px) {
             body[data-cg-fullscreen="1"] .game-panel {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 102px);
-            }
-            .cg-hud-tl .cg-stats-pill {
-                display: none;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px);
             }
         }
 
         @media (max-height: 500px) {
-            .cg-topbar-actions {
-                top: max(6px, env(safe-area-inset-top));
-                right: max(8px, env(safe-area-inset-right));
-                gap: 4px;
-            }
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                right: auto;
-                max-width: calc(100vw - 360px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 4px;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
-            .cg-hud-tl .cg-stats-pill { display: none; }
             body[data-cg-fullscreen="1"] .game-panel {
-                padding-top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 48px);
             }
         }
     </style>

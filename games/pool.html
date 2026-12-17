@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>8-Ball Pool · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/pool.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,11 +23,42 @@
             touch-action: none;
         }
 
-        .table-wrapper {
+        /* Dedicated stage container so forced-landscape rotates table, HUD, drawer & modals together */
+        #poolStage {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
             width: 100vw;
             height: 100dvh;
+            overflow: hidden;
+            z-index: 1;
+            transform-origin: 0 0;
+            --sa-top: max(10px, env(safe-area-inset-top, 0px));
+            --sa-right: max(10px, env(safe-area-inset-right, 0px));
+            --sa-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+            --sa-left: max(10px, env(safe-area-inset-left, 0px));
+        }
+
+        body.compact-hud #poolStage {
+            --sa-top: max(6px, env(safe-area-inset-top, 0px));
+            --sa-right: max(8px, env(safe-area-inset-right, 0px));
+            --sa-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+            --sa-left: max(8px, env(safe-area-inset-left, 0px));
+        }
+
+        /* When rotated 90deg CW (top of portrait phone is now local left) */
+        body.forced-landscape #poolStage {
+            --sa-top: max(6px, env(safe-area-inset-right, 0px));
+            --sa-right: max(8px, env(safe-area-inset-bottom, 0px));
+            --sa-bottom: max(6px, env(safe-area-inset-left, 0px));
+            --sa-left: max(8px, env(safe-area-inset-top, 0px));
+        }
+
+        .table-wrapper {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
             background: transparent;
             z-index: 1;
         }
@@ -40,11 +71,54 @@
             touch-action: none;
         }
 
+        /* Keep all HUD, actions, and overlays positioned relative to #poolStage (immune to 100vw portrait rules) */
+        #poolStage .cg-hud-tl {
+            position: absolute;
+            top: var(--sa-top);
+            left: var(--sa-left);
+            right: auto;
+            max-width: calc(100% - 240px);
+            z-index: 110;
+            gap: 0.42rem;
+            flex-wrap: wrap;
+        }
+
+        #poolStage .cg-hud-bl {
+            position: absolute;
+            bottom: var(--sa-bottom);
+            left: var(--sa-left);
+            max-width: calc(100% - 24px);
+            z-index: 110;
+            gap: 0.45rem;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+
+        #poolStage .cg-topbar-actions {
+            position: absolute;
+            top: var(--sa-top);
+            right: var(--sa-right);
+            max-width: calc(100% - 24px);
+            z-index: 120;
+        }
+
+        #poolStage .cg-overlay {
+            position: absolute;
+            inset: 0;
+            padding: var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);
+        }
+
+        #poolStage .cg-card {
+            max-height: calc(100% - 20px);
+            max-width: min(440px, calc(100% - 20px));
+            touch-action: pan-y;
+        }
+
         .cg-seg-pill {
             display: inline-flex;
             align-items: center;
-            min-height: 40px;
-            height: 40px;
+            min-height: 38px;
+            height: 38px;
             padding: 2px;
             gap: 3px;
             background: var(--bg-1);
@@ -64,7 +138,7 @@
         }
 
         .cg-seg-btn {
-            min-height: 36px;
+            min-height: 32px;
             min-width: 40px;
             height: 100%;
             padding: 0 0.5rem;
@@ -111,11 +185,12 @@
         .foul-badge {
             padding: 2px 6px;
             border-radius: 3px;
-            font-size: 0.64rem;
+            font-size: 0.62rem;
             font-weight: 800;
             background: var(--partial-dim);
             border: 1px solid var(--partial-yellow);
             color: var(--partial-ink);
+            white-space: nowrap;
         }
 
         .foul-badge[hidden] {
@@ -123,17 +198,12 @@
         }
 
         /* Bottom-Left Cue Spin & Trajectory Dock */
-        .cg-hud-bl {
-            gap: 0.45rem;
-            align-items: center;
-        }
-
         .spin-widget {
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            min-height: 46px;
-            height: 46px;
+            min-height: 44px;
+            height: 44px;
             padding: 4px 8px 4px 5px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -151,8 +221,8 @@
 
         .spin-pad {
             position: relative;
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             background: radial-gradient(circle at 35% 30%, #ffffff, #d5dbe3 75%, #a7b0be);
             border: 1.5px solid var(--line);
@@ -195,12 +265,12 @@
             background: var(--bg-2);
             border: 1px solid var(--line-soft);
             border-radius: 4px;
-            min-height: 36px;
+            min-height: 32px;
             min-width: 48px;
             padding: 0 0.45rem;
             color: var(--ink);
             font-family: var(--font-mono);
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
@@ -215,7 +285,8 @@
         }
 
         #turnStatusPill {
-            max-width: 170px;
+            max-width: 190px;
+            min-width: 0;
         }
 
         #statusMsg {
@@ -238,6 +309,14 @@
             font-weight: 700;
             color: var(--ink);
             box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .power-pill {
+                background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+            }
         }
 
         .power-track {
@@ -257,16 +336,16 @@
         }
 
         /* Bottom-Right Pocketed-Ball Rail Tray */
-        .cg-rail-tray {
-            position: fixed;
+        #poolStage .cg-rail-tray {
+            position: absolute;
             z-index: 110;
-            bottom: max(12px, env(safe-area-inset-bottom));
-            right: max(12px, env(safe-area-inset-right));
+            bottom: var(--sa-bottom);
+            right: var(--sa-right);
             display: flex;
             align-items: center;
             gap: 0.45rem;
             min-height: 36px;
-            max-width: min(360px, calc(100vw - 260px));
+            max-width: min(360px, calc(100% - 260px));
             padding: 4px 10px;
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
@@ -278,7 +357,7 @@
         }
 
         @supports (background: color-mix(in srgb, red 50%, transparent)) {
-            .cg-rail-tray {
+            #poolStage .cg-rail-tray {
                 background: color-mix(in srgb, var(--bg-1) 88%, transparent);
             }
         }
@@ -314,6 +393,7 @@
             box-shadow: inset -2px -2px 3px rgba(0,0,0,0.3), inset 1px 1px 2px rgba(255,255,255,0.45);
             position: relative;
             overflow: hidden;
+            flex-shrink: 0;
         }
 
         .tray-ball.stripe {
@@ -339,6 +419,383 @@
             align-items: center;
             justify-content: center;
             line-height: 1;
+        }
+
+        /* Compact Mobile Burger Button (shown only in compact-hud mode) */
+        .pool-menu-btn {
+            display: none;
+            position: absolute;
+            top: var(--sa-top);
+            right: var(--sa-right);
+            z-index: 130;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            min-height: 34px;
+            padding: 0;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-size: 0.92rem;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.24);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .pool-menu-btn {
+                background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+            }
+        }
+
+        .pool-menu-btn:hover,
+        .pool-menu-btn[aria-expanded="true"] {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* Clean Mobile Menu Drawer (lives inside #poolStage so it rotates cleanly) */
+        .pool-drawer {
+            position: absolute;
+            inset: 0;
+            z-index: 190;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.18s ease;
+        }
+
+        .pool-drawer.open {
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        .pool-drawer-backdrop {
+            position: absolute;
+            inset: 0;
+            background: var(--overlay);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+        }
+
+        .pool-drawer-panel {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: min(300px, 78%);
+            background: var(--bg-1);
+            border-left: var(--b-w) solid var(--line);
+            box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+            padding: var(--sa-top) var(--sa-right) var(--sa-bottom) 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            transform: translateX(100%);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pool-drawer.open .pool-drawer-panel {
+            transform: translateX(0);
+        }
+
+        .pool-drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding-bottom: 0.45rem;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .pool-drawer-title {
+            font-family: var(--font-display);
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .pool-drawer-close {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink);
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .pool-drawer-close:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .pool-drawer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .pool-drawer-section[hidden] {
+            display: none !important;
+        }
+
+        .pool-drawer-label {
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--ink-muted);
+        }
+
+        .pool-drawer-seg {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 4px;
+            padding: 3px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
+
+        .pool-drawer-seg-btn {
+            min-height: 32px;
+            padding: 0 0.4rem;
+            border: none;
+            border-radius: calc(var(--r-sm) - 2px);
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .pool-drawer-seg-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .pool-drawer-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.42rem;
+        }
+
+        .pool-drawer-btn {
+            min-height: 36px;
+            padding: 0.35rem 0.6rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            cursor: pointer;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+
+        .pool-drawer-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .pool-drawer-btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .pool-drawer-btn.full {
+            grid-column: 1 / -1;
+        }
+
+        .pool-drawer-vol {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pool-drawer-vol input[type="range"] {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .pool-drawer-themes {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 5px;
+        }
+
+        .pool-theme-swatch {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: var(--r-sm);
+            border: 2px solid var(--line-soft);
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .pool-theme-swatch.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        /* Stage-local toast for forced-landscape orientation */
+        .pool-stage-toasts {
+            position: absolute;
+            top: calc(var(--sa-top) + 42px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 220;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            pointer-events: none;
+            max-width: min(320px, calc(100% - 32px));
+        }
+
+        /* Compact Mobile HUD Mode (phones, touch, narrow or short landscape screens) */
+        body.compact-hud #poolStage .cg-topbar-actions {
+            display: none !important;
+        }
+
+        body.compact-hud #poolMenuBtn {
+            display: inline-flex;
+        }
+
+        body.compact-hud #modeSegGroup,
+        body.compact-hud #botDiffGroup,
+        body.compact-hud #btnTrajToggle {
+            display: none !important;
+        }
+
+        body.compact-hud #poolStage .cg-hud-tl {
+            max-width: calc(100% - 54px);
+            flex-wrap: nowrap;
+            gap: 0.28rem;
+        }
+
+        body.compact-hud #poolStage .cg-hud-tl .cg-hud-pill {
+            min-height: 30px;
+            height: 30px;
+            padding: 0 0.45rem;
+            font-size: 0.65rem;
+            gap: 0.26rem;
+        }
+
+        body.compact-hud #turnStatusPill {
+            max-width: min(175px, 34vw);
+            flex: 0 1 auto;
+        }
+
+        body.compact-hud.forced-landscape #turnStatusPill {
+            max-width: 190px;
+        }
+
+        body.compact-hud #poolStage .cg-hud-bl {
+            gap: 0.3rem;
+            max-width: calc(100% - 16px);
+        }
+
+        body.compact-hud .spin-widget {
+            min-height: 34px;
+            height: 34px;
+            padding: 2px 5px 2px 3px;
+            gap: 0.28rem;
+        }
+
+        body.compact-hud .spin-label {
+            display: none;
+        }
+
+        body.compact-hud .spin-pad {
+            width: 28px;
+            height: 28px;
+        }
+
+        body.compact-hud .spin-dot {
+            width: 7px;
+            height: 7px;
+        }
+
+        body.compact-hud .spin-reset {
+            min-height: 26px;
+            min-width: 40px;
+            padding: 0 0.32rem;
+            font-size: 0.61rem;
+        }
+
+        body.compact-hud .power-pill {
+            min-height: 34px;
+            height: 34px;
+            padding: 0 0.48rem;
+            font-size: 0.64rem;
+            gap: 0.35rem;
+        }
+
+        body.compact-hud .power-track {
+            width: 40px;
+            height: 6px;
+        }
+
+        body.compact-hud #poolStage .cg-rail-tray {
+            min-height: 28px;
+            height: 28px;
+            padding: 2px 6px;
+            max-width: calc(100% - 210px);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        body.compact-hud #poolStage .cg-rail-tray::-webkit-scrollbar {
+            display: none;
+        }
+
+        body.compact-hud #poolStage .cg-rail-tray.is-empty {
+            display: none;
+        }
+
+        body.compact-hud .tray-label {
+            display: none;
+        }
+
+        body.compact-hud .tray-balls {
+            flex-wrap: nowrap;
+            gap: 3px;
+        }
+
+        body.compact-hud .tray-ball {
+            width: 16px;
+            height: 16px;
+            font-size: 0.52rem;
+        }
+
+        body.compact-hud .tray-ball-num {
+            width: 9px;
+            height: 9px;
         }
 
         .cg-stats-grid {
@@ -384,248 +841,202 @@
         .cg-help-list strong {
             color: var(--ink);
         }
-
-        @media (max-width: 720px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                gap: 0.28rem;
-                max-width: calc(100vw - 16px);
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 36px;
-                height: 36px;
-                padding: 0 0.45rem;
-                font-size: 0.66rem;
-            }
-            #turnStatusPill {
-                max-width: 120px;
-            }
-            .cg-seg-pill {
-                min-height: 40px;
-                height: 40px;
-            }
-            .cg-seg-btn {
-                min-height: 36px;
-                min-width: 38px;
-                padding: 0 0.42rem;
-                font-size: 0.65rem;
-            }
-            .cg-hud-bl {
-                gap: 0.28rem;
-                max-width: calc(100vw - 16px);
-                flex-wrap: nowrap;
-            }
-            .spin-widget {
-                min-height: 44px;
-                height: 44px;
-                padding: 3px 5px 3px 4px;
-                gap: 0.32rem;
-            }
-            .spin-label {
-                display: none;
-            }
-            .spin-pad {
-                width: 36px;
-                height: 36px;
-            }
-            .spin-reset {
-                min-height: 36px;
-                min-width: 44px;
-                padding: 0 0.35rem;
-                font-size: 0.64rem;
-            }
-            #btnTrajToggle {
-                min-height: 40px;
-                height: 40px;
-                padding: 0 0.48rem;
-                font-size: 0.68rem;
-            }
-            .power-pill {
-                min-height: 40px;
-                height: 40px;
-                padding: 0 0.45rem;
-                font-size: 0.64rem;
-            }
-            .power-track {
-                width: 34px;
-            }
-            .cg-rail-tray {
-                bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px);
-                left: max(8px, env(safe-area-inset-left));
-                right: auto;
-                max-width: calc(100vw - 16px);
-                min-height: 30px;
-                padding: 3px 7px;
-            }
-        }
-
-        @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 275px);
-                gap: 0.24rem;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 38px;
-                height: 38px;
-                padding: 0 0.42rem;
-                font-size: 0.66rem;
-            }
-            #turnStatusPill {
-                max-width: 130px;
-            }
-            .cg-seg-pill {
-                min-height: 40px;
-                height: 40px;
-            }
-            .cg-seg-btn {
-                min-height: 36px;
-                min-width: 38px;
-                padding: 0 0.42rem;
-                font-size: 0.65rem;
-            }
-            .cg-hud-bl {
-                bottom: max(6px, env(safe-area-inset-bottom));
-                left: max(8px, env(safe-area-inset-left));
-                gap: 0.3rem;
-                max-width: calc(100vw - 260px);
-                flex-wrap: nowrap;
-            }
-            .spin-label {
-                display: none;
-            }
-            .spin-widget {
-                min-height: 44px;
-                height: 44px;
-                padding: 3px 5px 3px 4px;
-                gap: 0.32rem;
-            }
-            #btnTrajToggle,
-            .power-pill {
-                min-height: 40px;
-                height: 40px;
-                padding: 0 0.48rem;
-                font-size: 0.68rem;
-            }
-            .cg-rail-tray {
-                bottom: max(6px, env(safe-area-inset-bottom));
-                left: auto;
-                right: max(8px, env(safe-area-inset-right));
-                max-width: 240px;
-                min-height: 38px;
-                padding: 3px 8px;
-            }
-        }
     </style>
 </head>
 <body>
 
-    <div class="table-wrapper" id="canvasWrapper">
-        <canvas id="poolCanvas"></canvas>
-    </div>
+    <div id="poolStage">
+        <div class="table-wrapper" id="canvasWrapper">
+            <canvas id="poolCanvas"></canvas>
+        </div>
 
-    <div class="cg-hud-tl" id="hud-tl">
-        <div class="cg-hud-pill player-pill active-turn" id="p1Display">
-            <span>P1</span>
-            <span id="p1Type" class="ball-type-badge">OPEN</span>
-            <span id="p1Count">(7)</span>
-        </div>
-        <div class="cg-hud-pill" id="turnStatusPill">
-            <span id="statusMsg">Break Shot!</span>
-            <span id="foulBadge" class="foul-badge" hidden>BALL IN HAND</span>
-        </div>
-        <div class="cg-hud-pill player-pill" id="p2Display">
-            <span id="p2Name">Bot</span>
-            <span id="p2Type" class="ball-type-badge">OPEN</span>
-            <span id="p2Count">(7)</span>
-        </div>
-        <div class="cg-seg-pill" role="group" aria-label="Game Mode">
-            <button type="button" id="btnPvE" class="cg-seg-btn active">vs Bot</button>
-            <button type="button" id="btnPvP" class="cg-seg-btn">PvP</button>
-        </div>
-        <div class="cg-seg-pill" id="botDiffGroup" role="group" aria-label="Bot Difficulty">
-            <button type="button" id="diff-easy" class="cg-seg-btn">Easy</button>
-            <button type="button" id="diff-pro" class="cg-seg-btn active">Pro</button>
-            <button type="button" id="diff-shark" class="cg-seg-btn">Shark</button>
-        </div>
-    </div>
-
-    <div class="cg-hud-bl" id="hud-bl">
-        <div class="spin-widget" title="Drag or click to set cue ball English (spin)">
-            <div class="spin-pad" id="spinPad">
-                <div class="spin-dot" id="spinDot"></div>
+        <div class="cg-hud-tl" id="hud-tl">
+            <div class="cg-hud-pill player-pill active-turn" id="p1Display">
+                <span>P1</span>
+                <span id="p1Type" class="ball-type-badge">OPEN</span>
+                <span id="p1Count">(7)</span>
             </div>
-            <div class="spin-meta">
-                <span class="spin-label">English</span>
-                <button type="button" class="spin-reset" id="spinReset">Center</button>
+            <div class="cg-hud-pill" id="turnStatusPill">
+                <span id="statusMsg">Break Shot!</span>
+                <span id="foulBadge" class="foul-badge" hidden>BALL IN HAND</span>
+            </div>
+            <div class="cg-hud-pill player-pill" id="p2Display">
+                <span id="p2Name">Bot</span>
+                <span id="p2Type" class="ball-type-badge">OPEN</span>
+                <span id="p2Count">(7)</span>
+            </div>
+            <div class="cg-seg-pill" id="modeSegGroup" role="group" aria-label="Game Mode">
+                <button type="button" id="btnPvE" class="cg-seg-btn active">vs Bot</button>
+                <button type="button" id="btnPvP" class="cg-seg-btn">PvP</button>
+            </div>
+            <div class="cg-seg-pill" id="botDiffGroup" role="group" aria-label="Bot Difficulty">
+                <button type="button" id="diff-easy" class="cg-seg-btn">Easy</button>
+                <button type="button" id="diff-pro" class="cg-seg-btn active">Pro</button>
+                <button type="button" id="diff-shark" class="cg-seg-btn">Shark</button>
             </div>
         </div>
-        <button type="button" class="cg-pill-btn" id="btnTrajToggle" title="Toggle Aim Trajectory Length">
-            <i class="fa-solid fa-crosshairs"></i>
-            <span id="trajLabel">Long Pro</span>
+
+        <div class="cg-hud-bl" id="hud-bl">
+            <div class="spin-widget" title="Drag or click to set cue ball English (spin)">
+                <div class="spin-pad" id="spinPad">
+                    <div class="spin-dot" id="spinDot"></div>
+                </div>
+                <div class="spin-meta">
+                    <span class="spin-label">English</span>
+                    <button type="button" class="spin-reset" id="spinReset">Center</button>
+                </div>
+            </div>
+            <button type="button" class="cg-pill-btn" id="btnTrajToggle" title="Toggle Aim Trajectory Length">
+                <i class="fa-solid fa-crosshairs"></i>
+                <span id="trajLabel">Long Pro</span>
+            </button>
+            <div class="power-pill" id="powerPill">
+                <span id="powerText">0%</span>
+                <div class="power-track"><div class="power-fill" id="powerFill"></div></div>
+            </div>
+        </div>
+
+        <div class="cg-rail-tray is-empty" id="railTray" aria-label="Pocketed balls">
+            <span class="tray-label">Pocketed</span>
+            <div class="tray-balls" id="railTrayBalls">
+                <span style="font-family:var(--font-mono);font-size:0.66rem;color:var(--ink-muted);">—</span>
+            </div>
+        </div>
+
+        <!-- Desktop top-right actions (hidden in compact mobile HUD) -->
+        <div class="cg-topbar-actions" id="topbar-actions"></div>
+
+        <!-- Compact Mobile Burger Menu Button -->
+        <button type="button" class="pool-menu-btn" id="poolMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="poolMenuDrawer">
+            <i class="fa-solid fa-bars"></i>
         </button>
-        <div class="power-pill" id="powerPill">
-            <span id="powerText">0%</span>
-            <div class="power-track"><div class="power-fill" id="powerFill"></div></div>
-        </div>
-    </div>
 
-    <div class="cg-rail-tray" id="railTray" aria-label="Pocketed balls">
-        <span class="tray-label">Pocketed</span>
-        <div class="tray-balls" id="railTrayBalls">
-            <span style="font-family:var(--font-mono);font-size:0.66rem;color:var(--ink-muted);">—</span>
-        </div>
-    </div>
+        <!-- Stage-local toast slot for forced-landscape mode -->
+        <div class="pool-stage-toasts" id="stageToastContainer" aria-live="polite"></div>
 
-    <div class="cg-topbar-actions" id="topbar-actions"></div>
-
-    <!-- Game Over Overlay -->
-    <div id="gameOverOverlay" class="cg-overlay" aria-hidden="true">
-        <div class="cg-card">
-            <div class="cg-card-title" id="winnerText"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> Player 1 Wins!</div>
-            <p class="cg-card-sub" id="winnerSub">Rack cleared cleanly.</p>
-            <div class="cg-btn-row">
-                <button type="button" id="btnRestart" class="cg-btn-primary"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Stats Overlay -->
-    <div id="statsOverlay" class="cg-overlay" aria-hidden="true">
-        <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> 8-Ball Pool Stats</div>
-            <div class="cg-stats-grid">
-                <div class="cg-stat-box">
-                    <span class="cg-stat-label">P1 Wins</span>
-                    <span class="cg-stat-val" id="stat-pool-wins">0</span>
+        <!-- Mobile Menu Drawer -->
+        <div class="pool-drawer" id="poolMenuDrawer" aria-hidden="true">
+            <div class="pool-drawer-backdrop" id="poolMenuBackdrop"></div>
+            <aside class="pool-drawer-panel" role="dialog" aria-label="Pool Menu">
+                <div class="pool-drawer-head">
+                    <span class="pool-drawer-title">8-Ball Pool</span>
+                    <button type="button" class="pool-drawer-close" id="poolMenuClose" aria-label="Close menu">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
-                <div class="cg-stat-box">
-                    <span class="cg-stat-label">Matches Played</span>
-                    <span class="cg-stat-val" id="stat-pool-games">0</span>
+
+                <div class="pool-drawer-section">
+                    <span class="pool-drawer-label">Mode</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Game Mode">
+                        <button type="button" id="drawerBtnPvE" class="pool-drawer-seg-btn active">vs Bot</button>
+                        <button type="button" id="drawerBtnPvP" class="pool-drawer-seg-btn">PvP</button>
+                    </div>
+                </div>
+
+                <div class="pool-drawer-section" id="drawerDiffSection">
+                    <span class="pool-drawer-label">Bot Difficulty</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Bot Difficulty">
+                        <button type="button" id="drawerDiffEasy" class="pool-drawer-seg-btn">Easy</button>
+                        <button type="button" id="drawerDiffPro" class="pool-drawer-seg-btn active">Pro</button>
+                        <button type="button" id="drawerDiffShark" class="pool-drawer-seg-btn">Shark</button>
+                    </div>
+                </div>
+
+                <div class="pool-drawer-section">
+                    <span class="pool-drawer-label">Aim Guide</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Trajectory Guide">
+                        <button type="button" id="drawerTrajLong" class="pool-drawer-seg-btn active">Long Pro</button>
+                        <button type="button" id="drawerTrajShort" class="pool-drawer-seg-btn">Short</button>
+                    </div>
+                </div>
+
+                <div class="pool-drawer-section">
+                    <span class="pool-drawer-label">Sound</span>
+                    <div class="pool-drawer-vol">
+                        <button type="button" id="drawerSoundBtn" class="pool-drawer-btn" style="flex-shrink:0;min-width:86px;">
+                            <i class="fa-solid fa-volume-high" id="drawerSoundIcon"></i>
+                            <span id="drawerSoundLabel">On</span>
+                        </button>
+                        <input type="range" id="drawerVolSlider" class="cg-volume-slider" min="0" max="100" step="1" value="70" aria-label="Master volume">
+                        <span id="drawerVolVal" class="cg-volume-val">70%</span>
+                    </div>
+                </div>
+
+                <div class="pool-drawer-section" id="drawerThemeSection">
+                    <span class="pool-drawer-label">Theme</span>
+                    <div class="pool-drawer-themes" id="drawerThemeGrid"></div>
+                </div>
+
+                <div class="pool-drawer-section">
+                    <span class="pool-drawer-label">Actions</span>
+                    <div class="pool-drawer-actions">
+                        <button type="button" id="drawerRestartBtn" class="pool-drawer-btn primary">
+                            <i class="fa-solid fa-rotate-right"></i> Restart
+                        </button>
+                        <button type="button" id="drawerFullscreenBtn" class="pool-drawer-btn">
+                            <i class="fa-solid fa-expand" id="drawerFullscreenIcon"></i>
+                            <span id="drawerFullscreenLabel">Fullscreen</span>
+                        </button>
+                        <button type="button" id="drawerStatsBtn" class="pool-drawer-btn">
+                            <i class="fa-solid fa-chart-simple"></i> Stats
+                        </button>
+                        <button type="button" id="drawerHelpBtn" class="pool-drawer-btn">
+                            <i class="fa-regular fa-circle-question"></i> Guide
+                        </button>
+                        <a href="../index.html" id="drawerHubLink" class="pool-drawer-btn full">
+                            <i class="fa-solid fa-house"></i> Back to Hub
+                        </a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverOverlay" class="cg-overlay" aria-hidden="true">
+            <div class="cg-card">
+                <div class="cg-card-title" id="winnerText"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> Player 1 Wins!</div>
+                <p class="cg-card-sub" id="winnerSub">Rack cleared cleanly.</p>
+                <div class="cg-btn-row">
+                    <button type="button" id="btnRestart" class="cg-btn-primary"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
                 </div>
             </div>
-            <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="statsCloseBtn">Close</button>
-                <button type="button" class="cg-btn-ghost" id="statsResetBtn">Reset Stats</button>
+        </div>
+
+        <!-- Stats Overlay -->
+        <div id="statsOverlay" class="cg-overlay" aria-hidden="true">
+            <div class="cg-card">
+                <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> 8-Ball Pool Stats</div>
+                <div class="cg-stats-grid">
+                    <div class="cg-stat-box">
+                        <span class="cg-stat-label">P1 Wins</span>
+                        <span class="cg-stat-val" id="stat-pool-wins">0</span>
+                    </div>
+                    <div class="cg-stat-box">
+                        <span class="cg-stat-label">Matches Played</span>
+                        <span class="cg-stat-val" id="stat-pool-games">0</span>
+                    </div>
+                </div>
+                <div class="cg-btn-row">
+                    <button type="button" class="cg-btn-primary" id="statsCloseBtn">Close</button>
+                    <button type="button" class="cg-btn-ghost" id="statsResetBtn">Reset Stats</button>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Help Overlay -->
-    <div id="helpOverlay" class="cg-overlay" aria-hidden="true">
-        <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> 8-Ball Pool Guide</div>
-            <div class="cg-help-list">
-                <div><strong>Aim & Shoot:</strong> Drag back from anywhere on the table to aim and set shot power, then release. Press <strong>Esc</strong> or right-click while aiming to cancel.</div>
-                <div><strong>Ball in Hand:</strong> On the break or after an opponent foul, drag the cue ball directly to any open spot (behind the head string on break).</div>
-                <div><strong>Cue Spin (English):</strong> Click or drag the bottom-left cue ball to add Top (follow), Back (draw), or Side spin off cushions.</div>
-                <div><strong>Trajectory:</strong> Toggle between <strong>Long Pro</strong> (extended guide + pocket lock) and <strong>Short</strong> challenge guide.</div>
-                <div><strong>8-Ball Rules:</strong> Sink all 7 of your group (Solids 1–7 or Stripes 9–15), then legally pocket the 8-ball without scratching.</div>
-            </div>
-            <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="helpCloseBtn">Got It</button>
+        <!-- Help Overlay -->
+        <div id="helpOverlay" class="cg-overlay" aria-hidden="true">
+            <div class="cg-card">
+                <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> 8-Ball Pool Guide</div>
+                <div class="cg-help-list">
+                    <div><strong>Aim & Shoot:</strong> Drag back from anywhere on the table to aim and set shot power, then release. Press <strong>Esc</strong> or right-click while aiming to cancel.</div>
+                    <div><strong>Ball in Hand:</strong> On the break or after an opponent foul, drag the cue ball directly to any open spot (behind the head string on break).</div>
+                    <div><strong>Cue Spin (English):</strong> Click or drag the bottom-left cue ball to add Top (follow), Back (draw), or Side spin off cushions.</div>
+                    <div><strong>Trajectory:</strong> Toggle between <strong>Long Pro</strong> (extended guide + pocket lock) and <strong>Short</strong> challenge guide.</div>
+                    <div><strong>8-Ball Rules:</strong> Sink all 7 of your group (Solids 1–7 or Stripes 9–15), then legally pocket the 8-ball without scratching.</div>
+                </div>
+                <div class="cg-btn-row">
+                    <button type="button" class="cg-btn-primary" id="helpCloseBtn">Got It</button>
+                </div>
             </div>
         </div>
     </div>

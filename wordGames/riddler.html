@@ -524,6 +524,12 @@
             }
         }
 
+        @media (max-width: 780px) {
+            body.atelier-mobile-nav .riddler-workspace {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+            }
+        }
+
         @media (max-width: 420px) {
             .riddler-workspace {
                 padding-left: 0.35rem;
@@ -538,26 +544,6 @@
             :root {
                 --r-tile: clamp(24px, 5.8dvh, 32px);
                 --r-key-h: 36px;
-            }
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 320px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 0.3rem;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
-            .cg-hud-tl .cg-seg {
-                height: auto;
-                min-height: 36px;
-            }
-            .cg-hud-tl .cg-seg-btn {
-                min-height: 36px;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 36px;
-                height: 36px;
             }
             .riddler-workspace {
                 grid-template-columns: minmax(220px, 285px) minmax(280px, 1fr);

@@ -197,30 +197,20 @@
             }
         }
 
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.3rem;
-            }
+        @media (max-width: 780px) {
             .cg-hud-pill {
                 height: 32px;
-                padding: 0 0.52rem;
+                min-height: 32px;
+                padding: 0 0.5rem;
                 font-size: 0.68rem;
                 gap: 0.3rem;
             }
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 276px);
-                gap: 0.28rem;
-            }
             .cg-hud-pill {
                 height: 30px;
+                min-height: 30px;
                 padding: 0 0.45rem;
                 font-size: 0.65rem;
             }
@@ -235,6 +225,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body data-cg-no-stars="1">
     <div class="cg-hud-tl">
@@ -319,5 +310,6 @@
     </div>
 
     <script src="dino.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

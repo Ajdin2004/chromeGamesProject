@@ -627,22 +627,12 @@
                 height: 100dvh;
                 overflow: hidden;
             }
-            .cg-hud-tl {
-                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-                max-width: calc(100vw - 24px);
-                gap: 0.32rem;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                height: 30px;
-                padding: 0 0.55rem;
-                font-size: 0.68rem;
-            }
             .sl-workspace {
                 height: 100%;
                 max-height: 100%;
                 overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: 6.5rem !important;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px) !important;
                 padding-bottom: 0.65rem !important;
             }
             .result-panel { grid-template-columns: 76px 1fr; }
@@ -650,25 +640,17 @@
             .result-play { grid-column: 1 / -1; width: 100%; }
             .guess-area { flex-wrap: wrap; }
             .input-wrapper { flex: 1 1 100%; }
-            .skip-btn, .guess-btn { flex: 1; }
+            .input-wrapper input { font-size: 1rem; min-height: 44px; }
+            .skip-btn, .guess-btn { flex: 1; min-height: 44px; }
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 260px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 0.3rem;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
             .sl-workspace {
                 height: 100%;
                 max-height: 100%;
                 overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: calc(max(6px, env(safe-area-inset-top)) + 52px) !important;
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 48px) !important;
                 padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
                 gap: 0.4rem !important;
             }

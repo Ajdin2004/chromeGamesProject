@@ -30,29 +30,36 @@
 
         html, body {
             width: 100%;
+            max-width: 100%;
             height: 100%;
+            height: var(--vvh, 100dvh);
             margin: 0;
             padding: 0;
             overflow: hidden;
+            overflow-x: hidden;
             background: #060a14;
+            overscroll-behavior: none;
         }
 
         /* Full-bleed live rocket & space canvas */
         #space-canvas {
             position: fixed;
             inset: 0;
-            width: 100vw;
-            height: 100dvh;
+            width: 100%;
+            height: 100%;
             display: block;
             z-index: 0;
+            pointer-events: none;
         }
 
         /* Fullscreen HUD shell layered over the canvas */
         .launch-shell {
             position: relative;
             z-index: 10;
-            width: 100vw;
-            height: 100dvh;
+            width: 100%;
+            max-width: 100%;
+            height: 100%;
+            height: var(--vvh, 100dvh);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -62,6 +69,7 @@
                      max(0.95rem, env(safe-area-inset-left));
             pointer-events: none;
             gap: 0.75rem;
+            overflow: hidden;
         }
 
         .launch-shell > *,
@@ -74,9 +82,13 @@
 
         /* ---- Top Floating Mission Bar ---- */
         .header-bar.launch-topbar {
+            position: relative;
+            top: auto;
+            z-index: 95;
             max-width: none;
             width: 100%;
             margin: 0;
+            flex-shrink: 0;
             background: rgba(13, 16, 24, 0.84);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
@@ -84,7 +96,218 @@
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
         }
 
+        .header-bar.launch-topbar .header-controls {
+            display: flex;
+        }
+
         .header-title em { font-style: normal; color: var(--accent); font-weight: 700; }
+
+        .mobile-mode-pill {
+            display: none;
+            align-items: center;
+            padding: 0.18rem 0.48rem;
+            border-radius: 99px;
+            border: 1px solid rgba(249, 115, 22, 0.48);
+            background: rgba(249, 115, 22, 0.16);
+            color: #fed7aa;
+            font: 800 0.6rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid rgba(255, 255, 255, 0.18);
+            background: rgba(24, 28, 40, 0.92);
+            color: #f8fafc;
+            font-size: 1.05rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+        }
+        .mobile-menu-btn:hover,
+        .mobile-menu-btn[aria-expanded="true"] {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: #fed7aa;
+        }
+
+        /* ---- Mobile Burger Menu Backdrop & Drawer ---- */
+        .mobile-menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 115;
+            background: rgba(4, 7, 14, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .mobile-menu-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .mobile-menu-drawer {
+            position: fixed;
+            top: calc(max(0.55rem, env(safe-area-inset-top)) + 58px);
+            right: max(0.6rem, env(safe-area-inset-right));
+            z-index: 120;
+            width: min(300px, calc(100vw - 1.2rem));
+            max-height: calc(var(--vvh, 100dvh) - max(0.55rem, env(safe-area-inset-top)) - 74px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: rgba(13, 17, 27, 0.97);
+            border: var(--b-w) solid rgba(255, 255, 255, 0.16);
+            border-radius: var(--r-md);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.97);
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .mobile-menu-drawer.open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .drawer-stats-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+        }
+        .drawer-stat-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+            padding: 0.48rem 0.62rem;
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .drawer-stat-label {
+            font: 700 0.58rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #94a3b8;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .drawer-stat-label i { color: var(--accent); }
+        .drawer-stat-val {
+            font: 800 0.9rem var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            color: #f8fafc;
+        }
+
+        .drawer-mode-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.35rem;
+            padding: 4px;
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .drawer-mode-btn {
+            min-height: 44px;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: #94a3b8;
+            font: 800 0.74rem var(--font-body);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .drawer-mode-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .drawer-nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            width: 100%;
+            min-height: 44px;
+            padding: 0.55rem 0.75rem;
+            border-radius: var(--r-sm);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            background: rgba(24, 28, 40, 0.85);
+            color: #f8fafc;
+            text-decoration: none;
+            font: 700 0.84rem var(--font-body);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .drawer-item:hover,
+        .drawer-item:active {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.14);
+        }
+        .drawer-item-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .drawer-item-left i {
+            width: 18px;
+            text-align: center;
+            color: var(--cyan);
+            font-size: 0.92rem;
+        }
+        .drawer-item.is-hub .drawer-item-left i { color: #cbd5e1; }
+        .drawer-item.is-ach .drawer-item-left i { color: var(--gold); }
+        .drawer-pill {
+            font: 700 0.68rem var(--font-mono);
+            padding: 0.18rem 0.48rem;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+        }
+        .drawer-pill.gold {
+            background: rgba(250, 204, 21, 0.14);
+            border-color: rgba(250, 204, 21, 0.45);
+            color: #fef08a;
+        }
+        .drawer-pill.muted {
+            background: var(--wrong-dim);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+        }
+
+        /* Mobile live sky viewport spacer (hidden on desktop) */
+        .mobile-sky-stage {
+            display: none;
+            width: 100%;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
 
         .btn-ach {
             display: inline-flex;
@@ -648,6 +871,20 @@
             border: 1px solid rgba(255, 255, 255, 0.22);
             color: #f8fafc;
         }
+        .autocomplete-chip .chip-tap {
+            display: none;
+            flex-shrink: 0;
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 0.08rem 0.34rem;
+            border-radius: 3px;
+            background: rgba(249, 115, 22, 0.28);
+            border: 1px solid rgba(249, 115, 22, 0.55);
+            color: #fff7ed;
+        }
         .autocomplete-chip.hidden {
             opacity: 0;
             transform: translateY(-50%) scale(0.94);
@@ -773,18 +1010,19 @@
             gap: 0.5rem;
             flex-wrap: wrap;
         }
-        .reveal-answer-wrap { display: flex; flex-direction: column; gap: 0.1rem; }
+        .reveal-answer-wrap { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
         .reveal-kicker {
             font: 700 0.62rem var(--font-mono);
             text-transform: uppercase;
             letter-spacing: 0.8px;
             color: #94a3b8;
         }
-        .reveal-answer { font-size: 1.05rem; font-weight: 800; color: #f8fafc; }
+        .reveal-answer { font-size: 1.05rem; font-weight: 800; color: #f8fafc; overflow-wrap: anywhere; }
         .reveal-meters {
             font: 800 1.25rem var(--font-mono);
             font-variant-numeric: tabular-nums;
             color: var(--gold);
+            flex-shrink: 0;
         }
         .reveal-card.missed .reveal-meters { color: var(--wrong-red); }
 
@@ -806,10 +1044,11 @@
 
         .benchmarks-row {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.5rem;
         }
         .benchmark-box {
+            min-width: 0;
             background: rgba(11, 14, 22, 0.85);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: var(--r-sm);
@@ -826,7 +1065,7 @@
             color: #94a3b8;
         }
         .benchmark-box.gem .benchmark-label { color: var(--gold); }
-        .benchmark-val { font-size: 0.8rem; font-weight: 700; color: #f8fafc; }
+        .benchmark-val { font-size: 0.8rem; font-weight: 700; color: #f8fafc; overflow-wrap: anywhere; }
         .benchmark-depth { font: 700 0.7rem var(--font-mono); color: var(--cyan); }
 
         .btn-next-burn {
@@ -1009,28 +1248,410 @@
         }
         .tier-stat-cell strong { font-family: var(--font-mono); color: var(--ink); }
 
-        @media (max-width: 960px) {
-            html, body { overflow: auto; }
-            .launch-shell { height: auto; min-height: 100dvh; }
+        .modal-card {
+            max-height: min(88dvh, calc(var(--vvh, 100dvh) - 2rem));
+        }
+        .modal-card .stat-cell {
+            min-width: 0;
+            overflow: hidden;
+        }
+        .modal-card .stat-cell .stat-num {
+            font-size: clamp(0.86rem, 2.4vw, 1.2rem);
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        /* ---- Tablet (781px - 960px): compact 3-column layout ---- */
+        @media (max-width: 960px) and (min-width: 781px) {
+            .flight-ruler-card { width: 186px; padding: 0.65rem 0.7rem; }
+            .altitude-readout { font-size: 1.22rem; }
+            .mission-deck { width: min(365px, 44vw); padding: 0.9rem; }
+            .header-bar.launch-topbar { padding: 0.55rem 0.7rem; gap: 0.45rem; }
+            .header-bar.launch-topbar .stats-bar { display: none; }
+        }
+
+        /* ---- Mobile Portrait & Small Screens (<= 780px) ---- */
+        @media (max-width: 780px) {
+            .launch-shell {
+                padding: max(0.45rem, env(safe-area-inset-top))
+                         max(0.55rem, env(safe-area-inset-right))
+                         max(0.5rem, env(safe-area-inset-bottom))
+                         max(0.55rem, env(safe-area-inset-left));
+                gap: 0.4rem;
+                justify-content: flex-start;
+            }
+
+            /* Compact single-row top bar with burger menu button */
+            .header-bar.launch-topbar {
+                flex-wrap: nowrap;
+                padding: 0.32rem 0.42rem 0.32rem 0.65rem;
+                gap: 0.5rem;
+                min-height: 52px;
+            }
+            .header-bar.launch-topbar .desktop-hub-btn,
+            .header-bar.launch-topbar .header-controls {
+                display: none !important;
+            }
+            .header-bar.launch-topbar .header-left {
+                gap: 0.45rem;
+                flex: 1;
+                min-width: 0;
+            }
+            .header-bar.launch-topbar .header-title {
+                font-size: 0.96rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .mobile-mode-pill { display: inline-flex; }
+            .mobile-menu-btn { display: inline-flex; }
+
+            .toast-layer {
+                top: calc(max(0.45rem, env(safe-area-inset-top)) + 56px);
+                width: calc(100% - 1.2rem);
+                max-width: 400px;
+            }
+            .stage-callout {
+                max-width: 100%;
+                font-size: 0.62rem;
+                padding: 0.3rem 0.65rem;
+                text-align: center;
+                white-space: normal;
+            }
+            .ach-toast {
+                padding: 0.46rem 0.72rem;
+                gap: 0.55rem;
+            }
+            .ach-toast-title { font-size: 0.82rem; }
+            .ach-toast-desc { font-size: 0.7rem; }
+
+            /* Live rocket sky stage spacer */
+            .mobile-sky-stage {
+                display: block;
+                height: clamp(128px, 25dvh, 225px);
+                min-height: 118px;
+                transition: height 0.18s ease;
+            }
+
+            /* Bottom docked telemetry + scrollable mission deck */
             .mission-hud-row {
+                flex: 1;
+                min-height: 0;
                 flex-direction: column;
                 align-items: stretch;
-                justify-content: flex-end;
-                padding-top: 250px;
+                justify-content: flex-start;
+                gap: 0.4rem;
+                overflow: hidden;
             }
-            .flight-ruler-card { width: 100%; max-height: none; }
+
+            /* Ultra-compact horizontal telemetry ribbon */
+            .flight-ruler-card {
+                width: 100%;
+                max-height: none;
+                flex-shrink: 0;
+                padding: 0.44rem 0.62rem;
+                gap: 0.36rem;
+                border-radius: var(--r-md);
+            }
+            .telemetry-top {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: nowrap;
+                gap: 0.45rem;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                padding-bottom: 0.32rem;
+            }
+            .stage-pill {
+                font-size: 0.56rem;
+                padding: 0.16rem 0.38rem;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .altitude-readout {
+                font-size: 1.02rem;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .zone-name-label {
+                font-size: 0.64rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                min-width: 0;
+                text-align: right;
+                flex: 1;
+            }
             .milestone-list {
                 flex-direction: row;
-                flex-wrap: wrap;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
                 padding-left: 0;
-                gap: 0.4rem;
+                gap: 0.3rem;
             }
-            .milestone-track-line, .milestone-track-fill, .milestone-row::before { display: none; }
-            .mission-deck { width: 100%; max-height: none; }
+            .milestone-list::-webkit-scrollbar { display: none; }
+            .milestone-track-line,
+            .milestone-track-fill,
+            .milestone-row::before { display: none; }
+            .milestone-row {
+                flex-shrink: 0;
+                font-size: 0.6rem;
+                padding: 0.16rem 0.4rem;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                background: rgba(255, 255, 255, 0.03);
+                border-radius: 99px;
+                gap: 0.25rem;
+            }
+            .milestone-row.reached {
+                border-color: rgba(250, 204, 21, 0.42);
+                background: rgba(250, 204, 21, 0.09);
+            }
+            .milestone-row.current {
+                border-color: var(--cyan);
+                background: rgba(56, 189, 248, 0.18);
+            }
+            .milestone-km { font-size: 0.56rem; }
+
+            /* Scrollable Mission Deck */
+            .mission-deck {
+                width: 100%;
+                flex: 1;
+                min-height: 0;
+                max-height: none;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                padding: 0.72rem;
+                gap: 0.58rem;
+            }
+
+            /* Compact Start Card so it fits cleanly without scrolling */
+            .start-card { gap: 0.55rem; padding: 0.15rem 0.1rem; }
+            .start-emblem { width: 44px; height: 44px; border-radius: 10px; font-size: 1.25rem; }
+            .start-title { font-size: 1.15rem; }
+            .start-desc { font-size: 0.82rem; line-height: 1.42; }
+            .start-pills { gap: 0.35rem; }
+            .start-pill { font-size: 0.62rem; padding: 0.22rem 0.46rem; }
+            .btn-launch-start { padding: 0.76rem 1rem; font-size: 0.86rem; min-height: 46px; }
+
+            /* Active Run UI */
+            .run-ui { gap: 0.52rem; }
+            .run-status-row { gap: 0.4rem; flex-wrap: nowrap; }
+            .run-progress { gap: 0.35rem; font-size: 0.7rem; min-width: 0; }
+            .burn-dots { gap: 0.18rem; }
+            .burn-dot { width: 13px; height: 6px; }
+            .timer-pill { font-size: 0.74rem; padding: 0.18rem 0.46rem; flex-shrink: 0; }
+
+            .prompt-box { padding: 0.68rem 0.78rem; gap: 0.36rem; }
+            .cat-pill { font-size: 0.6rem; padding: 0.15rem 0.42rem; }
+            .btn-hint-toggle { font-size: 0.64rem; padding: 0.22rem 0.48rem; min-height: 30px; }
+            .prompt-question { font-size: 0.96rem; line-height: 1.32; }
+            .hint-banner { font-size: 0.74rem; padding: 0.35rem 0.52rem; }
+
+            /* 16px input font prevents iOS Safari auto-zoom on focus */
+            .answer-form { gap: 0.3rem; }
+            .answer-form .input-box { gap: 0.4rem; }
+            .answer-form input,
+            .answer-ghost {
+                font-size: 16px;
+                padding: 0.64rem 0.76rem;
+            }
+            .answer-form input { min-height: 46px; }
+
+            /* Touch-friendly autocomplete chip */
+            .autocomplete-chip {
+                right: 0.35rem;
+                min-height: 32px;
+                max-width: 62%;
+                padding: 0.24rem 0.5rem;
+                font-size: 0.74rem;
+                border-radius: 6px;
+            }
+            .autocomplete-chip .chip-kbd { display: none; }
+            .autocomplete-chip .chip-tap { display: inline-flex; align-items: center; }
+
+            .btn-submit {
+                min-height: 46px;
+                padding: 0 0.82rem;
+                font-size: 0.8rem;
+            }
+            .feedback-toast { min-height: 1rem; font-size: 0.72rem; }
+
+            /* Burn flight banner */
+            .burn-flight-banner { padding: 0.52rem 0.65rem; gap: 0.45rem; }
+            .burn-flight-title { font-size: 0.62rem; }
+            .burn-flight-target { font-size: 0.78rem; }
+            .btn-skip-burn {
+                min-height: 38px;
+                padding: 0.36rem 0.62rem;
+                font-size: 0.7rem;
+                flex-shrink: 0;
+            }
+            .btn-skip-burn kbd { display: none; }
+
+            /* Reveal card */
+            .reveal-card { padding: 0.7rem; gap: 0.52rem; }
+            .reveal-answer { font-size: 0.96rem; }
+            .reveal-meters { font-size: 1.12rem; }
+            .benchmark-box { padding: 0.42rem 0.5rem; }
+            .benchmark-val { font-size: 0.76rem; }
+            .btn-next-burn { min-height: 44px; padding: 0.65rem 0.85rem; font-size: 0.8rem; }
+
+            .flight-history { max-height: 92px; }
+            .history-row { padding: 0.3rem 0.48rem; font-size: 0.72rem; }
+
+            /* Modals on small phones */
+            .ach-grid { max-height: 50dvh; }
+            .summary-alt { font-size: 1.7rem; }
+            .summary-log { max-height: 145px; }
+        }
+
+        /* ---- On-Screen Mobile Keyboard Open State (Portrait) ---- */
+        @media (max-width: 780px) and (orientation: portrait) {
+            body.kb-open .launch-shell {
+                gap: 0.28rem;
+                padding-top: max(0.3rem, env(safe-area-inset-top));
+                padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+            }
+            body.kb-open .header-bar.launch-topbar {
+                min-height: 44px;
+                padding: 0.2rem 0.35rem 0.2rem 0.55rem;
+            }
+            body.kb-open .mobile-menu-btn {
+                width: 38px;
+                height: 38px;
+                min-width: 38px;
+                min-height: 38px;
+            }
+            body.kb-open .mobile-sky-stage {
+                height: 62px;
+                min-height: 54px;
+            }
+            body.kb-open .flight-ruler-card {
+                padding: 0.28rem 0.55rem;
+                gap: 0;
+            }
+            body.kb-open .telemetry-top {
+                border-bottom: none;
+                padding-bottom: 0;
+            }
+            body.kb-open .milestone-list,
+            body.kb-open .flight-history {
+                display: none;
+            }
+            body.kb-open .mission-deck {
+                padding: 0.52rem 0.62rem;
+                gap: 0.38rem;
+            }
+            body.kb-open .prompt-box {
+                padding: 0.48rem 0.62rem;
+                gap: 0.24rem;
+            }
+            body.kb-open .prompt-question {
+                font-size: 0.88rem;
+                line-height: 1.26;
+            }
+        }
+
+        /* ---- Compact Landscape Phones (e.g. 667x375, 844x390, 915x412) ---- */
+        @media (orientation: landscape) and (max-height: 520px) {
+            .launch-shell {
+                padding: max(0.35rem, env(safe-area-inset-top))
+                         max(0.6rem, env(safe-area-inset-right))
+                         max(0.4rem, env(safe-area-inset-bottom))
+                         max(0.6rem, env(safe-area-inset-left));
+                gap: 0.4rem;
+                justify-content: flex-start;
+            }
+            .header-bar.launch-topbar {
+                flex-wrap: nowrap;
+                min-height: 46px;
+                padding: 0.24rem 0.4rem 0.24rem 0.65rem;
+                gap: 0.5rem;
+            }
+            .header-bar.launch-topbar .desktop-hub-btn,
+            .header-bar.launch-topbar .header-controls {
+                display: none !important;
+            }
+            .header-bar.launch-topbar .header-left { flex: 1; min-width: 0; gap: 0.45rem; }
+            .header-bar.launch-topbar .header-title { font-size: 0.94rem; white-space: nowrap; }
+            .mobile-mode-pill { display: inline-flex; }
+            .mobile-menu-btn { display: inline-flex; width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+            .mobile-menu-drawer {
+                top: calc(max(0.35rem, env(safe-area-inset-top)) + 52px);
+            }
+            .mobile-sky-stage { display: none !important; }
+
+            .mission-hud-row {
+                flex: 1;
+                min-height: 0;
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.65rem;
+                overflow: hidden;
+            }
+            .flight-ruler-card {
+                width: min(215px, 30vw);
+                max-height: 100%;
+                padding: 0.42rem 0.56rem;
+                gap: 0.3rem;
+                flex-shrink: 0;
+            }
+            .telemetry-top {
+                flex-direction: column;
+                align-items: flex-start;
+                border-bottom: none;
+                padding-bottom: 0;
+                gap: 0.16rem;
+            }
+            .stage-pill { font-size: 0.54rem; padding: 0.14rem 0.34rem; }
+            .altitude-readout { font-size: 1rem; }
+            .zone-name-label { font-size: 0.62rem; text-align: left; }
+            .milestone-list { display: none; }
+
+            .mission-deck {
+                width: min(440px, 55vw);
+                flex: 0 0 auto;
+                height: 100%;
+                max-height: 100%;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 0.65rem 0.75rem;
+                gap: 0.45rem;
+            }
+            .start-card { gap: 0.45rem; padding: 0.1rem; }
+            .start-emblem { display: none; }
+            .start-title { font-size: 1.05rem; }
+            .start-desc { font-size: 0.78rem; line-height: 1.35; }
+            .btn-launch-start { padding: 0.62rem 0.9rem; min-height: 42px; font-size: 0.82rem; }
+            .prompt-box { padding: 0.55rem 0.68rem; gap: 0.3rem; }
+            .prompt-question { font-size: 0.9rem; line-height: 1.28; }
+            .answer-form input, .answer-ghost { font-size: 16px; padding: 0.55rem 0.7rem; }
+            .answer-form input { min-height: 42px; }
+            .btn-submit { min-height: 42px; padding: 0 0.8rem; }
+            .autocomplete-chip .chip-kbd { display: none; }
+            .autocomplete-chip .chip-tap { display: inline-flex; }
+            .btn-skip-burn kbd { display: none; }
+        }
+
+        @media (pointer: coarse) {
+            .autocomplete-chip .chip-kbd { display: none; }
+            .autocomplete-chip .chip-tap { display: inline-flex; align-items: center; }
         }
 
         @media (max-width: 520px) {
-            .ach-grid, .benchmarks-row { grid-template-columns: 1fr; }
+            .ach-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 360px) {
+            .header-bar.launch-topbar .header-title { font-size: 0.88rem; }
+            .mobile-mode-pill { font-size: 0.55rem; padding: 0.14rem 0.38rem; }
+            .burn-dot { width: 10px; }
+            .benchmarks-row { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -1052,11 +1673,53 @@
         </div>
     </div>
 
+    <!-- Mobile Burger Menu Drawer (<= 780px & compact landscape) -->
+    <div id="mobile-menu-backdrop" class="mobile-menu-backdrop" aria-hidden="true"></div>
+    <nav id="mobile-menu-drawer" class="mobile-menu-drawer" aria-label="Mission Menu" aria-hidden="true">
+        <div class="drawer-stats-strip">
+            <div class="drawer-stat-box">
+                <span class="drawer-stat-label"><i class="fa-solid fa-shuttle-space"></i> Best Alt</span>
+                <span id="drawer-best-alt" class="drawer-stat-val">0 km</span>
+            </div>
+            <div class="drawer-stat-box">
+                <span class="drawer-stat-label"><i class="fa-solid fa-fire"></i> Streak</span>
+                <span id="drawer-streak" class="drawer-stat-val">0</span>
+            </div>
+        </div>
+        <div class="drawer-mode-toggle" role="group" aria-label="Game Mode">
+            <button type="button" id="drawer-mode-daily" class="drawer-mode-btn active">Daily Launch</button>
+            <button type="button" id="drawer-mode-endless" class="drawer-mode-btn">Endless</button>
+        </div>
+        <div class="drawer-nav-list">
+            <a href="../index.html" class="drawer-item is-hub">
+                <span class="drawer-item-left"><i class="fa-solid fa-arrow-left"></i> Back to Hub</span>
+                <i class="fa-solid fa-chevron-right" style="font-size:0.72rem; color:#64748b;"></i>
+            </a>
+            <button type="button" id="drawer-btn-sfx" class="drawer-item">
+                <span class="drawer-item-left"><i id="drawer-sfx-icon" class="fa-solid fa-volume-high"></i> Sound Effects</span>
+                <span id="drawer-sfx-state" class="drawer-pill">On</span>
+            </button>
+            <button type="button" id="drawer-btn-achievements" class="drawer-item is-ach">
+                <span class="drawer-item-left"><i class="fa-solid fa-trophy"></i> Achievements</span>
+                <span id="drawer-ach-count" class="drawer-pill gold">0/12</span>
+            </button>
+            <button type="button" id="drawer-btn-stats" class="drawer-item">
+                <span class="drawer-item-left"><i class="fa-solid fa-chart-simple"></i> Flight Telemetry</span>
+                <i class="fa-solid fa-chevron-right" style="font-size:0.72rem; color:#64748b;"></i>
+            </button>
+            <button type="button" id="drawer-btn-help" class="drawer-item">
+                <span class="drawer-item-left"><i class="fa-solid fa-circle-question"></i> How to Play</span>
+                <i class="fa-solid fa-chevron-right" style="font-size:0.72rem; color:#64748b;"></i>
+            </button>
+        </div>
+    </nav>
+
     <div class="launch-shell">
-        <header class="header-bar launch-topbar">
+        <header class="header-bar launch-topbar" id="launch-topbar">
             <div class="header-left">
-                <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
+                <a href="../index.html" class="back-btn desktop-hub-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
                 <h1 class="header-title"><i class="fa-solid fa-rocket"></i> Orbital <em>Launch</em></h1>
+                <span id="mobile-mode-pill" class="mobile-mode-pill">Daily</span>
             </div>
             <div class="header-controls">
                 <div class="mode-toggle" role="group" aria-label="Game Mode">
@@ -1074,11 +1737,16 @@
                 <button type="button" id="btn-stats" class="icon-btn" title="Stats" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
                 <button type="button" id="btn-help" class="icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
             </div>
+            <button type="button" id="btn-mobile-menu" class="mobile-menu-btn" aria-label="Open mission menu" aria-expanded="false" aria-controls="mobile-menu-drawer">
+                <i class="fa-solid fa-bars"></i>
+            </button>
         </header>
+
+        <div id="mobile-sky-stage" class="mobile-sky-stage" aria-hidden="true"></div>
 
         <main class="mission-hud-row">
             <!-- Left Vertical Flight Profile & Planet Ruler -->
-            <aside class="flight-ruler-card" aria-label="Mission Flight Profile">
+            <aside id="flight-ruler-card" class="flight-ruler-card" aria-label="Mission Flight Profile">
                 <div class="telemetry-top">
                     <span id="stage-badge" class="stage-pill"><i class="fa-solid fa-fire"></i> STAGE 1 · HEAVY PAD</span>
                     <div id="altitude-readout" class="altitude-readout">0 km</div>
@@ -1091,7 +1759,7 @@
             </aside>
 
             <!-- Right Mission Control Deck -->
-            <section class="mission-deck" aria-label="Mission Control">
+            <section id="mission-deck" class="mission-deck" aria-label="Mission Control">
                 <div id="start-card" class="start-card">
                     <div class="start-emblem"><i class="fa-solid fa-rocket"></i></div>
                     <h2 class="start-title">Ignition Ready</h2>
@@ -1140,10 +1808,11 @@
                         <div id="input-box" class="input-box">
                             <div class="input-field-wrap">
                                 <div id="answer-ghost" class="answer-ghost" aria-hidden="true"></div>
-                                <input id="answer-input" type="text" placeholder="Type any valid answer for thrust…" autocomplete="off" spellcheck="false">
-                                <button type="button" id="autocomplete-chip" class="autocomplete-chip hidden" tabindex="-1" title="Press Tab to complete">
+                                <input id="answer-input" type="text" placeholder="Type any valid answer for thrust…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+                                <button type="button" id="autocomplete-chip" class="autocomplete-chip hidden" tabindex="-1" title="Press Tab or tap to complete">
                                     <span id="autocomplete-chip-text" class="chip-text"></span>
-                                    <kbd>Tab</kbd>
+                                    <kbd class="chip-kbd">Tab</kbd>
+                                    <span class="chip-tap">Tap</span>
                                 </button>
                             </div>
                             <button id="btn-submit" type="submit" class="btn-submit">
@@ -1268,7 +1937,6 @@
         </div>
     </div>
 
-    <script src="atelier-shell.js"></script>
     <script src="orbitallaunch-visuals.js"></script>
     <script src="orbitallaunch.js"></script>
 </body>

@@ -504,30 +504,9 @@
             z-index: 180;
         }
 
-        @media (max-width: 740px) {
-            .cg-hud-tl {
-                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-                max-width: calc(100vw - 24px);
-                gap: 0.32rem;
-            }
-            .cg-hud-tl .cg-seg {
-                height: auto;
-                min-height: 40px;
-                font-size: 0.7rem;
-            }
-            .cg-hud-tl .cg-seg-btn {
-                min-height: 36px;
-                padding: 0 0.56rem;
-            }
-            .cg-hud-tl .cg-pill-btn,
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 38px;
-                height: auto;
-                font-size: 0.7rem;
-                padding: 0 0.55rem;
-            }
+        @media (max-width: 780px) {
             .wordle-workspace {
-                padding-top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px);
             }
         }
 
@@ -545,29 +524,6 @@
             :root {
                 --tile-size: clamp(24px, 5.8dvh, 32px);
                 --key-h: 36px;
-            }
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 320px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 0.3rem;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
-            .cg-hud-tl .cg-seg {
-                height: auto;
-                min-height: 36px;
-            }
-            .cg-hud-tl .cg-seg-btn {
-                min-height: 36px;
-            }
-            .cg-hud-tl .cg-pill-btn,
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 36px;
-                height: 36px;
-                font-size: 0.68rem;
-                padding: 0 0.48rem;
             }
             .wordle-workspace {
                 padding: calc(max(6px, env(safe-area-inset-top)) + 48px)

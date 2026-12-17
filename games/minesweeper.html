@@ -347,57 +347,49 @@
             pointer-events: none;
         }
 
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.28rem;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 40px;
-                height: 40px;
-                padding: 0 0.5rem;
-            }
+        @media (max-width: 780px) {
             .arena-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 142px);
-                padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 104px);
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+                padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 60px);
+                padding-left: max(8px, env(safe-area-inset-left));
+                padding-right: max(8px, env(safe-area-inset-right));
+                gap: 0.35rem;
             }
             .game-wrapper {
-                max-height: calc(100dvh - 280px);
+                max-height: calc(100dvh - 150px);
                 padding: 0.45rem;
+            }
+            .cg-hud-bl {
+                gap: 0.32rem;
+                flex-wrap: nowrap;
+            }
+            .cg-hud-bl .cg-pill-btn {
+                padding: 0 0.55rem;
+                font-size: 0.74rem;
+                min-height: 40px;
+                height: 40px;
             }
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 245px);
-                gap: 0.28rem;
-            }
-            .cg-hud-tl .cg-seg-group,
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 38px;
-                height: 38px;
-            }
             .arena-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 46px)
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px)
                          max(12px, env(safe-area-inset-right))
                          calc(max(6px, env(safe-area-inset-bottom)) + 48px)
                          max(12px, env(safe-area-inset-left));
-                gap: 0.28rem;
+                gap: 0.25rem;
             }
             .status-strip {
                 font-size: 0.72rem;
                 padding: 0.16rem 0.55rem;
             }
             .game-wrapper {
-                max-height: calc(100dvh - 138px);
+                max-height: calc(100dvh - 134px);
                 padding: 0.4rem;
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
 
@@ -408,12 +400,12 @@
         <div class="cg-hud-pill" id="timer" title="Elapsed Time">
             <i class="fa-solid fa-stopwatch"></i> <span>0</span>s
         </div>
-        <div class="cg-seg-group" role="group" aria-label="Difficulty">
+        <div class="cg-seg-group" role="group" aria-label="Difficulty" data-mobile-drawer="Board Settings">
             <button class="mode-btn active" id="btn-beginner">Beginner</button>
             <button class="mode-btn" id="btn-intermediate">Inter</button>
             <button class="mode-btn" id="btn-expert">Expert</button>
         </div>
-        <div class="cg-hud-pill" title="Best Time">
+        <div class="cg-hud-pill" title="Best Time" data-mobile-drawer="Board Settings">
             Best <strong id="hud-best">--</strong>
         </div>
     </div>
@@ -436,7 +428,7 @@
         <button class="cg-pill-btn" id="btn-hint" title="Reveal Safe Cell">
             <i class="fa-solid fa-lightbulb"></i> <span>Hint (<span id="hint-count">0</span>)</span>
         </button>
-        <button class="cg-pill-btn" id="btn-qmark-toggle" title="Toggle Question Mark (?) Flag Cycle">
+        <button class="cg-pill-btn" id="btn-qmark-toggle" title="Toggle Question Mark (?) Flag Cycle" data-mobile-drawer="Board Settings">
             <i class="fa-solid fa-question"></i> <span id="qmark-lbl">?: Off</span>
         </button>
         <button class="cg-pill-btn" id="btn-reset" title="New Board">
@@ -498,5 +490,6 @@
     <div class="cg-fx-layer" id="fx-layer" aria-hidden="true"></div>
 
     <script src="minesweeper.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

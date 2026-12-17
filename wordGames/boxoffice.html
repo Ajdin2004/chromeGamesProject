@@ -693,31 +693,18 @@
                 height: 100dvh;
                 overflow: hidden;
             }
-            .cg-hud-tl {
-                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-                max-width: calc(100vw - 24px);
-                gap: 0.32rem;
-            }
-            .cg-hud-tl .mode-btn,
-            .cg-hud-tl .difficulty-btn {
-                padding: 0.24rem 0.5rem;
-                font-size: 0.66rem;
-                min-height: 36px;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 36px;
-                height: auto;
-                padding: 0 0.55rem;
-                font-size: 0.68rem;
-            }
             .bo-workspace {
                 height: 100%;
                 max-height: 100%;
                 overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: 9.2rem !important;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px) !important;
                 padding-bottom: 0.65rem !important;
                 gap: 0.45rem !important;
+            }
+            .guess-input-row input {
+                font-size: 1rem;
+                min-height: 44px;
             }
             .round-chip {
                 padding: 0.22rem 0.6rem;
@@ -768,36 +755,12 @@
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 380px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 0.3rem;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
-            .cg-hud-tl .mode-btn,
-            .cg-hud-tl .difficulty-btn {
-                min-height: 36px;
-                padding: 0.22rem 0.45rem;
-                font-size: 0.64rem;
-                white-space: nowrap;
-            }
-            .cg-hud-tl .mode-btn i { display: none; }
-            .cg-hud-tl .cg-hud-pill {
-                min-height: 36px;
-                height: 36px;
-                padding: 0 0.5rem;
-                font-size: 0.66rem;
-                white-space: nowrap;
-            }
             .bo-workspace {
                 height: 100%;
                 max-height: 100%;
                 overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: calc(max(6px, env(safe-area-inset-top)) + 52px) !important;
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 48px) !important;
                 padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
             }
             .poster {

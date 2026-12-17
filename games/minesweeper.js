@@ -287,8 +287,8 @@ function renderBoard() {
 
     const gap = 2;
     const boardGapTotal = gap * (cols - 1);
-    const maxWidth = window.innerWidth - 48;
-    const availableHeight = window.innerHeight - (window.innerHeight <= 500 ? 156 : (window.innerWidth <= 640 ? 290 : 180));
+    const maxWidth = window.innerWidth - (window.innerWidth <= 780 ? 28 : 48);
+    const availableHeight = window.innerHeight - (window.innerHeight <= 500 ? 148 : (window.innerWidth <= 780 ? 172 : 180));
     const maxCellByWidth = Math.floor((maxWidth - boardGapTotal) / cols);
     const maxCellByHeight = Math.floor((availableHeight - gap * (rows - 1)) / rows);
 

@@ -158,67 +158,35 @@
                 font-size: 0.72rem;
             }
         }
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.3rem;
-            }
+        @media (max-width: 780px) {
             .cg-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 140px);
+                padding: calc(max(8px, env(safe-area-inset-top)) + 52px) 10px max(10px, env(safe-area-inset-bottom)) 10px;
             }
             .game-wrapper {
-                height: min(calc(100dvh - 162px), calc(92vw * 1.2));
-                width: min(92vw, calc((100dvh - 162px) * 0.8333));
+                height: min(calc(100dvh - 72px), calc(94vw * 1.2));
+                width: min(94vw, calc((100dvh - 72px) * 0.8333));
             }
             .cg-hud-pill {
-                height: 34px;
-                padding: 0 0.5rem;
-                font-size: 0.68rem;
-                gap: 0.3rem;
-            }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 42px;
-                padding: 0.18rem 0.25rem;
-            }
-            #autoFireBtn {
-                min-height: 38px;
-                min-width: 56px;
-                padding: 0.28rem 0.52rem;
-                font-size: 0.7rem;
+                height: 32px;
+                min-height: 32px;
+                padding: 0 0.48rem;
+                font-size: 0.67rem;
+                gap: 0.28rem;
             }
         }
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 230px);
-                gap: 0.28rem;
-            }
             .cg-hud-pill {
-                height: 34px;
-                padding: 0 0.48rem;
-                font-size: 0.66rem;
-            }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 40px;
-                padding: 0.16rem 0.24rem;
-            }
-            #autoFireBtn {
-                min-height: 38px;
-                min-width: 52px;
-                padding: 0.24rem 0.5rem;
-                font-size: 0.7rem;
+                height: 30px;
+                min-height: 30px;
+                padding: 0 0.46rem;
+                font-size: 0.65rem;
             }
             .cg-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 48px) 12px 8px 12px;
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 12px 8px 12px;
             }
             .game-wrapper {
-                height: calc(100dvh - 64px);
-                width: min(92vw, calc((100dvh - 64px) * 0.8333));
+                height: calc(100dvh - 58px);
+                width: min(92vw, calc((100dvh - 58px) * 0.8333));
             }
             .si-fire-btn {
                 bottom: max(10px, env(safe-area-inset-bottom));
@@ -231,6 +199,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
     <div class="cg-hud-tl">
@@ -245,7 +214,7 @@
             <span>·</span>
             <span id="livesDisplay">❤️❤️❤️</span>
         </div>
-        <div class="cg-hud-pill compact-seg">
+        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Weapon Controls">
             <button type="button" class="cg-mini-seg-btn active" id="autoFireBtn" title="Toggle Touch Auto-Fire">Auto-Fire</button>
         </div>
         <div class="cg-hud-pill powerup-pill" id="powerupPill">
@@ -305,5 +274,6 @@
     </div>
 
     <script src="spaceinvaders.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

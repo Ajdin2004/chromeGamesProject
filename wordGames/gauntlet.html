@@ -478,22 +478,12 @@
                 height: 100dvh;
                 overflow: hidden;
             }
-            .cg-hud-tl {
-                top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-                max-width: calc(100vw - 24px);
-                gap: 0.32rem;
-            }
-            .cg-hud-tl .cg-hud-pill {
-                height: 30px;
-                padding: 0 0.55rem;
-                font-size: 0.68rem;
-            }
             .gt-workspace {
                 height: 100%;
                 max-height: 100%;
                 overflow-y: auto;
                 justify-content: flex-start;
-                padding-top: 7.7rem !important;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px) !important;
                 padding-bottom: 0.65rem !important;
             }
             .start-ring { width: 58px; height: 58px; }
@@ -505,15 +495,6 @@
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 260px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                gap: 0.3rem;
-            }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
             .gt-workspace {
                 height: 100%;
                 max-height: 100%;

@@ -122,23 +122,105 @@
         return num;
     }
 
+    function getCanvasMetrics() {
+        const rect = canvas ? canvas.getBoundingClientRect() : null;
+        const W = Math.max(1, Math.round((rect && rect.width) || window.innerWidth || 1280));
+        const H = Math.max(1, Math.round((rect && rect.height) || window.innerHeight || 720));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        return { W, H, dpr };
+    }
+
     function getViewportLayout(W, H) {
-        const isMobile = W <= 960;
-        const leftEdge = isMobile ? 16 : 248;
-        const rightEdge = isMobile ? (W - 16) : (W - Math.min(445, W * 0.42) - 24);
-        const corridorW = Math.max(240, rightEdge - leftEdge);
-        const centerX = isMobile ? W * 0.5 : (leftEdge + corridorW * 0.5);
-        const padRestY = isMobile ? 200 : Math.max(280, H - 138);
-        const flightCruiseY = isMobile ? 166 : H * 0.50;
+        const isCompactLandscape = W > H && H <= 520;
+        const isStackedMobile = !isCompactLandscape && W <= 780;
+        const isMobile = isStackedMobile || isCompactLandscape;
+
+        const topbarEl = document.getElementById('launch-topbar');
+        const headerBottom = topbarEl ? Math.max(44, Math.round(topbarEl.getBoundingClientRect().bottom)) : 64;
+
+        let leftEdge;
+        let rightEdge;
+        let corridorW;
+        let centerX;
+        let stageTop;
+        let stageBottom;
+        let stageH;
+        let scale;
+        let planetScale;
+        let padRestY;
+        let flightCruiseY;
+
+        if (isStackedMobile) {
+            const skyEl = document.getElementById('mobile-sky-stage');
+            const skyRect = skyEl ? skyEl.getBoundingClientRect() : null;
+            if (skyRect && skyRect.height > 12) {
+                stageTop = clamp(skyRect.top, headerBottom, H - 40);
+                stageBottom = clamp(skyRect.bottom, stageTop + 44, H);
+            } else {
+                stageTop = headerBottom + 4;
+                stageBottom = Math.min(H * 0.42, headerBottom + 210);
+            }
+            stageH = Math.max(52, stageBottom - stageTop);
+            leftEdge = 10;
+            rightEdge = W - 10;
+            corridorW = Math.max(180, rightEdge - leftEdge);
+            centerX = W * 0.5;
+            scale = clamp(Math.min(stageH / 235, W / 410), 0.42, 0.90);
+            planetScale = clamp(Math.min(W / 560, stageH / 245), 0.42, 0.78);
+            padRestY = stageBottom - 44 * scale;
+            flightCruiseY = stageTop + stageH * 0.54;
+        } else if (isCompactLandscape) {
+            const deckEl = document.getElementById('mission-deck');
+            const deckRect = deckEl ? deckEl.getBoundingClientRect() : null;
+            leftEdge = 10;
+            rightEdge = (deckRect && deckRect.left > 140) ? (deckRect.left - 12) : Math.max(180, W * 0.44);
+            corridorW = Math.max(150, rightEdge - leftEdge);
+            centerX = leftEdge + corridorW * 0.54;
+            stageTop = headerBottom + 4;
+            stageBottom = H - 8;
+            stageH = Math.max(110, stageBottom - stageTop);
+            scale = clamp(Math.min(stageH / 255, corridorW / 260), 0.50, 0.86);
+            planetScale = clamp(scale * 0.88, 0.45, 0.76);
+            padRestY = stageBottom - 46 * scale;
+            flightCruiseY = stageTop + stageH * 0.54;
+        } else {
+            const rulerEl = document.getElementById('flight-ruler-card');
+            const deckEl = document.getElementById('mission-deck');
+            const rulerRect = rulerEl ? rulerEl.getBoundingClientRect() : null;
+            const deckRect = deckEl ? deckEl.getBoundingClientRect() : null;
+            leftEdge = (rulerRect && rulerRect.right > 60 && rulerRect.right < W * 0.45)
+                ? (rulerRect.right + 14)
+                : (W <= 960 ? 204 : 248);
+            rightEdge = (deckRect && deckRect.left > leftEdge + 120)
+                ? (deckRect.left - 14)
+                : (W - Math.min(445, W * 0.42) - 24);
+            corridorW = Math.max(180, rightEdge - leftEdge);
+            centerX = leftEdge + corridorW * 0.5;
+            stageTop = headerBottom + 4;
+            stageBottom = H;
+            stageH = Math.max(240, stageBottom - stageTop);
+            scale = W <= 960 ? clamp(corridorW / 260, 0.72, 0.96) : 1.0;
+            planetScale = scale;
+            padRestY = Math.max(240, H - 138 * scale);
+            flightCruiseY = H * 0.50;
+        }
+
         const liftT = smoothstep(0, 35, displayAlt);
         const baseRy = lerp(padRestY, flightCruiseY, liftT);
 
         return {
             isMobile,
+            isStackedMobile,
+            isCompactLandscape,
             leftEdge,
             rightEdge,
             corridorW,
             centerX,
+            stageTop,
+            stageBottom,
+            stageH,
+            scale,
+            planetScale,
             padRestY,
             flightCruiseY,
             baseRy
@@ -146,8 +228,7 @@
     }
 
     function getLiveRocketCoords() {
-        const W = window.innerWidth || (canvas ? canvas.clientWidth : 1280) || 1280;
-        const H = window.innerHeight || (canvas ? canvas.clientHeight : 720) || 720;
+        const { W, H } = getCanvasMetrics();
         const layout = getViewportLayout(W, H);
         return { rx: layout.centerX, ry: layout.baseRy, W, H, layout };
     }
@@ -172,31 +253,33 @@
     }
 
     // ---------------- Particle & Effect Spawners ----------------
-    function spawnPadSteam(rx, groundY) {
+    function spawnPadSteam(rx, groundY, scale) {
         if (Math.random() > 0.42) return;
+        const sc = scale || 1;
         const side = Math.random() > 0.5 ? 1 : -1;
         particles.push({
-            x: rx + side * (8 + Math.random() * 14),
-            y: groundY - 22 - Math.random() * 44,
-            vx: -14 + (Math.random() - 0.5) * 16,
-            vy: -14 - Math.random() * 16,
-            r: 5 + Math.random() * 8,
+            x: rx + side * (8 + Math.random() * 14) * sc,
+            y: groundY - (22 + Math.random() * 44) * sc,
+            vx: (-14 + (Math.random() - 0.5) * 16) * sc,
+            vy: (-14 - Math.random() * 16) * sc,
+            r: (5 + Math.random() * 8) * sc,
             life: 1,
             decay: 0.48 + Math.random() * 0.38,
             kind: 'steam'
         });
     }
 
-    function spawnTrenchSmoke(rx, groundY, intensity) {
+    function spawnTrenchSmoke(rx, groundY, intensity, scale) {
+        const sc = scale || 1;
         const count = intensity > 0.6 ? 4 : 2;
         for (let i = 0; i < count; i++) {
             const dir = Math.random() > 0.5 ? 1 : -1;
             particles.push({
-                x: rx + dir * (14 + Math.random() * 24),
-                y: groundY - 2 + Math.random() * 8,
-                vx: dir * (75 + Math.random() * 145) * (0.6 + intensity * 0.5),
-                vy: -18 - Math.random() * 38,
-                r: 12 + Math.random() * 18,
+                x: rx + dir * (14 + Math.random() * 24) * sc,
+                y: groundY + (-2 + Math.random() * 8) * sc,
+                vx: dir * (75 + Math.random() * 145) * (0.6 + intensity * 0.5) * sc,
+                vy: (-18 - Math.random() * 38) * sc,
+                r: (12 + Math.random() * 18) * sc,
                 life: 1,
                 decay: 0.52 + Math.random() * 0.35,
                 kind: 'trenchSmoke'
@@ -206,11 +289,11 @@
         if (Math.random() < 0.7) {
             const dir = Math.random() > 0.5 ? 1 : -1;
             particles.push({
-                x: rx + dir * (6 + Math.random() * 14),
-                y: groundY + 2,
-                vx: dir * (110 + Math.random() * 160),
-                vy: -35 - Math.random() * 55,
-                r: 2.2 + Math.random() * 3.2,
+                x: rx + dir * (6 + Math.random() * 14) * sc,
+                y: groundY + 2 * sc,
+                vx: dir * (110 + Math.random() * 160) * sc,
+                vy: (-35 - Math.random() * 55) * sc,
+                r: (2.2 + Math.random() * 3.2) * sc,
                 life: 1,
                 decay: 1.6 + Math.random() * 0.9,
                 kind: 'spark'
@@ -218,18 +301,19 @@
         }
     }
 
-    function spawnExhaust(rx, nozzleY, stgNum, boost, isGem) {
+    function spawnExhaust(rx, nozzleY, stgNum, boost, isGem, scale) {
+        const sc = scale || 1;
         const active = boost > 0.15;
         const count = active ? (isGem ? 6 : 4) : 2;
         const kind = stgNum === 4 ? 'ion' : (stgNum === 3 ? 'plasma' : 'fire');
         for (let i = 0; i < count; i++) {
-            const spread = stgNum === 1 ? 24 : 10;
+            const spread = (stgNum === 1 ? 24 : 10) * sc;
             particles.push({
                 x: rx + (Math.random() - 0.5) * spread,
-                y: nozzleY + Math.random() * 6,
-                vx: (Math.random() - 0.5) * (active ? 68 : 22),
-                vy: 145 + Math.random() * (active ? 235 : 85),
-                r: (stgNum === 4 ? 3 : 5) + Math.random() * (active ? 11 : 5),
+                y: nozzleY + Math.random() * 6 * sc,
+                vx: (Math.random() - 0.5) * (active ? 68 : 22) * sc,
+                vy: (145 + Math.random() * (active ? 235 : 85)) * sc,
+                r: ((stgNum === 4 ? 3 : 5) + Math.random() * (active ? 11 : 5)) * sc,
                 life: 1,
                 decay: active ? 1.28 : 1.95,
                 kind
@@ -237,15 +321,16 @@
         }
     }
 
-    function spawnRcsPuffs(rx, ry) {
+    function spawnRcsPuffs(rx, ry, scale) {
+        const sc = scale || 1;
         [-1, 1].forEach(dir => {
             for (let i = 0; i < 6; i++) {
                 particles.push({
-                    x: rx + dir * 13,
-                    y: ry - 12 + (Math.random() - 0.5) * 18,
-                    vx: dir * (85 + Math.random() * 110),
-                    vy: (Math.random() - 0.5) * 45,
-                    r: 4 + Math.random() * 7,
+                    x: rx + dir * 13 * sc,
+                    y: ry + (-12 + (Math.random() - 0.5) * 18) * sc,
+                    vx: dir * (85 + Math.random() * 110) * sc,
+                    vy: (Math.random() - 0.5) * 45 * sc,
+                    r: (4 + Math.random() * 7) * sc,
                     life: 1,
                     decay: 1.45 + Math.random() * 0.65,
                     kind: 'rcs'
@@ -255,13 +340,13 @@
         // Pyrotechnic separation bolts
         for (let i = 0; i < 14; i++) {
             const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.3;
-            const spd = 70 + Math.random() * 120;
+            const spd = (70 + Math.random() * 120) * sc;
             particles.push({
                 x: rx,
-                y: ry + 16,
+                y: ry + 16 * sc,
                 vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd + 30,
-                r: 2 + Math.random() * 2.5,
+                vy: Math.sin(ang) * spd + 30 * sc,
+                r: (2 + Math.random() * 2.5) * sc,
                 life: 1,
                 decay: 1.5 + Math.random() * 0.7,
                 kind: 'spark'
@@ -317,16 +402,17 @@
         ctx.restore();
     }
 
-    function drawEarthLimb(rx, W, H, alt) {
+    function drawEarthLimb(rx, layout, W, H, alt) {
         if (alt < 32 || alt > 640) return;
         const fadeIn = smoothstep(32, 65, alt);
         const fadeOut = 1 - smoothstep(460, 640, alt);
         const alpha = fadeIn * fadeOut;
         if (alpha <= 0.01) return;
 
-        const earthDrop = Math.max(0, alt - 35) * 1.38;
-        const earthR = Math.max(300, W * 1.32);
-        const earthCy = H + earthR - 64 + earthDrop;
+        const baseH = layout.isStackedMobile ? layout.stageBottom : H;
+        const earthDrop = Math.max(0, alt - 35) * (layout.isStackedMobile ? 0.85 : 1.38);
+        const earthR = Math.max(260, W * (layout.isStackedMobile ? 1.55 : 1.32));
+        const earthCy = baseH + earthR - (layout.isStackedMobile ? 38 : 64) + earthDrop;
 
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -363,25 +449,29 @@
         ctx.restore();
     }
 
-    function drawLeoSatellite(layout, H, alt, nowSec) {
+    function drawLeoSatellite(layout, W, H, alt, nowSec) {
         const delta = 400 - alt;
         if (Math.abs(delta) > 230) return;
 
         const fade = 1 - smoothstep(110, 230, Math.abs(delta));
         if (fade <= 0.01) return;
 
-        // Drifts gently across the right side of the launch corridor
+        const sc = layout.scale;
+        // Drifts gently across the launch corridor
         const progress = (alt - 170) / 460;
+        const margin = 56 * sc;
         const sx = clamp(
-            layout.centerX + lerp(-layout.corridorW * 0.26, layout.corridorW * 0.28, progress),
-            layout.leftEdge + 68,
-            layout.rightEdge - 68
+            layout.centerX + lerp(-layout.corridorW * 0.28, layout.corridorW * 0.28, progress),
+            layout.leftEdge + margin,
+            layout.rightEdge - margin
         );
-        const sy = H * 0.36 - delta * 0.85;
+        const anchorY = layout.isMobile ? layout.flightCruiseY : H * 0.36;
+        const sy = anchorY - delta * (layout.isStackedMobile ? 0.45 : 0.85);
 
         ctx.save();
         ctx.globalAlpha = fade;
         ctx.translate(sx, sy);
+        ctx.scale(sc, sc);
         ctx.rotate(-0.18);
 
         // Twin blue photovoltaic solar arrays
@@ -429,20 +519,21 @@
         // Telemetry badge
         ctx.save();
         ctx.globalAlpha = fade * 0.9;
-        drawSpaceLabelBadge(sx, sy + 32, 'ORBITAL STATION · 400 km', '#38bdf8');
+        drawSpaceLabelBadge(sx, sy + 28 * sc, 'ORBITAL STATION · 400 km', '#38bdf8', W);
         ctx.restore();
     }
 
-    function drawSpaceLabelBadge(x, y, text, accentColor) {
+    function drawSpaceLabelBadge(x, y, text, accentColor, maxW) {
         ctx.save();
         ctx.font = '700 10px "JetBrains Mono", monospace';
-        const padX = 9;
+        const padX = 8;
         const w = ctx.measureText(text).width + padX * 2;
-        const h = 20;
-        const bx = x - w / 2;
+        const h = 19;
+        const safeMaxW = maxW || 1280;
+        const bx = clamp(x - w / 2, 8, Math.max(8, safeMaxW - w - 8));
         const by = y - h / 2;
 
-        ctx.fillStyle = 'rgba(10, 15, 28, 0.78)';
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.82)';
         ctx.strokeStyle = accentColor || 'rgba(148, 163, 184, 0.45)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -457,7 +548,7 @@
         ctx.fillStyle = '#e2e8f0';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, x, y + 0.5);
+        ctx.fillText(text, bx + w / 2, y + 0.5);
         ctx.restore();
     }
 
@@ -568,7 +659,7 @@
         ctx.restore();
     }
 
-    function drawPassingPlanets(layout, H, alt) {
+    function drawPassingPlanets(layout, W, H, alt) {
         for (const p of PLANET_SPECS) {
             const deltaAlt = p.alt - alt;
             if (Math.abs(deltaAlt) >= 920) continue;
@@ -576,75 +667,88 @@
             const fade = 1 - smoothstep(550, 920, Math.abs(deltaAlt));
             if (fade <= 0.01) continue;
 
-            const py = H * 0.48 - deltaAlt * 0.62;
-            const span = Math.min(220, layout.corridorW * 0.32);
+            const pr = p.r * layout.planetScale;
+            const anchorY = layout.isMobile ? layout.flightCruiseY : H * 0.48;
+            const vertFactor = layout.isStackedMobile ? 0.34 : (layout.isCompactLandscape ? 0.48 : 0.62);
+            const py = anchorY - deltaAlt * vertFactor;
+
+            const span = layout.isStackedMobile
+                ? Math.max(pr + 42 * layout.scale, layout.corridorW * 0.31)
+                : Math.min(220, layout.corridorW * 0.32);
             const rawPx = layout.centerX + p.side * span;
-            const margin = p.r * (p.id === 'saturn' ? 1.9 : 1.15) + 18;
-            const px = clamp(rawPx, layout.leftEdge + margin, layout.rightEdge - margin);
+            const margin = pr * (p.id === 'saturn' ? 1.85 : 1.1) + 12;
+            const minX = layout.leftEdge + margin;
+            const maxX = layout.rightEdge - margin;
+            const px = minX <= maxX ? clamp(rawPx, minX, maxX) : layout.centerX;
 
             ctx.save();
             ctx.globalAlpha = fade;
-            drawPlanetBody(p, px, py, p.r);
-            drawSpaceLabelBadge(px, py + p.r + 22, `${p.title} · ${p.altLabel}`, 'rgba(148, 163, 184, 0.5)');
+            drawPlanetBody(p, px, py, pr);
+            drawSpaceLabelBadge(px, py + pr + 18, `${p.title} · ${p.altLabel}`, 'rgba(148, 163, 184, 0.5)', W);
             ctx.restore();
         }
     }
 
-    function drawLaunchPadAndTower(rx, padRestY, W, H, alt, burning) {
+    function drawLaunchPadAndTower(rx, layout, W, H, alt, burning) {
         if (alt > 46) return;
 
-        const padScrollY = alt * 28;
-        const groundY = padRestY + 42 + padScrollY;
+        const sc = layout.scale;
+        const padScrollY = alt * 28 * sc;
+        const groundY = layout.padRestY + 42 * sc + padScrollY;
         if (groundY > H + 210) return;
 
-        // Distant launch complex silhouette (water tower & LOX spheres)
         ctx.save();
+        // Full-width ground horizon below pad
         ctx.fillStyle = '#0c1c16';
-        ctx.fillRect(0, groundY, W, H - groundY + 60);
+        ctx.fillRect(0, groundY, W, H - groundY + 80);
+
+        // Scaled launch complex anchored at (rx, groundY)
+        ctx.translate(rx, groundY);
+        ctx.scale(sc, sc);
 
         // Coastal concrete pad apron
         ctx.fillStyle = '#334155';
         ctx.beginPath();
-        ctx.moveTo(rx - 122, groundY + 12);
-        ctx.lineTo(rx - 102, groundY - 4);
-        ctx.lineTo(rx + 102, groundY - 4);
-        ctx.lineTo(rx + 122, groundY + 12);
+        ctx.moveTo(-122, 12);
+        ctx.lineTo(-102, -4);
+        ctx.lineTo(102, -4);
+        ctx.lineTo(122, 12);
         ctx.closePath();
         ctx.fill();
 
         // Pad top deck highlight
         ctx.fillStyle = '#475569';
-        ctx.fillRect(rx - 102, groundY - 6, 204, 5);
+        ctx.fillRect(-102, -6, 204, 5);
 
         // Recessed flame trench + blast deflector glow
         ctx.fillStyle = '#090d16';
-        ctx.fillRect(rx - 38, groundY - 1, 76, 15);
+        ctx.fillRect(-38, -1, 76, 15);
         if (ignitionFlare > 0.05 || (burning && alt < 18)) {
             const glowAlpha = clamp(Math.max(ignitionFlare, burning ? 0.7 : 0), 0, 1);
-            const tg = ctx.createRadialGradient(rx, groundY + 4, 4, rx, groundY + 4, 62);
+            const tg = ctx.createRadialGradient(0, 4, 4, 0, 4, 62);
             tg.addColorStop(0, `rgba(254, 240, 138, ${(0.9 * glowAlpha).toFixed(3)})`);
             tg.addColorStop(0.45, `rgba(249, 115, 22, ${(0.55 * glowAlpha).toFixed(3)})`);
             tg.addColorStop(1, 'rgba(249, 115, 22, 0)');
             ctx.fillStyle = tg;
             ctx.beginPath();
-            ctx.arc(rx, groundY + 4, 62, 0, Math.PI * 2);
+            ctx.arc(0, 4, 62, 0, Math.PI * 2);
             ctx.fill();
         }
 
         // Hold-down clamps on pad
         ctx.fillStyle = '#64748b';
-        ctx.fillRect(rx - 28, groundY - 12, 6, 8);
-        ctx.fillRect(rx + 22, groundY - 12, 6, 8);
+        ctx.fillRect(-28, -12, 6, 8);
+        ctx.fillRect(22, -12, 6, 8);
 
         // Red-and-white lattice gantry tower beside pad
-        const towerX = rx - 68;
+        const towerX = -68;
         const towerW = 24;
         const towerH = 166;
-        const towerTop = groundY - towerH;
+        const towerTop = -towerH;
 
         // Tower base concrete pedestal
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(towerX - 4, groundY - 10, towerW + 8, 12);
+        ctx.fillRect(towerX - 4, -10, towerW + 8, 12);
 
         // Alternating red/white vertical columns & cross-lattice
         const segs = 7;
@@ -693,9 +797,11 @@
     }
 
     // ---------------- Multi-Stage Rocket Renderer ----------------
-    function drawRocket(rx, ry, stgNum, idleOnPad, boost, isGemActive, alt, burning) {
+    function drawRocket(rx, ry, stgNum, idleOnPad, boost, isGemActive, alt, burning, scale) {
         ctx.save();
         ctx.translate(rx, ry);
+        const sc = scale || 1;
+        ctx.scale(sc, sc);
 
         const flicker = 0.86 + Math.random() * 0.34;
         const plumeScale = stgNum === 4 ? 68 : (44 + boost * 74);
@@ -922,9 +1028,7 @@
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
         lastTs = now;
 
-        const dpr = window.devicePixelRatio || 1;
-        const W = window.innerWidth || canvas.clientWidth || 1280;
-        const H = window.innerHeight || canvas.clientHeight || 720;
+        const { W, H, dpr } = getCanvasMetrics();
         const targetW = Math.max(1, Math.floor(W * dpr));
         const targetH = Math.max(1, Math.floor(H * dpr));
         if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -1007,41 +1111,46 @@
 
         // Rocket screen corridor coordinates
         const layout = getViewportLayout(W, H);
-        const shakeX = cameraShake > 0.15 ? (Math.random() - 0.5) * cameraShake : 0;
-        const shakeY = cameraShake > 0.15 ? (Math.random() - 0.5) * cameraShake : 0;
+        const sc = layout.scale;
+        const shakeX = cameraShake > 0.15 ? (Math.random() - 0.5) * cameraShake * sc : 0;
+        const shakeY = cameraShake > 0.15 ? (Math.random() - 0.5) * cameraShake * sc : 0;
         const rx = layout.centerX + shakeX;
         const ry = layout.baseRy + shakeY;
 
         // 4. Curved glowing Earth limb (32..640 km)
-        drawEarthLimb(rx, W, H, displayAlt);
+        drawEarthLimb(rx, layout, W, H, displayAlt);
 
         // 5. LEO Orbital Station pass (~400 km)
-        drawLeoSatellite(layout, H, displayAlt, nowSec);
+        drawLeoSatellite(layout, W, H, displayAlt, nowSec);
 
         // 6. Passing procedural planets + labels
-        drawPassingPlanets(layout, H, displayAlt);
+        drawPassingPlanets(layout, W, H, displayAlt);
 
         // 7. Troposphere passing clouds (< 64 km)
         if (displayAlt < 64) {
-            const cloudScroll = displayAlt * 28;
+            const cloudStep = 28 * sc;
+            const cloudScroll = displayAlt * cloudStep;
             const cloudFade = 1 - smoothstep(42, 64, displayAlt);
+            const cloudBaseY = layout.isStackedMobile ? layout.stageBottom : H * 0.64;
             for (const c of clouds) {
                 c.x = (c.x + c.speed * dt) % 1.28;
-                const cy = H * 0.64 - (c.altKm * 28 - cloudScroll);
+                const cy = cloudBaseY - (c.altKm * cloudStep - cloudScroll);
                 if (cy > -90 && cy < H + 90) {
                     const cx = c.x * W - 90;
+                    const cw = c.w * sc;
+                    const ch = c.h * sc;
                     ctx.fillStyle = `rgba(241, 245, 249, ${(c.alpha * cloudFade).toFixed(3)})`;
                     ctx.beginPath();
-                    ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
-                    ctx.ellipse(cx - c.w * 0.25, cy + 6, c.w * 0.34, c.h * 0.38, 0, 0, Math.PI * 2);
-                    ctx.ellipse(cx + c.w * 0.25, cy + 6, c.w * 0.34, c.h * 0.38, 0, 0, Math.PI * 2);
+                    ctx.ellipse(cx, cy, cw * 0.5, ch * 0.5, 0, 0, Math.PI * 2);
+                    ctx.ellipse(cx - cw * 0.25, cy + 6 * sc, cw * 0.34, ch * 0.38, 0, 0, Math.PI * 2);
+                    ctx.ellipse(cx + cw * 0.25, cy + 6 * sc, cw * 0.34, ch * 0.38, 0, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
         }
 
         // 8. Concrete launch pad, flame trench, gantry tower & retracting service arms
-        drawLaunchPadAndTower(rx, layout.padRestY, W, H, displayAlt, burning);
+        drawLaunchPadAndTower(rx, layout, W, H, displayAlt, burning);
 
         // 9. Detached tumbling stages
         for (let i = detachedStages.length - 1; i >= 0; i--) {
@@ -1055,10 +1164,12 @@
                 detachedStages.splice(i, 1);
                 continue;
             }
+            const dsc = ds.scale || sc;
             ctx.save();
             ctx.globalAlpha = Math.max(0, ds.life);
             ctx.translate(ds.x, ds.y);
             ctx.rotate(ds.rot);
+            ctx.scale(dsc, dsc);
             if (ds.kind === 'srb') {
                 ctx.fillStyle = '#cbd5e1';
                 ctx.fillRect(-5, -20, 10, 40);
@@ -1079,15 +1190,15 @@
 
         // 10. Particles (pad steam, trench smoke, thruster exhaust, RCS puffs, sparks)
         const idleOnPad = displayAlt < 0.35 && !burning && thrustBoost < 0.05;
-        const padGroundY = layout.padRestY + 42 + displayAlt * 28;
+        const padGroundY = layout.padRestY + 42 * sc + displayAlt * 28 * sc;
         if (idleOnPad) {
-            spawnPadSteam(rx, padGroundY);
+            spawnPadSteam(rx, padGroundY, sc);
         } else {
             if (displayAlt < 16 && (burning || ignitionFlare > 0.1)) {
-                spawnTrenchSmoke(rx, padGroundY, Math.max(thrustBoost, ignitionFlare));
+                spawnTrenchSmoke(rx, padGroundY, Math.max(thrustBoost, ignitionFlare), sc);
             }
-            const nozzleY = ry + (currentStageNum === 4 ? 26 : (currentStageNum === 3 ? 34 : 38));
-            spawnExhaust(rx, nozzleY, currentStageNum, thrustBoost, gemAura > 0.2);
+            const nozzleY = ry + (currentStageNum === 4 ? 26 : (currentStageNum === 3 ? 34 : 38)) * sc;
+            spawnExhaust(rx, nozzleY, currentStageNum, thrustBoost, gemAura > 0.2, sc);
         }
 
         for (let i = particles.length - 1; i >= 0; i--) {
@@ -1158,19 +1269,20 @@
 
         if (separationFlash > 0.02) {
             ctx.save();
-            const fg = ctx.createRadialGradient(rx, ry + 12, 4, rx, ry + 12, 95);
+            const flashR = 95 * sc;
+            const fg = ctx.createRadialGradient(rx, ry + 12 * sc, 4 * sc, rx, ry + 12 * sc, flashR);
             fg.addColorStop(0, `rgba(255, 251, 235, ${(separationFlash * 0.75).toFixed(3)})`);
             fg.addColorStop(0.5, `rgba(56, 189, 248, ${(separationFlash * 0.35).toFixed(3)})`);
             fg.addColorStop(1, 'rgba(56, 189, 248, 0)');
             ctx.fillStyle = fg;
             ctx.beginPath();
-            ctx.arc(rx, ry + 12, 95, 0, Math.PI * 2);
+            ctx.arc(rx, ry + 12 * sc, flashR, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
 
         // 11. Draw active Rocket Stage
-        drawRocket(rx, ry, currentStageNum, idleOnPad, thrustBoost, gemAura > 0.15, displayAlt, burning);
+        drawRocket(rx, ry, currentStageNum, idleOnPad, thrustBoost, gemAura > 0.15, displayAlt, burning, sc);
 
         rafId = requestAnimationFrame(renderFrame);
     }
@@ -1222,7 +1334,7 @@
                 ignitionFlare = 1.0;
                 cameraShake = Math.max(cameraShake, isGem ? 7.5 : 5.0);
                 const { rx, layout } = getLiveRocketCoords();
-                spawnTrenchSmoke(rx, layout.padRestY + 42 + fromAlt * 28, 1.0);
+                spawnTrenchSmoke(rx, layout.padRestY + (42 + fromAlt * 28) * layout.scale, 1.0, layout.scale);
             } else {
                 cameraShake = Math.max(cameraShake, isGem ? 5.0 : 2.6);
             }
@@ -1288,26 +1400,27 @@
             cameraShake = Math.max(cameraShake, 9.5);
             separationFlash = 1.0;
 
-            const { rx, ry } = getLiveRocketCoords();
-            spawnRcsPuffs(rx, ry);
+            const { rx, ry, layout } = getLiveRocketCoords();
+            const sc = layout.scale;
+            spawnRcsPuffs(rx, ry, sc);
             shockwaves.push({
                 x: rx,
-                y: ry + 16,
-                r: 8,
-                speed: 230,
+                y: ry + 16 * sc,
+                r: 8 * sc,
+                speed: 230 * sc,
                 life: 1,
                 color: currentStageNum === 4 ? '#38bdf8' : '#fef08a'
             });
 
             if (currentStageNum === 2) {
                 detachedStages.push(
-                    { kind: 'srb', x: rx - 20, y: ry + 26, vx: -56, vy: 58, rot: 0, vrot: -1.45, life: 1 },
-                    { kind: 'srb', x: rx + 20, y: ry + 26, vx:  56, vy: 58, rot: 0, vrot:  1.45, life: 1 }
+                    { kind: 'srb', x: rx - 20 * sc, y: ry + 26 * sc, vx: -56 * sc, vy: 58 * sc, rot: 0, vrot: -1.45, life: 1, scale: sc },
+                    { kind: 'srb', x: rx + 20 * sc, y: ry + 26 * sc, vx:  56 * sc, vy: 58 * sc, rot: 0, vrot:  1.45, life: 1, scale: sc }
                 );
             } else if (currentStageNum === 3) {
-                detachedStages.push({ kind: 'core1', x: rx, y: ry + 48, vx: -18, vy: 88, rot: 0, vrot: -0.78, life: 1 });
+                detachedStages.push({ kind: 'core1', x: rx, y: ry + 48 * sc, vx: -18 * sc, vy: 88 * sc, rot: 0, vrot: -0.78, life: 1, scale: sc });
             } else if (currentStageNum === 4) {
-                detachedStages.push({ kind: 'core2', x: rx, y: ry + 34, vx:  20, vy: 92, rot: 0, vrot:  0.88, life: 1 });
+                detachedStages.push({ kind: 'core2', x: rx, y: ry + 34 * sc, vx:  20 * sc, vy: 92 * sc, rot: 0, vrot:  0.88, life: 1, scale: sc });
             }
         },
 

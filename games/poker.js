@@ -459,9 +459,14 @@ function getSafeZones() {
     if (typeof document !== 'undefined') {
         const hudTl = document.getElementById('hud-tl');
         const topbar = document.getElementById('topbar-actions');
+        const burger = document.getElementById('cg-mobile-burger');
         const ctrl = document.getElementById('poker-controls');
         if (hudTl) topSafe = Math.max(topSafe, hudTl.getBoundingClientRect().bottom + 8);
         if (topbar) topSafe = Math.max(topSafe, topbar.getBoundingClientRect().bottom + 8);
+        if (burger) {
+            const br = burger.getBoundingClientRect();
+            if (br.height > 0) topSafe = Math.max(topSafe, br.bottom + 8);
+        }
         if (ctrl) {
             const cr = ctrl.getBoundingClientRect();
             if (cr.height > 0) bottomSafe = Math.max(96, (window.innerHeight - cr.top) + 8);

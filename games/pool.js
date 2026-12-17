@@ -6,6 +6,7 @@
    ============================================================================ */
 'use strict';
 
+const poolStage = document.getElementById('poolStage');
 const canvas = document.getElementById('poolCanvas');
 const ctx = canvas.getContext('2d');
 const statusMsg = document.getElementById('statusMsg');
@@ -16,6 +17,67 @@ const winnerSub = document.getElementById('winnerSub');
 
 const p1Display = document.getElementById('p1Display');
 const p2Display = document.getElementById('p2Display');
+
+// ---- Orientation & Compact Mobile HUD State ----
+let isForcedLandscape = false;
+let isCompactHUD = false;
+let stageW = window.innerWidth;
+let stageH = window.innerHeight;
+let orientationLockAttempted = false;
+
+function isCoarsePointer() {
+    return Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+}
+
+function tryLockLandscape(force = false) {
+    if (orientationLockAttempted && !force) return;
+    if (!screen.orientation || typeof screen.orientation.lock !== 'function') return;
+    if (!force && !isForcedLandscape && !isCoarsePointer()) return;
+    orientationLockAttempted = true;
+    try {
+        const res = screen.orientation.lock('landscape');
+        if (res && typeof res.catch === 'function') {
+            res.catch(() => { /* fallback to CSS forced-landscape */ });
+        }
+    } catch (_) {
+        /* ignore unsupported browsers */
+    }
+}
+
+function applyViewportOrientation() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isPortrait = vh > vw;
+    const isMobileOrNarrow = vw <= 900 || isCoarsePointer();
+    const nextForced = isPortrait && isMobileOrNarrow;
+
+    stageW = nextForced ? vh : vw;
+    stageH = nextForced ? vw : vh;
+    isCompactHUD = nextForced || stageW <= 900 || stageH <= 540 || (isCoarsePointer() && stageW <= 1024);
+
+    if (nextForced !== isForcedLandscape) {
+        isAiming = false;
+        isDraggingCueBall = false;
+        draggingSpin = false;
+        updatePowerHUD(0);
+    }
+    isForcedLandscape = nextForced;
+
+    document.body.classList.toggle('forced-landscape', isForcedLandscape);
+    document.body.classList.toggle('compact-hud', isCompactHUD);
+
+    if (poolStage) {
+        poolStage.style.width = `${stageW}px`;
+        poolStage.style.height = `${stageH}px`;
+        poolStage.style.transform = isForcedLandscape
+            ? `translate(${vw}px, 0) rotate(90deg)`
+            : '';
+    }
+
+    if (!isCompactHUD && typeof closeMenuDrawer === 'function') {
+        closeMenuDrawer(true);
+    }
+}
 
 // ---- Theme & CG Helpers ----
 const POOL_PALETTES = {
@@ -78,6 +140,23 @@ function playSfx(name, opts) {
 }
 
 function showToast(msg, icon) {
+    if (isForcedLandscape) {
+        const container = document.getElementById('stageToastContainer');
+        if (container) {
+            const el = document.createElement('div');
+            el.className = 'cg-toast';
+            const iconEl = icon ? `<i class="fa-solid ${icon}"></i>` : '';
+            el.innerHTML = `${iconEl}<span></span>`;
+            const span = el.querySelector('span');
+            if (span) span.textContent = String(msg);
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('fade-out');
+                setTimeout(() => el.remove(), 260);
+            }, 2200);
+            return;
+        }
+    }
     if (window.CG && typeof CG.toast === 'function') CG.toast(msg, icon);
 }
 
@@ -112,25 +191,61 @@ let longTrajectory = true;
 let cueSpin = { x: 0, y: 0 }; // [-1..1] English: x=side, y=-1 top/+1 draw
 let activeShotSpin = { x: 0, y: 0, appliedOnHit: false };
 
+function syncModeAndDifficultyUI() {
+    const btnPvE = document.getElementById('btnPvE');
+    const btnPvP = document.getElementById('btnPvP');
+    const botDiffGroup = document.getElementById('botDiffGroup');
+    if (btnPvE) btnPvE.classList.toggle('active', isPvE);
+    if (btnPvP) btnPvP.classList.toggle('active', !isPvE);
+    if (botDiffGroup) botDiffGroup.hidden = !isPvE;
+
+    const dPvE = document.getElementById('drawerBtnPvE');
+    const dPvP = document.getElementById('drawerBtnPvP');
+    const dDiffSec = document.getElementById('drawerDiffSection');
+    if (dPvE) dPvE.classList.toggle('active', isPvE);
+    if (dPvP) dPvP.classList.toggle('active', !isPvE);
+    if (dDiffSec) dDiffSec.hidden = !isPvE;
+
+    ['easy', 'pro', 'shark'].forEach(d => {
+        const btn = document.getElementById(`diff-${d}`);
+        if (btn) btn.classList.toggle('active', d === botDifficulty);
+        const cap = d.charAt(0).toUpperCase() + d.slice(1);
+        const dBtn = document.getElementById(`drawerDiff${cap}`);
+        if (dBtn) dBtn.classList.toggle('active', d === botDifficulty);
+    });
+
+    const p2Name = document.getElementById('p2Name');
+    if (p2Name) p2Name.textContent = isPvE ? 'Bot' : 'P2';
+}
+
+function syncTrajectoryUI() {
+    const lbl = document.getElementById('trajLabel');
+    if (lbl) lbl.textContent = longTrajectory ? 'Long Pro' : 'Short';
+    const dLong = document.getElementById('drawerTrajLong');
+    const dShort = document.getElementById('drawerTrajShort');
+    if (dLong) dLong.classList.toggle('active', longTrajectory);
+    if (dShort) dShort.classList.toggle('active', !longTrajectory);
+}
+
 function setMode(botEnabled) {
     isPvE = botEnabled;
-    document.getElementById('btnPvE').classList.toggle('active', botEnabled);
-    document.getElementById('btnPvP').classList.toggle('active', !botEnabled);
-    document.getElementById('botDiffGroup').hidden = !botEnabled;
-    const p2Name = document.getElementById('p2Name');
-    if (p2Name) p2Name.textContent = botEnabled ? 'Bot' : 'P2';
+    syncModeAndDifficultyUI();
     playSfx('click');
     initGame();
 }
 
 function setBotDifficulty(diff) {
     botDifficulty = diff;
-    ['easy', 'pro', 'shark'].forEach(d => {
-        const btn = document.getElementById(`diff-${d}`);
-        if (btn) btn.classList.toggle('active', d === diff);
-    });
+    syncModeAndDifficultyUI();
     playSfx('click');
     showToast(`Bot difficulty: ${diff.charAt(0).toUpperCase() + diff.slice(1)}`, 'fa-robot');
+}
+
+function setTrajectoryMode(isLong) {
+    longTrajectory = Boolean(isLong);
+    syncTrajectoryUI();
+    playSfx('click');
+    showToast(longTrajectory ? 'Trajectory: Long Pro' : 'Trajectory: Short', 'fa-crosshairs');
 }
 
 document.getElementById('btnPvE').addEventListener('click', () => setMode(true));
@@ -144,11 +259,7 @@ document.getElementById('btnRestart').addEventListener('click', () => {
 });
 
 document.getElementById('btnTrajToggle').addEventListener('click', () => {
-    longTrajectory = !longTrajectory;
-    const lbl = document.getElementById('trajLabel');
-    if (lbl) lbl.textContent = longTrajectory ? 'Long Pro' : 'Short';
-    playSfx('click');
-    showToast(longTrajectory ? 'Trajectory: Long Pro' : 'Trajectory: Short', 'fa-crosshairs');
+    setTrajectoryMode(!longTrajectory);
 });
 
 // ---- Cue Spin (English) Pad ----
@@ -175,9 +286,19 @@ function setSpinFromPointer(e) {
     const rect = spinPad.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const r = rect.width / 2;
-    let nx = (e.clientX - cx) / (r * 0.8);
-    let ny = (e.clientY - cy) / (r * 0.8);
+    const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
+    const r = Math.max(1, Math.min(rect.width, rect.height) / 2);
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    if (isForcedLandscape) {
+        const localDx = dy;
+        const localDy = -dx;
+        dx = localDx;
+        dy = localDy;
+    }
+    let nx = dx / (r * 0.8);
+    let ny = dy / (r * 0.8);
     const mag = Math.hypot(nx, ny);
     if (mag > 1) { nx /= mag; ny /= mag; }
     cueSpin.x = nx;
@@ -188,6 +309,7 @@ function setSpinFromPointer(e) {
 if (spinPad) {
     spinPad.addEventListener('pointerdown', e => {
         e.stopPropagation();
+        tryLockLandscape();
         draggingSpin = true;
         try { spinPad.setPointerCapture(e.pointerId); } catch (_) {}
         setSpinFromPointer(e);
@@ -198,9 +320,13 @@ if (spinPad) {
         setSpinFromPointer(e);
     });
     spinPad.addEventListener('pointerup', e => {
+        if (!draggingSpin) return;
         draggingSpin = false;
         e.stopPropagation();
         playSfx('click');
+    });
+    spinPad.addEventListener('pointercancel', () => {
+        draggingSpin = false;
     });
     spinPad.addEventListener('dblclick', e => {
         e.stopPropagation();
@@ -265,8 +391,8 @@ function launchVictoryConfetti() {
     const colors = [theme.accent, '#facc15', '#22c55e', '#38bdf8', '#f472b6', '#ffffff'];
     for (let i = 0; i < 110; i++) {
         confetti.push({
-            x: Math.random() * canvas.width,
-            y: -Math.random() * canvas.height * 0.45,
+            x: Math.random() * stageW,
+            y: -Math.random() * stageH * 0.45,
             vx: (Math.random() - 0.5) * 3,
             vy: Math.random() * 2.4 + 2,
             size: Math.random() * 6 + 4,
@@ -553,8 +679,10 @@ const COLOR_MAP = [
 ];
 
 function setupTableDimensions() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    applyViewportOrientation();
+
+    const w = stageW;
+    const h = stageH;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -562,38 +690,42 @@ function setupTableDimensions() {
 
     const hudTl = document.getElementById('hud-tl');
     const topbar = document.getElementById('topbar-actions');
+    const menuBtn = document.getElementById('poolMenuBtn');
     const hudBl = document.getElementById('hud-bl');
     const tray = document.getElementById('railTray');
 
-    let topPad = 56;
-    if (hudTl) topPad = Math.max(topPad, hudTl.getBoundingClientRect().bottom + 12);
-    if (topbar) topPad = Math.max(topPad, topbar.getBoundingClientRect().bottom + 12);
+    const topClearance = isCompactHUD ? 8 : 12;
+    const botClearance = isCompactHUD ? 8 : 12;
 
-    let botPad = 62;
-    if (hudBl) {
-        const r = hudBl.getBoundingClientRect();
-        if (r.height > 0) botPad = Math.max(botPad, (h - r.top) + 12);
+    let topPad = isCompactHUD ? 38 : 56;
+    if (hudTl && hudTl.offsetParent !== null && hudTl.offsetHeight > 0) {
+        topPad = Math.max(topPad, hudTl.offsetTop + hudTl.offsetHeight + topClearance);
     }
-    if (tray) {
-        const r = tray.getBoundingClientRect();
-        if (r.height > 0 && w <= 720) botPad = Math.max(botPad, (h - r.top) + 10);
+    if (topbar && topbar.offsetParent !== null && topbar.offsetHeight > 0) {
+        topPad = Math.max(topPad, topbar.offsetTop + topbar.offsetHeight + topClearance);
     }
-
-    const sidePad = w < 640 ? 22 : 36;
-    const availableH = Math.max(160, h - topPad - botPad - 12);
-    const availableW = Math.max(260, w - sidePad * 2);
-
-    let tableW = availableW;
-    let tableH = tableW / TABLE_RATIO;
-    if (tableH > availableH) {
-        tableH = availableH;
-        tableW = tableH * TABLE_RATIO;
+    if (menuBtn && menuBtn.offsetParent !== null && menuBtn.offsetHeight > 0) {
+        topPad = Math.max(topPad, menuBtn.offsetTop + menuBtn.offsetHeight + topClearance);
     }
 
-    // Reserve room for wooden outer rail
-    const railRatio = 0.065;
-    tableW *= (1 - railRatio);
-    tableH = tableW / TABLE_RATIO;
+    let botPad = isCompactHUD ? 42 : 62;
+    if (hudBl && hudBl.offsetParent !== null && hudBl.offsetHeight > 0) {
+        botPad = Math.max(botPad, (h - hudBl.offsetTop) + botClearance);
+    }
+    if (tray && tray.offsetParent !== null && tray.offsetHeight > 0) {
+        botPad = Math.max(botPad, (h - tray.offsetTop) + botClearance);
+    }
+
+    const sidePad = isCompactHUD ? 18 : (w < 640 ? 22 : 36);
+    const availableH = Math.max(150, h - topPad - botPad - 6);
+    const availableW = Math.max(240, w - sidePad * 2);
+
+    // Reserve exact room for wooden outer rail (railW = BALL_RADIUS * 1.6 = tableW * 1.6 / 52)
+    const railFactor = 3.2 / 52;
+    const maxTableWFromW = availableW / (1 + railFactor);
+    const maxTableWFromH = availableH / (1 / TABLE_RATIO + railFactor);
+    const tableW = Math.max(180, Math.min(maxTableWFromW, maxTableWFromH));
+    const tableH = tableW / TABLE_RATIO;
 
     const offsetX = (w - tableW) / 2;
     const offsetY = topPad + (availableH - tableH) / 2;
@@ -638,13 +770,16 @@ function setupTableDimensions() {
 }
 
 function renderRailTray() {
+    const tray = document.getElementById('railTray');
     const container = document.getElementById('railTrayBalls');
     if (!container) return;
     if (!pocketedOrder.length) {
+        if (tray) tray.classList.add('is-empty');
         container.innerHTML = '<span style="font-family:var(--font-mono);font-size:0.66rem;color:var(--ink-muted);">—</span>';
         return;
     }
 
+    if (tray) tray.classList.remove('is-empty');
     container.innerHTML = pocketedOrder.map(id => {
         const color = COLOR_MAP[id];
         const isStripe = id > 8;
@@ -1438,9 +1573,22 @@ function isTableStill() {
 // ---- Pointer Controls ----
 function getCanvasPos(e) {
     const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return { x: clientX - rect.left, y: clientY - rect.top };
+    const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
+    if (isForcedLandscape) {
+        const sx = rect.height > 0 ? stageW / rect.height : 1;
+        const sy = rect.width > 0 ? stageH / rect.width : 1;
+        return {
+            x: (clientY - rect.top) * sx,
+            y: (rect.right - clientX) * sy
+        };
+    }
+    const sx = rect.width > 0 ? stageW / rect.width : 1;
+    const sy = rect.height > 0 ? stageH / rect.height : 1;
+    return {
+        x: (clientX - rect.left) * sx,
+        y: (clientY - rect.top) * sy
+    };
 }
 
 canvas.addEventListener('contextmenu', e => {
@@ -1457,17 +1605,20 @@ window.addEventListener('keydown', e => {
             isAiming = false;
             updatePowerHUD(0);
         }
+        if (isMenuDrawerOpen()) closeMenuDrawer();
         closeModal('helpOverlay');
         closeModal('statsOverlay');
     }
 });
 
 canvas.addEventListener('pointerdown', e => {
+    tryLockLandscape();
     if (e.button === 2) {
         isAiming = false;
         updatePowerHUD(0);
         return;
     }
+    if (isMenuDrawerOpen()) return;
     if (!isTableStill() || !cueBall.active || gameOverOverlay.classList.contains('active')) return;
     if (isPvE && currentTurn === 2) return;
 
@@ -1527,6 +1678,219 @@ canvas.addEventListener('pointerup', () => {
         isAiming = false;
         updatePowerHUD(0);
     }
+});
+
+canvas.addEventListener('pointercancel', () => {
+    isDraggingCueBall = false;
+    isAiming = false;
+    updatePowerHUD(0);
+});
+
+// ---- Compact Mobile Menu Drawer ----
+const poolMenuBtn = document.getElementById('poolMenuBtn');
+const poolMenuDrawer = document.getElementById('poolMenuDrawer');
+const poolMenuBackdrop = document.getElementById('poolMenuBackdrop');
+const poolMenuClose = document.getElementById('poolMenuClose');
+
+function isMenuDrawerOpen() {
+    return Boolean(poolMenuDrawer && poolMenuDrawer.classList.contains('open'));
+}
+
+function openMenuDrawer() {
+    if (!poolMenuDrawer) return;
+    isAiming = false;
+    isDraggingCueBall = false;
+    updatePowerHUD(0);
+    syncModeAndDifficultyUI();
+    syncTrajectoryUI();
+    syncDrawerAudioUI();
+    syncDrawerThemeUI();
+    syncFullscreenUI();
+    poolMenuDrawer.classList.add('open');
+    poolMenuDrawer.setAttribute('aria-hidden', 'false');
+    if (poolMenuBtn) poolMenuBtn.setAttribute('aria-expanded', 'true');
+    playSfx('open');
+}
+
+function closeMenuDrawer(silent = false) {
+    if (!poolMenuDrawer || !poolMenuDrawer.classList.contains('open')) return;
+    poolMenuDrawer.classList.remove('open');
+    poolMenuDrawer.setAttribute('aria-hidden', 'true');
+    if (poolMenuBtn) poolMenuBtn.setAttribute('aria-expanded', 'false');
+    if (!silent) playSfx('close');
+}
+
+function syncDrawerAudioUI() {
+    const soundIcon = document.getElementById('drawerSoundIcon');
+    const soundLabel = document.getElementById('drawerSoundLabel');
+    const slider = document.getElementById('drawerVolSlider');
+    const volVal = document.getElementById('drawerVolVal');
+    const muted = window.CG && typeof CG.isMuted === 'function' ? CG.isMuted() : false;
+    const vol = window.CG && typeof CG.getVolume === 'function' ? CG.getVolume() : 0.7;
+    const pct = Math.round((muted ? 0 : vol) * 100);
+    if (soundIcon) {
+        soundIcon.className = muted || vol === 0 ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+    }
+    if (soundLabel) soundLabel.textContent = muted || vol === 0 ? 'Muted' : 'On';
+    if (slider) {
+        slider.value = String(Math.round(vol * 100));
+        slider.style.setProperty('--cg-vol-pct', `${pct}%`);
+    }
+    if (volVal) {
+        volVal.textContent = `${pct}%`;
+        volVal.classList.toggle('is-muted', muted || vol === 0);
+    }
+}
+
+function buildDrawerThemeSwatches() {
+    const grid = document.getElementById('drawerThemeGrid');
+    const sec = document.getElementById('drawerThemeSection');
+    if (!grid) return;
+    const themes = window.CG && CG.THEMES ? CG.THEMES : null;
+    if (!themes) {
+        if (sec) sec.hidden = true;
+        return;
+    }
+    grid.innerHTML = '';
+    Object.keys(themes).forEach(key => {
+        const info = themes[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pool-theme-swatch';
+        btn.dataset.poolTheme = key;
+        btn.title = info.label || key;
+        btn.setAttribute('aria-label', info.label || key);
+        btn.style.background = info.swatch || info.bg0;
+        btn.addEventListener('click', () => {
+            if (window.CG && typeof CG.setTheme === 'function') {
+                CG.setTheme({ bg: key });
+                playSfx('click');
+            }
+        });
+        grid.appendChild(btn);
+    });
+    syncDrawerThemeUI();
+}
+
+function syncDrawerThemeUI() {
+    const grid = document.getElementById('drawerThemeGrid');
+    if (!grid) return;
+    const currentBg = getTheme().bg;
+    grid.querySelectorAll('.pool-theme-swatch').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.poolTheme === currentBg);
+    });
+}
+
+function syncFullscreenUI() {
+    const fsBtn = document.getElementById('drawerFullscreenBtn');
+    const fsIcon = document.getElementById('drawerFullscreenIcon');
+    const fsLabel = document.getElementById('drawerFullscreenLabel');
+    if (!fsBtn) return;
+    const supported = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    fsBtn.hidden = !supported;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (fsIcon) fsIcon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+    if (fsLabel) fsLabel.textContent = isFs ? 'Exit Full' : 'Fullscreen';
+}
+
+if (poolMenuBtn) {
+    poolMenuBtn.addEventListener('click', () => {
+        tryLockLandscape();
+        if (isMenuDrawerOpen()) closeMenuDrawer();
+        else openMenuDrawer();
+    });
+}
+if (poolMenuBackdrop) poolMenuBackdrop.addEventListener('click', () => closeMenuDrawer());
+if (poolMenuClose) poolMenuClose.addEventListener('click', () => closeMenuDrawer());
+
+const drawerBtnPvE = document.getElementById('drawerBtnPvE');
+const drawerBtnPvP = document.getElementById('drawerBtnPvP');
+if (drawerBtnPvE) drawerBtnPvE.addEventListener('click', () => { setMode(true); closeMenuDrawer(true); });
+if (drawerBtnPvP) drawerBtnPvP.addEventListener('click', () => { setMode(false); closeMenuDrawer(true); });
+
+['Easy', 'Pro', 'Shark'].forEach(cap => {
+    const el = document.getElementById(`drawerDiff${cap}`);
+    if (el) el.addEventListener('click', () => setBotDifficulty(cap.toLowerCase()));
+});
+
+const drawerTrajLong = document.getElementById('drawerTrajLong');
+const drawerTrajShort = document.getElementById('drawerTrajShort');
+if (drawerTrajLong) drawerTrajLong.addEventListener('click', () => setTrajectoryMode(true));
+if (drawerTrajShort) drawerTrajShort.addEventListener('click', () => setTrajectoryMode(false));
+
+const drawerSoundBtn = document.getElementById('drawerSoundBtn');
+const drawerVolSlider = document.getElementById('drawerVolSlider');
+if (drawerSoundBtn) {
+    drawerSoundBtn.addEventListener('click', () => {
+        if (!window.CG) return;
+        const nextMuted = !CG.isMuted();
+        CG.setMuted(nextMuted);
+        if (!nextMuted) playSfx('click');
+        syncDrawerAudioUI();
+    });
+}
+if (drawerVolSlider) {
+    drawerVolSlider.addEventListener('input', () => {
+        if (!window.CG) return;
+        const nextVol = Math.min(1, Math.max(0, parseFloat(drawerVolSlider.value) / 100));
+        if (CG.isMuted() && nextVol > 0) CG.setMuted(false);
+        CG.setVolume(nextVol);
+        syncDrawerAudioUI();
+    });
+    drawerVolSlider.addEventListener('change', () => {
+        if (window.CG && !CG.isMuted() && CG.getVolume() > 0) playSfx('click');
+    });
+}
+
+const drawerRestartBtn = document.getElementById('drawerRestartBtn');
+const drawerStatsBtn = document.getElementById('drawerStatsBtn');
+const drawerHelpBtn = document.getElementById('drawerHelpBtn');
+const drawerFullscreenBtn = document.getElementById('drawerFullscreenBtn');
+
+if (drawerRestartBtn) {
+    drawerRestartBtn.addEventListener('click', () => {
+        closeMenuDrawer(true);
+        playSfx('click');
+        initGame();
+    });
+}
+if (drawerStatsBtn) {
+    drawerStatsBtn.addEventListener('click', () => {
+        closeMenuDrawer(true);
+        refreshStatsModal();
+        openModal('statsOverlay');
+    });
+}
+if (drawerHelpBtn) {
+    drawerHelpBtn.addEventListener('click', () => {
+        closeMenuDrawer(true);
+        openModal('helpOverlay');
+    });
+}
+if (drawerFullscreenBtn) {
+    drawerFullscreenBtn.addEventListener('click', () => {
+        playSfx('click');
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isFs) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+        } else {
+            const root = document.documentElement;
+            const req = root.requestFullscreen || root.webkitRequestFullscreen;
+            if (req) {
+                Promise.resolve(req.call(root))
+                    .then(() => tryLockLandscape(true))
+                    .catch(() => tryLockLandscape(true));
+            } else {
+                tryLockLandscape(true);
+            }
+        }
+        closeMenuDrawer(true);
+    });
+}
+document.addEventListener('fullscreenchange', () => {
+    syncFullscreenUI();
+    setTimeout(setupTableDimensions, 60);
 });
 
 // ---- Modals & CG Shell Mount ----
@@ -1605,9 +1969,18 @@ if (window.CG) {
 
     CG.onThemeChange(() => {
         tableCacheKey = '';
+        syncDrawerThemeUI();
         setupTableDimensions();
     });
+    if (typeof CG.onMuteChange === 'function') CG.onMuteChange(syncDrawerAudioUI);
+    if (typeof CG.onVolumeChange === 'function') CG.onVolumeChange(syncDrawerAudioUI);
 }
+
+buildDrawerThemeSwatches();
+syncModeAndDifficultyUI();
+syncTrajectoryUI();
+syncDrawerAudioUI();
+syncFullscreenUI();
 
 // ---- Main Loop ----
 let lastTime = 0;
@@ -1656,8 +2029,21 @@ function update(timestamp) {
     requestAnimationFrame(update);
 }
 
-window.addEventListener('resize', setupTableDimensions);
+let layoutRaf = 0;
+function scheduleLayoutUpdate() {
+    if (layoutRaf) cancelAnimationFrame(layoutRaf);
+    layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0;
+        setupTableDimensions();
+    });
+}
+
+window.addEventListener('resize', scheduleLayoutUpdate);
+window.addEventListener('load', scheduleLayoutUpdate);
 window.addEventListener('orientationchange', () => setTimeout(setupTableDimensions, 90));
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleLayoutUpdate);
+}
 if (screen.orientation) {
     screen.orientation.addEventListener('change', () => setTimeout(setupTableDimensions, 90));
 }

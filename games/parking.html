@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Parking Mania</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/parking.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
     <script src="../shared/cg-shell.js"></script>
@@ -36,16 +36,125 @@
             touch-action: none;
         }
 
+        /* ----- DESKTOP & MOBILE TOP HUD ----- */
+        .cg-hud-tl {
+            top: max(10px, env(safe-area-inset-top));
+            left: max(10px, env(safe-area-inset-left));
+            gap: 0.38rem;
+            max-width: calc(100vw - 260px);
+        }
+
+        .hud-gear-pill {
+            min-width: 44px;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+        }
+
+        .hud-gear-pill.is-reverse {
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+
+        .hud-gear-pill.is-reverse strong {
+            color: #f59e0b;
+        }
+
+        .hud-desktop-only {
+            display: inline-flex;
+        }
+
+        /* ----- MOBILE COMPACT BURGER BUTTON ----- */
+        .pm-burger-btn {
+            display: none;
+            position: fixed;
+            top: max(8px, env(safe-area-inset-top));
+            right: max(10px, env(safe-area-inset-right));
+            z-index: 140;
+            width: 38px;
+            height: 38px;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .pm-burger-btn:active,
+        .pm-burger-btn[aria-expanded="true"] {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* Mobile menu list inside modal */
+        .pm-menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .pm-menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+            width: 100%;
+            padding: 0.68rem 0.85rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background 0.14s ease;
+        }
+
+        .pm-menu-item:hover,
+        .pm-menu-item:active {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .pm-menu-item .pm-mi-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .pm-menu-item .pm-mi-left i {
+            width: 18px;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .pm-menu-item .pm-mi-meta {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+        }
+
+        /* ----- TOUCH CONTROLS DOCK ----- */
         .parking-touch-dock {
             position: fixed;
-            left: max(12px, env(safe-area-inset-left));
-            right: max(12px, env(safe-area-inset-right));
-            bottom: max(12px, env(safe-area-inset-bottom));
+            left: max(10px, env(safe-area-inset-left));
+            right: max(10px, env(safe-area-inset-right));
+            bottom: max(10px, env(safe-area-inset-bottom));
             z-index: 112;
             display: none;
             justify-content: space-between;
             align-items: flex-end;
             pointer-events: none;
+            gap: 10px;
         }
 
         @media (pointer: coarse) {
@@ -54,23 +163,143 @@
             }
         }
 
-        .parking-touch-dock .cg-touch-pad {
+        body.touch-active .parking-touch-dock {
             display: flex;
+        }
+
+        .touch-cluster {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        .steer-gauge {
+            width: 126px;
+            height: 12px;
+            background: rgba(10, 16, 28, 0.78);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            position: relative;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .steer-gauge-center {
+            position: absolute;
+            left: 50%;
+            top: 2px;
+            bottom: 2px;
+            width: 2px;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .steer-gauge-thumb {
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            width: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 999px;
+            background: var(--accent);
+            transition: background 0.1s ease;
+        }
+
+        .touch-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
             pointer-events: auto;
         }
 
-        .parking-touch-dock .cg-touch-pad button {
-            min-width: 48px;
-            min-height: 48px;
-            opacity: 0.9;
+        .pm-touch-btn {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            background: rgba(16, 24, 39, 0.86);
+            border: 2px solid var(--line);
+            border-radius: var(--r-md);
+            color: var(--ink);
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 0.72rem;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease;
         }
 
-        .parking-touch-dock .cg-touch-pad button.pressed {
+        .pm-touch-btn.steer-btn {
+            width: 58px;
+            height: 58px;
+            font-size: 1.15rem;
+        }
+
+        .pm-touch-btn.pedal-btn {
+            width: 54px;
+            height: 66px;
+            font-size: 0.68rem;
+        }
+
+        .pm-touch-btn.pedal-btn i {
+            font-size: 1.05rem;
+        }
+
+        .pm-touch-btn.pedal-gas {
+            border-color: rgba(34, 197, 94, 0.65);
+        }
+
+        .pm-touch-btn.pedal-brake {
+            border-color: rgba(239, 68, 68, 0.65);
+        }
+
+        .pm-touch-btn.util-btn {
+            width: 44px;
+            height: 44px;
+            font-size: 0.78rem;
+        }
+
+        .pm-touch-btn.gear-btn {
+            width: 44px;
+            height: 44px;
+            font-size: 0.92rem;
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+
+        .pm-touch-btn.gear-btn.is-reverse {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+
+        .pm-touch-btn.pressed {
             background: var(--accent);
             border-color: var(--accent);
             color: var(--accent-fg);
+            transform: scale(0.95);
         }
 
+        .pm-touch-btn.pedal-gas.pressed {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: #06210f;
+        }
+
+        .pm-touch-btn.pedal-brake.pressed {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        /* ----- MODALS ----- */
         .card-head {
             display: flex;
             align-items: center;
@@ -129,7 +358,7 @@
             background: var(--accent-soft);
             border: 1px solid var(--accent);
             color: var(--accent);
-            padding: 0.3rem 0.75rem;
+            padding: 0.32rem 0.75rem;
             border-radius: var(--r-sm);
             font-weight: 700;
             font-size: 0.74rem;
@@ -168,9 +397,26 @@
             cursor: pointer;
         }
 
+        .level-summary-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+            padding: 0.42rem 0.65rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
+
+        .level-summary-bar strong {
+            color: #facc15;
+        }
+
         .level-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.45rem;
         }
 
@@ -178,14 +424,13 @@
             background: var(--bg-2);
             border: var(--b-w) solid var(--line-soft);
             border-radius: var(--r-sm);
-            padding: 0.52rem 0.25rem;
-            text-align: center;
+            padding: 0.52rem 0.58rem;
+            text-align: left;
             cursor: pointer;
             color: var(--ink);
             display: flex;
             flex-direction: column;
-            align-items: center;
-            gap: 0.18rem;
+            gap: 0.2rem;
             transition: border-color 0.14s ease, transform 0.12s ease;
         }
 
@@ -200,109 +445,242 @@
         }
 
         .lvl-tile:disabled {
-            opacity: 0.4;
+            opacity: 0.42;
             cursor: not-allowed;
+        }
+
+        .lvl-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.35rem;
         }
 
         .lvl-num {
             font-family: var(--font-mono);
-            font-size: 0.86rem;
+            font-size: 0.78rem;
             font-weight: 800;
+            color: var(--accent);
+        }
+
+        .lvl-tag {
+            font-family: var(--font-mono);
+            font-size: 0.58rem;
+            font-weight: 800;
+            padding: 0.1rem 0.34rem;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .lvl-tag.tag-night { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+        .lvl-tag.tag-traffic { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+        .lvl-tag.tag-valet { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+        .lvl-tag.tag-rev { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+        .lvl-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .lvl-stars {
-            font-size: 0.65rem;
+            font-size: 0.68rem;
             color: #facc15;
-            letter-spacing: 1px;
+            letter-spacing: 1.2px;
         }
 
         .help-row {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             gap: 0.75rem;
             padding: 0.42rem 0.65rem;
             background: var(--bg-2);
             border: 1px solid var(--line-soft);
             border-radius: var(--r-sm);
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--ink-muted);
         }
 
         .help-key {
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             color: var(--accent);
             white-space: nowrap;
         }
 
-        @media (pointer: coarse) {
-            .buy-btn, .lvl-tile {
-                min-height: 38px;
+        /* ----- MOBILE RESPONSIVE (<= 780px) ----- */
+        @media (max-width: 780px) {
+            .cg-topbar-actions {
+                display: none !important;
             }
-        }
 
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.32rem;
+            .pm-burger-btn {
+                display: inline-flex;
             }
+
+            .hud-desktop-only {
+                display: none;
+            }
+
+            .cg-hud-tl {
+                top: max(8px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                max-width: calc(100vw - 60px);
+                gap: 0.28rem;
+            }
+
             .cg-hud-pill {
-                height: 32px;
-                padding: 0 0.48rem;
-                font-size: 0.66rem;
+                height: 34px;
+                padding: 0 0.5rem;
+                font-size: 0.68rem;
                 gap: 0.28rem;
+            }
+
+            .pm-touch-btn.steer-btn {
+                width: 54px;
+                height: 54px;
+            }
+
+            .pm-touch-btn.pedal-btn {
+                width: 50px;
+                height: 60px;
+            }
+
+            .steer-gauge {
+                width: 116px;
             }
         }
 
-        @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 320px);
-                gap: 0.28rem;
-            }
+        @media (max-height: 540px) {
             .cg-hud-pill {
                 height: 30px;
-                padding: 0 0.45rem;
+                padding: 0 0.44rem;
                 font-size: 0.64rem;
             }
+
+            .pm-burger-btn {
+                width: 34px;
+                height: 34px;
+            }
+
             .parking-touch-dock {
-                bottom: max(8px, env(safe-area-inset-bottom));
+                bottom: max(6px, env(safe-area-inset-bottom));
             }
-            .parking-touch-dock .cg-touch-pad button {
-                min-width: 44px;
-                min-height: 44px;
+
+            .pm-touch-btn.steer-btn {
+                width: 48px;
+                height: 46px;
             }
-            .level-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+
+            .pm-touch-btn.pedal-btn {
+                width: 46px;
+                height: 52px;
+            }
+
+            .pm-touch-btn.util-btn,
+            .pm-touch-btn.gear-btn {
+                width: 38px;
+                height: 38px;
+            }
+
+            .steer-gauge {
+                width: 104px;
+                height: 10px;
             }
         }
     </style>
 </head>
 <body data-cg-no-stars="1">
+    <!-- Top-Left HUD -->
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">Lvl <strong id="levelDisplay">1</strong></div>
-        <div class="cg-hud-pill">Best <strong id="bestDisplay">0</strong></div>
-        <div class="cg-hud-pill"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
         <div class="cg-hud-pill"><strong id="timerDisplay">0.0s</strong> <span id="starsDisplay" style="color:#facc15;">★★★</span></div>
+        <button type="button" class="cg-hud-pill hud-gear-pill" id="hudGearBtn" title="Toggle Drive / Reverse (Q)">Gear <strong id="gearDisplay">D</strong></button>
+        <div class="cg-hud-pill hud-desktop-only">Best <strong id="bestDisplay">0</strong></div>
+        <div class="cg-hud-pill hud-desktop-only"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
     </div>
 
+    <!-- Single Compact Mobile Burger Button (<= 780px) -->
+    <button type="button" class="pm-burger-btn" id="mobileMenuBtn" aria-label="Open Game Menu" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <!-- Main Game Canvas -->
     <div class="game-wrapper" id="gameWrapper">
         <canvas id="gameCanvas" aria-label="Parking Mania canvas"></canvas>
     </div>
 
+    <!-- Touch Controls Dock (Compact, non-blocking) -->
     <div class="parking-touch-dock" id="touchLayer">
-        <div class="cg-touch-pad">
-            <button type="button" id="tLeft" aria-label="Steer Left"><i class="fa-solid fa-arrow-left"></i></button>
-            <button type="button" id="tRight" aria-label="Steer Right"><i class="fa-solid fa-arrow-right"></i></button>
+        <div class="touch-cluster">
+            <div class="steer-gauge" aria-hidden="true">
+                <div class="steer-gauge-center"></div>
+                <div class="steer-gauge-thumb" id="steerGaugeThumb"></div>
+            </div>
+            <div class="touch-row">
+                <button type="button" class="pm-touch-btn steer-btn" id="tLeft" aria-label="Steer Left"><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" class="pm-touch-btn steer-btn" id="tRight" aria-label="Steer Right"><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
         </div>
-        <div class="cg-touch-pad">
-            <button type="button" id="tHand" aria-label="Handbrake" title="Handbrake"><i class="fa-solid fa-hand"></i></button>
-            <button type="button" id="tBrake" aria-label="Brake / Reverse"><i class="fa-solid fa-arrow-down"></i></button>
-            <button type="button" id="tGas" aria-label="Throttle"><i class="fa-solid fa-arrow-up"></i></button>
+        <div class="touch-cluster" style="align-items:flex-end;">
+            <div class="touch-row">
+                <button type="button" class="pm-touch-btn gear-btn" id="tGear" aria-label="Toggle Gear Drive or Reverse">D</button>
+                <button type="button" class="pm-touch-btn util-btn" id="tHand" aria-label="Handbrake" title="Handbrake"><i class="fa-solid fa-hand"></i></button>
+                <button type="button" class="pm-touch-btn pedal-btn pedal-brake" id="tBrake" aria-label="Brake or Reverse"><i class="fa-solid fa-caret-down"></i><span id="tBrakeLabel">BRK/R</span></button>
+                <button type="button" class="pm-touch-btn pedal-btn pedal-gas" id="tGas" aria-label="Gas Pedal"><i class="fa-solid fa-caret-up"></i><span id="tGasLabel">GAS</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Burger Menu Drawer Modal -->
+    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Menu">
+        <div class="cg-card" style="max-width:340px;">
+            <div class="card-head">
+                <div class="cg-card-title"><i class="fa-solid fa-car" style="color:var(--accent);"></i> Parking Mania</div>
+                <button type="button" class="cg-popover-close" id="closeMobileMenuBtn" aria-label="Close Menu">&times;</button>
+            </div>
+            <div class="level-summary-bar">
+                <span>Best <strong id="menuBestDisplay">0</strong></span>
+                <span><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="menuCoinsDisplay">0</strong></span>
+            </div>
+            <div class="pm-menu-list">
+                <button type="button" class="pm-menu-item" id="menuPauseBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-play"></i> <span id="menuPauseText">Resume</span></span>
+                    <span class="pm-mi-meta">P</span>
+                </button>
+                <button type="button" class="pm-menu-item" id="menuRestartBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-rotate-right"></i> Restart Level</span>
+                    <span class="pm-mi-meta">R</span>
+                </button>
+                <button type="button" class="pm-menu-item" id="menuLevelsBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-map"></i> Select Lot</span>
+                    <span class="pm-mi-meta" id="menuStarsMeta">★ 0/30</span>
+                </button>
+                <button type="button" class="pm-menu-item" id="menuGarageBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-warehouse"></i> Garage &amp; Paint</span>
+                    <span class="pm-mi-meta">Cars</span>
+                </button>
+                <button type="button" class="pm-menu-item" id="menuSoundBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-volume-high" id="menuSoundIcon"></i> <span id="menuSoundText">Sound: On</span></span>
+                    <span class="pm-mi-meta">Audio</span>
+                </button>
+                <button type="button" class="pm-menu-item" id="menuHelpBtn">
+                    <span class="pm-mi-left"><i class="fa-solid fa-circle-question"></i> Controls &amp; Tips</span>
+                    <span class="pm-mi-meta">?</span>
+                </button>
+                <a class="pm-menu-item" href="../index.html">
+                    <span class="pm-mi-left"><i class="fa-solid fa-house"></i> Back to Hub</span>
+                    <span class="pm-mi-meta">Exit</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -317,52 +695,58 @@
                 </div>
             </div>
             <div class="vol-row">
-                <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> Engine Volume</span>
+                <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> Engine &amp; Sensor Volume</span>
                 <input type="range" id="volumeSlider" min="0" max="100" value="80">
             </div>
             <div id="garageList"></div>
         </div>
     </div>
 
-    <!-- Level Select Drawer Modal -->
+    <!-- Level Select Modal -->
     <div class="cg-overlay" id="levelOverlay" role="dialog" aria-modal="true" aria-label="Level Select">
-        <div class="cg-card">
+        <div class="cg-card" style="max-width:480px;">
             <div class="card-head">
                 <div class="cg-card-title"><i class="fa-solid fa-map" style="color:var(--accent);"></i> Select Lot</div>
                 <button type="button" class="cg-popover-close" id="closeLevelBtn" aria-label="Close Level Select">&times;</button>
             </div>
-            <div class="cg-card-sub">3 Stars: finish under par time with zero damage.</div>
+            <div class="level-summary-bar">
+                <span>Handcrafted Campaign</span>
+                <strong id="totalStarsLabel">★ 0 / 30</strong>
+            </div>
+            <div class="cg-card-sub" style="font-size:0.78rem;">3 Stars: finish under par time, cleanly aligned, with zero scratches.</div>
             <div class="level-grid" id="levelGrid"></div>
         </div>
     </div>
 
     <!-- Pause Modal -->
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
-        <div class="cg-card">
+        <div class="cg-card" style="max-width:380px;">
             <div class="cg-card-title">Paused</div>
-            <div class="cg-card-sub">Check your mirrors before pulling into the bay.</div>
+            <div class="cg-card-sub">Check your mirrors, watch the reverse trajectory arc, and ease off the gas inside the bay.</div>
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button type="button" class="cg-btn-ghost" id="retryPauseBtn"><i class="fa-solid fa-rotate-right"></i> Retry (R)</button>
-                <button type="button" class="cg-btn-ghost" id="pauseLevelsBtn"><i class="fa-solid fa-map"></i> Levels</button>
+                <button type="button" class="cg-btn-ghost" id="retryPauseBtn"><i class="fa-solid fa-rotate-right"></i> Retry</button>
+                <button type="button" class="cg-btn-ghost" id="pauseLevelsBtn"><i class="fa-solid fa-map"></i> Lots</button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips">
-        <div class="cg-card">
+        <div class="cg-card" style="max-width:420px;">
             <div class="card-head">
-                <div class="cg-card-title">Parking Mania · Controls</div>
+                <div class="cg-card-title">Parking Mania · Driving Guide</div>
                 <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help">&times;</button>
             </div>
-            <div class="help-row"><span>Gas / Brake &amp; Reverse</span><span class="help-key">↑ / ↓ or W / S</span></div>
-            <div class="help-row"><span>Steer</span><span class="help-key">← / → or A / D</span></div>
-            <div class="help-row"><span>Handbrake Drift</span><span class="help-key">Space</span></div>
+            <div class="help-row"><span>Gas / Brake &amp; Reverse</span><span class="help-key">W / S or ↑ / ↓</span></div>
+            <div class="help-row"><span>Ackermann Steering</span><span class="help-key">A / D or ← / →</span></div>
+            <div class="help-row"><span>Toggle Drive / Reverse Gear</span><span class="help-key">Q or Shift</span></div>
+            <div class="help-row"><span>Handbrake / Tight Pivot</span><span class="help-key">Space</span></div>
             <div class="help-row"><span>Quick Retry / Pause</span><span class="help-key">R / P or Esc</span></div>
-            <div class="help-row"><span>3-Star Rating</span><span class="help-key">Under Par + 0% Damage</span></div>
+            <div class="help-row"><span>Backup Assist</span><span class="help-key">Arc + Sonar Beeps</span></div>
+            <div class="help-row"><span>3-Star Mastery</span><span class="help-key">Par + 0% Scratch + Clean</span></div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;">Got it</button>
+                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;">Hit the Lot</button>
             </div>
         </div>
     </div>

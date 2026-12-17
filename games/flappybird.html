@@ -106,69 +106,38 @@
                 font-size: 0.72rem;
             }
         }
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.3rem;
-            }
+        @media (max-width: 780px) {
             .cg-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 102px);
+                padding: calc(max(8px, env(safe-area-inset-top)) + 50px) 10px max(10px, env(safe-area-inset-bottom)) 10px;
             }
             .game-wrapper {
-                height: min(calc(100dvh - 124px), calc(92vw * 1.5));
-                width: min(92vw, calc((100dvh - 124px) * 0.6667));
+                height: min(calc(100dvh - 70px), calc(94vw * 1.5));
+                width: min(94vw, calc((100dvh - 70px) * 0.6667));
             }
             .cg-hud-pill {
                 height: 34px;
+                min-height: 34px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
             }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 42px;
-                padding: 0.18rem 0.25rem;
-            }
-            .diff-btn {
-                min-height: 38px;
-                min-width: 44px;
-                padding: 0.28rem 0.5rem;
-                font-size: 0.7rem;
-            }
         }
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 230px);
-                gap: 0.3rem;
-            }
             .cg-hud-pill {
-                height: 34px;
+                height: 32px;
+                min-height: 32px;
                 padding: 0 0.48rem;
-                font-size: 0.68rem;
-            }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 40px;
-                padding: 0.16rem 0.24rem;
-            }
-            .diff-btn {
-                min-height: 38px;
-                min-width: 44px;
-                padding: 0.24rem 0.5rem;
-                font-size: 0.7rem;
+                font-size: 0.66rem;
             }
             .cg-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 12px 8px 12px;
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 12px 8px 12px;
             }
             .game-wrapper {
-                height: calc(100dvh - 66px);
-                width: min(92vw, calc((100dvh - 66px) * 0.6667));
+                height: calc(100dvh - 58px);
+                width: min(92vw, calc((100dvh - 58px) * 0.6667));
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
     <div class="cg-hud-tl">
@@ -177,7 +146,7 @@
             <span>·</span>
             <span>Best <strong id="highDisplay">0</strong></span>
         </div>
-        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty">
+        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-mobile-drawer="Difficulty">
             <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="normal">Easy</button>
             <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Normal</button>
             <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="crazy">Hard</button>
@@ -224,5 +193,6 @@
     </div>
 
     <script src="flappybird.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

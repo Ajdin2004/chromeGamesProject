@@ -513,15 +513,16 @@
             }
         }
 
-        @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                max-width: calc(100vw - 260px);
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
+        @media (max-width: 780px) {
+            body.atelier-mobile-nav .boggle-workspace {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px);
             }
-            .cg-hud-tl::-webkit-scrollbar { display: none; }
+            body.atelier-mobile-nav .board-stage {
+                max-width: min(296px, 37dvh);
+            }
+        }
+
+        @media (max-height: 500px) {
             .boggle-workspace {
                 grid-template-columns: minmax(230px, 320px) minmax(260px, 1fr);
                 grid-template-rows: auto;

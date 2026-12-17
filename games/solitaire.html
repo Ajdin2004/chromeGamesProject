@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Solitaire · Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/solitaire.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,63 +167,46 @@
             color: var(--ink);
         }
 
-        @media (max-width: 720px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                gap: 0.3rem;
-                max-width: calc(100vw - 16px);
-            }
-            .cg-hud-tl .cg-hud-pill,
-            #vegas-btn {
-                min-height: 40px;
-                height: 40px;
-                padding: 0 0.5rem;
-                font-size: 0.68rem;
-            }
-            .cg-seg-pill {
-                min-height: 40px;
-                height: 40px;
-            }
-            .cg-seg-btn {
+        @media (max-width: 780px) {
+            .cg-hud-tl .cg-hud-pill {
                 min-height: 36px;
-                padding: 0 0.45rem;
+                height: 36px;
+                padding: 0 0.46rem;
                 font-size: 0.68rem;
+            }
+            .cg-hud-bl {
+                left: max(8px, env(safe-area-inset-left));
+                right: max(8px, env(safe-area-inset-right));
+                justify-content: center;
+                gap: 0.3rem;
             }
             .cg-dock-btn {
                 min-height: 40px;
                 height: 40px;
-                padding: 0 0.65rem;
-                font-size: 0.74rem;
+                padding: 0 0.56rem;
+                font-size: 0.73rem;
             }
         }
 
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 245px);
-                gap: 0.28rem;
-            }
-            .cg-hud-tl .cg-hud-pill,
-            .cg-seg-pill,
-            #vegas-btn {
-                min-height: 40px;
-                height: 40px;
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 32px;
+                height: 32px;
             }
             .cg-hud-bl {
                 bottom: max(6px, env(safe-area-inset-bottom));
                 left: max(8px, env(safe-area-inset-left));
-                gap: 0.35rem;
+                gap: 0.32rem;
             }
             .cg-dock-btn {
-                min-height: 38px;
-                height: 38px;
-                padding: 0 0.65rem;
-                font-size: 0.74rem;
+                min-height: 36px;
+                height: 36px;
+                padding: 0 0.58rem;
+                font-size: 0.72rem;
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body data-cg-no-stars>
 
@@ -244,11 +227,11 @@
             <span>Time</span>
             <strong id="hud-time">0:00</strong>
         </div>
-        <div class="cg-seg-pill" role="group" aria-label="Draw mode">
+        <div class="cg-seg-pill" role="group" aria-label="Draw mode" data-mobile-drawer="Deal Rules">
             <button type="button" class="cg-seg-btn active" id="draw1-btn">Draw 1</button>
             <button type="button" class="cg-seg-btn" id="draw3-btn">Draw 3</button>
         </div>
-        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="min-height:40px;height:40px;">Vegas</button>
+        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="min-height:40px;height:40px;" data-mobile-drawer="Deal Rules">Vegas</button>
     </div>
 
     <div class="cg-hud-bl" id="hud-bl">
@@ -345,5 +328,6 @@
     </div>
 
     <script src="solitaire.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

@@ -166,70 +166,34 @@
             font-size: 1rem;
             color: var(--accent);
         }
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.3rem;
-            }
+        @media (max-width: 780px) {
             .cg-stage {
-                padding-top: calc(max(8px, env(safe-area-inset-top)) + 148px);
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 50px);
             }
             .game-wrapper {
-                width: min(92vw, calc(100dvh - 268px));
-                height: min(92vw, calc(100dvh - 268px));
+                width: min(94vw, calc(100dvh - 178px));
+                height: min(94vw, calc(100dvh - 178px));
             }
             .cg-hud-pill {
                 height: 34px;
+                min-height: 34px;
                 padding: 0 0.5rem;
                 font-size: 0.68rem;
             }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 42px;
-                padding: 0.18rem 0.25rem;
-            }
-            .diff-btn,
-            #wallModeBtn,
-            #portalModeBtn {
-                min-height: 38px;
-                min-width: 40px;
-                padding: 0.28rem 0.48rem;
-                font-size: 0.7rem;
-            }
         }
         @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 230px);
-                gap: 0.3rem;
-            }
             .cg-hud-pill {
-                height: 34px;
+                height: 32px;
+                min-height: 32px;
                 padding: 0 0.48rem;
-                font-size: 0.68rem;
-            }
-            .cg-hud-pill.compact-seg {
-                height: auto;
-                min-height: 40px;
-                padding: 0.16rem 0.24rem;
-            }
-            .diff-btn,
-            #wallModeBtn,
-            #portalModeBtn {
-                min-height: 38px;
-                min-width: 40px;
-                padding: 0.24rem 0.48rem;
-                font-size: 0.7rem;
+                font-size: 0.66rem;
             }
             .cg-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 12px 10px 12px;
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 12px 10px 12px;
             }
             .game-wrapper {
-                width: min(calc(100dvh - 68px), 92vw);
-                height: min(calc(100dvh - 68px), 92vw);
+                width: min(calc(100dvh - 60px), 92vw);
+                height: min(calc(100dvh - 60px), 92vw);
             }
             .snake-dpad {
                 left: auto;
@@ -248,14 +212,15 @@
         }
         @media (pointer: coarse) and (max-height: 500px) {
             .cg-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 50px) 174px 10px 12px;
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 174px 10px 12px;
             }
             .game-wrapper {
-                width: min(calc(100dvh - 68px), calc(100vw - 196px));
-                height: min(calc(100dvh - 68px), calc(100vw - 196px));
+                width: min(calc(100dvh - 60px), calc(100vw - 196px));
+                height: min(calc(100dvh - 60px), calc(100vw - 196px));
             }
         }
     </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
     <div class="cg-hud-tl">
@@ -265,12 +230,12 @@
             <span>Best <strong id="highDisplay">0</strong></span>
             <span class="hud-combo-badge" id="comboBadge">x2</span>
         </div>
-        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty">
+        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-mobile-drawer="Game Settings">
             <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="easy">Easy</button>
             <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="medium">Med</button>
             <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Hard</button>
         </div>
-        <div class="cg-hud-pill compact-seg" role="group" aria-label="Wall Mode">
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Wall Mode" data-mobile-drawer="Game Settings">
             <button type="button" class="cg-mini-seg-btn active" id="wallModeBtn" data-portal="0">Walls</button>
             <button type="button" class="cg-mini-seg-btn" id="portalModeBtn" data-portal="1">Portal</button>
         </div>
@@ -324,5 +289,6 @@
     </div>
 
     <script src="snake.js"></script>
+    <script src="arcade-mobile.js"></script>
 </body>
 </html>

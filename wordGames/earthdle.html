@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Daily Earthdle</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/earthdle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -701,34 +701,98 @@
         }
         /* small screens: globe is inline */
         @media (max-width: 1023px) {
+            body {
+                height: auto;
+                min-height: 100vh;
+                min-height: 100dvh;
+                width: 100%;
+                overflow-y: auto;
+                overflow-x: clip;
+                padding: max(0.65rem, env(safe-area-inset-top))
+                         max(0.7rem, env(safe-area-inset-right))
+                         max(1.25rem, env(safe-area-inset-bottom))
+                         max(0.7rem, env(safe-area-inset-left));
+            }
             .globe-fullscreen {
                 position: relative;
                 width: 100%;
-                height: 42vh;
+                height: clamp(220px, 38dvh, 340px);
                 pointer-events: auto;
-                margin-bottom: 0.5rem;
-                border-radius: 16px;
+                margin-bottom: 0.55rem;
+                border-radius: 14px;
                 overflow: hidden;
                 border: 1px solid var(--card-border);
                 background: var(--card-bg);
+                flex-shrink: 0;
             }
             .ui-overlay {
                 padding: 0;
                 height: auto;
-                flex: 1;
+                flex: 1 0 auto;
             }
             .header-bar {
-                background: rgba(11, 13, 25, 0.7);
+                background: rgba(11, 13, 25, 0.88);
                 backdrop-filter: blur(8px);
-                margin-bottom: 0.5rem;
+                margin-bottom: 0.55rem;
             }
             .layout-grid {
                 margin-top: 0;
-                flex: 1;
+                flex: 1 0 auto;
                 justify-content: flex-start;
             }
             .game-panel {
-                max-height: 155vh;
+                max-height: none;
+            }
+            .guesses-list {
+                max-height: 38dvh;
+            }
+            .input-box input {
+                font-size: 1rem;
+                min-height: 44px;
+            }
+            .btn-submit {
+                min-height: 44px;
+            }
+        }
+        @media (max-width: 780px), (max-height: 500px) {
+            body.atelier-mobile-nav {
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 62px);
+            }
+            body.atelier-mobile-nav .header-bar {
+                position: fixed;
+                top: max(8px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                right: max(8px, env(safe-area-inset-right));
+                width: auto;
+                max-width: none;
+                margin: 0;
+                z-index: 120;
+            }
+            body.atelier-mobile-nav #globe-hover-pill,
+            body.atelier-mobile-nav .selectors-row {
+                display: none;
+            }
+            body.atelier-mobile-nav .header-actions .icon-btn {
+                min-width: 44px;
+                height: 44px;
+            }
+            body.atelier-mobile-nav .globe-fullscreen {
+                height: clamp(200px, 36dvh, 300px);
+            }
+            body.atelier-mobile-nav .game-panel {
+                border-radius: var(--r-md);
+                padding: 0.75rem;
+            }
+        }
+        @media (max-height: 500px) {
+            body.atelier-mobile-nav {
+                padding-top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+            }
+            body.atelier-mobile-nav .header-bar {
+                top: max(6px, env(safe-area-inset-top));
+            }
+            body.atelier-mobile-nav .globe-fullscreen {
+                height: clamp(170px, 48dvh, 240px);
             }
         }
     </style>

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Highway Racer · Enhanced</title>
+    <title>Highway Racer · Overdrive</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/highway.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
     <script src="../shared/cg-shell.js"></script>
@@ -19,6 +19,7 @@
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .game-wrapper {
@@ -36,20 +37,162 @@
             touch-action: none;
         }
 
+        /* ----- TOP HUD ----- */
+        .hw-hud-tl {
+            top: max(10px, env(safe-area-inset-top));
+            left: max(10px, env(safe-area-inset-left));
+            gap: 0.38rem;
+            max-width: calc(100vw - 260px);
+        }
+
+        .hw-pill-score strong {
+            font-size: 0.92rem;
+        }
+
         .mode-pill-btn {
             cursor: pointer;
-            transition: border-color 0.14s ease, color 0.14s ease;
+            transition: border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
         }
 
         .mode-pill-btn:hover {
             border-color: var(--accent);
+            color: var(--accent);
         }
 
-        /* Mobile Touch Pad Dock */
+        .hw-combo-pill {
+            display: none;
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.18);
+            color: #fef08a;
+            animation: hwPulse 0.45s ease-in-out infinite alternate;
+        }
+
+        .hw-combo-pill strong {
+            color: #facc15;
+        }
+
+        @keyframes hwPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .hw-zone-pill {
+            font-size: 0.68rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        /* ----- MOBILE BURGER MENU BUTTON ----- */
+        .hw-burger-btn {
+            display: none;
+            position: fixed;
+            top: max(10px, env(safe-area-inset-top));
+            right: max(10px, env(safe-area-inset-right));
+            z-index: 125;
+            width: 42px;
+            height: 42px;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-1);
+            color: var(--ink);
+            align-items: center;
+            justify-content: center;
+            font-size: 1.08rem;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .hw-burger-btn {
+                background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+            }
+        }
+
+        .hw-burger-btn:active {
+            transform: scale(0.94);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ----- MOBILE MENU DRAWER ----- */
+        .hw-menu-card {
+            max-width: 340px;
+            gap: 0.55rem;
+        }
+
+        .hw-menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.48rem;
+        }
+
+        .hw-menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.48rem;
+            min-height: 44px;
+            padding: 0.5rem 0.7rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+
+        .hw-menu-item:hover,
+        .hw-menu-item:active {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .hw-menu-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .hw-menu-item.accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .hw-menu-item.accent:hover,
+        .hw-menu-item.accent:active {
+            color: var(--accent-fg);
+            filter: brightness(1.06);
+        }
+
+        .hw-menu-stats {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.48rem 0.7rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--ink-muted);
+        }
+
+        .hw-menu-stats strong {
+            color: var(--accent);
+        }
+
+        /* ----- MOBILE TOUCH DOCK ----- */
         .highway-touch-dock {
             position: fixed;
-            left: max(12px, env(safe-area-inset-left));
-            right: max(12px, env(safe-area-inset-right));
+            left: max(10px, env(safe-area-inset-left));
+            right: max(10px, env(safe-area-inset-right));
             bottom: max(12px, env(safe-area-inset-bottom));
             z-index: 112;
             display: none;
@@ -58,24 +201,219 @@
             pointer-events: none;
         }
 
-        @media (pointer: coarse) {
-            .highway-touch-dock {
+        @media (pointer: coarse), (max-width: 780px) {
+            .highway-touch-dock.active-run {
                 display: flex;
             }
         }
 
-        .highway-touch-dock .cg-touch-pad {
+        .touch-cluster {
             display: flex;
+            align-items: flex-end;
+            gap: 0.55rem;
             pointer-events: auto;
         }
 
-        .highway-touch-dock .cg-touch-pad button {
-            min-width: 50px;
-            min-height: 50px;
-            opacity: 0.88;
+        .touch-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            background: rgba(12, 18, 32, 0.56);
+            color: #f8fafc;
+            font-size: 1.25rem;
+            font-weight: 800;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            touch-action: none;
+            transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
         }
 
-        /* Garage & Achievements unified .cg-card */
+        .touch-btn span {
+            font-family: var(--font-mono);
+            font-size: 0.56rem;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            opacity: 0.85;
+        }
+
+        .touch-btn.pressed,
+        .touch-btn:active {
+            transform: scale(0.93);
+            background: rgba(228, 87, 46, 0.82);
+            border-color: #ffffff;
+        }
+
+        .touch-btn.nitro-btn {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            border-color: rgba(56, 189, 248, 0.65);
+            background: radial-gradient(circle at 35% 30%, rgba(14, 165, 233, 0.52), rgba(15, 23, 42, 0.78));
+            color: #e0f2fe;
+        }
+
+        .touch-btn.nitro-btn.ready {
+            border-color: #38bdf8;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+        }
+
+        .touch-btn.nitro-btn.boosting,
+        .touch-btn.nitro-btn.pressed {
+            border-color: #facc15;
+            background: radial-gradient(circle at 35% 30%, rgba(251, 146, 60, 0.88), rgba(234, 88, 12, 0.82));
+            box-shadow: 0 0 24px rgba(251, 146, 60, 0.72);
+            color: #ffffff;
+        }
+
+        .touch-btn.brake-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .touch-btn.brake-btn.pressed {
+            background: rgba(239, 68, 68, 0.82);
+            border-color: #fecaca;
+        }
+
+        /* ----- START & GAME OVER CARDS ----- */
+        .hw-overlay-card {
+            max-width: 410px;
+            text-align: center;
+        }
+
+        .hw-title-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            align-self: center;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .hw-hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.38rem, 4.5vw, 1.85rem);
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0;
+            line-height: 1.15;
+        }
+
+        .hw-mode-switch {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+        }
+
+        .hw-mode-opt {
+            padding: 0.55rem 0.6rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .hw-mode-opt small {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .hw-mode-opt.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+
+        .hw-tips-strip {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.35rem;
+            font-family: var(--font-mono);
+            font-size: 0.67rem;
+            color: var(--ink-muted);
+        }
+
+        .hw-tips-strip span {
+            padding: 0.22rem 0.48rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
+
+        .hw-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+            text-align: left;
+        }
+
+        .hw-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.5rem 0.68rem;
+        }
+
+        .hw-stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.63rem;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--ink-muted);
+        }
+
+        .hw-stat-val {
+            font-family: var(--font-mono);
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--ink);
+            margin-top: 2px;
+        }
+
+        .hw-stat-val.accent { color: var(--accent); }
+        .hw-stat-val.gold { color: #facc15; }
+
+        .hw-new-best {
+            display: none;
+            align-self: center;
+            padding: 0.22rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.2);
+            border: 1px solid #facc15;
+            color: #facc15;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+        }
+
+        /* ----- GARAGE & ACHIEVEMENTS ----- */
         .garage-card {
             max-width: 450px;
         }
@@ -124,8 +462,8 @@
             background: var(--bg-2);
             border: 1px solid var(--line-soft);
             border-radius: var(--r-sm);
-            padding: 0.65rem 0.8rem;
-            margin-bottom: 0.45rem;
+            padding: 0.62rem 0.78rem;
+            margin-bottom: 0.42rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -168,7 +506,7 @@
 
         .name {
             font-weight: 700;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             color: var(--ink);
         }
 
@@ -181,7 +519,7 @@
             background: var(--accent-soft);
             border: 1px solid var(--accent);
             color: var(--accent);
-            padding: 0.3rem 0.75rem;
+            padding: 0.34rem 0.75rem;
             border-radius: var(--r-sm);
             font-weight: 700;
             font-size: 0.74rem;
@@ -225,108 +563,232 @@
         .vol-row input[type="range"] {
             accent-color: var(--accent);
             cursor: pointer;
+            max-width: 140px;
         }
 
         .help-row {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             gap: 0.75rem;
-            padding: 0.42rem 0.65rem;
+            padding: 0.44rem 0.65rem;
             background: var(--bg-2);
             border: 1px solid var(--line-soft);
             border-radius: var(--r-sm);
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--ink-muted);
         }
 
         .help-key {
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.71rem;
             font-weight: 700;
             color: var(--accent);
             white-space: nowrap;
         }
 
-        @media (pointer: coarse) {
-            .mode-pill-btn {
-                min-height: 38px;
-                min-width: 44px;
-                height: auto;
+        /* ----- MOBILE RESPONSIVE LAYOUT (<= 780px) ----- */
+        @media (max-width: 780px), (max-height: 520px) {
+            .cg-topbar-actions {
+                display: none !important;
             }
-            .tab-btn, .buy-btn {
-                min-height: 38px;
+            .hw-burger-btn {
+                display: inline-flex;
             }
-        }
-
-        @media (max-width: 640px) {
-            .cg-hud-tl {
-                top: calc(max(8px, env(safe-area-inset-top)) + 46px);
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 16px);
-                gap: 0.32rem;
+            .hw-hud-tl {
+                top: max(10px, env(safe-area-inset-top));
+                left: max(10px, env(safe-area-inset-left));
+                max-width: calc(100vw - 68px);
+                gap: 0.3rem;
             }
-            .cg-hud-pill {
+            .hw-hud-tl .cg-hud-pill {
                 height: 32px;
                 padding: 0 0.5rem;
-                font-size: 0.66rem;
+                font-size: 0.68rem;
                 gap: 0.28rem;
             }
-            .mode-pill-btn {
-                height: 38px;
-                min-height: 38px;
-                min-width: 44px;
-                padding: 0 0.6rem;
+            .hw-desktop-only {
+                display: none !important;
             }
         }
 
-        @media (max-height: 500px) {
-            .cg-hud-tl {
-                top: max(6px, env(safe-area-inset-top));
-                left: max(8px, env(safe-area-inset-left));
-                max-width: calc(100vw - 276px);
-                gap: 0.28rem;
+        @media (max-height: 520px) {
+            .touch-btn {
+                width: 54px;
+                height: 54px;
+                font-size: 1.05rem;
             }
-            .cg-hud-pill {
-                height: 32px;
-                padding: 0 0.45rem;
-                font-size: 0.65rem;
+            .touch-btn.nitro-btn {
+                width: 62px;
+                height: 62px;
             }
-            .mode-pill-btn {
-                min-height: 38px;
-                height: 38px;
-            }
-            .highway-touch-dock {
-                bottom: max(8px, env(safe-area-inset-bottom));
-            }
-            .highway-touch-dock .cg-touch-pad button {
-                min-width: 44px;
-                min-height: 44px;
+            .touch-btn.brake-btn {
+                width: 48px;
+                height: 48px;
             }
         }
     </style>
 </head>
 <body data-cg-no-stars="1">
-    <div class="cg-hud-tl">
-        <div class="cg-hud-pill">Score <strong id="scoreDisplay">0</strong></div>
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl hw-hud-tl">
+        <div class="cg-hud-pill hw-pill-score">Score <strong id="scoreDisplay">0</strong></div>
         <div class="cg-hud-pill">Best <strong id="highDisplay">0</strong></div>
-        <div class="cg-hud-pill"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
-        <button type="button" class="cg-hud-pill mode-pill-btn" id="trafficModeBtn" title="Toggle Traffic Mode">Mode <strong id="trafficModeLabel">1-Way</strong></button>
-        <div class="cg-hud-pill" id="streakPill" style="display:none;">Near Miss <strong id="streakDisplay">x2</strong></div>
+        <div class="cg-hud-pill hw-desktop-only"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
+        <button type="button" class="cg-hud-pill mode-pill-btn hw-desktop-only" id="trafficModeBtn" title="Toggle Traffic Mode">Mode <strong id="trafficModeLabel">1-Way</strong></button>
+        <div class="cg-hud-pill hw-zone-pill hw-desktop-only" id="zonePill">Sunset</div>
+        <div class="cg-hud-pill hw-combo-pill" id="streakPill">Combo <strong id="streakDisplay">x2</strong></div>
     </div>
 
+    <!-- Single Compact Mobile Burger Menu Button -->
+    <button type="button" class="hw-burger-btn" id="mobileMenuBtn" aria-label="Open Menu" aria-expanded="false" aria-controls="mobileMenuOverlay" title="Menu">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <!-- Fullscreen Game Canvas -->
     <div class="game-wrapper" id="gameWrapper">
         <canvas id="gameCanvas" aria-label="Highway Racer canvas"></canvas>
     </div>
 
+    <!-- Thumb-Friendly Mobile Touch Controls -->
     <div class="highway-touch-dock" id="touchLayer">
-        <div class="cg-touch-pad">
-            <button type="button" id="tLeft" aria-label="Lane Left"><i class="fa-solid fa-arrow-left"></i></button>
-            <button type="button" id="tRight" aria-label="Lane Right"><i class="fa-solid fa-arrow-right"></i></button>
+        <div class="touch-cluster">
+            <button type="button" class="touch-btn" id="tLeft" aria-label="Steer Left">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button type="button" class="touch-btn" id="tRight" aria-label="Steer Right">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
         </div>
-        <div class="cg-touch-pad">
-            <button type="button" id="tHonk" aria-label="Honk"><i class="fa-solid fa-bullhorn"></i></button>
-            <button type="button" id="tBrake" aria-label="Brake"><i class="fa-solid fa-arrow-down"></i></button>
-            <button type="button" id="tGas" aria-label="Throttle"><i class="fa-solid fa-bolt"></i></button>
+        <div class="touch-cluster">
+            <button type="button" class="touch-btn brake-btn" id="tBrake" aria-label="Brake">
+                <i class="fa-solid fa-caret-down"></i>
+                <span>Brake</span>
+            </button>
+            <button type="button" class="touch-btn nitro-btn" id="tNitro" aria-label="Nitro Boost">
+                <i class="fa-solid fa-fire-flame-curved"></i>
+                <span>Nitro</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="cg-overlay open" id="startOverlay" role="dialog" aria-modal="true" aria-label="Highway Racer Start">
+        <div class="cg-card hw-overlay-card">
+            <div class="hw-title-badge"><i class="fa-solid fa-bolt"></i> Arcade Overdrive</div>
+            <h1 class="hw-hero-title">HIGHWAY RACER</h1>
+            <div class="cg-card-sub">Weave through highway traffic, draft slipstreams, chain near-miss combos, and burn nitro across escalating zones.</div>
+
+            <div class="hw-mode-switch" role="group" aria-label="Traffic Mode">
+                <button type="button" class="hw-mode-opt active" id="startModeOneWay">
+                    1-Way Highway
+                    <small>Standard 1.0x Score</small>
+                </button>
+                <button type="button" class="hw-mode-opt" id="startModeTwoWay">
+                    2-Way Rush
+                    <small>Oncoming Lanes · 1.5x Score</small>
+                </button>
+            </div>
+
+            <div class="hw-tips-strip">
+                <span>A / D · Steer</span>
+                <span>W / S · Gas / Brake</span>
+                <span>Shift / Space · Nitro</span>
+                <span>Draft &amp; Near-Miss = Nitro</span>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="startRaceBtn" style="flex:1.4;">
+                    <i class="fa-solid fa-flag-checkered"></i> Hit the Road
+                </button>
+                <button type="button" class="cg-btn-ghost" id="startGarageBtn">
+                    <i class="fa-solid fa-car"></i> Garage
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Summary Overlay -->
+    <div class="cg-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-label="Race Summary">
+        <div class="cg-card hw-overlay-card">
+            <div class="hw-new-best" id="newBestBadge"><i class="fa-solid fa-crown"></i> NEW HIGH SCORE</div>
+            <h2 class="hw-hero-title" style="color:#ef4444;">WRECKED</h2>
+            <div class="cg-card-sub" id="crashSubtext">Stage 1 · Golden Sunset Highway</div>
+
+            <div class="hw-summary-grid">
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Score</div>
+                    <div class="hw-stat-val accent" id="goScore">0</div>
+                </div>
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Best</div>
+                    <div class="hw-stat-val" id="goBest">0</div>
+                </div>
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Near Misses</div>
+                    <div class="hw-stat-val" id="goNearMiss">0</div>
+                </div>
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Top Speed</div>
+                    <div class="hw-stat-val" id="goTopSpeed">0 MPH</div>
+                </div>
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Distance</div>
+                    <div class="hw-stat-val" id="goDistance">0.0 km</div>
+                </div>
+                <div class="hw-stat-box">
+                    <div class="hw-stat-label">Coins Earned</div>
+                    <div class="hw-stat-val gold" id="goCoins">+0</div>
+                </div>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="retryBtn" style="flex:1.4;">
+                    <i class="fa-solid fa-rotate-right"></i> Race Again
+                </button>
+                <button type="button" class="cg-btn-ghost" id="goGarageBtn">
+                    <i class="fa-solid fa-car"></i> Garage
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compact Mobile Burger Menu Drawer -->
+    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Game Menu">
+        <div class="cg-card hw-menu-card">
+            <div class="card-head">
+                <div class="cg-card-title"><i class="fa-solid fa-bars" style="color:var(--accent);"></i> Highway Menu</div>
+                <button type="button" class="cg-popover-close" id="closeMobileMenu" aria-label="Close Menu">&times;</button>
+            </div>
+
+            <div class="hw-menu-stats">
+                <span><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="menuCoins">0</strong></span>
+                <span id="menuZone">Sunset Highway</span>
+            </div>
+
+            <div class="hw-menu-grid">
+                <button type="button" class="hw-menu-item accent full" id="menuResumeBtn">
+                    <i class="fa-solid fa-play"></i> <span id="menuResumeLabel">Resume Race</span>
+                </button>
+                <button type="button" class="hw-menu-item" id="menuRestartBtn">
+                    <i class="fa-solid fa-rotate-right"></i> Restart
+                </button>
+                <button type="button" class="hw-menu-item" id="menuSoundBtn">
+                    <i class="fa-solid fa-volume-high" id="menuSoundIcon"></i> <span id="menuSoundLabel">Sound On</span>
+                </button>
+                <button type="button" class="hw-menu-item" id="menuModeBtn">
+                    <i class="fa-solid fa-road"></i> <span id="menuModeLabel">Mode: 1-Way</span>
+                </button>
+                <button type="button" class="hw-menu-item" id="menuGarageBtn">
+                    <i class="fa-solid fa-car"></i> Garage
+                </button>
+                <button type="button" class="hw-menu-item" id="menuHelpBtn">
+                    <i class="fa-solid fa-circle-question"></i> Controls
+                </button>
+                <a class="hw-menu-item" href="../index.html">
+                    <i class="fa-solid fa-arrow-left"></i> Hub
+                </a>
+            </div>
         </div>
     </div>
 
@@ -351,7 +813,7 @@
                 </div>
                 <div class="section-header">Performance Upgrades</div>
                 <div id="upgradeList"></div>
-                <div class="section-header">Vehicle Skins</div>
+                <div class="section-header">Vehicle Chassis</div>
                 <div id="shopList"></div>
             </div>
             <div id="achTabPane" style="display:none;">
@@ -361,11 +823,11 @@
         </div>
     </div>
 
-    <!-- Pause Modal -->
+    <!-- Pause Modal (Desktop) -->
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
         <div class="cg-card">
             <div class="cg-card-title">Paused</div>
-            <div class="cg-card-sub">Pit stop. Ready to hit the highway again?</div>
+            <div class="cg-card-sub">Pit stop. Ready to tear up the asphalt again?</div>
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
                 <button type="button" class="cg-btn-ghost" id="restartPauseBtn"><i class="fa-solid fa-rotate-right"></i> Restart</button>
@@ -378,15 +840,17 @@
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title">Highway Racer · Controls</div>
+                <div class="cg-card-title">Highway Racer · Guide</div>
                 <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help">&times;</button>
             </div>
-            <div class="help-row"><span>Switch Lanes</span><span class="help-key">← / → or A / D or Swipe</span></div>
-            <div class="help-row"><span>Throttle / Brake</span><span class="help-key">↑ / ↓ or W / S</span></div>
-            <div class="help-row"><span>Shift Gear Up / Down</span><span class="help-key">Shift / Ctrl</span></div>
-            <div class="help-row"><span>Honk (Clears Ahead)</span><span class="help-key">H / Space</span></div>
-            <div class="help-row"><span>Near-Miss Streak</span><span class="help-key">Pass close for x2–x5 pts</span></div>
-            <div class="help-row"><span>Two-Way Mode</span><span class="help-key">Oncoming lanes = 1.5x pts</span></div>
+            <div class="help-row"><span>Steer &amp; Weave</span><span class="help-key">← / → · A / D · Touch/Drag</span></div>
+            <div class="help-row"><span>Full Throttle / Brake</span><span class="help-key">↑ / ↓ · W / S</span></div>
+            <div class="help-row"><span>Nitro Overdrive</span><span class="help-key">Shift / Space / Nitro Btn</span></div>
+            <div class="help-row"><span>Horn (Warn Ahead)</span><span class="help-key">H</span></div>
+            <div class="help-row"><span>Slipstream Drafting</span><span class="help-key">Tailgate to pull + charge Nitro</span></div>
+            <div class="help-row"><span>Near-Miss Combo</span><span class="help-key">Pass close at speed (up to 8x)</span></div>
+            <div class="help-row"><span>Turn Signals</span><span class="help-key">Watch amber blinkers before merges</span></div>
+            <div class="help-row"><span>Two-Way Mode</span><span class="help-key">Oncoming lanes = 1.5x Score</span></div>
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;">Got it</button>
             </div>

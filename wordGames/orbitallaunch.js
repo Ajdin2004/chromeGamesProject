@@ -100,6 +100,24 @@
     const btnStats = document.getElementById('btn-stats');
     const btnHelp = document.getElementById('btn-help');
 
+    // Mobile burger menu & drawer elements
+    const btnMobileMenu = document.getElementById('btn-mobile-menu');
+    const mobileMenuDrawer = document.getElementById('mobile-menu-drawer');
+    const mobileMenuBackdrop = document.getElementById('mobile-menu-backdrop');
+    const mobileModePill = document.getElementById('mobile-mode-pill');
+    const drawerBestAlt = document.getElementById('drawer-best-alt');
+    const drawerStreak = document.getElementById('drawer-streak');
+    const drawerModeDaily = document.getElementById('drawer-mode-daily');
+    const drawerModeEndless = document.getElementById('drawer-mode-endless');
+    const drawerBtnSfx = document.getElementById('drawer-btn-sfx');
+    const drawerSfxIcon = document.getElementById('drawer-sfx-icon');
+    const drawerSfxState = document.getElementById('drawer-sfx-state');
+    const drawerBtnAchievements = document.getElementById('drawer-btn-achievements');
+    const drawerAchCount = document.getElementById('drawer-ach-count');
+    const drawerBtnStats = document.getElementById('drawer-btn-stats');
+    const drawerBtnHelp = document.getElementById('drawer-btn-help');
+    const missionDeck = document.getElementById('mission-deck');
+
     const stageBadge = document.getElementById('stage-badge');
     const altitudeReadout = document.getElementById('altitude-readout');
     const zoneNameLabel = document.getElementById('zone-name-label');
@@ -273,6 +291,45 @@
             ? '<i class="fa-solid fa-volume-high"></i>'
             : '<i class="fa-solid fa-volume-xmark"></i>';
         btnSfx.title = sfxEnabled ? 'Mute sound' : 'Unmute sound';
+        if (drawerSfxIcon) {
+            drawerSfxIcon.className = sfxEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        }
+        if (drawerSfxState) {
+            drawerSfxState.textContent = sfxEnabled ? 'On' : 'Muted';
+            drawerSfxState.classList.toggle('muted', !sfxEnabled);
+        }
+    }
+
+    function setMobileMenuOpen(open) {
+        if (!mobileMenuDrawer || !btnMobileMenu) return;
+        const isOpen = Boolean(open);
+        mobileMenuDrawer.classList.toggle('open', isOpen);
+        mobileMenuDrawer.setAttribute('aria-hidden', String(!isOpen));
+        if (mobileMenuBackdrop) {
+            mobileMenuBackdrop.classList.toggle('open', isOpen);
+            mobileMenuBackdrop.setAttribute('aria-hidden', String(!isOpen));
+        }
+        btnMobileMenu.setAttribute('aria-expanded', String(isOpen));
+        btnMobileMenu.setAttribute('aria-label', isOpen ? 'Close mission menu' : 'Open mission menu');
+        const icon = btnMobileMenu.querySelector('i');
+        if (icon) icon.className = isOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+    }
+
+    function isMobileMenuOpen() {
+        return Boolean(mobileMenuDrawer && mobileMenuDrawer.classList.contains('open'));
+    }
+
+    function syncViewportHeight() {
+        const vv = window.visualViewport;
+        const h = vv ? Math.round(vv.height) : window.innerHeight;
+        if (h > 120) {
+            document.documentElement.style.setProperty('--vvh', `${h}px`);
+        }
+        const isPortraitMobile = window.innerWidth <= 780 && window.innerHeight >= window.innerWidth;
+        const inputFocused = document.activeElement === answerInput;
+        const heightShrank = vv ? (vv.height < window.innerHeight * 0.80) : false;
+        const kbActive = Boolean(isPortraitMobile && inputFocused && (heightShrank || h < 540));
+        document.body.classList.toggle('kb-open', kbActive);
     }
 
     function scheduleTone(type, freqStart, freqEnd, dur, peakGain, delay) {
@@ -676,7 +733,8 @@
             autocompleteChip.classList.remove('hidden');
 
             // Dynamically match right padding to exact chip width (no clunky fixed jump!)
-            const padPx = Math.max(46, autocompleteChip.offsetWidth + 16);
+            const maxPad = answerInput.clientWidth ? Math.floor(answerInput.clientWidth * 0.66) : 220;
+            const padPx = Math.min(maxPad, Math.max(46, autocompleteChip.offsetWidth + 14));
             answerInput.style.paddingRight = `${padPx}px`;
             if (answerGhost) answerGhost.style.paddingRight = `${padPx}px`;
         }
@@ -705,7 +763,7 @@
             inputFieldWrap.classList.add('snap-flash');
             window.setTimeout(() => inputFieldWrap.classList.remove('snap-flash'), 220);
         }
-        answerInput.focus();
+        try { answerInput.focus({ preventScroll: true }); } catch (_) { answerInput.focus(); }
         const len = answerInput.value.length;
         try { answerInput.setSelectionRange(len, len); } catch (_) {}
         return true;
@@ -835,7 +893,9 @@
     }
 
     function renderAchievementsHeader() {
-        achCountLabel.textContent = `${stats.unlockedAchievements.length}/${ACHIEVEMENTS.length}`;
+        const txt = `${stats.unlockedAchievements.length}/${ACHIEVEMENTS.length}`;
+        achCountLabel.textContent = txt;
+        if (drawerAchCount) drawerAchCount.textContent = txt;
     }
 
     function openAchievementsModal() {
@@ -891,11 +951,19 @@
             lastHudHasAlt = hasAlt;
             zoneNameLabel.textContent = m.label;
             const rows = milestoneList.querySelectorAll('.milestone-row');
+            let currentRow = null;
             rows.forEach(row => {
                 const mAlt = Number(row.dataset.alt);
                 row.classList.toggle('reached', alt >= mAlt && (mAlt > 0 || alt > 0));
-                row.classList.toggle('current', m.alt === mAlt);
+                const isCur = m.alt === mAlt;
+                row.classList.toggle('current', isCur);
+                if (isCur) currentRow = row;
             });
+            // Keep active milestone chip visible in horizontal mobile strip without scrolling page
+            if (currentRow && milestoneList.scrollWidth > milestoneList.clientWidth + 4) {
+                const targetLeft = Math.max(0, currentRow.offsetLeft - (milestoneList.clientWidth - currentRow.offsetWidth) / 2);
+                milestoneList.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            }
         }
 
         if (s.num !== lastHudStage) {
@@ -981,8 +1049,12 @@
 
     // ---------------- UI Rendering ----------------
     function renderHeaderStats() {
-        statBestAlt.textContent = `${stats.bestAlt.toLocaleString()} km`;
-        statStreak.textContent = String(stats.streak);
+        const bestStr = `${stats.bestAlt.toLocaleString()} km`;
+        const streakStr = String(stats.streak);
+        statBestAlt.textContent = bestStr;
+        statStreak.textContent = streakStr;
+        if (drawerBestAlt) drawerBestAlt.textContent = bestStr;
+        if (drawerStreak) drawerStreak.textContent = streakStr;
         renderAchievementsHeader();
     }
 
@@ -1074,6 +1146,9 @@
         mode = nextMode;
         btnModeDaily.classList.toggle('active', mode === 'daily');
         btnModeEndless.classList.toggle('active', mode === 'endless');
+        if (drawerModeDaily) drawerModeDaily.classList.toggle('active', mode === 'daily');
+        if (drawerModeEndless) drawerModeEndless.classList.toggle('active', mode === 'endless');
+        if (mobileModePill) mobileModePill.textContent = mode === 'daily' ? 'Daily' : 'Endless';
         resetTransientEffects();
         if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
         updateTelemetryHud(0);
@@ -1172,7 +1247,13 @@
         feedbackToast.textContent = 'Rarer answers deliver higher thrust & altitude.';
 
         startPromptTimer();
-        window.setTimeout(() => answerInput.focus(), 40);
+        const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (!isCoarse) {
+            window.setTimeout(() => {
+                try { answerInput.focus({ preventScroll: true }); } catch (_) { answerInput.focus(); }
+            }, 40);
+        }
+        if (missionDeck) missionDeck.scrollTop = 0;
     }
 
     function startPromptTimer() {
@@ -1236,9 +1317,11 @@
         promptResolved = true;
         clearInterval(timerHandle);
         timerHandle = null;
+        answerInput.blur();
         answerInput.disabled = true;
         btnSubmit.disabled = true;
         clearPrediction();
+        syncViewportHeight();
 
         const elapsed = (performance.now() - promptStartMs) / 1000;
         const rem = Math.max(0, PROMPT_SECONDS - elapsed);
@@ -1298,9 +1381,11 @@
         promptResolved = true;
         clearInterval(timerHandle);
         timerHandle = null;
+        answerInput.blur();
         answerInput.disabled = true;
         btnSubmit.disabled = true;
         clearPrediction();
+        syncViewportHeight();
         setBurnBannerVisible(false);
         Sound.error();
 
@@ -1363,6 +1448,13 @@
 
         if (mode === 'daily') renderBurnDots();
         renderHistoryList();
+        if (missionDeck && window.innerWidth <= 780) {
+            window.requestAnimationFrame(() => {
+                if (revealCard.classList.contains('visible')) {
+                    revealCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+        }
     }
 
     function persistProgress() {
@@ -1473,8 +1565,9 @@
     function runConfetti() {
         const canvas = document.getElementById('confetti-canvas');
         if (!canvas || !summaryModal) return;
-        const rect = summaryModal.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
+        const container = canvas.parentElement || summaryModal;
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.floor(rect.width * dpr));
         canvas.height = Math.max(1, Math.floor(rect.height * dpr));
         const cctx = canvas.getContext('2d');
@@ -1565,15 +1658,103 @@
             clearPrediction();
         }
     });
+    let lastChipPointerMs = 0;
     if (autocompleteChip) {
-        autocompleteChip.addEventListener('click', () => {
+        autocompleteChip.addEventListener('pointerdown', (e) => {
+            if (!currentPrediction) return;
+            e.preventDefault();
+            lastChipPointerMs = performance.now();
+            acceptPrediction();
+        });
+        autocompleteChip.addEventListener('click', (e) => {
+            if (performance.now() - lastChipPointerMs < 350) return;
+            e.preventDefault();
             acceptPrediction();
         });
     }
 
+    answerInput.addEventListener('focus', () => {
+        syncViewportHeight();
+        window.setTimeout(syncViewportHeight, 220);
+    });
+    answerInput.addEventListener('blur', () => {
+        window.setTimeout(syncViewportHeight, 120);
+    });
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+    }
+    window.addEventListener('resize', () => {
+        syncViewportHeight();
+        if (window.innerWidth > 780 && window.innerHeight > 520 && isMobileMenuOpen()) {
+            setMobileMenuOpen(false);
+        }
+    });
+    window.addEventListener('orientationchange', () => {
+        window.setTimeout(syncViewportHeight, 180);
+    });
+
+    if (btnMobileMenu) {
+        btnMobileMenu.addEventListener('click', () => {
+            setMobileMenuOpen(!isMobileMenuOpen());
+        });
+    }
+    if (mobileMenuBackdrop) {
+        mobileMenuBackdrop.addEventListener('click', () => setMobileMenuOpen(false));
+    }
+    if (drawerModeDaily) {
+        drawerModeDaily.addEventListener('click', () => {
+            switchMode('daily');
+            setMobileMenuOpen(false);
+        });
+    }
+    if (drawerModeEndless) {
+        drawerModeEndless.addEventListener('click', () => {
+            switchMode('endless');
+            setMobileMenuOpen(false);
+        });
+    }
+    if (drawerBtnSfx) {
+        drawerBtnSfx.addEventListener('click', () => {
+            sfxEnabled = !sfxEnabled;
+            try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+            updateSfxBtn();
+            syncMasterGain();
+        });
+    }
+    if (drawerBtnAchievements) {
+        drawerBtnAchievements.addEventListener('click', () => {
+            setMobileMenuOpen(false);
+            openAchievementsModal();
+        });
+    }
+    if (drawerBtnStats) {
+        drawerBtnStats.addEventListener('click', () => {
+            setMobileMenuOpen(false);
+            openStatsModal();
+        });
+    }
+    if (drawerBtnHelp) {
+        drawerBtnHelp.addEventListener('click', () => {
+            setMobileMenuOpen(false);
+            helpModal.classList.add('active');
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (isMobileMenuOpen()) {
+                setMobileMenuOpen(false);
+                return;
+            }
+            if (isAnyModalOpen()) {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+                return;
+            }
+        }
         if (e.key !== 'Enter' || e.repeat) return;
-        if (!runActive || runFinished || isAnyModalOpen()) return;
+        if (!runActive || runFinished || isAnyModalOpen() || isMobileMenuOpen()) return;
         if (e.target === answerInput) return;
         if (performance.now() - justSubmittedAt < 120) return;
 
@@ -1604,6 +1785,7 @@
         sfxEnabled = !sfxEnabled;
         try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
         updateSfxBtn();
+        syncMasterGain();
     });
 
     btnAchievements.addEventListener('click', openAchievementsModal);
@@ -1639,6 +1821,7 @@
 
     // ---------------- Bootstrap ----------------
     async function init() {
+        syncViewportHeight();
         initMilestoneList();
         updateSfxBtn();
         renderHeaderStats();

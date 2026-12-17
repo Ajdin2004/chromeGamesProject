@@ -34,7 +34,7 @@
             background: var(--raised); color: var(--text); font: 0.72rem "DM Mono", monospace;
         }
         * { box-sizing: border-box; }
-        html, body { width: 100%; height: 100%; overflow: hidden; }
+        html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; }
         body {
             margin: 0;
             color: var(--text);
@@ -245,6 +245,11 @@
             background: #1d3039;
         }
         .discovery-counter { min-width: 1.5rem; justify-content: center; }
+        .mobile-menu-btn,
+        .mobile-drawer-backdrop,
+        .mobile-drawer {
+            display: none;
+        }
         @media (max-width: 960px) {
             .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.45rem; border-radius: 4px; }
             .brand-title { font-size: 0.9rem; }
@@ -271,28 +276,261 @@
             dialog { width: min(390px, 100vw); border-radius: 5px 0 0 5px; }
             .achievement-stack { right: 0.7rem; }
         }
-        @media (max-width: 600px) {
-            .brand { grid-template-columns: 29px auto; column-gap: 0.35rem; }
-            .brand-mark { width: 29px; height: 34px; font-size: 0.85rem; }
-            .brand-caption, .speed-control > span, .brush-control > span:not(#brush-value), .background-control > span { display: none; }
-            .top-actions { gap: 0.25rem; }
-            .hud-chip { min-width: 38px; justify-content: center; padding-inline: 0.45rem; }
-            .time-chip { min-width: 60px; }
-            .discovery-counter { padding: 0.12rem 0.3rem; }
-            .status-toast { left: max(0.65rem, env(safe-area-inset-left)); }
-            .achievement-stack { top: auto; right: 0.65rem; bottom: max(4.2rem, calc(env(safe-area-inset-bottom) + 3.2rem)); }
+        @media (max-width: 780px), (max-height: 500px) {
+            .topbar {
+                inset: max(0.45rem, env(safe-area-inset-top)) max(0.45rem, env(safe-area-inset-right)) auto max(0.45rem, env(safe-area-inset-left));
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 0.3rem 0.45rem;
+                padding: 0.38rem 0.48rem;
+                border-top-width: 3px;
+            }
+            .brand {
+                grid-template-columns: 28px auto;
+                column-gap: 0.42rem;
+                align-items: center;
+            }
+            .brand-mark {
+                grid-row: 1;
+                width: 28px;
+                height: 28px;
+                font-size: 0.8rem;
+            }
+            .brand-back,
+            .brand-caption,
+            .hotbar-heading {
+                display: none;
+            }
+            .brand-title {
+                font-size: 0.88rem;
+            }
+            .top-actions {
+                display: none;
+            }
+            .dock-tools {
+                display: none;
+            }
+            .control-dock {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+            .palette {
+                margin-top: 0;
+                gap: 0.28rem;
+                padding: 0.08rem 0 0.06rem;
+                -webkit-overflow-scrolling: touch;
+            }
+            .material-btn {
+                width: 46px;
+                min-height: 44px;
+                padding: 0.22rem 0.14rem;
+                font-size: 0.58rem;
+            }
+            .material-btn .swatch {
+                width: 14px;
+                height: 14px;
+                flex-basis: 14px;
+            }
+            .mobile-menu-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                min-width: 40px;
+                min-height: 40px;
+                padding: 0;
+                border: 1px solid #4a6067;
+                border-radius: 5px;
+                background: #243740;
+                color: var(--text);
+                cursor: pointer;
+                font-size: 1rem;
+                box-shadow: inset 0 -2px 0 rgba(0,0,0,0.23);
+                touch-action: manipulation;
+            }
+            .mobile-menu-btn[aria-expanded="true"] {
+                border-color: var(--mint);
+                color: var(--ink);
+                background: var(--mint);
+            }
+            .mobile-drawer-backdrop {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 18;
+                background: rgba(5, 10, 14, 0.52);
+                backdrop-filter: blur(3px);
+                -webkit-backdrop-filter: blur(3px);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.18s ease;
+            }
+            .mobile-drawer-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+            .mobile-drawer {
+                display: flex;
+                flex-direction: column;
+                gap: 0.7rem;
+                position: fixed;
+                z-index: 20;
+                top: calc(max(0.45rem, env(safe-area-inset-top)) + 52px);
+                right: max(0.45rem, env(safe-area-inset-right));
+                width: min(330px, calc(100vw - max(0.9rem, env(safe-area-inset-left) + env(safe-area-inset-right))));
+                max-height: calc(100dvh - max(0.9rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)) - 62px);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding: 0.8rem;
+                border: 2px solid #465b61;
+                border-top: 4px solid var(--mint);
+                border-radius: 6px;
+                background: var(--panel-solid);
+                color: var(--text);
+                box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+                opacity: 0;
+                transform: translateY(-8px) scale(0.98);
+                pointer-events: none;
+                visibility: hidden;
+                transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+            }
+            .mobile-drawer.open {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                pointer-events: auto;
+                visibility: visible;
+            }
+            .mobile-drawer-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.5rem;
+                padding-bottom: 0.45rem;
+                border-bottom: 1px solid var(--line);
+            }
+            .mobile-drawer-head strong {
+                font-size: 0.9rem;
+                letter-spacing: -0.01em;
+            }
+            .mobile-drawer-close {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                height: 36px;
+                border: 1px solid #4a6067;
+                border-radius: 4px;
+                background: #243740;
+                color: var(--text);
+                cursor: pointer;
+                font-size: 1rem;
+            }
+            .mobile-drawer-sec {
+                display: flex;
+                flex-direction: column;
+                gap: 0.45rem;
+            }
+            .mobile-drawer-lbl {
+                color: var(--muted);
+                font: 0.62rem "DM Mono", monospace;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+            .mobile-drawer-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+            .mobile-drawer .tool-button,
+            .mobile-drawer .icon-button,
+            .mobile-drawer .drawer-hub-link {
+                width: 100%;
+                min-height: 44px;
+                padding: 0.5rem 0.68rem;
+                font-size: 0.8rem;
+                justify-content: center;
+                text-decoration: none;
+            }
+            .mobile-drawer .tool-button .tool-label {
+                display: inline;
+            }
+            .mobile-drawer .speed-control,
+            .mobile-drawer .brush-control,
+            .mobile-drawer .background-control {
+                display: flex;
+                width: 100%;
+                min-height: 44px;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.55rem;
+                padding: 0.4rem 0.65rem;
+                border: 1px solid #40545d;
+                border-radius: 5px;
+                background: #1c2d36;
+                font-size: 0.74rem;
+            }
+            .mobile-drawer .speed-control > span,
+            .mobile-drawer .brush-control > span,
+            .mobile-drawer .background-control > span {
+                display: inline;
+            }
+            .mobile-drawer .speed-control select,
+            .mobile-drawer .background-control select {
+                max-width: 140px;
+                min-height: 36px;
+                padding: 0.35rem 0.5rem;
+                font-size: 0.76rem;
+            }
+            .mobile-drawer .brush-control input {
+                flex: 1;
+                width: auto;
+                min-width: 110px;
+                height: 36px;
+            }
+            .mobile-drawer-stats {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+            .mobile-drawer .hud-chip {
+                width: 100%;
+                max-width: none;
+                min-height: 40px;
+                justify-content: center;
+                font-size: 0.74rem;
+            }
+            .status-toast {
+                left: max(0.55rem, env(safe-area-inset-left));
+                right: max(0.55rem, env(safe-area-inset-right));
+                bottom: max(0.55rem, env(safe-area-inset-bottom));
+                max-width: none;
+                padding: 0.48rem 0.7rem;
+                font-size: 0.7rem;
+            }
+            .achievement-stack {
+                top: auto;
+                right: 0.55rem;
+                bottom: max(3.6rem, calc(env(safe-area-inset-bottom) + 3rem));
+            }
         }
-        @media (max-height: 460px) and (orientation: landscape) {
-            .brand-caption { display: none; }
-            .topbar { padding: 0.35rem; }
-            .dock-tools { flex-wrap: nowrap; }
-            .hotbar-heading { display: none; }
-            .palette { max-width: 72vw; margin-top: 0.2rem; }
-            .material-btn { width: 42px; min-height: 40px; }
-            .material-btn .swatch { width: 13px; height: 13px; flex-basis: 13px; }
-            .speed-control > span, .brush-control > span:not(#brush-value), .background-control > span { display: none; }
-            .brush-control input { width: 44px; }
-            .background-control select { max-width: 76px; }
+        @media (max-height: 500px) {
+            .topbar {
+                padding: 0.28rem 0.4rem;
+                gap: 0.22rem 0.4rem;
+            }
+            .material-btn {
+                width: 42px;
+                min-height: 38px;
+                font-size: 0.55rem;
+            }
+            .material-btn .swatch {
+                width: 12px;
+                height: 12px;
+                flex-basis: 12px;
+            }
+            .status-toast {
+                display: none;
+            }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
@@ -348,15 +586,40 @@
             <div class="hotbar-heading"><span>ELEMENT HOTBAR</span><span>CLICK TO EQUIP</span></div>
             <div class="palette" id="palette" role="group" aria-label="Material palette"></div>
         </section>
-        <div class="top-actions">
-            <div class="hud-chip time-chip" title="Local world time"><i class="fa-solid fa-sun" id="time-icon" aria-hidden="true"></i><span id="world-time">06:43</span></div>
-            <div class="hud-chip" title="Particles in your world"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="particle-count">0</span></div>
+        <div class="top-actions" id="sandbox-top-actions">
+            <div class="hud-chip time-chip" id="time-chip" title="Local world time"><i class="fa-solid fa-sun" id="time-icon" aria-hidden="true"></i><span id="world-time">06:43</span></div>
+            <div class="hud-chip" id="particle-chip" title="Particles in your world"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="particle-count">0</span></div>
             <button class="icon-button" id="progress-button" type="button" aria-haspopup="dialog" aria-controls="progress-dialog">
                 <i class="fa-solid fa-flask" aria-hidden="true"></i><span>Discoveries</span>
                 <span class="discovery-counter" id="discovery-badge">0</span>
             </button>
         </div>
+        <button class="mobile-menu-btn" id="sandbox-menu-btn" type="button" aria-label="Open sandbox menu" aria-expanded="false" aria-controls="sandbox-mobile-drawer">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
     </header>
+    <div class="mobile-drawer-backdrop" id="sandbox-drawer-backdrop" aria-hidden="true"></div>
+    <div class="mobile-drawer" id="sandbox-mobile-drawer" role="dialog" aria-label="Sandbox Menu">
+        <div class="mobile-drawer-head">
+            <strong>Sandbox Controls</strong>
+            <button class="mobile-drawer-close" id="sandbox-drawer-close" type="button" aria-label="Close menu">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="mobile-drawer-sec">
+            <span class="mobile-drawer-lbl">Simulation</span>
+            <div class="mobile-drawer-row" id="sandbox-drawer-sim"></div>
+            <div id="sandbox-drawer-sliders" style="display:flex;flex-direction:column;gap:0.42rem;"></div>
+        </div>
+        <div class="mobile-drawer-sec">
+            <span class="mobile-drawer-lbl">World &amp; Journal</span>
+            <div class="mobile-drawer-stats" id="sandbox-drawer-stats"></div>
+            <div id="sandbox-drawer-journal" style="display:flex;flex-direction:column;gap:0.42rem;"></div>
+            <a class="icon-button drawer-hub-link" href="../index.html">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back to Game Hub</span>
+            </a>
+        </div>
+    </div>
     <p class="status-toast" id="status-message" aria-live="polite">Start with soil and water. Plant a seed in the mud.</p>
     <div class="achievement-stack" id="achievement-stack" aria-live="polite" aria-atomic="true"></div>
 

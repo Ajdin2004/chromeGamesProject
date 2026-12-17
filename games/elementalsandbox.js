@@ -1251,12 +1251,113 @@
         accumulator = 0;
     });
     backgroundSelect.addEventListener('change', changeBackground);
-    document.getElementById('progress-button').addEventListener('click', () => progressDialog.showModal());
+    document.getElementById('progress-button').addEventListener('click', () => {
+        if (typeof closeSandboxDrawer === 'function') closeSandboxDrawer();
+        progressDialog.showModal();
+    });
     document.getElementById('close-progress').addEventListener('click', () => progressDialog.close());
     progressDialog.addEventListener('click', event => {
         if (event.target === progressDialog) progressDialog.close();
     });
     window.addEventListener('resize', resizeWorld);
+
+    // Responsive mobile burger menu drawer (reparents live DOM controls on <= 780px / <= 500px height)
+    let closeSandboxDrawer = null;
+    (function setupMobileSandboxDrawer() {
+        const menuBtn = document.getElementById('sandbox-menu-btn');
+        const backdrop = document.getElementById('sandbox-drawer-backdrop');
+        const drawer = document.getElementById('sandbox-mobile-drawer');
+        const closeBtn = document.getElementById('sandbox-drawer-close');
+        const simHost = document.getElementById('sandbox-drawer-sim');
+        const slidersHost = document.getElementById('sandbox-drawer-sliders');
+        const statsHost = document.getElementById('sandbox-drawer-stats');
+        const journalHost = document.getElementById('sandbox-drawer-journal');
+        if (!menuBtn || !backdrop || !drawer || !simHost || !slidersHost || !statsHost || !journalHost) return;
+
+        const mobileMQ = window.matchMedia ? window.matchMedia('(max-width: 780px), (max-height: 500px)') : null;
+        const speedWrap = speedSelect ? speedSelect.closest('.speed-control') : null;
+        const brushWrap = brushInput ? brushInput.closest('.brush-control') : null;
+        const bgWrap = backgroundSelect ? backgroundSelect.closest('.background-control') : null;
+        const clearBtn = document.getElementById('clear-button');
+        const timeChip = document.getElementById('time-chip');
+        const particleChip = document.getElementById('particle-chip');
+        const progressBtn = document.getElementById('progress-button');
+
+        const moveList = [
+            { el: pauseButton, host: simHost },
+            { el: clearBtn, host: simHost },
+            { el: brushWrap, host: slidersHost },
+            { el: speedWrap, host: slidersHost },
+            { el: bgWrap, host: slidersHost },
+            { el: timeChip, host: statsHost },
+            { el: particleChip, host: statsHost },
+            { el: progressBtn, host: journalHost }
+        ].filter(item => item.el);
+
+        let movedRecords = [];
+        let isOpen = false;
+
+        function setOpen(open) {
+            isOpen = Boolean(open);
+            drawer.classList.toggle('open', isOpen);
+            backdrop.classList.toggle('open', isOpen);
+            menuBtn.setAttribute('aria-expanded', String(isOpen));
+            menuBtn.setAttribute('aria-label', isOpen ? 'Close sandbox menu' : 'Open sandbox menu');
+            menuBtn.innerHTML = isOpen
+                ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+        }
+        closeSandboxDrawer = () => setOpen(false);
+
+        function syncDrawerPlacement() {
+            const mobile = mobileMQ ? mobileMQ.matches : (window.innerWidth <= 780 || window.innerHeight <= 500);
+            if (mobile) {
+                if (!movedRecords.length) {
+                    for (const item of moveList) {
+                        const placeholder = document.createComment('sandbox-mobile-slot');
+                        if (item.el.parentNode) {
+                            item.el.parentNode.insertBefore(placeholder, item.el);
+                        }
+                        movedRecords.push({ el: item.el, placeholder });
+                        item.host.appendChild(item.el);
+                    }
+                    resizeSky();
+                }
+            } else if (movedRecords.length) {
+                setOpen(false);
+                for (const rec of movedRecords) {
+                    if (rec.placeholder && rec.placeholder.parentNode) {
+                        rec.placeholder.parentNode.insertBefore(rec.el, rec.placeholder);
+                        rec.placeholder.parentNode.removeChild(rec.placeholder);
+                    }
+                }
+                movedRecords = [];
+                resizeSky();
+            }
+        }
+
+        [menuBtn, drawer, backdrop].forEach(el => {
+            ['pointerdown', 'touchstart'].forEach(ev => {
+                el.addEventListener(ev, e => e.stopPropagation());
+            });
+        });
+
+        menuBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            setOpen(!isOpen);
+        });
+        backdrop.addEventListener('click', () => setOpen(false));
+        if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen) setOpen(false);
+        });
+
+        if (mobileMQ) {
+            if (typeof mobileMQ.addEventListener === 'function') mobileMQ.addEventListener('change', syncDrawerPlacement);
+            else if (typeof mobileMQ.addListener === 'function') mobileMQ.addListener(syncDrawerPlacement);
+        }
+        syncDrawerPlacement();
+    })();
 
     loadDiscoveries();
     loadBackground();
