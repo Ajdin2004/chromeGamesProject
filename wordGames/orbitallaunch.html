@@ -1042,6 +1042,21 @@
         .tier-legendary { background: var(--gold-dim); color: #fef08a; border: 1px solid var(--gold); }
         .tier-missed { background: var(--wrong-dim); color: var(--wrong-ink); border: 1px solid var(--wrong-red); }
 
+        .btn-toggle-answers {
+            background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.4);
+            color: var(--cyan); font: 700 0.75rem var(--font-mono); letter-spacing: 0.06em;
+            padding: 0.5rem 0.7rem; border-radius: 8px; cursor: pointer;
+        }
+        .btn-toggle-answers:hover { background: rgba(34, 211, 238, 0.18); }
+        .all-answers { display: flex; flex-direction: column; gap: 0.5rem; max-height: 320px; overflow-y: auto; }
+        .all-answers[hidden] { display: none; }
+        .aa-group { border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; padding: 0.4rem 0.55rem; }
+        .aa-group h4 { margin: 0 0 0.3rem; font: 800 0.7rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan); }
+        .aa-group.tier-legendary h4 { color: var(--gold); }
+        .aa-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+        .aa-chip { font-size: 0.74rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: #e2e8f0; }
+        .aa-chip small { opacity: 0.6; margin-left: 0.25rem; font-family: var(--font-mono); }
+        .aa-chip.picked { background: rgba(34, 211, 238, 0.28); outline: 1px solid var(--cyan); font-weight: 800; }
         .benchmarks-row {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1856,6 +1871,10 @@
                                 <span id="bench-gem-alt" class="benchmark-depth">0 km</span>
                             </div>
                         </div>
+                        <button type="button" id="btn-toggle-answers" class="btn-toggle-answers" aria-expanded="false">
+                            <i class="fa-solid fa-list"></i> <span>VIEW ALL ANSWERS</span>
+                        </button>
+                        <div id="all-answers" class="all-answers" hidden></div>
                         <button type="button" id="btn-next-prompt" class="btn-next-burn">
                             NEXT STAGE BURN <i class="fa-solid fa-arrow-right"></i>
                         </button>

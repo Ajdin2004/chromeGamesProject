@@ -119,6 +119,21 @@
         "rarity": 58
       },
       {
+        "text": "Serbia",
+        "aliases": [
+          "srbija"
+        ],
+        "rarity": 60
+      },
+      {
+        "text": "Bosnia and Herzegovina",
+        "aliases": [
+          "bosnia",
+          "herzegovina"
+        ],
+        "rarity": 60
+      },
+      {
         "text": "Czechia",
         "aliases": [
           "czech republic"
@@ -4879,6 +4894,11 @@
         "rarity": 33
       },
       {
+        "text": "Big Walk",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
         "text": "Cuphead",
         "aliases": [],
         "rarity": 38
@@ -9074,6 +9094,30 @@
         "rarity": 14
       },
       {
+        "text": "Serbian",
+        "aliases": [
+          "srpski",
+          "serbian"
+        ],
+        "rarity": 81
+      },
+      {
+        "text": "Croatian",
+        "aliases": [
+          "hrvatski",
+          "croatian"
+        ],
+        "rarity": 82
+      },
+      {
+        "text": "Bosnian",
+        "aliases": [
+          "bosanski",
+          "bosnian"
+        ],
+        "rarity": 84
+      },
+      {
         "text": "Japanese",
         "aliases": [],
         "rarity": 18
@@ -9329,14 +9373,35 @@
         "rarity": 91
       },
       {
+        "text": "RSD",
+        "aliases": [
+          "serbian dinar"
+        ],
+        "rarity": 92
+      },
+      {
         "text": "Forint",
         "aliases": [],
         "rarity": 94
       },
       {
+        "text": "BAM",
+        "aliases": [
+          "bosnia and herzegovina mark"
+        ],
+        "rarity": 95
+      },
+      {
         "text": "Drachma",
         "aliases": [],
         "rarity": 96
+      },
+      {
+        "text": "HRK",
+        "aliases": [
+          "croatian kuna"
+        ],
+        "rarity": 97
       },
       {
         "text": "Deutsche Mark",
@@ -9932,6 +9997,8067 @@
         "aliases": [
           "brass"
         ],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-asian-countries",
+    "category": "Geography",
+    "prompt": "Name a country in Asia",
+    "hint": "Think beyond China and India: Central and Southeast Asia hide the gems.",
+    "answers": [
+      {
+        "text": "China",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "India",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Japan",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "South Korea",
+        "aliases": [
+          "korea"
+        ],
+        "rarity": 13
+      },
+      {
+        "text": "Thailand",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Vietnam",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Indonesia",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Philippines",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Malaysia",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Singapore",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Pakistan",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Bangladesh",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Nepal",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Sri Lanka",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Mongolia",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Kazakhstan",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Uzbekistan",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Cambodia",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Laos",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Myanmar",
+        "aliases": [
+          "burma"
+        ],
+        "rarity": 74
+      },
+      {
+        "text": "Bhutan",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Brunei",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Tajikistan",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Kyrgyzstan",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Turkmenistan",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "Timor-Leste",
+        "aliases": [
+          "east timor"
+        ],
+        "rarity": 96
+      },
+      {
+        "text": "Maldives",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-african-countries",
+    "category": "Geography",
+    "prompt": "Name a country in Africa",
+    "hint": "Go past Egypt and Nigeria for rarer picks.",
+    "answers": [
+      {
+        "text": "Egypt",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "South Africa",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Nigeria",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Kenya",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Morocco",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Ethiopia",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Ghana",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Algeria",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Tanzania",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Uganda",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Senegal",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Tunisia",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Zimbabwe",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Zambia",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Mozambique",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Angola",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Namibia",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Botswana",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Rwanda",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Mali",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Madagascar",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Malawi",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Gabon",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Djibouti",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Eswatini",
+        "aliases": [
+          "swaziland"
+        ],
+        "rarity": 86
+      },
+      {
+        "text": "Burundi",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Seychelles",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Sao Tome and Principe",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Comoros",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-capital-cities",
+    "category": "Geography",
+    "prompt": "Name a national capital city",
+    "hint": "Smaller nations have capitals most people forget.",
+    "answers": [
+      {
+        "text": "Paris",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "London",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Tokyo",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Washington DC",
+        "aliases": [
+          "washington"
+        ],
+        "rarity": 11
+      },
+      {
+        "text": "Berlin",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Rome",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Madrid",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Moscow",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Beijing",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Cairo",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Canberra",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Ottawa",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Lisbon",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Vienna",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Athens",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Nairobi",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Bangkok",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Buenos Aires",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Lima",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Oslo",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Warsaw",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Helsinki",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Reykjavik",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Ulaanbaatar",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Kathmandu",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Tbilisi",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Port Moresby",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Ouagadougou",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Thimphu",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Valletta",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Nuku'alofa",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Yaren",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-us-states",
+    "category": "Geography",
+    "prompt": "Name a US state",
+    "hint": "From California to the quiet corners of the map.",
+    "answers": [
+      {
+        "text": "California",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Texas",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "New York",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Florida",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "Alaska",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Hawaii",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Illinois",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Ohio",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Arizona",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Washington",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Georgia",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Michigan",
+        "aliases": [],
+        "rarity": 33
+      },
+      {
+        "text": "Colorado",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Nevada",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Oregon",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Pennsylvania",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Massachusetts",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Louisiana",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Tennessee",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Kentucky",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Minnesota",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Iowa",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Kansas",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Nebraska",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Oklahoma",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Utah",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Maine",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Vermont",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Idaho",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Montana",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Wyoming",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Delaware",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Rhode Island",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "North Dakota",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "West Virginia",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Mississippi",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-lakes",
+    "category": "Geography",
+    "prompt": "Name a famous lake",
+    "hint": "Great Lakes are easy; try the deep rift lakes.",
+    "answers": [
+      {
+        "text": "Lake Superior",
+        "aliases": [
+          "superior"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "Lake Michigan",
+        "aliases": [
+          "michigan"
+        ],
+        "rarity": 6
+      },
+      {
+        "text": "Lake Victoria",
+        "aliases": [
+          "victoria"
+        ],
+        "rarity": 10
+      },
+      {
+        "text": "Lake Geneva",
+        "aliases": [
+          "geneva"
+        ],
+        "rarity": 14
+      },
+      {
+        "text": "Lake Como",
+        "aliases": [
+          "como"
+        ],
+        "rarity": 18
+      },
+      {
+        "text": "Lake Tahoe",
+        "aliases": [
+          "tahoe"
+        ],
+        "rarity": 22
+      },
+      {
+        "text": "Lake Erie",
+        "aliases": [
+          "erie"
+        ],
+        "rarity": 26
+      },
+      {
+        "text": "Lake Huron",
+        "aliases": [
+          "huron"
+        ],
+        "rarity": 29
+      },
+      {
+        "text": "Lake Ontario",
+        "aliases": [
+          "ontario"
+        ],
+        "rarity": 33
+      },
+      {
+        "text": "Lake Baikal",
+        "aliases": [
+          "baikal"
+        ],
+        "rarity": 37
+      },
+      {
+        "text": "Lake Titicaca",
+        "aliases": [
+          "titicaca"
+        ],
+        "rarity": 41
+      },
+      {
+        "text": "Loch Ness",
+        "aliases": [
+          "ness"
+        ],
+        "rarity": 45
+      },
+      {
+        "text": "Lake Garda",
+        "aliases": [
+          "garda"
+        ],
+        "rarity": 49
+      },
+      {
+        "text": "Lake Tanganyika",
+        "aliases": [
+          "tanganyika"
+        ],
+        "rarity": 53
+      },
+      {
+        "text": "Lake Malawi",
+        "aliases": [
+          "malawi"
+        ],
+        "rarity": 57
+      },
+      {
+        "text": "Lake Constance",
+        "aliases": [
+          "constance"
+        ],
+        "rarity": 61
+      },
+      {
+        "text": "Lake Louise",
+        "aliases": [
+          "louise"
+        ],
+        "rarity": 65
+      },
+      {
+        "text": "Lake Balaton",
+        "aliases": [
+          "balaton"
+        ],
+        "rarity": 69
+      },
+      {
+        "text": "Lake Ladoga",
+        "aliases": [
+          "ladoga"
+        ],
+        "rarity": 73
+      },
+      {
+        "text": "Lake Maracaibo",
+        "aliases": [
+          "maracaibo"
+        ],
+        "rarity": 76
+      },
+      {
+        "text": "Lake Eyre",
+        "aliases": [
+          "eyre"
+        ],
+        "rarity": 80
+      },
+      {
+        "text": "Lake Vanern",
+        "aliases": [
+          "vanern"
+        ],
+        "rarity": 84
+      },
+      {
+        "text": "Lake Nicaragua",
+        "aliases": [
+          "nicaragua"
+        ],
+        "rarity": 88
+      },
+      {
+        "text": "Lake Urmia",
+        "aliases": [
+          "urmia"
+        ],
+        "rarity": 92
+      },
+      {
+        "text": "Lake Vostok",
+        "aliases": [
+          "vostok"
+        ],
+        "rarity": 96
+      },
+      {
+        "text": "Lake Turkana",
+        "aliases": [
+          "turkana"
+        ],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "geo-islands-world",
+    "category": "Geography",
+    "prompt": "Name a large or famous island",
+    "hint": "Include island groups and big landmasses.",
+    "answers": [
+      {
+        "text": "Greenland",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Iceland",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Madagascar",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Cuba",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Ireland",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Sicily",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Hawaii",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Borneo",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Sumatra",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Jamaica",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Cyprus",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Crete",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Sardinia",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Tasmania",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Newfoundland",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Corsica",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Java",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Sri Lanka",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Honshu",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Baffin Island",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Ellesmere Island",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Svalbard",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Tierra del Fuego",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Socotra",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Bornholm",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Gotland",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Kodiak",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Novaya Zemlya",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Sakhalin",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "sci-planets-dwarf",
+    "category": "Science",
+    "prompt": "Name a body in our solar system",
+    "hint": "Planets, dwarf planets, moons and the Sun all count.",
+    "answers": [
+      {
+        "text": "Earth",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Mars",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Jupiter",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Saturn",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Venus",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Mercury",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Neptune",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Uranus",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Sun",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Moon",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Pluto",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Titan",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Europa",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Ceres",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Io",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Ganymede",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Callisto",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Enceladus",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Triton",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Eris",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Phobos",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Charon",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Makemake",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Haumea",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Deimos",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Mimas",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Miranda",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Iapetus",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Sedna",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Vesta",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "sci-chemistry-compounds",
+    "category": "Science",
+    "prompt": "Name a well-known chemical compound",
+    "hint": "Water is obvious; think industrial, medical, and exotic.",
+    "answers": [
+      {
+        "text": "Water",
+        "aliases": [
+          "h2o"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "Carbon Dioxide",
+        "aliases": [
+          "co2"
+        ],
+        "rarity": 6
+      },
+      {
+        "text": "Salt",
+        "aliases": [
+          "sodium chloride"
+        ],
+        "rarity": 10
+      },
+      {
+        "text": "Oxygen",
+        "aliases": [
+          "o2"
+        ],
+        "rarity": 13
+      },
+      {
+        "text": "Methane",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Ammonia",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Sulfuric Acid",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Hydrochloric Acid",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Glucose",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Ethanol",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Caffeine",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Aspirin",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Hydrogen Peroxide",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Baking Soda",
+        "aliases": [
+          "sodium bicarbonate"
+        ],
+        "rarity": 51
+      },
+      {
+        "text": "Bleach",
+        "aliases": [
+          "sodium hypochlorite"
+        ],
+        "rarity": 55
+      },
+      {
+        "text": "Acetone",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Ozone",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Benzene",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Nitroglycerin",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Cyanide",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Formaldehyde",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Penicillin",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Vinegar",
+        "aliases": [
+          "acetic acid"
+        ],
+        "rarity": 85
+      },
+      {
+        "text": "Chloroform",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Dimethyl Sulfoxide",
+        "aliases": [
+          "dmso"
+        ],
+        "rarity": 92
+      },
+      {
+        "text": "Tetrodotoxin",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Ricin",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "sci-physics-laws-concepts",
+    "category": "Science",
+    "prompt": "Name a physics concept or law",
+    "hint": "Everyday forces up to quantum oddities.",
+    "answers": [
+      {
+        "text": "Gravity",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Relativity",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Entropy",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Momentum",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Inertia",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Friction",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Magnetism",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Electricity",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Energy",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Velocity",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Thermodynamics",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Quantum Mechanics",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Black Hole",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Doppler Effect",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Superposition",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Uncertainty Principle",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Wave-Particle Duality",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Dark Matter",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Dark Energy",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Time Dilation",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Redshift",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Hawking Radiation",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Entanglement",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Superconductivity",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Higgs Field",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Casimir Effect",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Cherenkov Radiation",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Bose-Einstein Condensate",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "sci-diseases",
+    "category": "Science",
+    "prompt": "Name a disease or medical condition",
+    "hint": "From the common cold to rare disorders.",
+    "answers": [
+      {
+        "text": "Cancer",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Diabetes",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Influenza",
+        "aliases": [
+          "flu"
+        ],
+        "rarity": 9
+      },
+      {
+        "text": "COVID-19",
+        "aliases": [
+          "covid",
+          "coronavirus"
+        ],
+        "rarity": 13
+      },
+      {
+        "text": "Asthma",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Malaria",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Measles",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Tuberculosis",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Alzheimer's",
+        "aliases": [
+          "alzheimers"
+        ],
+        "rarity": 31
+      },
+      {
+        "text": "HIV",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Chickenpox",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Arthritis",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Epilepsy",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Pneumonia",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Cholera",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Smallpox",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Lupus",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Parkinson's",
+        "aliases": [
+          "parkinsons"
+        ],
+        "rarity": 64
+      },
+      {
+        "text": "Multiple Sclerosis",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Cystic Fibrosis",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Huntington's Disease",
+        "aliases": [
+          "huntingtons"
+        ],
+        "rarity": 75
+      },
+      {
+        "text": "Scurvy",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Rabies",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Leprosy",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Ebola",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Marfan Syndrome",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Kuru",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Progeria",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "sci-inventions",
+    "category": "Science",
+    "prompt": "Name a world-changing invention",
+    "hint": "Wheels and lightbulbs vs. quiet revolutions.",
+    "answers": [
+      {
+        "text": "Wheel",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Light Bulb",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Telephone",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Printing Press",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Internet",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Airplane",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Car",
+        "aliases": [
+          "automobile"
+        ],
+        "rarity": 22
+      },
+      {
+        "text": "Computer",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Penicillin",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Steam Engine",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Radio",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Television",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Compass",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Battery",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Telescope",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Microscope",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Vaccine",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Transistor",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Camera",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Refrigerator",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Concrete",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Paper",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Gunpowder",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Sewing Machine",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Barcode",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Safety Pin",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Pasteurization",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Ball Bearing",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Dynamo",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Spectacles",
+        "aliases": [
+          "eyeglasses"
+        ],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mov-actors",
+    "category": "Movies",
+    "prompt": "Name a famous movie actor",
+    "hint": "Think Hollywood icons, then character actors.",
+    "answers": [
+      {
+        "text": "Tom Hanks",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Leonardo DiCaprio",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Brad Pitt",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Robert De Niro",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Johnny Depp",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Tom Cruise",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Denzel Washington",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Morgan Freeman",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Al Pacino",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Will Smith",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Samuel L. Jackson",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Keanu Reeves",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Christian Bale",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Joaquin Phoenix",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Matt Damon",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Ryan Gosling",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Anthony Hopkins",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Daniel Day-Lewis",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Gary Oldman",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Paul Giamatti",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Willem Dafoe",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Mahershala Ali",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Toshiro Mifune",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Peter Lorre",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Max von Sydow",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Klaus Kinski",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Oscar Isaac",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Sessue Hayakawa",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mov-actresses",
+    "category": "Movies",
+    "prompt": "Name a famous movie actress",
+    "hint": "From megastars to cult legends.",
+    "answers": [
+      {
+        "text": "Meryl Streep",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Julia Roberts",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Angelina Jolie",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Scarlett Johansson",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Jennifer Lawrence",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Emma Stone",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Natalie Portman",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Audrey Hepburn",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Marilyn Monroe",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Cate Blanchett",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Nicole Kidman",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Sandra Bullock",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Anne Hathaway",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Viola Davis",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Kate Winslet",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Charlize Theron",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Judi Dench",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Helen Mirren",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Tilda Swinton",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Frances McDormand",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Isabelle Huppert",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Michelle Yeoh",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Liv Ullmann",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Ingrid Bergman",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Gena Rowlands",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Falconetti",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Setsuko Hara",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Anna Magnani",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mov-directors",
+    "category": "Movies",
+    "prompt": "Name a film director",
+    "hint": "Blockbuster names, auteurs, and international masters.",
+    "answers": [
+      {
+        "text": "Steven Spielberg",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Christopher Nolan",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Quentin Tarantino",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Martin Scorsese",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "James Cameron",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Alfred Hitchcock",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Stanley Kubrick",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Tim Burton",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Ridley Scott",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Peter Jackson",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Francis Ford Coppola",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Wes Anderson",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "David Fincher",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Denis Villeneuve",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Guillermo del Toro",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Greta Gerwig",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Akira Kurosawa",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Bong Joon-ho",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Sofia Coppola",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Pedro Almodovar",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Ingmar Bergman",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Federico Fellini",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Andrei Tarkovsky",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Yasujiro Ozu",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Agnes Varda",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Satyajit Ray",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Jean-Luc Godard",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Abbas Kiarostami",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Chantal Akerman",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Bela Tarr",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mov-animated-films",
+    "category": "Movies",
+    "prompt": "Name an animated feature film",
+    "hint": "Pixar, Disney, anime and beyond.",
+    "answers": [
+      {
+        "text": "Toy Story",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "The Lion King",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Frozen",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Shrek",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Finding Nemo",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Up",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Moana",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Aladdin",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Beauty and the Beast",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Despicable Me",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Coco",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Inside Out",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Spirited Away",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Ratatouille",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Kung Fu Panda",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Zootopia",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Akira",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Princess Mononoke",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Persepolis",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Waltz with Bashir",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Fantastic Mr. Fox",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Anomalisa",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Mirai",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "A Silent Voice",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Grave of the Fireflies",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Ernest and Celestine",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "The Triplets of Belleville",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Fantastic Planet",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Perfect Blue",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Loving Vincent",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mov-comedies",
+    "category": "Movies",
+    "prompt": "Name a classic comedy film",
+    "hint": "Quotables and cult favorites.",
+    "answers": [
+      {
+        "text": "Home Alone",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Mrs. Doubtfire",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Ghostbusters",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Anchorman",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Superbad",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "The Hangover",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Bridesmaids",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Airplane!",
+        "aliases": [
+          "airplane"
+        ],
+        "rarity": 27
+      },
+      {
+        "text": "Monty Python and the Holy Grail",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Groundhog Day",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Dumb and Dumber",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Step Brothers",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Ferris Bueller's Day Off",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Caddyshack",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Office Space",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "The Big Lebowski",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Borat",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Zoolander",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Shaun of the Dead",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Some Like It Hot",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Blazing Saddles",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Young Frankenstein",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Withnail and I",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Hot Fuzz",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Dr. Strangelove",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "What We Do in the Shadows",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Duck Soup",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "The Producers",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mus-female-singers",
+    "category": "Music",
+    "prompt": "Name a famous female singer",
+    "hint": "Pop stars, soul legends, and cult voices.",
+    "answers": [
+      {
+        "text": "Beyonce",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Taylor Swift",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Adele",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Rihanna",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Madonna",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Lady Gaga",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Whitney Houston",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Mariah Carey",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Celine Dion",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Billie Eilish",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Ariana Grande",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Dua Lipa",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Shakira",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Aretha Franklin",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Amy Winehouse",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Cher",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Tina Turner",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Janis Joplin",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Stevie Nicks",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Alanis Morissette",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Bjork",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Norah Jones",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Sade",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Fiona Apple",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Joni Mitchell",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Nina Simone",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Kate Bush",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Dusty Springfield",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Sinead O'Connor",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Patti Smith",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Nico",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Karen Carpenter",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mus-male-singers",
+    "category": "Music",
+    "prompt": "Name a famous male singer",
+    "hint": "Pop idols to quiet legends.",
+    "answers": [
+      {
+        "text": "Elvis Presley",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Michael Jackson",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Frank Sinatra",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Ed Sheeran",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Justin Bieber",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Bruno Mars",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Freddie Mercury",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "John Lennon",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Bob Dylan",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Prince",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "David Bowie",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Elton John",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Eminem",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Drake",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "The Weeknd",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Harry Styles",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Stevie Wonder",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Marvin Gaye",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Johnny Cash",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Bob Marley",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Leonard Cohen",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Tom Waits",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Nick Drake",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Jeff Buckley",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Scott Walker",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Serge Gainsbourg",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Roy Orbison",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Townes Van Zandt",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Arthur Russell",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Sixto Rodriguez",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mus-pop-albums",
+    "category": "Music",
+    "prompt": "Name a famous album",
+    "hint": "Chart-toppers and cult masterpieces.",
+    "answers": [
+      {
+        "text": "Thriller",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Abbey Road",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Dark Side of the Moon",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Back in Black",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Rumours",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Nevermind",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Born to Run",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Purple Rain",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Hotel California",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "The Wall",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Lemonade",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "1989",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "21",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Random Access Memories",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Kind of Blue",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "OK Computer",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Blonde",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Pet Sounds",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "London Calling",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Illmatic",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Loveless",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Kid A",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "In the Aeroplane Over the Sea",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Remain in Light",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Blue",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Low",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Spirit of Eden",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Trout Mask Replica",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Pink Moon",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "mus-music-festivals",
+    "category": "Music",
+    "prompt": "Name a famous music festival or concert event",
+    "hint": "Giant fields to niche gatherings.",
+    "answers": [
+      {
+        "text": "Coachella",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Glastonbury",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Woodstock",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Live Aid",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Lollapalooza",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Burning Man",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Tomorrowland",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Bonnaroo",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Reading Festival",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Ultra",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Rock in Rio",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Download Festival",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Primavera Sound",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Roskilde",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Sziget",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Exit Festival",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Fuji Rock",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Montreux Jazz Festival",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Newport Folk Festival",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Wacken Open Air",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Burning Amp",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Hellfest",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Pukkelpop",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Splendour in the Grass",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Field Day",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "End of the Road",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Fusion Festival",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Dimensions",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "gam-mario-characters",
+    "category": "Gaming",
+    "prompt": "Name a character from the Mario series",
+    "hint": "Plumbers, princesses, and obscure enemies.",
+    "answers": [
+      {
+        "text": "Mario",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Luigi",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Princess Peach",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Bowser",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Yoshi",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Toad",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Wario",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Donkey Kong",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Waluigi",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Bowser Jr.",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Daisy",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Koopa Troopa",
+        "aliases": [
+          "koopa"
+        ],
+        "rarity": 37
+      },
+      {
+        "text": "Goomba",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Boo",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Shy Guy",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Birdo",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Bob-omb",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Piranha Plant",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Lakitu",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Kamek",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Rosalina",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Toadette",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Diddy Kong",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Cappy",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Pauline",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Petey Piranha",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Dry Bones",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Chain Chomp",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Wiggler",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Hammer Bro",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Fawful",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Professor E. Gadd",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "gam-fps-games",
+    "category": "Gaming",
+    "prompt": "Name a first-person shooter",
+    "hint": "Franchises and genre-defining deep cuts.",
+    "answers": [
+      {
+        "text": "Call of Duty",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Halo",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Counter-Strike",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Doom",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Battlefield",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Overwatch",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Valorant",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Fortnite",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Apex Legends",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Half-Life",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Bioshock",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Borderlands",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Far Cry",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Quake",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Destiny",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Titanfall",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Rainbow Six Siege",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Team Fortress 2",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Left 4 Dead",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Wolfenstein",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "GoldenEye 007",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Unreal Tournament",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Metro 2033",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Crysis",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Killing Floor",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Serious Sam",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Tribes",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Duke Nukem 3D",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Marathon",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Perfect Dark",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Soldier of Fortune",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "gam-rpg-games",
+    "category": "Gaming",
+    "prompt": "Name a role-playing game (RPG)",
+    "hint": "JRPGs, Western RPGs, action RPGs.",
+    "answers": [
+      {
+        "text": "Skyrim",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "The Witcher 3",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Final Fantasy VII",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Pokemon",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Dragon Age",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Mass Effect",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Fallout",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Elden Ring",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Baldur's Gate 3",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Diablo",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Dark Souls",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Persona 5",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Dragon Quest",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Chrono Trigger",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Fable",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Kingdom Hearts",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Xenoblade Chronicles",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Disco Elysium",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Planescape: Torment",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Divinity: Original Sin",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Wasteland",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Earthbound",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Suikoden",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Fire Emblem",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Pathfinder",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Tales of Symphonia",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Ultima",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Vampire: The Masquerade - Bloodlines",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Lufia",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Wizardry",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "gam-battle-royale-moba",
+    "category": "Gaming",
+    "prompt": "Name a competitive online game",
+    "hint": "Battle royale, MOBA, hero shooters and more.",
+    "answers": [
+      {
+        "text": "Fortnite",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "League of Legends",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Dota 2",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Valorant",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Counter-Strike",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Overwatch",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Rocket League",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "PUBG",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Apex Legends",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Rainbow Six Siege",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Street Fighter",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Hearthstone",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "StarCraft II",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Smite",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Heroes of the Storm",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Brawl Stars",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Clash Royale",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Warzone",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Paladins",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Realm Royale",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Tekken",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Mortal Kombat",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "World of Warcraft Arena",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Quake Champions",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Age of Empires II",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Super Smash Bros.",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Guilty Gear Strive",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Splatoon",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Arena of Valor",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Wild Rift",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "nat-birds",
+    "category": "Nature",
+    "prompt": "Name a bird species",
+    "hint": "From backyard birds to rare raptors.",
+    "answers": [
+      {
+        "text": "Eagle",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Owl",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Penguin",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Parrot",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Crow",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Pigeon",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Flamingo",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Peacock",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Hummingbird",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Sparrow",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Robin",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Swan",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Duck",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Seagull",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Falcon",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Albatross",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Toucan",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Kiwi",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Ostrich",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Pelican",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Heron",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Kingfisher",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Puffin",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Cassowary",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Hoatzin",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Secretarybird",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Shoebill",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Kakapo",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Lyrebird",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Quetzal",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Frigatebird",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Oilbird",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "nat-insects",
+    "category": "Nature",
+    "prompt": "Name an insect or arachnid",
+    "hint": "Includes bugs people love to hate.",
+    "answers": [
+      {
+        "text": "Ant",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Bee",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Butterfly",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Spider",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Mosquito",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Ladybug",
+        "aliases": [
+          "ladybird"
+        ],
+        "rarity": 17
+      },
+      {
+        "text": "Fly",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Beetle",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Wasp",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Grasshopper",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Cockroach",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Dragonfly",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Moth",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Cricket",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Scorpion",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Tick",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Praying Mantis",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Firefly",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Termite",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Centipede",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Caterpillar",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Stick Insect",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Earwig",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Cicada",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Aphid",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Weevil",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Dung Beetle",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Antlion",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Harlequin Beetle",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Goliath Beetle",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Hercules Beetle",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Mayfly",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Katydid",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Thrips",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "nat-flowers",
+    "category": "Nature",
+    "prompt": "Name a flower",
+    "hint": "Garden classics to botanical oddities.",
+    "answers": [
+      {
+        "text": "Rose",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Tulip",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Daisy",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Sunflower",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Lily",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Orchid",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Daffodil",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Lavender",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Poppy",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Carnation",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Marigold",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Violet",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Iris",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Jasmine",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Peony",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Lotus",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Hibiscus",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Dahlia",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Chrysanthemum",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Hydrangea",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Snapdragon",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Foxglove",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Anemone",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Camellia",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Ranunculus",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Corpse Flower",
+        "aliases": [
+          "titan arum"
+        ],
+        "rarity": 76
+      },
+      {
+        "text": "Edelweiss",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Bird of Paradise",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Protea",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Fritillary",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Gentian",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Wolfsbane",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Ghost Orchid",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Rafflesia",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "nat-mammals-ocean-land",
+    "category": "Nature",
+    "prompt": "Name a mammal",
+    "hint": "Anything with fur and milk.",
+    "answers": [
+      {
+        "text": "Dog",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Cat",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Elephant",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Lion",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "Horse",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Tiger",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Bear",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Giraffe",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Wolf",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Dolphin",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Whale",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Monkey",
+        "aliases": [],
+        "rarity": 33
+      },
+      {
+        "text": "Kangaroo",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Rabbit",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Fox",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Deer",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Panda",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Zebra",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Gorilla",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Koala",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Bat",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Otter",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Platypus",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Pangolin",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Aardvark",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Okapi",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Tapir",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Capybara",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Narwhal",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Quokka",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Fossa",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Saiga",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Dugong",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "Aye-aye",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Numbat",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Solenodon",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "his-world-wars",
+    "category": "History",
+    "prompt": "Name a battle or major event from the World Wars",
+    "hint": "Both WWI and WWII count.",
+    "answers": [
+      {
+        "text": "D-Day",
+        "aliases": [
+          "normandy"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "Pearl Harbor",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Battle of Britain",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Stalingrad",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Battle of the Somme",
+        "aliases": [
+          "somme"
+        ],
+        "rarity": 16
+      },
+      {
+        "text": "Battle of the Bulge",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Hiroshima",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Dunkirk",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Midway",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Verdun",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "El Alamein",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Iwo Jima",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Kursk",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Okinawa",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Operation Barbarossa",
+        "aliases": [
+          "barbarossa"
+        ],
+        "rarity": 49
+      },
+      {
+        "text": "Gallipoli",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Passchendaele",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Ypres",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Market Garden",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Anzio",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Monte Cassino",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Guadalcanal",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Tannenberg",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Jutland",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Arnhem",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Leningrad Siege",
+        "aliases": [
+          "siege of leningrad"
+        ],
+        "rarity": 86
+      },
+      {
+        "text": "Imphal",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Kokoda Track",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Bastogne",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Ardennes",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "his-ancient-rulers",
+    "category": "History",
+    "prompt": "Name a ruler from ancient or classical history",
+    "hint": "Pharaohs, emperors and conquerors.",
+    "answers": [
+      {
+        "text": "Julius Caesar",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Cleopatra",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Alexander the Great",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Augustus",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Nero",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Tutankhamun",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Ramses II",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Hannibal",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Genghis Khan",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Attila",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Charlemagne",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Constantine",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Hadrian",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Marcus Aurelius",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Cyrus the Great",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Leonidas",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Pericles",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Xerxes",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Darius",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Ashoka",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Qin Shi Huang",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Trajan",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Caligula",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Hatshepsut",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Akhenaten",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Justinian",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Boudicca",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Nebuchadnezzar",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Hammurabi",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Mansa Musa",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Zenobia",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "his-inventors-engineers",
+    "category": "History",
+    "prompt": "Name a historic inventor or engineer",
+    "hint": "Famous tinkerers and quiet pioneers.",
+    "answers": [
+      {
+        "text": "Thomas Edison",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Leonardo da Vinci",
+        "aliases": [],
+        "rarity": 6
+      },
+      {
+        "text": "Alexander Graham Bell",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Wright Brothers",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Henry Ford",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Nikola Tesla",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Benjamin Franklin",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "James Watt",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Johannes Gutenberg",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Samuel Morse",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Guglielmo Marconi",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Archimedes",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "George Stephenson",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Isambard Kingdom Brunel",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Karl Benz",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Alessandro Volta",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Eli Whitney",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Charles Babbage",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Hedy Lamarr",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "John Logie Baird",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Elisha Otis",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Rudolf Diesel",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "George Westinghouse",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Gustave Eiffel",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Joseph Bazalgette",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Mary Anderson",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Antonio Meucci",
+        "aliases": [],
+        "rarity": 96
+      },
+      {
+        "text": "Ibn al-Haytham",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "his-revolutions-wars",
+    "category": "History",
+    "prompt": "Name a famous war or revolution",
+    "hint": "Civil wars, empires, uprisings.",
+    "answers": [
+      {
+        "text": "American Revolution",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "French Revolution",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "World War II",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "World War I",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Vietnam War",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Cold War",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Civil War",
+        "aliases": [
+          "american civil war"
+        ],
+        "rarity": 22
+      },
+      {
+        "text": "Russian Revolution",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Korean War",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Napoleonic Wars",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Hundred Years' War",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Crusades",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Gulf War",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Spanish Civil War",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Boer War",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Thirty Years' War",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Wars of the Roses",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Crimean War",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Opium Wars",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Haitian Revolution",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Iranian Revolution",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Taiping Rebellion",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Peloponnesian War",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Punic Wars",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Mexican Revolution",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Cuban Revolution",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Boxer Rebellion",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Seven Years' War",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Xinhai Revolution",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Carnation Revolution",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "foo-fast-food",
+    "category": "Food",
+    "prompt": "Name a fast food chain",
+    "hint": "Global giants and regional favorites.",
+    "answers": [
+      {
+        "text": "McDonald's",
+        "aliases": [
+          "mcdonalds"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "Burger King",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "KFC",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Subway",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Taco Bell",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Wendy's",
+        "aliases": [
+          "wendys"
+        ],
+        "rarity": 19
+      },
+      {
+        "text": "Pizza Hut",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Domino's",
+        "aliases": [
+          "dominos"
+        ],
+        "rarity": 26
+      },
+      {
+        "text": "Starbucks",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Chick-fil-A",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Dunkin'",
+        "aliases": [
+          "dunkin donuts"
+        ],
+        "rarity": 36
+      },
+      {
+        "text": "Popeyes",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Five Guys",
+        "aliases": [],
+        "rarity": 43
+      },
+      {
+        "text": "Chipotle",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Sonic",
+        "aliases": [],
+        "rarity": 49
+      },
+      {
+        "text": "Arby's",
+        "aliases": [],
+        "rarity": 53
+      },
+      {
+        "text": "Jack in the Box",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "In-N-Out",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Shake Shack",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Nando's",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Wimpy",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Greggs",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Hesburger",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Jollibee",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Tim Hortons",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "White Castle",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Culver's",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Whataburger",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Zaxby's",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Pret a Manger",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "foo-desserts",
+    "category": "Food",
+    "prompt": "Name a dessert",
+    "hint": "Sweet classics and refined rarities.",
+    "answers": [
+      {
+        "text": "Ice Cream",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Chocolate Cake",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Cheesecake",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Apple Pie",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Brownie",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Tiramisu",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Cupcake",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Pudding",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Cookies",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Donut",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Creme Brulee",
+        "aliases": [],
+        "rarity": 33
+      },
+      {
+        "text": "Panna Cotta",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Baklava",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Churros",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Gelato",
+        "aliases": [],
+        "rarity": 45
+      },
+      {
+        "text": "Macaron",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Eclair",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Profiterole",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Flan",
+        "aliases": [],
+        "rarity": 57
+      },
+      {
+        "text": "Trifle",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Pavlova",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Cannoli",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Mochi",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Baked Alaska",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Sticky Toffee Pudding",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Zabaglione",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Clafoutis",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Gulab Jamun",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Knafeh",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Semifreddo",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Cranachan",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Bienenstich",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Tres Leches Cake",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "foo-beverages",
+    "category": "Food",
+    "prompt": "Name a drink (alcoholic or not)",
+    "hint": "Soft drinks, cocktails, teas and more.",
+    "answers": [
+      {
+        "text": "Water",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Coffee",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Tea",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Coca-Cola",
+        "aliases": [
+          "coke"
+        ],
+        "rarity": 11
+      },
+      {
+        "text": "Orange Juice",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Milk",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Beer",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Wine",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Lemonade",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Smoothie",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Whiskey",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Vodka",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Champagne",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Sprite",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Red Bull",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Mojito",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Margarita",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Gin and Tonic",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Espresso",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Kombucha",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Sake",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Horchata",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Lassi",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Ginger Beer",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Mead",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Absinthe",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Ayran",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Mate",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Kvass",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Tepache",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Sahlab",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Switchel",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Baijiu",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Amazake",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "foo-vegetables",
+    "category": "Food",
+    "prompt": "Name a vegetable",
+    "hint": "Staples through to unusual greens and roots.",
+    "answers": [
+      {
+        "text": "Carrot",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Potato",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Tomato",
+        "aliases": [],
+        "rarity": 7
+      },
+      {
+        "text": "Onion",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "Broccoli",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Lettuce",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Cucumber",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Spinach",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Pepper",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Corn",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Cabbage",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Cauliflower",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Garlic",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Peas",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Celery",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Zucchini",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Eggplant",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Asparagus",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Beetroot",
+        "aliases": [
+          "beet"
+        ],
+        "rarity": 50
+      },
+      {
+        "text": "Radish",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Kale",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Pumpkin",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Leek",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Brussels Sprouts",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Turnip",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Parsnip",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Fennel",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Kohlrabi",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Artichoke",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Okra",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Bok Choy",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Celeriac",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Romanesco",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Salsify",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Jicama",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "Cardoon",
+        "aliases": [],
+        "rarity": 95
+      },
+      {
+        "text": "Rutabaga",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Daikon",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "spo-athletes",
+    "category": "Sports",
+    "prompt": "Name a famous athlete",
+    "hint": "Any sport, any era.",
+    "answers": [
+      {
+        "text": "Michael Jordan",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Cristiano Ronaldo",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Lionel Messi",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "LeBron James",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Usain Bolt",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Serena Williams",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Tiger Woods",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Muhammad Ali",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Roger Federer",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Michael Phelps",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Tom Brady",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Pele",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Diego Maradona",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Simone Biles",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Lewis Hamilton",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Rafael Nadal",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Novak Djokovic",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Kobe Bryant",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Wayne Gretzky",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Babe Ruth",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Eliud Kipchoge",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Nadia Comaneci",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Jesse Owens",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Sergey Bubka",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Mia Hamm",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Bjorn Borg",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Cathy Freeman",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Fanny Blankers-Koen",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Haile Gebrselassie",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Paavo Nurmi",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Eric Liddell",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "spo-nfl-teams",
+    "category": "Sports",
+    "prompt": "Name an NFL team",
+    "hint": "All 32 franchises count.",
+    "answers": [
+      {
+        "text": "Dallas Cowboys",
+        "aliases": [
+          "cowboys"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "New England Patriots",
+        "aliases": [
+          "patriots"
+        ],
+        "rarity": 5
+      },
+      {
+        "text": "Green Bay Packers",
+        "aliases": [
+          "packers"
+        ],
+        "rarity": 8
+      },
+      {
+        "text": "Kansas City Chiefs",
+        "aliases": [
+          "chiefs"
+        ],
+        "rarity": 11
+      },
+      {
+        "text": "San Francisco 49ers",
+        "aliases": [
+          "49ers"
+        ],
+        "rarity": 15
+      },
+      {
+        "text": "Pittsburgh Steelers",
+        "aliases": [
+          "steelers"
+        ],
+        "rarity": 18
+      },
+      {
+        "text": "New York Giants",
+        "aliases": [
+          "giants"
+        ],
+        "rarity": 21
+      },
+      {
+        "text": "Chicago Bears",
+        "aliases": [
+          "bears"
+        ],
+        "rarity": 24
+      },
+      {
+        "text": "Philadelphia Eagles",
+        "aliases": [
+          "eagles"
+        ],
+        "rarity": 27
+      },
+      {
+        "text": "Denver Broncos",
+        "aliases": [
+          "broncos"
+        ],
+        "rarity": 30
+      },
+      {
+        "text": "Seattle Seahawks",
+        "aliases": [
+          "seahawks"
+        ],
+        "rarity": 34
+      },
+      {
+        "text": "Miami Dolphins",
+        "aliases": [
+          "dolphins"
+        ],
+        "rarity": 37
+      },
+      {
+        "text": "Baltimore Ravens",
+        "aliases": [
+          "ravens"
+        ],
+        "rarity": 40
+      },
+      {
+        "text": "Buffalo Bills",
+        "aliases": [
+          "bills"
+        ],
+        "rarity": 43
+      },
+      {
+        "text": "Las Vegas Raiders",
+        "aliases": [
+          "raiders"
+        ],
+        "rarity": 46
+      },
+      {
+        "text": "Los Angeles Rams",
+        "aliases": [
+          "rams"
+        ],
+        "rarity": 49
+      },
+      {
+        "text": "Tampa Bay Buccaneers",
+        "aliases": [
+          "buccaneers"
+        ],
+        "rarity": 53
+      },
+      {
+        "text": "New Orleans Saints",
+        "aliases": [
+          "saints"
+        ],
+        "rarity": 56
+      },
+      {
+        "text": "Minnesota Vikings",
+        "aliases": [
+          "vikings"
+        ],
+        "rarity": 59
+      },
+      {
+        "text": "Cleveland Browns",
+        "aliases": [
+          "browns"
+        ],
+        "rarity": 62
+      },
+      {
+        "text": "Cincinnati Bengals",
+        "aliases": [
+          "bengals"
+        ],
+        "rarity": 65
+      },
+      {
+        "text": "Indianapolis Colts",
+        "aliases": [
+          "colts"
+        ],
+        "rarity": 68
+      },
+      {
+        "text": "Houston Texans",
+        "aliases": [
+          "texans"
+        ],
+        "rarity": 72
+      },
+      {
+        "text": "Tennessee Titans",
+        "aliases": [
+          "titans"
+        ],
+        "rarity": 75
+      },
+      {
+        "text": "Jacksonville Jaguars",
+        "aliases": [
+          "jaguars"
+        ],
+        "rarity": 78
+      },
+      {
+        "text": "Carolina Panthers",
+        "aliases": [
+          "panthers"
+        ],
+        "rarity": 81
+      },
+      {
+        "text": "Atlanta Falcons",
+        "aliases": [
+          "falcons"
+        ],
+        "rarity": 84
+      },
+      {
+        "text": "Detroit Lions",
+        "aliases": [
+          "lions"
+        ],
+        "rarity": 87
+      },
+      {
+        "text": "Arizona Cardinals",
+        "aliases": [
+          "cardinals"
+        ],
+        "rarity": 91
+      },
+      {
+        "text": "Washington Commanders",
+        "aliases": [
+          "commanders"
+        ],
+        "rarity": 94
+      },
+      {
+        "text": "Los Angeles Chargers",
+        "aliases": [
+          "chargers"
+        ],
+        "rarity": 97
+      },
+      {
+        "text": "New York Jets",
+        "aliases": [
+          "jets"
+        ],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "spo-olympic-host-cities",
+    "category": "Sports",
+    "prompt": "Name a city that has hosted the Olympics",
+    "hint": "Summer or Winter.",
+    "answers": [
+      {
+        "text": "London",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Paris",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Tokyo",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Los Angeles",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "Beijing",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Rio de Janeiro",
+        "aliases": [
+          "rio"
+        ],
+        "rarity": 16
+      },
+      {
+        "text": "Sydney",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Athens",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Barcelona",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Atlanta",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Moscow",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Seoul",
+        "aliases": [],
+        "rarity": 33
+      },
+      {
+        "text": "Munich",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Berlin",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Rome",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Mexico City",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Montreal",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Vancouver",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Sochi",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Salt Lake City",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Lake Placid",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Sapporo",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Innsbruck",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Oslo",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Helsinki",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Antwerp",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Stockholm",
+        "aliases": [],
+        "rarity": 75
+      },
+      {
+        "text": "Sarajevo",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Calgary",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Chamonix",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "St. Moritz",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Albertville",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Lillehammer",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "Cortina d'Ampezzo",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Garmisch-Partenkirchen",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Nagano",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "spo-ball-sports",
+    "category": "Sports",
+    "prompt": "Name a sport played with a ball",
+    "hint": "Mainstream to oddball.",
+    "answers": [
+      {
+        "text": "Soccer",
+        "aliases": [
+          "football"
+        ],
+        "rarity": 2
+      },
+      {
+        "text": "Basketball",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Baseball",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Tennis",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Golf",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Volleyball",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Rugby",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Cricket",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "American Football",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Table Tennis",
+        "aliases": [
+          "ping pong"
+        ],
+        "rarity": 29
+      },
+      {
+        "text": "Handball",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Hockey",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Badminton",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Water Polo",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Squash",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Lacrosse",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Polo",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "Bowling",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Pickleball",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Netball",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Croquet",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Billiards",
+        "aliases": [
+          "pool"
+        ],
+        "rarity": 64
+      },
+      {
+        "text": "Racquetball",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Softball",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Gaelic Football",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Hurling",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Sepak Takraw",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Korfball",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Pelota",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Camogie",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Bossaball",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Pesapallo",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Cycle Ball",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Kin-Ball",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-fashion-brands",
+    "category": "Culture",
+    "prompt": "Name a fashion or clothing brand",
+    "hint": "High street to haute couture.",
+    "answers": [
+      {
+        "text": "Nike",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Adidas",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Gucci",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Zara",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "H&M",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Levi's",
+        "aliases": [
+          "levis"
+        ],
+        "rarity": 18
+      },
+      {
+        "text": "Louis Vuitton",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Chanel",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Prada",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Puma",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Uniqlo",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Ralph Lauren",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Versace",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Burberry",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Supreme",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Under Armour",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Gap",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Dior",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Hermes",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Balenciaga",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Patagonia",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "The North Face",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Vivienne Westwood",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Comme des Garcons",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Maison Margiela",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Acne Studios",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Issey Miyake",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Rick Owens",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Jil Sander",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Bottega Veneta",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Yohji Yamamoto",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-tv-series",
+    "category": "Culture",
+    "prompt": "Name a popular TV series",
+    "hint": "Binge-worthy hits and cult classics.",
+    "answers": [
+      {
+        "text": "Friends",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Game of Thrones",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Breaking Bad",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "The Simpsons",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Stranger Things",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "The Office",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Seinfeld",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "The Sopranos",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "The Wire",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Lost",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Sherlock",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Doctor Who",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Black Mirror",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "The Crown",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Succession",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Twin Peaks",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Mad Men",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Fargo",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Arrested Development",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Fleabag",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Peaky Blinders",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Severance",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Deadwood",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Battlestar Galactica",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Hannibal",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Freaks and Geeks",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Angel",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "The Prisoner",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Carnivale",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Pushing Daisies",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Terriers",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-social-media",
+    "category": "Culture",
+    "prompt": "Name a social media or messaging platform",
+    "hint": "Giants and the ones that faded.",
+    "answers": [
+      {
+        "text": "Facebook",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Instagram",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Twitter",
+        "aliases": [
+          "x"
+        ],
+        "rarity": 8
+      },
+      {
+        "text": "TikTok",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "YouTube",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Snapchat",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "WhatsApp",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "LinkedIn",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Reddit",
+        "aliases": [],
+        "rarity": 26
+      },
+      {
+        "text": "Pinterest",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Discord",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Telegram",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Tumblr",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Twitch",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Myspace",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Signal",
+        "aliases": [],
+        "rarity": 47
+      },
+      {
+        "text": "Vine",
+        "aliases": [],
+        "rarity": 50
+      },
+      {
+        "text": "WeChat",
+        "aliases": [],
+        "rarity": 52
+      },
+      {
+        "text": "Bluesky",
+        "aliases": [],
+        "rarity": 55
+      },
+      {
+        "text": "Mastodon",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Threads",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Flickr",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Clubhouse",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Google+",
+        "aliases": [
+          "google plus"
+        ],
+        "rarity": 70
+      },
+      {
+        "text": "Orkut",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Friendster",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Bebo",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Periscope",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "BeReal",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Ello",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Path",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Kik",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Yik Yak",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Tinder",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-mythical-creatures",
+    "category": "Culture",
+    "prompt": "Name a mythical creature",
+    "hint": "Dragons, to the folklore deep cuts.",
+    "answers": [
+      {
+        "text": "Dragon",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Unicorn",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Vampire",
+        "aliases": [],
+        "rarity": 7
+      },
+      {
+        "text": "Werewolf",
+        "aliases": [],
+        "rarity": 10
+      },
+      {
+        "text": "Mermaid",
+        "aliases": [],
+        "rarity": 13
+      },
+      {
+        "text": "Phoenix",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Zombie",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Centaur",
+        "aliases": [],
+        "rarity": 21
+      },
+      {
+        "text": "Minotaur",
+        "aliases": [],
+        "rarity": 24
+      },
+      {
+        "text": "Griffin",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Pegasus",
+        "aliases": [],
+        "rarity": 29
+      },
+      {
+        "text": "Cyclops",
+        "aliases": [],
+        "rarity": 32
+      },
+      {
+        "text": "Medusa",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Hydra",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Kraken",
+        "aliases": [],
+        "rarity": 40
+      },
+      {
+        "text": "Yeti",
+        "aliases": [
+          "bigfoot"
+        ],
+        "rarity": 43
+      },
+      {
+        "text": "Banshee",
+        "aliases": [],
+        "rarity": 46
+      },
+      {
+        "text": "Troll",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Goblin",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Fairy",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Gargoyle",
+        "aliases": [],
+        "rarity": 56
+      },
+      {
+        "text": "Basilisk",
+        "aliases": [],
+        "rarity": 59
+      },
+      {
+        "text": "Chimera",
+        "aliases": [],
+        "rarity": 62
+      },
+      {
+        "text": "Selkie",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Kitsune",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Wendigo",
+        "aliases": [],
+        "rarity": 70
+      },
+      {
+        "text": "Kappa",
+        "aliases": [],
+        "rarity": 73
+      },
+      {
+        "text": "Jorogumo",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Draugr",
+        "aliases": [],
+        "rarity": 78
+      },
+      {
+        "text": "Golem",
+        "aliases": [],
+        "rarity": 81
+      },
+      {
+        "text": "Domovoi",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Kelpie",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Tengu",
+        "aliases": [],
+        "rarity": 89
+      },
+      {
+        "text": "Chupacabra",
+        "aliases": [],
+        "rarity": 92
+      },
+      {
+        "text": "Leshy",
+        "aliases": [],
+        "rarity": 95
+      },
+      {
+        "text": "Qilin",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Manticore",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-world-festivals",
+    "category": "Culture",
+    "prompt": "Name a famous festival or holiday celebrated around the world",
+    "hint": "Religious, seasonal, national.",
+    "answers": [
+      {
+        "text": "Christmas",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Halloween",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Easter",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Thanksgiving",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "New Year's Eve",
+        "aliases": [
+          "new years"
+        ],
+        "rarity": 14
+      },
+      {
+        "text": "Carnival",
+        "aliases": [],
+        "rarity": 16
+      },
+      {
+        "text": "Diwali",
+        "aliases": [],
+        "rarity": 19
+      },
+      {
+        "text": "Hanukkah",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Ramadan",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Eid",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Chinese New Year",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Oktoberfest",
+        "aliases": [],
+        "rarity": 34
+      },
+      {
+        "text": "Valentine's Day",
+        "aliases": [],
+        "rarity": 37
+      },
+      {
+        "text": "Day of the Dead",
+        "aliases": [
+          "dia de los muertos"
+        ],
+        "rarity": 39
+      },
+      {
+        "text": "Holi",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "St. Patrick's Day",
+        "aliases": [],
+        "rarity": 45
+      },
+      {
+        "text": "Bastille Day",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Mardi Gras",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Passover",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Songkran",
+        "aliases": [],
+        "rarity": 57
+      },
+      {
+        "text": "Midsummer",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Burns Night",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "La Tomatina",
+        "aliases": [],
+        "rarity": 65
+      },
+      {
+        "text": "Obon",
+        "aliases": [],
+        "rarity": 68
+      },
+      {
+        "text": "Up Helly Aa",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Hogmanay",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Bonfire Night",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Vesak",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Nowruz",
+        "aliases": [],
+        "rarity": 83
+      },
+      {
+        "text": "Lunar Festival",
+        "aliases": [],
+        "rarity": 86
+      },
+      {
+        "text": "Inti Raymi",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Setsubun",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Beltane",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Sinterklaas",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Saint Lucia Day",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-famous-painters",
+    "category": "Culture",
+    "prompt": "Name a famous painter",
+    "hint": "Old masters and modern icons.",
+    "answers": [
+      {
+        "text": "Leonardo da Vinci",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Pablo Picasso",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Vincent van Gogh",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Claude Monet",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Michelangelo",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Rembrandt",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Salvador Dali",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Andy Warhol",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "Frida Kahlo",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Edvard Munch",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Georgia O'Keeffe",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "Jackson Pollock",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Johannes Vermeer",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Gustav Klimt",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Henri Matisse",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Paul Cezanne",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Raphael",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Caravaggio",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Francisco Goya",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Banksy",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Artemisia Gentileschi",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Hieronymus Bosch",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Hilma af Klint",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Egon Schiele",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Paula Rego",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Remedios Varo",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Yayoi Kusama",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Berthe Morisot",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Giorgio de Chirico",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Leonora Carrington",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Sofonisba Anguissola",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-famous-authors",
+    "category": "Culture",
+    "prompt": "Name a famous author",
+    "hint": "Bestsellers to literary giants.",
+    "answers": [
+      {
+        "text": "William Shakespeare",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "J.K. Rowling",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Stephen King",
+        "aliases": [],
+        "rarity": 9
+      },
+      {
+        "text": "Charles Dickens",
+        "aliases": [],
+        "rarity": 12
+      },
+      {
+        "text": "Mark Twain",
+        "aliases": [],
+        "rarity": 15
+      },
+      {
+        "text": "Jane Austen",
+        "aliases": [],
+        "rarity": 18
+      },
+      {
+        "text": "Agatha Christie",
+        "aliases": [],
+        "rarity": 22
+      },
+      {
+        "text": "Ernest Hemingway",
+        "aliases": [],
+        "rarity": 25
+      },
+      {
+        "text": "George Orwell",
+        "aliases": [],
+        "rarity": 28
+      },
+      {
+        "text": "Leo Tolstoy",
+        "aliases": [],
+        "rarity": 31
+      },
+      {
+        "text": "Stan Lee",
+        "aliases": [],
+        "rarity": 35
+      },
+      {
+        "text": "J.R.R. Tolkien",
+        "aliases": [],
+        "rarity": 38
+      },
+      {
+        "text": "Roald Dahl",
+        "aliases": [],
+        "rarity": 41
+      },
+      {
+        "text": "Dr. Seuss",
+        "aliases": [],
+        "rarity": 44
+      },
+      {
+        "text": "Edgar Allan Poe",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "F. Scott Fitzgerald",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Virginia Woolf",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Gabriel Garcia Marquez",
+        "aliases": [],
+        "rarity": 58
+      },
+      {
+        "text": "Haruki Murakami",
+        "aliases": [],
+        "rarity": 61
+      },
+      {
+        "text": "Toni Morrison",
+        "aliases": [],
+        "rarity": 64
+      },
+      {
+        "text": "Franz Kafka",
+        "aliases": [],
+        "rarity": 67
+      },
+      {
+        "text": "Fyodor Dostoevsky",
+        "aliases": [],
+        "rarity": 71
+      },
+      {
+        "text": "Italo Calvino",
+        "aliases": [],
+        "rarity": 74
+      },
+      {
+        "text": "Octavia Butler",
+        "aliases": [],
+        "rarity": 77
+      },
+      {
+        "text": "Ursula K. Le Guin",
+        "aliases": [],
+        "rarity": 80
+      },
+      {
+        "text": "Clarice Lispector",
+        "aliases": [],
+        "rarity": 84
+      },
+      {
+        "text": "Jorge Luis Borges",
+        "aliases": [],
+        "rarity": 87
+      },
+      {
+        "text": "Bohumil Hrabal",
+        "aliases": [],
+        "rarity": 90
+      },
+      {
+        "text": "Han Kang",
+        "aliases": [],
+        "rarity": 93
+      },
+      {
+        "text": "Olga Tokarczuk",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Ismail Kadare",
+        "aliases": [],
+        "rarity": 100
+      }
+    ]
+  },
+  {
+    "id": "cul-landmarks",
+    "category": "Culture",
+    "prompt": "Name a famous landmark or monument",
+    "hint": "Anywhere on Earth.",
+    "answers": [
+      {
+        "text": "Eiffel Tower",
+        "aliases": [],
+        "rarity": 2
+      },
+      {
+        "text": "Statue of Liberty",
+        "aliases": [],
+        "rarity": 5
+      },
+      {
+        "text": "Big Ben",
+        "aliases": [],
+        "rarity": 8
+      },
+      {
+        "text": "Colosseum",
+        "aliases": [],
+        "rarity": 11
+      },
+      {
+        "text": "Taj Mahal",
+        "aliases": [],
+        "rarity": 14
+      },
+      {
+        "text": "Great Wall of China",
+        "aliases": [],
+        "rarity": 17
+      },
+      {
+        "text": "Pyramids of Giza",
+        "aliases": [],
+        "rarity": 20
+      },
+      {
+        "text": "Machu Picchu",
+        "aliases": [],
+        "rarity": 23
+      },
+      {
+        "text": "Sydney Opera House",
+        "aliases": [],
+        "rarity": 27
+      },
+      {
+        "text": "Golden Gate Bridge",
+        "aliases": [],
+        "rarity": 30
+      },
+      {
+        "text": "Christ the Redeemer",
+        "aliases": [],
+        "rarity": 33
+      },
+      {
+        "text": "Stonehenge",
+        "aliases": [],
+        "rarity": 36
+      },
+      {
+        "text": "Leaning Tower of Pisa",
+        "aliases": [],
+        "rarity": 39
+      },
+      {
+        "text": "Mount Rushmore",
+        "aliases": [],
+        "rarity": 42
+      },
+      {
+        "text": "Burj Khalifa",
+        "aliases": [],
+        "rarity": 45
+      },
+      {
+        "text": "Petra",
+        "aliases": [],
+        "rarity": 48
+      },
+      {
+        "text": "Angkor Wat",
+        "aliases": [],
+        "rarity": 51
+      },
+      {
+        "text": "Sagrada Familia",
+        "aliases": [],
+        "rarity": 54
+      },
+      {
+        "text": "Brandenburg Gate",
+        "aliases": [],
+        "rarity": 57
+      },
+      {
+        "text": "Acropolis",
+        "aliases": [],
+        "rarity": 60
+      },
+      {
+        "text": "Alhambra",
+        "aliases": [],
+        "rarity": 63
+      },
+      {
+        "text": "Chichen Itza",
+        "aliases": [],
+        "rarity": 66
+      },
+      {
+        "text": "Neuschwanstein Castle",
+        "aliases": [],
+        "rarity": 69
+      },
+      {
+        "text": "Kinkaku-ji",
+        "aliases": [],
+        "rarity": 72
+      },
+      {
+        "text": "Moai",
+        "aliases": [],
+        "rarity": 76
+      },
+      {
+        "text": "Lalibela",
+        "aliases": [],
+        "rarity": 79
+      },
+      {
+        "text": "Meteora",
+        "aliases": [],
+        "rarity": 82
+      },
+      {
+        "text": "Hagia Sophia",
+        "aliases": [],
+        "rarity": 85
+      },
+      {
+        "text": "Borobudur",
+        "aliases": [],
+        "rarity": 88
+      },
+      {
+        "text": "Sigiriya",
+        "aliases": [],
+        "rarity": 91
+      },
+      {
+        "text": "Mont-Saint-Michel",
+        "aliases": [],
+        "rarity": 94
+      },
+      {
+        "text": "Skellig Michael",
+        "aliases": [],
+        "rarity": 97
+      },
+      {
+        "text": "Hallgrimskirkja",
+        "aliases": [],
         "rarity": 100
       }
     ]

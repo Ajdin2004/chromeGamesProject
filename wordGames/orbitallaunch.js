@@ -90,6 +90,8 @@
     const achToastTitle = document.getElementById('ach-toast-title');
     const achToastDesc = document.getElementById('ach-toast-desc');
 
+    const btnToggleAnswers = document.getElementById('btn-toggle-answers');
+    const allAnswersEl = document.getElementById('all-answers');
     const btnModeDaily = document.getElementById('btn-mode-daily');
     const btnModeEndless = document.getElementById('btn-mode-endless');
     const statBestAlt = document.getElementById('stat-best-alt');
@@ -769,6 +771,51 @@
         return true;
     }
 
+    // Daily selection: the pool is reshuffled per "cycle" and dealt out in chunks, so no prompt
+    // repeats until the whole pool is used. Each day's chunk is then re-picked for category variety
+    // and shuffled in order, so consecutive days feel very different.
+    function pickDailyPrompts(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dayNum = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+        const n = promptsData.length;
+        const perCycle = Math.max(1, Math.floor(n / DAILY_COUNT));
+        const cycle = Math.floor(dayNum / perCycle);
+        const slot = dayNum % perCycle;
+        const order = shuffleSeeded(promptsData, mulberry32(hashStr('orbitallaunch-cycle-' + cycle)));
+        let picks = order.slice(slot * DAILY_COUNT, slot * DAILY_COUNT + DAILY_COUNT);
+        if (picks.length < DAILY_COUNT) {
+            const extra = order.filter(p => !picks.includes(p));
+            picks = picks.concat(shuffleSeeded(extra, mulberry32(hashStr('fill-' + dateKey))).slice(0, DAILY_COUNT - picks.length));
+        }
+        const rng = mulberry32(hashStr('orbitallaunch-' + dateKey));
+        picks = shuffleSeeded(picks, rng);
+        for (let i = 1; i < picks.length; i++) {
+            if (picks[i].category === picks[i - 1].category) {
+                const j = picks.findIndex((p, k) => k > i && p.category !== picks[i - 1].category);
+                if (j > -1) { const t = picks[i]; picks[i] = picks[j]; picks[j] = t; }
+            }
+        }
+        return picks;
+    }
+
+    function renderAllAnswers(log) {
+        const groups = [
+            { label: 'Supernova Gem (85-100)', min: 85, max: 101, cls: 'tier-legendary' },
+            { label: 'Orbital (60-84)', min: 60, max: 85, cls: 'tier-abyssal' },
+            { label: 'Stratosphere (30-59)', min: 30, max: 60, cls: 'tier-deep' },
+            { label: 'Troposphere (0-29)', min: 0, max: 30, cls: 'tier-shallow' }
+        ];
+        const picked = log.missed ? '' : String(log.answer || '').toLowerCase();
+        allAnswersEl.innerHTML = groups.map(g => {
+            const items = currentPrompt.answers
+                .filter(a => a.rarity >= g.min && a.rarity < g.max)
+                .sort((a, b) => a.rarity - b.rarity);
+            if (!items.length) return '';
+            const chips = items.map(a => `<span class="aa-chip${a.text.toLowerCase() === picked ? ' picked' : ''}">${escapeHtml(a.text)}<small>${a.rarity}</small></span>`).join('');
+            return `<div class="aa-group ${g.cls}"><h4>${g.label}</h4><div class="aa-chips">${chips}</div></div>`;
+        }).join('');
+    }
+
     function getPromptExtremes(promptObj) {
         const sorted = [...promptObj.answers].sort((a, b) => a.rarity - b.rarity);
         return { obvious: sorted[0], gem: sorted[sorted.length - 1] };
@@ -1186,8 +1233,7 @@
         hearts = MAX_HEARTS;
 
         if (mode === 'daily') {
-            const rng = mulberry32(hashStr('orbitallaunch-' + today));
-            runQueue = shuffleSeeded(promptsData, rng).slice(0, DAILY_COUNT);
+            runQueue = pickDailyPrompts(today);
             burnDots.style.display = 'flex';
             fuelHearts.classList.remove('visible');
         } else {
@@ -1421,6 +1467,10 @@
 
     function showReveal(log) {
         const { obvious, gem } = getPromptExtremes(currentPrompt);
+        allAnswersEl.hidden = true;
+        btnToggleAnswers.setAttribute('aria-expanded', 'false');
+        btnToggleAnswers.querySelector('span').textContent = 'VIEW ALL ANSWERS';
+        renderAllAnswers(log);
 
         revealCard.classList.toggle('missed', log.missed);
         revealCard.classList.add('visible');
@@ -1456,6 +1506,13 @@
             });
         }
     }
+
+    btnToggleAnswers.addEventListener('click', () => {
+        const open = allAnswersEl.hidden;
+        allAnswersEl.hidden = !open;
+        btnToggleAnswers.setAttribute('aria-expanded', String(open));
+        btnToggleAnswers.querySelector('span').textContent = open ? 'HIDE ALL ANSWERS' : 'VIEW ALL ANSWERS';
+    });
 
     function persistProgress() {
         if (mode === 'daily') {

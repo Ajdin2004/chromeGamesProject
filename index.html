@@ -1721,8 +1721,16 @@
             <h2 class="section-heading"><i class="fa-solid fa-fire"></i> What's New</h2>
             <ul class="changelog-list">
                 <li class="changelog-item">
+                    <span class="changelog-tag new">Update</span>
+                    <p><strong>UI changes</strong> — The user interface has been updated for a more modern and intuitive experience. Across all games. the personalization options have been expanded to most games.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">Update</span>
+                    <p><strong>Mobile UI Enhancements</strong> — Improved touch controls and layout for better mobile gameplay. And a new responsive design for smaller screens.</p>
+                </li>
+                <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
-                    <p><strong>Personalization Studio</strong> — Craft the look of the hub: paper/ink backgrounds, curated accent colors, border geometry, density, and typography scale. Saved locally, live preview included.</p>
+                    <p><strong>Orbitallaunch</strong> — A krillion inspired game where you launcha rocket into space and explore the cosmos. Trivia game.</p>
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
@@ -1730,24 +1738,30 @@
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
-                    <p><strong>Jet Fighter</strong> — Fast-paced aerial combat.</p>
+                    <p><strong>Blackjack</strong> — A classic card game where you aim to beat the dealer without going over 21.</p>
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
-                    <p><strong>Parking Mania</strong> — Precision parking challenges are here! Drive through 10+ lots, dodge cones, and slide into the spot.</p>
+                    <p><strong>Endfieldle</strong> — Similar to the rest of the dle inspired games, but guess Arknight Endfield characters.</p>
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
-                    <p><strong>Darts</strong> — Classic pub darts. Time your throw, checkout from 501, and finish in as few darts as possible.</p>
+                    <p><strong>Silver Palacedle</strong> — Same as the above, but with Silver Palace characters.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Minesweeper</strong> — Classic logic puzzle. Reveal safe cells, flag mines, and clear the board across 3 difficulty levels!</p>
+                    <span class="changelog-tag new">Update</span>
+                    <p><strong>Jet Fighter</strong> — The gameplay has been refined for a more enjoyable aerial combat experience.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Checkers</strong> — Classic board strategy duel. Capture, jump, and crown your way to victory against AI or a friend!</p>
+                    <span class="changelog-tag new">Update</span>
+                    <p><strong>Parking Mania</strong> — Updated with new graphics, levels, and gameplay features.</p>
                 </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">Update</span>
+                    <p><strong>Highway</strong> — Update improved graphics and gameplay features.</p>
+                </li>
+                
+                
             </ul>
         </section>
 
@@ -2528,6 +2542,7 @@ function syncSegBtns() {
             ['Tic-Tac-Toe', 'games/tictactoe.html', 'fa-hashtag', 'strategy', 'A classic three-by-three duel'],
             ['Solitaire', 'games/solitaire.html', 'fa-clone', 'puzzle', 'A quiet classic card game'],
             ['Poker', 'games/poker.html', 'fa-club', 'strategy', 'Build the best hand and cash out'],
+            ['Blackjack', 'games/blackjack.html', 'fa-spade', 'strategy', 'Beat the dealer in a classic card game'],
             ['Pool', 'games/pool.html', 'fa-circle', 'arcade', 'Line up the perfect shot']
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
@@ -2542,7 +2557,7 @@ function syncSegBtns() {
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',
-                preview: `assets/previews/${slug}.png`,
+                preview: slug === 'blackjack' ? 'assets/previews/blackjack.png' : `assets/previews/${slug}.png`,
                 favicon: EXTERNAL_FAVICONS[slug] || `assets/favicons/${slug}.svg`
             };
         });

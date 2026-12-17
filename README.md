@@ -1,6 +1,6 @@
 # Chromium Games
 
-Chromium Games is a browser-based arcade and puzzle hub built with HTML, CSS, and vanilla JavaScript. The homepage brings together a catalog of 39 games, with searchable shelves, local player progress, and a customizable interface. It is an independent hobby project and is actively evolving.
+Chromium Games is a browser-based arcade and puzzle hub built with HTML, CSS, and vanilla JavaScript. The homepage brings together a catalog of 40 games, with searchable shelves, local player progress, and a customizable interface. It is an independent hobby project and is actively evolving.
 
 ## What’s in the hub
 
@@ -23,7 +23,7 @@ Wordle, Riddler, Flagguessr, Earthdle, PanoGuessr, Loldle, Genshindle, Starraild
 
 ### Arcade, action, puzzle, and strategy games
 
-Neon Pong, Pac-Man, Asteroids, Space Invaders, Darts, Highway Racer, Parking Mania, Jet Fighter, Dino Run, Flappy Bird, Snake, Minesweeper, Elemental Sandbox, Block Puzzle, Blockudoku, Chess, Checkers, Tic-Tac-Toe, Solitaire, Poker, and Pool.
+Neon Pong, Pac-Man, Asteroids, Space Invaders, Darts, Highway Racer, Parking Mania, Jet Fighter, Dino Run, Flappy Bird, Snake, Minesweeper, Elemental Sandbox, Block Puzzle, Blockudoku, Chess, Checkers, Tic-Tac-Toe, Solitaire, Poker, Blackjack, and Pool.
 
 Game pages and their JavaScript are generally paired by filename in [games/](./games/) and [wordGames/](./wordGames/). The Elemental Sandbox is a full-screen pixel-material simulation with a day/night cycle, pixel-art skies, growing trees, spreading grass, wildflowers, reactions, discoveries, and achievements.
 

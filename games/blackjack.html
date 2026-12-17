@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Blackjack | Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/blackjack.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .cg-hud-tl .cg-hud-pill { gap: 0.4rem; }
+
+        .controls {
+            position: fixed;
+            z-index: 105;
+            left: max(10px, env(safe-area-inset-left));
+            right: max(10px, env(safe-area-inset-right));
+            bottom: max(10px, env(safe-area-inset-bottom));
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.26);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .controls { background: color-mix(in srgb, var(--bg-1) 90%, transparent); }
+        }
+
+        .bet-row, .action-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .bet-display {
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .bet-display strong { color: var(--accent); }
+
+        .btn {
+            min-width: 0;
+            min-height: 40px;
+            padding: 0.4rem 0.5rem;
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            cursor: pointer;
+            font-family: var(--font-body);
+            font-weight: 800;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+
+        .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+        .btn.primary:hover:not(:disabled) { filter: brightness(1.07); color: var(--accent-fg); }
+        .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+        @media (max-width: 780px) {
+            .cg-hud-tl .cg-hud-pill {
+                min-height: 36px;
+                height: 36px;
+                padding: 0 0.46rem;
+                font-size: 0.68rem;
+            }
+            .controls {
+                left: max(6px, env(safe-area-inset-left));
+                right: max(6px, env(safe-area-inset-right));
+                bottom: max(6px, env(safe-area-inset-bottom));
+                padding: 6px 7px;
+                gap: 5px;
+            }
+            .bet-row, .action-row { gap: 5px; }
+            .btn { min-height: 40px; font-size: 0.73rem; }
+        }
+
+        @media (max-width: 380px) {
+            .bet-row, .action-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .bet-display { grid-column: span 1; }
+        }
+
+        @media (orientation: landscape) and (max-height: 520px) {
+            .controls { padding: 4px 8px; gap: 4px; }
+            .btn { min-height: 35px; font-size: 0.72rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
+</head>
+<body data-cg-no-stars>
+    <div id="game-container">
+        <canvas id="gameCanvas" aria-label="Blackjack table"></canvas>
+    </div>
+
+    <div class="cg-hud-tl" id="hud-tl">
+        <div class="cg-hud-pill" title="Your play-chip balance"><span>Chips</span><strong id="hud-chips">1,000</strong></div>
+        <div class="cg-hud-pill" title="Best balance"><span>Best</span><strong id="hud-best">1,000</strong></div>
+    </div>
+    <div class="cg-topbar-actions" id="topbar-actions"></div>
+
+    <section class="controls" aria-label="Blackjack controls">
+        <div class="bet-row">
+            <button type="button" class="btn" id="bet-down" aria-label="Decrease bet">− Bet</button>
+            <div class="bet-display">Wager <strong id="bet-value">25</strong></div>
+            <button type="button" class="btn" id="bet-up" aria-label="Increase bet">+ Bet</button>
+            <button type="button" class="btn primary" id="deal-btn">Deal Hand</button>
+            <button type="button" class="btn" id="reset-btn" hidden>Reset Chips</button>
+        </div>
+        <div class="action-row">
+            <button type="button" class="btn" id="hit-btn" disabled>Hit</button>
+            <button type="button" class="btn" id="stand-btn" disabled>Stand</button>
+            <button type="button" class="btn" id="double-btn" disabled>Double</button>
+        </div>
+    </section>
+
+    <div id="help-overlay" class="cg-overlay" aria-hidden="true">
+        <div class="cg-card">
+            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> How to Play Blackjack</div>
+            <p class="cg-card-sub">Try to beat the dealer without going over 21. These are play chips only; no real money is involved.</p>
+            <div class="cg-help-list">
+                <div><strong>Card values:</strong> Number cards count as shown, face cards are 10, and Aces count as 1 or 11.</div>
+                <div><strong>Hit:</strong> Take another card. <strong>Stand:</strong> Keep your hand and let the dealer play.</div>
+                <div><strong>Double:</strong> Double your wager, take exactly one more card, then stand. Available on your first two cards.</div>
+                <div><strong>Blackjack:</strong> An Ace and a 10-value card on the deal pays 3:2. The dealer stands on all 17s.</div>
+            </div>
+            <div class="cg-btn-row"><button type="button" class="cg-btn-primary" id="help-close-btn">Back to Table</button></div>
+        </div>
+    </div>
+
+    <script src="blackjack.js"></script>
+    <script src="arcade-mobile.js"></script>
+</body>
+</html>
