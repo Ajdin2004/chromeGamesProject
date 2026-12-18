@@ -413,49 +413,15 @@ function renderGuessDistribution(container, stats, highlightGuess = null) {
 }
 
 // --- Background Music Control ---
-if (bgMusic) {
-    try { bgMusic.crossOrigin = 'anonymous'; } catch (e) { /* ignore */ }
-    if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
-        window.CG.audio.registerMedia(bgMusic, 0.14);
-    } else {
-        bgMusic.volume = 0.08;
-    }
-    bgMusic.addEventListener('error', (ev) => {
-        console.error('Background music failed to load or play', ev, bgMusic.error);
-        if (toastEl) toastEl.textContent = 'Background music failed to load.';
-    });
-}
-
-function playBackgroundMusic() {
-    initAudio();
-    bgMusic.play().then(() => {
-        btnMusic.classList.add('playing');
-        btnMusic.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-        toastEl.textContent = "Guess today's mystery agent!";
-    }).catch(() => {
-        toastEl.textContent = "Click anywhere on the page to enable audio.";
-        const unlockAudio = () => {
-            bgMusic.play().then(() => {
-                btnMusic.classList.add('playing');
-                btnMusic.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-                toastEl.textContent = "Guess today's mystery agent!";
-            });
-            document.removeEventListener('click', unlockAudio);
-            document.removeEventListener('keydown', unlockAudio);
-        };
-        document.addEventListener('click', unlockAudio, { once: true });
-        document.addEventListener('keydown', unlockAudio, { once: true });
-    });
-}
-
-btnMusic.addEventListener('click', () => {
-    if (bgMusic.paused) {
-        playBackgroundMusic();
-    } else {
-        bgMusic.pause();
-        btnMusic.classList.remove('playing');
-        btnMusic.innerHTML = '<i class="fa-solid fa-music"></i>';
-    }
+window.AtelierMedia.initMusic({
+    key: 'zenlessdle',
+    button: btnMusic,
+    audio: bgMusic,
+    baseScale: 0.14,
+    fallbackScale: 0.08,
+    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery agent!"; },
+    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
+    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
 });
 
 // --- Stats Modal ---

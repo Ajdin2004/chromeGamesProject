@@ -2494,6 +2494,7 @@ function syncSegBtns() {
            ============================================================ */
         const EXTERNAL_FAVICONS = {
             loldle: 'https://explore-feed.github.com/topics/league-of-legends/league-of-legends.png',
+            deadlockdle: '../assets/favicons/deadlockdle.png',
             genshindle: 'https://cdn2.steamgriddb.com/icon/b035d6563a2adac9f822940c145263ce.png',
             starraildle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0rYCTGzYXBvRvPwL__av89s9sWVwjtXsuO9LkMbNkpXNlHo7nEADsrcJOs0hnO67L&s=10&ec=121924562',
             wuthering: 'https://cdn2.steamgriddb.com/icon_thumb/9d435d2e017f7a7384f4e1c6a6f2d169.png',
@@ -2510,6 +2511,7 @@ function syncSegBtns() {
             ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'word', 'Pin the country behind world facts and live trivia'],
             ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'word', 'Explore 360° panoramas and pin where you are'],
             ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'word', 'League of Legends daily guessing'],
+            ['Deadlockdle', 'wordGames/deadlockdle.html', 'fa-crosshairs', 'word', 'Guess the Deadlock hero'],
             ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'word', 'Guess the Wuthering Waves resonator'],
             ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'word', 'Guess the Zenless Zone Zero agent'],
             ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'word', 'Guess the Genshin character'],
@@ -2553,7 +2555,7 @@ function syncSegBtns() {
                 categories: game[3].split(' '),
                 tag: game[3].split(' ')[0],
                 desc: game[4],
-                added: (slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
+                added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',

@@ -18,7 +18,10 @@
             --accent: #00d4ff;
             --accent-fg: #04222b;
             --accent-soft: rgba(0, 212, 255, 0.13);
-            --wallpaper: url('https://preview.redd.it/none-of-the-recent-official-wuwa-art-has-gagged-me-as-much-v0-mo2y3j8vlene1.jpeg?width=1080&crop=smart&auto=webp&s=7d3612dea209b2dc8b30cec3f8d0422dce10e747');
+            --wallpaper-animated: url('../assets/animation/wuthering.gif');
+            --wallpaper-static: url('../assets/wallpapers/wutheringstatic.png');
+            --wallpaper-final: url('../assets/animation/wuthering.png');
+            --wallpaper-duration-ms: 3000; /* Update to match the full GIF duration. */
         }
 
         html, body {
@@ -32,6 +35,10 @@
         body[data-cg-fullscreen="1"] {
             padding: 0 !important;
         }
+
+        body.wuthering-page::before { opacity: 1; }
+        body.wuthering-page #cg-bg-canvas,
+        body.wuthering-page .cg-backdrop { opacity: 0 !important; }
 
         body[data-cg-fullscreen="1"] .game-panel {
             height: 100dvh;
@@ -221,7 +228,7 @@
         }
     </style>
 </head>
-<body data-cg-fullscreen="1">
+<body class="wuthering-page" data-cg-fullscreen="1">
 
     <div class="cg-hud-tl">
         <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode">
@@ -246,7 +253,14 @@
 
     <div class="cg-topbar-actions">
         <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="btn-music" type="button" class="cg-icon-btn" title="Toggle music" aria-label="Toggle music"><i class="fa-solid fa-music"></i></button>
+        <div class="cg-music-control" data-menu-label="Music">
+            <button id="btn-music" type="button" class="cg-icon-btn" title="Play music" aria-label="Play music" aria-pressed="false"><i class="fa-solid fa-music"></i></button>
+            <div class="music-volume-popout" role="group" aria-label="Background music volume">
+                <label for="music-volume-slider">Music volume</label>
+                <output id="music-volume-value" class="music-volume-value" for="music-volume-slider">100%</output>
+                <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume">
+            </div>
+        </div>
         <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
         <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
     </div>
@@ -393,6 +407,7 @@
     </audio>
 
     <script src="atelier-shell.js"></script>
+    <script src="atelier-media.js"></script>
     <script src="wuthering.js"></script>
 </body>
 </html>

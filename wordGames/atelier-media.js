@@ -1,0 +1,235 @@
+(function () {
+    function getCssValue(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function initWallpaper() {
+        var button = document.getElementById('btn-wallpaper');
+        var animatedWallpaper = getCssValue('--wallpaper-animated');
+        if (!button || !animatedWallpaper || animatedWallpaper === 'none') return;
+
+        var defaultWallpaper = getCssValue('--wallpaper-static') || getCssValue('--wallpaper');
+        var finalWallpaper = getCssValue('--wallpaper-final');
+        var durationMs = Number.parseFloat(getCssValue('--wallpaper-duration-ms'));
+        if (!defaultWallpaper || (finalWallpaper && finalWallpaper !== 'none' && (!Number.isFinite(durationMs) || durationMs <= 0))) {
+            console.error('Animated wallpaper is missing a static source or has an invalid final-frame duration.');
+            return;
+        }
+        if (finalWallpaper === 'none') finalWallpaper = '';
+
+        var root = document.documentElement;
+        var playbackTimer = null;
+        root.style.setProperty('--wallpaper', defaultWallpaper);
+        document.body.classList.add('atelier-static-wallpaper');
+
+        function playWallpaper() {
+            window.clearTimeout(playbackTimer);
+            root.style.setProperty('--wallpaper', animatedWallpaper);
+            if (!finalWallpaper) return;
+            playbackTimer = window.setTimeout(function () {
+                if (document.body.classList.contains('wallpaper-on')) {
+                    root.style.setProperty('--wallpaper', finalWallpaper);
+                }
+                playbackTimer = null;
+            }, durationMs);
+        }
+
+        button.addEventListener('click', function () {
+            window.clearTimeout(playbackTimer);
+            playbackTimer = null;
+            if (document.body.classList.contains('wallpaper-on')) {
+                root.style.setProperty('--wallpaper', defaultWallpaper);
+            } else {
+                playWallpaper();
+            }
+        });
+
+        function playIfEnabled() {
+            if (document.body.classList.contains('wallpaper-on')) playWallpaper();
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', playIfEnabled, { once: true });
+        } else {
+            playIfEnabled();
+        }
+    }
+
+    function readMusicVolume(key) {
+        var stored;
+        try {
+            stored = localStorage.getItem(key);
+        } catch (e) {
+            return 1;
+        }
+        if (stored === null) return 1;
+
+        var value = Number(stored);
+        if (Number.isFinite(value) && value >= 0 && value <= 1) return value;
+        console.warn('Invalid saved music volume; using the default.');
+        return 1;
+    }
+
+    function initMusic(options) {
+        if (!options || !options.button || !options.audio || !options.key) return;
+        var button = options.button;
+        var audio = options.audio;
+        var musicKey = options.key + '_music_enabled';
+        var volumeKey = options.key + '_music_volume';
+        var baseScale = typeof options.baseScale === 'number' ? options.baseScale : 0.14;
+        var fallbackScale = typeof options.fallbackScale === 'number' ? options.fallbackScale : 0.08;
+        var volume = readMusicVolume(volumeKey);
+        var enabled = false;
+        var unlockHandler = null;
+
+        try {
+            enabled = localStorage.getItem(musicKey) === 'true';
+        } catch (e) { /* ignore */ }
+
+        var control = button.closest('.cg-music-control');
+        if (!control) {
+            control = document.createElement('div');
+            control.className = 'cg-music-control';
+            button.parentNode.insertBefore(control, button);
+            control.appendChild(button);
+        }
+        control.setAttribute('data-menu-label', 'Music');
+
+        var popout = control.querySelector('.music-volume-popout');
+        if (!popout) {
+            popout = document.createElement('div');
+            popout.className = 'music-volume-popout';
+            popout.setAttribute('role', 'group');
+            popout.setAttribute('aria-label', 'Background music volume');
+
+            var label = document.createElement('label');
+            label.textContent = 'Music volume';
+            var output = document.createElement('output');
+            output.className = 'music-volume-value';
+            var slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = '0';
+            slider.max = '100';
+            slider.step = '1';
+            slider.setAttribute('aria-label', 'Music volume');
+            output.htmlFor = slider.id = options.key + '-music-volume-slider';
+            label.htmlFor = slider.id;
+            output.id = options.key + '-music-volume-value';
+            popout.appendChild(label);
+            popout.appendChild(output);
+            popout.appendChild(slider);
+            control.appendChild(popout);
+        }
+
+        var sliderElement = popout.querySelector('input[type="range"]');
+        var outputElement = popout.querySelector('output');
+        if (!sliderElement) {
+            console.error('Music volume popout is missing its slider.');
+            return;
+        }
+        sliderElement.min = '0';
+        sliderElement.max = '100';
+        sliderElement.step = '1';
+        sliderElement.setAttribute('aria-label', 'Music volume');
+
+        function updateVolume() {
+            if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
+                window.CG.audio.registerMedia(audio, baseScale * volume);
+            } else {
+                audio.volume = fallbackScale * volume;
+            }
+        }
+
+        function updateButton() {
+            button.classList.toggle('playing', enabled);
+            button.setAttribute('aria-pressed', String(enabled));
+            button.setAttribute('aria-label', enabled ? 'Pause music' : 'Play music');
+            button.title = enabled ? 'Pause music' : 'Play music';
+            button.innerHTML = enabled
+                ? '<i class="fa-solid fa-volume-high"></i>'
+                : '<i class="fa-solid fa-music"></i>';
+        }
+
+        function clearUnlockHandler() {
+            if (!unlockHandler) return;
+            document.removeEventListener('click', unlockHandler);
+            document.removeEventListener('keydown', unlockHandler);
+            unlockHandler = null;
+        }
+
+        function playMusic() {
+            if (!enabled) return;
+            if (window.CG && window.CG.audio && typeof window.CG.audio.getContext === 'function') {
+                window.CG.audio.getContext();
+            }
+            audio.play().then(function () {
+                clearUnlockHandler();
+                updateButton();
+                if (typeof options.onPlaying === 'function') options.onPlaying();
+            }).catch(function () {
+                if (!enabled) return;
+                if (typeof options.onBlocked === 'function') options.onBlocked();
+                if (unlockHandler) return;
+                unlockHandler = function () {
+                    clearUnlockHandler();
+                    if (enabled) playMusic();
+                };
+                document.addEventListener('click', unlockHandler, { once: true });
+                document.addEventListener('keydown', unlockHandler, { once: true });
+            });
+        }
+
+        function setEnabled(next) {
+            enabled = Boolean(next);
+            try {
+                localStorage.setItem(musicKey, String(enabled));
+            } catch (e) { /* ignore */ }
+            updateButton();
+            if (enabled) {
+                playMusic();
+            } else {
+                clearUnlockHandler();
+                audio.pause();
+            }
+        }
+
+        try { audio.crossOrigin = 'anonymous'; } catch (e) { /* ignore */ }
+        audio.addEventListener('error', function (event) {
+            console.error('Background music failed to load or play', event, audio.error);
+            if (typeof options.onError === 'function') options.onError(event);
+        });
+
+        sliderElement.value = String(Math.round(volume * 100));
+        if (outputElement) outputElement.value = sliderElement.value + '%';
+        sliderElement.addEventListener('input', function () {
+            volume = Number(sliderElement.value) / 100;
+            if (outputElement) outputElement.value = sliderElement.value + '%';
+            updateVolume();
+            try {
+                localStorage.setItem(volumeKey, String(volume));
+            } catch (e) { /* ignore */ }
+        });
+
+        control.addEventListener('pointerenter', function () {
+            control.classList.remove('pointer-away');
+        });
+        control.addEventListener('pointerleave', function () {
+            control.classList.add('pointer-away');
+        });
+        control.addEventListener('focusin', function () {
+            control.classList.remove('pointer-away');
+        });
+        document.addEventListener('pointerdown', function (event) {
+            if (!control.contains(event.target)) control.classList.add('pointer-away');
+        });
+
+        updateVolume();
+        updateButton();
+        button.addEventListener('click', function () {
+            setEnabled(!enabled);
+        });
+        if (enabled) playMusic();
+    }
+
+    window.AtelierMedia = { initMusic: initMusic };
+    initWallpaper();
+})();

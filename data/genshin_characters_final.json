@@ -8,7 +8,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.2",
-    "image": "https://genshin.jmp.blue/characters/albedo/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/30/Albedo_Icon.png/revision/latest?cb=20260304040635"
   },
   "Alhaitham": {
     "name": "Alhaitham",
@@ -19,7 +19,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "3.4",
-    "image": "https://genshin.jmp.blue/characters/alhaitham/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/2c/Alhaitham_Icon.png/revision/latest?cb=20231215091456"
   },
   "Aloy": {
     "name": "Aloy",
@@ -30,7 +30,7 @@
     "region": "Unknown",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://genshin.jmp.blue/characters/aloy/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e5/Aloy_Icon.png/revision/latest?cb=20231215091525"
   },
   "Amber": {
     "name": "Amber",
@@ -41,7 +41,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/amber/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/7/75/Amber_Icon.png/revision/latest?cb=20210213161233"
   },
   "Arataki Itto": {
     "name": "Arataki Itto",
@@ -52,7 +52,7 @@
     "region": "Inazuma",
     "gender": "Male",
     "releaseVersion": "2.3",
-    "image": "https://genshin.jmp.blue/characters/arataki-itto/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/7/7b/Arataki_Itto_Icon.png/revision/latest?cb=20231215091612"
   },
   "Arlecchino": {
     "name": "Arlecchino",
@@ -63,7 +63,7 @@
     "region": "Snezhnaya",
     "gender": "Female",
     "releaseVersion": "4.6",
-    "image": "https://genshin.jmp.blue/characters/arlecchino/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/9a/Arlecchino_Icon.png/revision/latest?cb=20240424041749"
   },
   "Kamisato Ayaka": {
     "name": "Kamisato Ayaka",
@@ -74,7 +74,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://genshin.jmp.blue/characters/ayaka/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/51/Kamisato_Ayaka_Icon.png/revision/latest?cb=20211221231648"
   },
   "Kamisato Ayato": {
     "name": "Kamisato Ayato",
@@ -85,7 +85,7 @@
     "region": "Inazuma",
     "gender": "Male",
     "releaseVersion": "2.6",
-    "image": "https://genshin.jmp.blue/characters/ayato/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/27/Kamisato_Ayato_Icon.png/revision/latest?cb=20220601033710"
   },
   "Baizhu": {
     "name": "Baizhu",
@@ -96,7 +96,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "3.6",
-    "image": "https://genshin.jmp.blue/characters/baizhu/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/c/cb/Baizhu_Icon.png/revision/latest?cb=20231215091730"
   },
   "Barbara": {
     "name": "Barbara",
@@ -107,7 +107,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/barbara/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/6/6a/Barbara_Icon.png/revision/latest?cb=20231215091800"
   },
   "Beidou": {
     "name": "Beidou",
@@ -118,7 +118,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/beidou/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e1/Beidou_Icon.png/revision/latest?cb=20231215091828"
   },
   "Bennett": {
     "name": "Bennett",
@@ -129,7 +129,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/bennett/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/7/79/Bennett_Icon.png/revision/latest?cb=20231215091856"
   },
   "Candace": {
     "name": "Candace",
@@ -140,7 +140,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://genshin.jmp.blue/characters/candace/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/dd/Candace_Icon.png/revision/latest?cb=20231215092140"
   },
   "Charlotte": {
     "name": "Charlotte",
@@ -151,7 +151,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.2",
-    "image": "https://genshin.jmp.blue/characters/charlotte/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/d2/Charlotte_Icon.png/revision/latest?cb=20231108030544"
   },
   "Chevreuse": {
     "name": "Chevreuse",
@@ -162,7 +162,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.3",
-    "image": "https://genshin.jmp.blue/characters/chevreuse/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/8a/Chevreuse_Icon.png/revision/latest?cb=20231225195348"
   },
   "Chiori": {
     "name": "Chiori",
@@ -173,7 +173,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "4.5",
-    "image": "https://genshin.jmp.blue/characters/chiori/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/88/Chiori_Icon.png/revision/latest?cb=20240313015540"
   },
   "Chongyun": {
     "name": "Chongyun",
@@ -184,7 +184,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/chongyun/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/35/Chongyun_Icon.png/revision/latest?cb=20231215092204"
   },
   "Clorinde": {
     "name": "Clorinde",
@@ -195,7 +195,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.7",
-    "image": "https://genshin.jmp.blue/characters/clorinde/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/5b/Clorinde_Icon.png/revision/latest?cb=20240605020849"
   },
   "Collei": {
     "name": "Collei",
@@ -206,7 +206,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://genshin.jmp.blue/characters/collei/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/a2/Collei_Icon.png/revision/latest?cb=20231215092218"
   },
   "Cyno": {
     "name": "Cyno",
@@ -217,7 +217,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "3.1",
-    "image": "https://genshin.jmp.blue/characters/cyno/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/31/Cyno_Icon.png/revision/latest?cb=20231215092240"
   },
   "Dehya": {
     "name": "Dehya",
@@ -228,7 +228,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.5",
-    "image": "https://genshin.jmp.blue/characters/dehya/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/3f/Dehya_Icon.png/revision/latest?cb=20231215092328"
   },
   "Diluc": {
     "name": "Diluc",
@@ -239,7 +239,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/diluc/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/3d/Diluc_Icon.png/revision/latest?cb=20231215092341"
   },
   "Diona": {
     "name": "Diona",
@@ -250,7 +250,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://genshin.jmp.blue/characters/diona/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/4/40/Diona_Icon.png/revision/latest?cb=20260304040712"
   },
   "Dori": {
     "name": "Dori",
@@ -261,7 +261,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://genshin.jmp.blue/characters/dori/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/54/Dori_Icon.png/revision/latest?cb=20231215092725"
   },
   "Emilie": {
     "name": "Emilie",
@@ -272,7 +272,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.8",
-    "image": "https://genshin.jmp.blue/characters/emilie/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/aa/Emilie_Icon.png/revision/latest?cb=20240806102359"
   },
   "Eula": {
     "name": "Eula",
@@ -283,7 +283,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://genshin.jmp.blue/characters/eula/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/af/Eula_Icon.png/revision/latest?cb=20231215092858"
   },
   "Faruzan": {
     "name": "Faruzan",
@@ -294,7 +294,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://genshin.jmp.blue/characters/faruzan/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b2/Faruzan_Icon.png/revision/latest?cb=20231215092917"
   },
   "Fischl": {
     "name": "Fischl",
@@ -305,7 +305,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/fischl/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/9a/Fischl_Icon.png/revision/latest?cb=20231215092945"
   },
   "Freminet": {
     "name": "Freminet",
@@ -316,7 +316,7 @@
     "region": "Fontaine",
     "gender": "Male",
     "releaseVersion": "4.0",
-    "image": "https://genshin.jmp.blue/characters/freminet/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/ee/Freminet_Icon.png/revision/latest?cb=20231215093001"
   },
   "Furina": {
     "name": "Furina",
@@ -327,7 +327,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.2",
-    "image": "https://genshin.jmp.blue/characters/furina/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e6/Furina_Icon.png/revision/latest?cb=20231108030656"
   },
   "Gaming": {
     "name": "Gaming",
@@ -338,7 +338,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "4.4",
-    "image": "https://genshin.jmp.blue/characters/gaming/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/7/77/Gaming_Icon.png/revision/latest?cb=20240131020313"
   },
   "Ganyu": {
     "name": "Ganyu",
@@ -349,7 +349,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.2",
-    "image": "https://genshin.jmp.blue/characters/ganyu/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/7/79/Ganyu_Icon.png/revision/latest?cb=20230519012425"
   },
   "Gorou": {
     "name": "Gorou",
@@ -360,7 +360,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://genshin.jmp.blue/characters/gorou/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/fe/Gorou_Icon.png/revision/latest?cb=20211126224331"
   },
   "Hu Tao": {
     "name": "Hu Tao",
@@ -371,7 +371,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://genshin.jmp.blue/characters/hu-tao/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e9/Hu_Tao_Icon.png/revision/latest?cb=20260304040745"
   },
   "Jean": {
     "name": "Jean",
@@ -382,7 +382,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/jean/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/6/64/Jean_Icon.png/revision/latest?cb=20260304040810"
   },
   "Kachina": {
     "name": "Kachina",
@@ -393,7 +393,7 @@
     "region": "Natlan",
     "gender": "Female",
     "releaseVersion": "5.0",
-    "image": "https://genshin.jmp.blue/characters/kachina/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/1/1a/Kachina_Icon.png/revision/latest?cb=20240828030247"
   },
   "Kaeya": {
     "name": "Kaeya",
@@ -404,7 +404,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/kaeya/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b6/Kaeya_Icon.png/revision/latest?cb=20260304040842"
   },
   "Kaveh": {
     "name": "Kaveh",
@@ -415,7 +415,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "3.6",
-    "image": "https://genshin.jmp.blue/characters/kaveh/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/1/1f/Kaveh_Icon.png/revision/latest?cb=20230502113258"
   },
   "Kaedehara Kazuha": {
     "name": "Kaedehara Kazuha",
@@ -426,7 +426,7 @@
     "region": "Inazuma",
     "gender": "Male",
     "releaseVersion": "1.6",
-    "image": "https://genshin.jmp.blue/characters/kazuha/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e3/Kaedehara_Kazuha_Icon.png/revision/latest?cb=20210623063513"
   },
   "Keqing": {
     "name": "Keqing",
@@ -437,7 +437,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/keqing/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/52/Keqing_Icon.png/revision/latest?cb=20210213162751"
   },
   "Kinich": {
     "name": "Kinich",
@@ -448,7 +448,7 @@
     "region": "Natlan",
     "gender": "Male",
     "releaseVersion": "5.0",
-    "image": "https://genshin.jmp.blue/characters/kinich/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/9a/Kinich_Icon.png/revision/latest?cb=20240917123836"
   },
   "Kirara": {
     "name": "Kirara",
@@ -459,7 +459,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "3.7",
-    "image": "https://genshin.jmp.blue/characters/kirara/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b6/Kirara_Icon.png/revision/latest?cb=20230718042457"
   },
   "Klee": {
     "name": "Klee",
@@ -470,7 +470,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/klee/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/9c/Klee_Icon.png/revision/latest?cb=20210214011911"
   },
   "Sangonomiya Kokomi": {
     "name": "Sangonomiya Kokomi",
@@ -481,7 +481,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://genshin.jmp.blue/characters/kokomi/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/ff/Sangonomiya_Kokomi_Icon.png/revision/latest?cb=20210921103819"
   },
   "Kuki Shinobu": {
     "name": "Kuki Shinobu",
@@ -492,7 +492,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://genshin.jmp.blue/characters/kuki-shinobu/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b3/Kuki_Shinobu_Icon.png/revision/latest?cb=20220605061801"
   },
   "Layla": {
     "name": "Layla",
@@ -503,7 +503,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://genshin.jmp.blue/characters/layla/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/1/1a/Layla_Icon.png/revision/latest?cb=20221118140544"
   },
   "Lisa": {
     "name": "Lisa",
@@ -514,7 +514,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/lisa/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/6/65/Lisa_Icon.png/revision/latest?cb=20240711205456"
   },
   "Lynette": {
     "name": "Lynette",
@@ -525,7 +525,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.0",
-    "image": "https://genshin.jmp.blue/characters/lynette/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/ad/Lynette_Icon.png/revision/latest?cb=20230816051019"
   },
   "Lyney": {
     "name": "Lyney",
@@ -536,7 +536,7 @@
     "region": "Fontaine",
     "gender": "Male",
     "releaseVersion": "4.0",
-    "image": "https://genshin.jmp.blue/characters/lyney/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b2/Lyney_Icon.png/revision/latest?cb=20230816045203"
   },
   "Mika": {
     "name": "Mika",
@@ -547,7 +547,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "3.5",
-    "image": "https://genshin.jmp.blue/characters/mika/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/dd/Mika_Icon.png/revision/latest?cb=20230321101835"
   },
   "Mona": {
     "name": "Mona",
@@ -558,7 +558,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/mona/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/4/41/Mona_Icon.png/revision/latest?cb=20260304040909"
   },
   "Mualani": {
     "name": "Mualani",
@@ -569,7 +569,7 @@
     "region": "Natlan",
     "gender": "Female",
     "releaseVersion": "5.0",
-    "image": "https://genshin.jmp.blue/characters/mualani/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/0/0b/Mualani_Icon.png/revision/latest?cb=20240828030235"
   },
   "Nahida": {
     "name": "Nahida",
@@ -580,7 +580,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://genshin.jmp.blue/characters/nahida/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/f9/Nahida_Icon.png/revision/latest?cb=20221102030809"
   },
   "Navia": {
     "name": "Navia",
@@ -591,7 +591,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.3",
-    "image": "https://genshin.jmp.blue/characters/navia/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/c/c0/Navia_Icon.png/revision/latest?cb=20231220022117"
   },
   "Neuvillette": {
     "name": "Neuvillette",
@@ -602,7 +602,7 @@
     "region": "Fontaine",
     "gender": "Male",
     "releaseVersion": "4.1",
-    "image": "https://genshin.jmp.blue/characters/neuvillette/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/21/Neuvillette_Icon.png/revision/latest?cb=20240711205454"
   },
   "Nilou": {
     "name": "Nilou",
@@ -613,7 +613,7 @@
     "region": "Sumeru",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://genshin.jmp.blue/characters/nilou/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/58/Nilou_Icon.png/revision/latest?cb=20221014102540"
   },
   "Ningguang": {
     "name": "Ningguang",
@@ -624,7 +624,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/ningguang/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/e/e0/Ningguang_Icon.png/revision/latest?cb=20260304040948"
   },
   "Noelle": {
     "name": "Noelle",
@@ -635,7 +635,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/noelle/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/8e/Noelle_Icon.png/revision/latest?cb=20210214011929"
   },
   "Qiqi": {
     "name": "Qiqi",
@@ -646,7 +646,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/qiqi/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b3/Qiqi_Icon.png/revision/latest?cb=20220316020612"
   },
   "Raiden Shogun": {
     "name": "Raiden Shogun",
@@ -657,7 +657,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://genshin.jmp.blue/characters/raiden/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/24/Raiden_Shogun_Icon.png/revision/latest?cb=20240717072843"
   },
   "Razor": {
     "name": "Razor",
@@ -668,7 +668,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/razor/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/b8/Razor_Icon.png/revision/latest?cb=20210214011936"
   },
   "Rosaria": {
     "name": "Rosaria",
@@ -679,7 +679,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://genshin.jmp.blue/characters/rosaria/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/35/Rosaria_Icon.png/revision/latest?cb=20220601032845"
   },
   "Kujou Sara": {
     "name": "Kujou Sara",
@@ -690,7 +690,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://genshin.jmp.blue/characters/sara/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/df/Kujou_Sara_Icon.png/revision/latest?cb=20220210040844"
   },
   "Sayu": {
     "name": "Sayu",
@@ -701,7 +701,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://genshin.jmp.blue/characters/sayu/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/22/Sayu_Icon.png/revision/latest?cb=20210810101044"
   },
   "Sethos": {
     "name": "Sethos",
@@ -712,7 +712,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "4.7",
-    "image": "https://genshin.jmp.blue/characters/sethos/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/90/Sethos_Icon.png/revision/latest?cb=20240605020859"
   },
   "Shenhe": {
     "name": "Shenhe",
@@ -723,7 +723,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://genshin.jmp.blue/characters/shenhe/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/af/Shenhe_Icon.png/revision/latest?cb=20220210034241"
   },
   "Shikanoin Heizou": {
     "name": "Shikanoin Heizou",
@@ -734,7 +734,7 @@
     "region": "Inazuma",
     "gender": "Male",
     "releaseVersion": "2.8",
-    "image": "https://genshin.jmp.blue/characters/shikanoin-heizou/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/20/Shikanoin_Heizou_Icon.png/revision/latest?cb=20240711205453"
   },
   "Sigewinne": {
     "name": "Sigewinne",
@@ -745,7 +745,7 @@
     "region": "Fontaine",
     "gender": "Female",
     "releaseVersion": "4.7",
-    "image": "https://genshin.jmp.blue/characters/sigewinne/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/37/Sigewinne_Icon.png/revision/latest?cb=20240625101835"
   },
   "Sucrose": {
     "name": "Sucrose",
@@ -756,7 +756,7 @@
     "region": "Mondstadt",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/sucrose/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/0/0e/Sucrose_Icon.png/revision/latest?cb=20210213163209"
   },
   "Tartaglia": {
     "name": "Tartaglia",
@@ -767,7 +767,7 @@
     "region": "Snezhnaya",
     "gender": "Male",
     "releaseVersion": "1.1",
-    "image": "https://genshin.jmp.blue/characters/tartaglia/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/85/Tartaglia_Icon.png/revision/latest?cb=20210213163935"
   },
   "Thoma": {
     "name": "Thoma",
@@ -778,7 +778,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "2.2",
-    "image": "https://genshin.jmp.blue/characters/thoma/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/5b/Thoma_Icon.png/revision/latest?cb=20211014011046"
   },
   "Tighnari": {
     "name": "Tighnari",
@@ -789,7 +789,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "3.0",
-    "image": "https://genshin.jmp.blue/characters/tighnari/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/87/Tighnari_Icon.png/revision/latest?cb=20220824024817"
   },
   "Traveler": {
     "name": "Traveler",
@@ -800,7 +800,7 @@
     "region": "Outlander",
     "gender": "Unknown",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/traveler-hydro/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/59/Traveler_Icon.png/revision/latest?cb=20211220013610"
   },
   "Venti": {
     "name": "Venti",
@@ -811,7 +811,7 @@
     "region": "Mondstadt",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/venti/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/f1/Venti_Icon.png/revision/latest?cb=20210214011949"
   },
   "Wanderer": {
     "name": "Wanderer",
@@ -822,7 +822,7 @@
     "region": "Sumeru",
     "gender": "Male",
     "releaseVersion": "3.3",
-    "image": "https://genshin.jmp.blue/characters/wanderer/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/f8/Wanderer_Icon.png/revision/latest?cb=20221207034209"
   },
   "Wriothesley": {
     "name": "Wriothesley",
@@ -833,7 +833,7 @@
     "region": "Fontaine",
     "gender": "Male",
     "releaseVersion": "4.1",
-    "image": "https://genshin.jmp.blue/characters/wriothesley/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/bb/Wriothesley_Icon.png/revision/latest?cb=20231017103145"
   },
   "Xiangling": {
     "name": "Xiangling",
@@ -844,7 +844,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/xiangling/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/39/Xiangling_Icon.png/revision/latest?cb=20210214011301"
   },
   "Xianyun": {
     "name": "Xianyun",
@@ -855,7 +855,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "4.4",
-    "image": "https://genshin.jmp.blue/characters/xianyun/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/d3/Xianyun_Icon.png/revision/latest?cb=20240131020302"
   },
   "Xiao": {
     "name": "Xiao",
@@ -866,7 +866,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "1.3",
-    "image": "https://genshin.jmp.blue/characters/xiao/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/fd/Xiao_Icon.png/revision/latest?cb=20210214012045"
   },
   "Xingqiu": {
     "name": "Xingqiu",
@@ -877,7 +877,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://genshin.jmp.blue/characters/xingqiu/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/d4/Xingqiu_Icon.png/revision/latest?cb=20260304041029"
   },
   "Xinyan": {
     "name": "Xinyan",
@@ -888,7 +888,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://genshin.jmp.blue/characters/xinyan/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/24/Xinyan_Icon.png/revision/latest?cb=20260304041110"
   },
   "Yae Miko": {
     "name": "Yae Miko",
@@ -899,7 +899,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://genshin.jmp.blue/characters/yae-miko/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/b/ba/Yae_Miko_Icon.png/revision/latest?cb=20220216025931"
   },
   "Yanfei": {
     "name": "Yanfei",
@@ -910,7 +910,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://genshin.jmp.blue/characters/yanfei/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/5/54/Yanfei_Icon.png/revision/latest?cb=20260304041151"
   },
   "Yaoyao": {
     "name": "Yaoyao",
@@ -921,7 +921,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://genshin.jmp.blue/characters/yaoyao/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/83/Yaoyao_Icon.png/revision/latest?cb=20230123150446"
   },
   "Yelan": {
     "name": "Yelan",
@@ -932,7 +932,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://genshin.jmp.blue/characters/yelan/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/d3/Yelan_Icon.png/revision/latest?cb=20240711205454"
   },
   "Yoimiya": {
     "name": "Yoimiya",
@@ -943,7 +943,7 @@
     "region": "Inazuma",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://genshin.jmp.blue/characters/yoimiya/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/88/Yoimiya_Icon.png/revision/latest?cb=20220214235604"
   },
   "Yun Jin": {
     "name": "Yun Jin",
@@ -954,7 +954,7 @@
     "region": "Liyue",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://genshin.jmp.blue/characters/yun-jin/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/9c/Yun_Jin_Icon.png/revision/latest?cb=20220316025919"
   },
   "Zhongli": {
     "name": "Zhongli",
@@ -965,7 +965,7 @@
     "region": "Liyue",
     "gender": "Male",
     "releaseVersion": "1.1",
-    "image": "https://genshin.jmp.blue/characters/zhongli/icon"
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/a6/Zhongli_Icon.png/revision/latest?cb=20240711205450"
   },
   "Xilonen": {
     "name": "Xilonen",
@@ -1308,6 +1308,72 @@
     "gender": "Female",
     "releaseVersion": "7.0",
     "image": "https://static.wikia.nocookie.net/gensin-impact/images/8/87/Odette_Icon.png/revision/latest?cb=20260812035719"
+  },
+  "Vesna": {
+    "name": "Vesna",
+    "element": "Anemo",
+    "weapon": "Sword",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "region": "Snezhnaya",
+    "gender": "Female",
+    "releaseVersion": "7.1",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/95/Vesna_Icon.png/revision/latest?cb=20260923061138"
+  },
+  "Vodyanitsa": {
+    "name": "Vodyanitsa",
+    "element": "Hydro",
+    "weapon": "Catalyst",
+    "rarity": "5★",
+    "role": "Support",
+    "region": "Snezhnaya",
+    "gender": "Female",
+    "releaseVersion": "7.1",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/9/97/Vodyanitsa_Icon.png/revision/latest?cb=20260813052739"
+  },
+  "Mitya": {
+    "name": "Mitya",
+    "element": "Electro",
+    "weapon": "Catalyst",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "region": "Snezhnaya",
+    "gender": "Male",
+    "releaseVersion": "7.2",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/f/fd/Mitya_Icon.png/revision/latest?cb=20260812125544"
+  },
+  "Valeriy": {
+    "name": "Valeriy",
+    "element": "Electro",
+    "weapon": "Sword",
+    "rarity": "4★",
+    "role": "Support",
+    "region": "Snezhnaya",
+    "gender": "Male",
+    "releaseVersion": "7.2",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/3/32/Valeriy_Icon.png/revision/latest?cb=20260812125818"
+  },
+  "Anastasya": {
+    "name": "Anastasya",
+    "element": "Cryo",
+    "weapon": "Bow",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "region": "Snezhnaya",
+    "gender": "Female",
+    "releaseVersion": "7.3",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/a/ac/Anastasya_Icon.png/revision/latest?cb=20260923062337"
+  },
+  "Danica": {
+    "name": "Danica",
+    "element": "Electro",
+    "weapon": "Claymore",
+    "rarity": "5★",
+    "role": "Main-DPS",
+    "region": "Snezhnaya",
+    "gender": "Female",
+    "releaseVersion": "7.3",
+    "image": "https://static.wikia.nocookie.net/gensin-impact/images/2/2d/Danica_Icon.png/revision/latest?cb=20260923060858"
   }
 
 }

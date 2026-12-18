@@ -19,6 +19,9 @@
             --accent-fg: #ffffff;
             --accent-soft: rgba(110, 79, 246, 0.16);
             --wallpaper: url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg');
+            --wallpaper-animated: url('../assets/animation/loldle.gif');
+            --wallpaper-final: url('../assets/animation/loldle.png');
+            --wallpaper-duration-ms: 3670;
         }
 
         html, body {
@@ -262,8 +265,8 @@
             <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
         </div>
         <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Difficulty">
-            <button id="btn-diff-classic" type="button" class="mode-btn active" title="Classic: 8 guesses">8</button>
-            <button id="btn-diff-hardcore" type="button" class="mode-btn" title="Hardcore: 6 guesses">6</button>
+            <button id="btn-diff-classic" type="button" class="mode-btn active" title="Classic: 8 guesses">Classic</button>
+            <button id="btn-diff-hardcore" type="button" class="mode-btn" title="Hardcore: 6 guesses">Hard</button>
         </div>
         <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
@@ -394,10 +397,10 @@
         <div class="modal-card cg-card">
             <div class="modal-title">How to Play</div>
             <div class="help-content">
-                <h3>🎯 Objective</h3>
+                <h3>Objective</h3>
                 <p>Guess today's mystery champion in <strong>8 attempts</strong> (or <strong>6</strong> in Hardcore)!</p>
                 
-                <h3>📊 Attributes</h3>
+                <h3>Attributes</h3>
                 <p>Each guess reveals how close you are across 6 attributes:</p>
                 <div class="color-demo">
                     <span class="demo-correct">✓ Correct</span>
@@ -410,13 +413,13 @@
                     <li><strong>Wrong</strong> — no match</li>
                 </ul>
 
-                <h3>💡 Progressive Clues</h3>
+                <h3>Progressive Clues</h3>
                 <p>Clues unlock automatically after failed guesses: <strong>Title</strong> (3), <strong>Release Year &amp; Initial</strong> (5), and <strong>Ability Icon</strong> (7) — or at 2 / 4 / 5 in Hardcore.</p>
 
-                <h3>♾️ Endless Mode</h3>
+                <h3>Endless Mode</h3>
                 <p>Switch to <strong>Endless</strong> mode to chase an endless win streak without affecting daily stats.</p>
 
-                <h3>⌨️ Shortcuts</h3>
+                <h3>Shortcuts</h3>
                 <div class="help-shortcuts">
                     <p><kbd>?</kbd> Open help &nbsp; <kbd>S</kbd> Share results &nbsp; <kbd>Tab</kbd> Autocomplete</p>
                 </div>
@@ -430,6 +433,7 @@
     </audio>
 
     <script src="atelier-shell.js"></script>
+    <script src="atelier-media.js"></script>
     <script src="loldle.js"></script>
 </body>
 </html>

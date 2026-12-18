@@ -1,0 +1,574 @@
+{
+    "Abrams":  {
+                   "name":  "Abrams",
+                   "gender":  "Male",
+                   "heroType":  "Brawler",
+                   "gunTag":  "Shotgun",
+                   "complexity":  1,
+                   "tags":  [
+                                "Tank",
+                                "Brawler",
+                                "Bull-Headed"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/bull_sm.png"
+               },
+    "Apollo":  {
+                   "name":  "Apollo",
+                   "gender":  "Male",
+                   "heroType":  "Assassin",
+                   "gunTag":  "Spreadshot",
+                   "complexity":  2,
+                   "tags":  [
+                                "Finesse",
+                                "Mobility",
+                                "A Cut Above"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/fencer_sm.png"
+               },
+    "Baba":  {
+                 "name":  "Baba",
+                 "gender":  "Female",
+                 "heroType":  "Mystic",
+                 "gunTag":  "Heavy Artillery",
+                 "complexity":  1,
+                 "tags":  [
+                              "Cackling",
+                              "Beady",
+                              "Hexing"
+                          ],
+                 "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/baba_sm.png"
+             },
+    "Bebop":  {
+                  "name":  "Bebop",
+                  "gender":  "Male",
+                  "heroType":  "Brawler",
+                  "gunTag":  "Beam Weapon",
+                  "complexity":  2,
+                  "tags":  [
+                               "Hook",
+                               "Bomb",
+                               "Punch"
+                           ],
+                  "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/bebop_sm.png"
+              },
+    "Billy":  {
+                  "name":  "Billy",
+                  "gender":  "Male",
+                  "heroType":  "Brawler",
+                  "gunTag":  "Close Range",
+                  "complexity":  3,
+                  "tags":  [
+                               "Punk",
+                               "Chaotic",
+                               "G.O.A.T."
+                           ],
+                  "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/punkgoat_sm.png"
+              },
+    "Calico":  {
+                   "name":  "Calico",
+                   "gender":  "Male",
+                   "heroType":  "Assassin",
+                   "gunTag":  "Spreadshot",
+                   "complexity":  2,
+                   "tags":  [
+                                "Tricksy",
+                                "Slippery",
+                                "Burst Damage"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/nano_sm.png"
+               },
+    "Celeste":  {
+                    "name":  "Celeste",
+                    "gender":  "Female",
+                    "heroType":  "Mystic",
+                    "gunTag":  "Burst Fire",
+                    "complexity":  2,
+                    "tags":  [
+                                 "Performer",
+                                 "Disruptive",
+                                 "Dazzling"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/unicorn_sm.png"
+                },
+    "Deadman Danny":  {
+                          "name":  "Deadman Danny",
+                          "gender":  "Male",
+                          "heroType":  "Marksman",
+                          "gunTag":  "Unknown",
+                          "complexity":  2,
+                          "tags":  [
+                                       "Reckless",
+                                       "High-flying",
+                                       "Explosive"
+                                   ],
+                          "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/deadpack_sm.png"
+                      },
+    "Drifter":  {
+                    "name":  "Drifter",
+                    "gender":  "Male",
+                    "heroType":  "Assassin",
+                    "gunTag":  "Spreadshot",
+                    "complexity":  3,
+                    "tags":  [
+                                 "Stalker",
+                                 "Bloodthirsty",
+                                 "Cruel"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/drifter_sm.png"
+                },
+    "Dynamo":  {
+                   "name":  "Dynamo",
+                   "gender":  "Male",
+                   "heroType":  "Healer",
+                   "gunTag":  "Pistol",
+                   "complexity":  2,
+                   "tags":  [
+                                "Teamplay",
+                                "Initiator",
+                                "Clutch"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/sumo_sm.png"
+               },
+    "Graves":  {
+                   "name":  "Graves",
+                   "gender":  "Female",
+                   "heroType":  "Mystic",
+                   "gunTag":  "Pistol",
+                   "complexity":  2,
+                   "tags":  [
+                                "Morbid",
+                                "Area Denial",
+                                "Necromancer"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/necro_sm.png"
+               },
+    "Grey Talon":  {
+                       "name":  "Grey Talon",
+                       "gender":  "Male",
+                       "heroType":  "Mystic",
+                       "gunTag":  "Bow",
+                       "complexity":  2,
+                       "tags":  [
+                                    "Precision",
+                                    "Hunter",
+                                    "Area Denial"
+                                ],
+                       "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/archer_sm.png"
+                   },
+    "Haze":  {
+                 "name":  "Haze",
+                 "gender":  "Female",
+                 "heroType":  "Assassin",
+                 "gunTag":  "Rapid Fire",
+                 "complexity":  1,
+                 "tags":  [
+                              "Assassin",
+                              "Stealthy",
+                              "Lethal"
+                          ],
+                 "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/haze_sm.png"
+             },
+    "Holliday":  {
+                     "name":  "Holliday",
+                     "gender":  "Female",
+                     "heroType":  "Marksman",
+                     "gunTag":  "Pistol",
+                     "complexity":  3,
+                     "tags":  [
+                                  "Crackshot",
+                                  "Explosive",
+                                  "Apprehender"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/astro_sm.png"
+                 },
+    "Infernus":  {
+                     "name":  "Infernus",
+                     "gender":  "Male",
+                     "heroType":  "Mystic",
+                     "gunTag":  "Rapid Fire",
+                     "complexity":  1,
+                     "tags":  [
+                                  "Arsonist",
+                                  "Explosive",
+                                  "Burn Rubber"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/inferno_sm.png"
+                 },
+    "Ivy":  {
+                "name":  "Ivy",
+                "gender":  "Female",
+                "heroType":  "Healer",
+                "gunTag":  "Rapid Fire",
+                "complexity":  3,
+                "tags":  [
+                             "Team-up",
+                             "Disruptor",
+                             "Rock Solid"
+                         ],
+                "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/tengu_sm.png"
+            },
+    "Kelvin":  {
+                   "name":  "Kelvin",
+                   "gender":  "Male",
+                   "heroType":  "Healer",
+                   "gunTag":  "Heavy Hitter",
+                   "complexity":  2,
+                   "tags":  [
+                                "Protector",
+                                "Explorer",
+                                "Ice Cold"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/kelvin_sm.png"
+               },
+    "Lady Geist":  {
+                       "name":  "Lady Geist",
+                       "gender":  "Female",
+                       "heroType":  "Mystic",
+                       "gunTag":  "Pistol",
+                       "complexity":  2,
+                       "tags":  [
+                                    "Lifesteal",
+                                    "Self Damage",
+                                    "Fatale"
+                                ],
+                       "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/spectre_sm.png"
+                   },
+    "Lash":  {
+                 "name":  "Lash",
+                 "gender":  "Male",
+                 "heroType":  "Assassin",
+                 "gunTag":  "Burst Fire",
+                 "complexity":  3,
+                 "tags":  [
+                              "Initiator",
+                              "High-Flying",
+                              "Arrogant"
+                          ],
+                 "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/lash_sm.png"
+             },
+    "McGinnis":  {
+                     "name":  "McGinnis",
+                     "gender":  "Female",
+                     "heroType":  "Mystic",
+                     "gunTag":  "Heavy Artillery",
+                     "complexity":  1,
+                     "tags":  [
+                                  "Inventor",
+                                  "Support",
+                                  "Disruption"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/engineer_sm.png"
+                 },
+    "Mina":  {
+                 "name":  "Mina",
+                 "gender":  "Female",
+                 "heroType":  "Mystic",
+                 "gunTag":  "Pistol",
+                 "complexity":  3,
+                 "tags":  [
+                              "Harasser",
+                              "Nimble",
+                              "Vexing"
+                          ],
+                 "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/vampirebat_sm.png"
+             },
+    "Mirage":  {
+                   "name":  "Mirage",
+                   "gender":  "Male",
+                   "heroType":  "Assassin",
+                   "gunTag":  "Pistol",
+                   "complexity":  2,
+                   "tags":  [
+                                "Bodyguard",
+                                "Traveller",
+                                "Focused"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/mirage_sm.png"
+               },
+    "Mo \u0026 Krill":  {
+                            "name":  "Mo \u0026 Krill",
+                            "gender":  "Male",
+                            "heroType":  "Brawler",
+                            "gunTag":  "Spreadshot",
+                            "complexity":  3,
+                            "tags":  [
+                                         "Tag-Team",
+                                         "Initiator",
+                                         "Burrower"
+                                     ],
+                            "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/digger_sm.png"
+                        },
+    "Nurse Harrow":  {
+                         "name":  "Nurse Harrow",
+                         "gender":  "Female",
+                         "heroType":  "Healer",
+                         "gunTag":  "Projectile",
+                         "complexity":  1,
+                         "tags":  [
+                                      "Strict",
+                                      "Terrifying",
+                                      "Savior"
+                                  ],
+                         "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/nurse_sm.png"
+                     },
+    "Paige":  {
+                  "name":  "Paige",
+                  "gender":  "Female",
+                  "heroType":  "Healer",
+                  "gunTag":  "Projectile",
+                  "complexity":  1,
+                  "tags":  [
+                               "Helpful",
+                               "Protector",
+                               "Booksmart"
+                           ],
+                  "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/bookworm_sm.png"
+              },
+    "Paradox":  {
+                    "name":  "Paradox",
+                    "gender":  "Female",
+                    "heroType":  "Marksman",
+                    "gunTag":  "Burst Fire",
+                    "complexity":  3,
+                    "tags":  [
+                                 "Calculated",
+                                 "Disruptor",
+                                 "Tactician"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/chrono_sm.png"
+                },
+    "Pocket":  {
+                   "name":  "Pocket",
+                   "gender":  "Male",
+                   "heroType":  "Assassin",
+                   "gunTag":  "Spreadshot",
+                   "complexity":  2,
+                   "tags":  [
+                                "Trickster",
+                                "Burst Damage",
+                                "Frogs"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/synth_sm.png"
+               },
+    "Rat King":  {
+                     "name":  "Rat King",
+                     "gender":  "Male",
+                     "heroType":  "Brawler",
+                     "gunTag":  "Spreadshot",
+                     "complexity":  3,
+                     "tags":  [
+                                  "Scrappy",
+                                  "Regal",
+                                  "Tenacious"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/ratking_sm.png"
+                 },
+    "Rem":  {
+                "name":  "Rem",
+                "gender":  "Male",
+                "heroType":  "Healer",
+                "gunTag":  "Unknown",
+                "complexity":  3,
+                "tags":  [
+                             "Helpful",
+                             "Tiny",
+                             "zZzzZ"
+                         ],
+                "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/familiar_sm.png"
+            },
+    "Seven":  {
+                  "name":  "Seven",
+                  "gender":  "Male",
+                  "heroType":  "Mystic",
+                  "gunTag":  "Burst Fire",
+                  "complexity":  1,
+                  "tags":  [
+                               "High Voltage",
+                               "Merciless",
+                               "Area Denial"
+                           ],
+                  "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/gigawatt_sm.png"
+              },
+    "Shiv":  {
+                 "name":  "Shiv",
+                 "gender":  "Male",
+                 "heroType":  "Brawler",
+                 "gunTag":  "Spreadshot",
+                 "complexity":  3,
+                 "tags":  [
+                              "Rage",
+                              "Bleed",
+                              "Repeat"
+                          ],
+                 "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/shiv_sm.png"
+             },
+    "Silver":  {
+                   "name":  "Silver",
+                   "gender":  "Female",
+                   "heroType":  "Brawler",
+                   "gunTag":  "Long Range",
+                   "complexity":  1,
+                   "tags":  [
+                                "Feral",
+                                "Hot Mess",
+                                "Transformation"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/werewolf_sm.png"
+               },
+    "Sinclair":  {
+                     "name":  "Sinclair",
+                     "gender":  "Unknown",
+                     "heroType":  "Mystic",
+                     "gunTag":  "Burst Fire",
+                     "complexity":  4,
+                     "tags":  [
+                                  "Trickster",
+                                  "Copycat",
+                                  "Versatile"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/magician_sm.png"
+                 },
+    "Solomon":  {
+                    "name":  "Solomon",
+                    "gender":  "Male",
+                    "heroType":  "Mystic",
+                    "gunTag":  "Projectile",
+                    "complexity":  1,
+                    "tags":  [
+                                 "Strategist",
+                                 "Focused",
+                                 "Checkmate"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/chessmaster_sm.png"
+                },
+    "The Doorman":  {
+                        "name":  "The Doorman",
+                        "gender":  "Male",
+                        "heroType":  "Mystic",
+                        "gunTag":  "Pistol",
+                        "complexity":  1,
+                        "tags":  [
+                                     "Disorienting",
+                                     "Map Control",
+                                     "Mind Games"
+                                 ],
+                        "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/doorman_sm.png"
+                    },
+    "Venator":  {
+                    "name":  "Venator",
+                    "gender":  "Male",
+                    "heroType":  "Marksman",
+                    "gunTag":  "Crossbow",
+                    "complexity":  2,
+                    "tags":  [
+                                 "Devout",
+                                 "Arms Expert",
+                                 "Tactical"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/priest_sm.png"
+                },
+    "Victor":  {
+                   "name":  "Victor",
+                   "gender":  "Male",
+                   "heroType":  "Brawler",
+                   "gunTag":  "Pistol",
+                   "complexity":  2,
+                   "tags":  [
+                                "You",
+                                "Can\u0027t",
+                                "Kill Me"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/frank_sm.png"
+               },
+    "Vindicta":  {
+                     "name":  "Vindicta",
+                     "gender":  "Female",
+                     "heroType":  "Marksman",
+                     "gunTag":  "Long Range",
+                     "complexity":  1,
+                     "tags":  [
+                                  "Sniper",
+                                  "Soaring",
+                                  "One Shot Kill"
+                              ],
+                     "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/hornet_sm.png"
+                 },
+    "Violet":  {
+                   "name":  "Violet",
+                   "gender":  "Female",
+                   "heroType":  "Mystic",
+                   "gunTag":  "Projectile",
+                   "complexity":  1,
+                   "tags":  [
+                                "Ambitious",
+                                "Nimble",
+                                "Creative"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/artist_sm.png"
+               },
+    "Viscous":  {
+                    "name":  "Viscous",
+                    "gender":  "Male",
+                    "heroType":  "Brawler",
+                    "gunTag":  "Projectile",
+                    "complexity":  2,
+                    "tags":  [
+                                 "Evasive",
+                                 "Disruptor",
+                                 "Gooey"
+                             ],
+                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/viscous_sm.png"
+                },
+    "Vyper":  {
+                  "name":  "Vyper",
+                  "gender":  "Female",
+                  "heroType":  "Assassin",
+                  "gunTag":  "Rapid Fire",
+                  "complexity":  1,
+                  "tags":  [
+                               "Gunner",
+                               "Slippery",
+                               "Rat-a-Tat"
+                           ],
+                  "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/kali_sm.png"
+              },
+    "Warden":  {
+                   "name":  "Warden",
+                   "gender":  "Male",
+                   "heroType":  "Brawler",
+                   "gunTag":  "Heavy Hitter",
+                   "complexity":  2,
+                   "tags":  [
+                                "Initiator",
+                                "Fearless",
+                                "One Man Army"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/warden_sm.png"
+               },
+    "Wraith":  {
+                   "name":  "Wraith",
+                   "gender":  "Female",
+                   "heroType":  "Marksman",
+                   "gunTag":  "Rapid Fire",
+                   "complexity":  1,
+                   "tags":  [
+                                "Duelist",
+                                "Isolator",
+                                "Telekinetic"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/wraith_sm.png"
+               },
+    "Yamato":  {
+                   "name":  "Yamato",
+                   "gender":  "Female",
+                   "heroType":  "Assassin",
+                   "gunTag":  "Spreadshot",
+                   "complexity":  3,
+                   "tags":  [
+                                "Relentless",
+                                "Acrobatics",
+                                "Pursuer"
+                            ],
+                   "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/yamato_sm.png"
+               }
+}

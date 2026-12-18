@@ -689,6 +689,15 @@ body[data-cg-fullscreen="1"][data-theme-mode="light"].wallpaper-on::before {
         var(--wallpaper, none);
 }
 
+body[data-cg-fullscreen="1"].atelier-static-wallpaper::before {
+    opacity: 1;
+}
+
+body[data-cg-fullscreen="1"].atelier-static-wallpaper #cg-bg-canvas,
+body[data-cg-fullscreen="1"].atelier-static-wallpaper .cg-backdrop {
+    opacity: 0 !important;
+}
+
 body[data-cg-fullscreen="1"].wallpaper-on #cg-bg-canvas,
 body[data-cg-fullscreen="1"].wallpaper-on .cg-backdrop {
     opacity: 0 !important;
@@ -1205,6 +1214,150 @@ body[data-theme-mode="light"] .atelier-mobile-drawer {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
+}
+
+.cg-music-control {
+    position: relative;
+    display: inline-flex;
+}
+
+.music-volume-popout {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    width: 168px;
+    padding: 0.65rem;
+    border: var(--b-w) solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--bg-1);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.cg-music-control:not(.pointer-away):hover .music-volume-popout,
+.cg-music-control:focus-within:not(.pointer-away) .music-volume-popout {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.music-volume-popout label,
+.music-volume-value {
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.music-volume-value {
+    color: var(--accent);
+    font-family: var(--font-mono);
+}
+
+.music-volume-popout input {
+    grid-column: 1 / -1;
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* Music control in the mobile drawer: the wrapper becomes transparent so the
+   music button sits in the grid as a half-width cell beside Wallpaper, and the
+   volume slider drops to its own full-width row underneath. */
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control {
+    display: contents;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control::after {
+    content: none;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .cg-icon-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 0.5rem 0.65rem !important;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    background: var(--bg-2);
+    border: var(--b-w) solid var(--line-soft);
+    border-radius: var(--r-sm);
+    color: var(--ink);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .cg-icon-btn::after {
+    content: 'Music';
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .cg-icon-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: none;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .cg-icon-btn.playing {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .music-volume-popout {
+    position: static;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.7rem;
+    background: var(--bg-2);
+    border: var(--b-w) solid var(--line-soft);
+    border-radius: var(--r-sm);
+    box-shadow: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+}
+
+body.atelier-mobile-nav .atelier-drawer-actions > .cg-music-control > .music-volume-popout input {
+    min-height: 28px;
+    margin: 0;
+}
+
+/* Icons inside drawer buttons keep a fixed width so labels line up */
+.atelier-drawer-actions > .cg-icon-btn > i,
+.atelier-drawer-actions > .cg-music-control > .cg-icon-btn > i {
+    width: 1.1em;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Very narrow phones: stack the grid so labels never clip */
+@media (max-width: 340px) {
+    body.atelier-mobile-nav .atelier-drawer-actions {
+        grid-template-columns: 1fr;
+    }
 }
 
 .atelier-drawer-actions > .cg-icon-btn,

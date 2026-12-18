@@ -66,7 +66,7 @@
     "rarity": "5★",
     "faction": "Galaxy Rangers",
     "gender": "Male",
-    "releaseVersion": "4.0",
+    "releaseVersion": "4.1",
     "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/Character_Ashveil_Icon.png/revision/latest/scale-to-width-down/40?cb=20260313122242"
     },
   "Asta": {
@@ -848,5 +848,45 @@
     "gender": "Female",
     "releaseVersion": "2.4",
     "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Character_Yunli_Icon.png/revision/latest/scale-to-width-down/40?cb=20240724122212"
+  },
+  "Robin • Summeretto": {
+    "name": "Robin • Summeretto",
+    "element": "Wind",
+    "path": "Remembrance",
+    "rarity": "5★",
+    "faction": "Penacony",
+    "gender": "Female",
+    "releaseVersion": "4.5",
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/18/Character_Robin_%E2%80%A2_Summeretto_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121759"
+  },
+  "Aventurine • Waveflair": {
+    "name": "Aventurine • Waveflair",
+    "element": "Quantum",
+    "path": "Elation",
+    "rarity": "5★",
+    "faction": "Interastral Peace Corporation",
+    "gender": "Female",
+    "releaseVersion": "4.5",
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fc/Character_Aventurine_%E2%80%A2_Waveflair_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121832"
+  },
+  "Pearl": {
+    "name": "Pearl",
+    "element": "Ice",
+    "path": "Elation",
+    "rarity": "5★",
+    "faction": "Interastral Peace Corporation",
+    "gender": "Female",
+    "releaseVersion": "4.6",
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3e/Character_Pearl_Icon.png/revision/latest/scale-to-width-down/74?cb=20260920120918"
+  },
+  "Aeon ★ Aha": {
+    "name": "Aeon ★ Aha",
+    "element": "Quantum",
+    "path": "Elation",
+    "rarity": "5★",
+    "faction": "Cosmos",
+    "gender": "Female",
+    "releaseVersion": "4.7",
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/09/Character_Aeon_%E2%98%85_Aha_Icon.png/revision/latest/scale-to-width-down/74?cb=20261030121742"
   }
 }

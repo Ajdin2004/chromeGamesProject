@@ -19,6 +19,10 @@
             --accent-fg: #0f0f11;
             --accent-soft: rgba(245, 196, 0, 0.15);
             --wallpaper: url('../assets/wallpapers/endfieldle.jpg');
+            --wallpaper-animated: url('../assets/animation/endfieldle.gif');
+            --wallpaper-final: url('../assets/animation/endfieldle.png');
+            --wallpaper-duration-ms: 1800;
+            
         }
 
         html, body {
@@ -394,13 +398,21 @@
 
     <div class="cg-topbar-actions">
         <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <div class="cg-music-control" data-menu-label="Music">
+            <button id="btn-music" type="button" class="cg-icon-btn" title="Play music" aria-label="Play music" aria-pressed="false"><i class="fa-solid fa-music"></i></button>
+            <div class="music-volume-popout" role="group" aria-label="Background music volume">
+                <label for="music-volume-slider">Music volume</label>
+                <output id="music-volume-value" class="music-volume-value" for="music-volume-slider">100%</output>
+                <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume">
+            </div>
+        </div>
         <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
         <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <div class="game-panel">
         <div id="search-container" class="search-container">
-            <div id="filter-chips" class="filter-chips" role="toolbar" aria-label="Filter operators by Class or Element"></div>
+            <!--<div id="filter-chips" class="filter-chips" role="toolbar" aria-label="Filter operators by Class or Element"></div> -->
             <div class="input-box" id="input-wrapper">
                 <input type="text" id="character-input" placeholder="Loading operator dataset..." autocomplete="off" aria-label="Search Endfield operator name">
                 <button id="btn-guess" type="button" class="btn-submit">GUESS</button>
@@ -541,7 +553,12 @@
         </div>
     </div>
 
+    <audio id="bg-music" loop preload="auto">
+        <source src="../music/endfieldle.mp3" type="audio/mpeg">
+    </audio>
+
     <script src="atelier-shell.js"></script>
+    <script src="atelier-media.js"></script>
     <script src="endfieldle.js"></script>
 </body>
 </html>

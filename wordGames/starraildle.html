@@ -19,6 +19,9 @@
             --accent-fg: #2a1145;
             --accent-soft: rgba(192, 132, 252, 0.14);
             --wallpaper: url('https://upload-os-bbs.hoyolab.com/upload/2025/02/19/17138284/4f7c6c3a0fb8a06975e645ab290924ca_9156765008437686795.png?x-oss-process=image%2Fresize%2Cs_1000%2Fauto-orient%2C0%2Finterlace%2C1%2Fformat%2Cwebp%2Fquality%2Cq_70');
+            --wallpaper-animated: url('../assets/animation/starraildle.gif');
+            --wallpaper-final: url('../assets/animation/starraildle.png');
+            --wallpaper-duration-ms: 5070;
         }
 
         html, body {
@@ -301,7 +304,7 @@
                 <input type="text" id="character-input" placeholder="Loading character dataset..." autocomplete="off">
                 <button id="btn-guess" type="button" class="btn-submit">GUESS</button>
             </div>
-            <div id="filter-chips" class="filter-chips" aria-label="Filter suggestions by Path or Element"></div>
+            <!--<div id="filter-chips" class="filter-chips" aria-label="Filter suggestions by Path or Element"></div> -->
             <div id="suggestions" class="suggestions"></div>
         </div>
 
@@ -438,6 +441,7 @@
     </audio>
 
     <script src="atelier-shell.js"></script>
+    <script src="atelier-media.js"></script>
     <script src="starraildle.js"></script>
 </body>
 </html>

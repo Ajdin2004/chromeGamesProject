@@ -81,7 +81,8 @@ const guessesContainer = document.getElementById('guesses-container');
 const toastEl = document.getElementById('toast');
 const hintBox = document.getElementById('hint-box');
 const traitHelperEl = document.getElementById('trait-helper');
-
+const btnMusic = document.getElementById('btn-music');
+const bgMusic = document.getElementById('bg-music');
 const btnStats = document.getElementById('btn-stats');
 const btnHelp = document.getElementById('btn-help');
 const btnDailyMode = document.getElementById('btn-daily-mode');
@@ -334,6 +335,18 @@ async function shareResults(btn, won) {
         btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
     }, 2000);
 }
+
+// --- Background Music Control ---
+window.AtelierMedia.initMusic({
+    key: 'genshindle',
+    button: btnMusic,
+    audio: bgMusic,
+    baseScale: 0.14,
+    fallbackScale: 0.08,
+    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery character!"; },
+    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
+    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
+});
 
 // --- Modal Helpers ---
 function showModal(modal) {

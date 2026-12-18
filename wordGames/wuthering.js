@@ -74,7 +74,6 @@ const guessesContainer = document.getElementById('guesses-container');
 const toastEl = document.getElementById('toast');
 const hintBox = document.getElementById('hint-box');
 const traitHelperEl = document.getElementById('trait-helper');
-const btnMusic = document.getElementById('btn-music');
 const bgMusic = document.getElementById('bg-music');
 const btnStats = document.getElementById('btn-stats');
 const btnHelp = document.getElementById('btn-help');
@@ -413,49 +412,15 @@ function renderGuessDistribution(container, stats, highlightGuess = null) {
 }
 
 // --- Background Music Control ---
-if (bgMusic) {
-    try { bgMusic.crossOrigin = 'anonymous'; } catch (e) { /* ignore */ }
-    if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
-        window.CG.audio.registerMedia(bgMusic, 0.14);
-    } else {
-        bgMusic.volume = 0.08;
-    }
-    bgMusic.addEventListener('error', (ev) => {
-        console.error('Background music failed to load or play', ev, bgMusic.error);
-        if (toastEl) toastEl.textContent = 'Background music failed to load.';
-    });
-}
-
-function playBackgroundMusic() {
-    initAudio();
-    bgMusic.play().then(() => {
-        btnMusic.classList.add('playing');
-        btnMusic.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-        toastEl.textContent = "Guess today's mystery resonator!";
-    }).catch(() => {
-        toastEl.textContent = "Click anywhere on the page to enable audio.";
-        const unlockAudio = () => {
-            bgMusic.play().then(() => {
-                btnMusic.classList.add('playing');
-                btnMusic.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-                toastEl.textContent = "Guess today's mystery resonator!";
-            });
-            document.removeEventListener('click', unlockAudio);
-            document.removeEventListener('keydown', unlockAudio);
-        };
-        document.addEventListener('click', unlockAudio, { once: true });
-        document.addEventListener('keydown', unlockAudio, { once: true });
-    });
-}
-
-btnMusic.addEventListener('click', () => {
-    if (bgMusic.paused) {
-        playBackgroundMusic();
-    } else {
-        bgMusic.pause();
-        btnMusic.classList.remove('playing');
-        btnMusic.innerHTML = '<i class="fa-solid fa-music"></i>';
-    }
+window.AtelierMedia.initMusic({
+    key: 'wutherdle',
+    button: document.getElementById('btn-music'),
+    audio: bgMusic,
+    baseScale: 0.14,
+    fallbackScale: 0.08,
+    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery resonator!"; },
+    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
+    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
 });
 
 // --- Stats Modal ---
