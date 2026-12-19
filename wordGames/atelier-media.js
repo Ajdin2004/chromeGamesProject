@@ -22,10 +22,47 @@
         root.style.setProperty('--wallpaper', defaultWallpaper);
         document.body.classList.add('atelier-static-wallpaper');
 
+        // Preload GIF + final frame off-thread; only swap once decoded so there is
+        // never a black flash, and start the final-frame timer when playback truly starts.
+        function urlOf(v) {
+            var m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(v || '');
+            return m ? m[1] : '';
+        }
+        var preloads = {};
+        function preload(cssValue) {
+            var src = urlOf(cssValue);
+            if (!src) return Promise.resolve();
+            if (!preloads[src]) {
+                var img = new Image();
+                img.decoding = 'async';
+                img.src = src;
+                preloads[src] = (img.decode ? img.decode() : new Promise(function (r, j) { img.onload = r; img.onerror = j; }))
+                    .catch(function () {});
+            }
+            return preloads[src];
+        }
+        // Start fetching after the page is interactive, without competing with first paint.
+        function startPreload() {
+            preload(defaultWallpaper);
+            preload(animatedWallpaper);
+            if (finalWallpaper) preload(finalWallpaper);
+        }
+        var idle = window.requestIdleCallback || function (cb) { return setTimeout(cb, 200); };
+        if (document.readyState === 'complete') idle(startPreload);
+        else window.addEventListener('load', function () { idle(startPreload); }, { once: true });
+
         function playWallpaper() {
             window.clearTimeout(playbackTimer);
+            var token = playbackTimer = window.setTimeout(function () {}, 0);
+            Promise.all([preload(animatedWallpaper), finalWallpaper ? preload(finalWallpaper) : null]).then(function () {
+                if (playbackTimer !== token || !document.body.classList.contains('wallpaper-on')) return;
+                beginPlayback();
+            });
+        }
+
+        function beginPlayback() {
             root.style.setProperty('--wallpaper', animatedWallpaper);
-            if (!finalWallpaper) return;
+            if (!finalWallpaper) { playbackTimer = null; return; }
             playbackTimer = window.setTimeout(function () {
                 if (document.body.classList.contains('wallpaper-on')) {
                     root.style.setProperty('--wallpaper', finalWallpaper);
