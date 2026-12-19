@@ -71,13 +71,13 @@
             }, durationMs);
         }
 
-        button.addEventListener('click', function () {
+        document.addEventListener('atelier-wallpaper-change', function (event) {
             window.clearTimeout(playbackTimer);
             playbackTimer = null;
-            if (document.body.classList.contains('wallpaper-on')) {
-                root.style.setProperty('--wallpaper', defaultWallpaper);
-            } else {
+            if (event.detail.enabled) {
                 playWallpaper();
+            } else {
+                root.style.setProperty('--wallpaper', defaultWallpaper);
             }
         });
 

@@ -405,6 +405,7 @@
                     on = !document.body.classList.contains('wallpaper-on');
                     try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
                     apply(on);
+                    document.dispatchEvent(new CustomEvent('atelier-wallpaper-change', { detail: { enabled: on } }));
                 });
             }
         }

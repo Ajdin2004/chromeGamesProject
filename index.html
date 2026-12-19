@@ -7,8 +7,10 @@
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <style>
         /* ============================================================
            CHROMIUM GAMES · ATELIER NO.5
@@ -2559,7 +2561,7 @@ function syncSegBtns() {
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',
-                preview: slug === 'blackjack' ? 'assets/previews/blackjack.png' : `assets/previews/${slug}.png`,
+                preview: `assets/previews/${slug}.jpg`,
                 favicon: EXTERNAL_FAVICONS[slug] || `assets/favicons/${slug}.svg`
             };
         });
@@ -2621,7 +2623,7 @@ function syncSegBtns() {
                 tag: 'Daily Game',
                 desc: 'Answer trivia, to discover the depths and earn points.',
                 accent: '#e4572e',
-                preview: 'assets/previews/krillion.png',
+                preview: 'assets/previews/krillion.jpg',
                 placeholder: false
             },
             {
@@ -2632,7 +2634,7 @@ function syncSegBtns() {
                 tag: 'Daily Game',
                 desc: 'Daily Orbs is a trivia game with four fresh puzzles every day, covering different topics and formats.',
                 accent: '#0e7490',
-                preview: 'assets/previews/dailyorbs.png',
+                preview: 'assets/previews/dailyorbs.jpg',
                 placeholder: false
             },
             {
@@ -2643,7 +2645,7 @@ function syncSegBtns() {
                 tag: 'Music & Daily',
                 desc: 'Songspot is a free browser game that plays you a fragment of a song and asks you to name it',
                 accent: '#4f46e5',
-                preview: 'assets/previews/songspot.png',
+                preview: 'assets/previews/songspot.jpg',
                 placeholder: false
             },
             {
@@ -2654,7 +2656,7 @@ function syncSegBtns() {
                 tag: 'Game Directory',
                 desc: 'Listdle is a hand-curated directory of the best daily ("dle") games. All the games here are free games you can play once a day, every day, without signing up or making an account.',
                 accent: '#a16207',
-                preview: 'assets/previews/listdle.png',
+                preview: 'assets/previews/listdle.jpg',
                 placeholder: false
             }
         ];
@@ -3026,6 +3028,7 @@ function syncSegBtns() {
         function setBentoPreview(kind, game) {
             const preview = document.getElementById(`bento-${kind}-preview`);
             if (!preview) return;
+            if (kind === 'featured') preview.setAttribute('fetchpriority', 'high');
             preview.src = game.preview;
             preview.alt = `${game.name} game preview`;
             preview.onerror = () => { preview.hidden = true; };
