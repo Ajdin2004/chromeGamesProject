@@ -66,7 +66,7 @@
               },
     "Calico":  {
                    "name":  "Calico",
-                   "gender":  "Male",
+                   "gender":  "Female",
                    "heroType":  "Assassin",
                    "gunTag":  "Spreadshot",
                    "complexity":  2,
@@ -285,13 +285,13 @@
                             ],
                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/mirage_sm.png"
                },
-    "Mo \u0026 Krill":  {
-                            "name":  "Mo \u0026 Krill",
-                            "gender":  "Male",
-                            "heroType":  "Brawler",
-                            "gunTag":  "Spreadshot",
-                            "complexity":  3,
-                            "tags":  [
+    "Mo and Krill":  {
+                         "name":  "Mo and Krill",
+                         "gender":  "Male",
+                         "heroType":  "Brawler",
+                         "gunTag":  "Spreadshot",
+                         "complexity":  3,
+                         "tags":  [
                                          "Tag-Team",
                                          "Initiator",
                                          "Burrower"
@@ -475,7 +475,7 @@
                    "complexity":  2,
                    "tags":  [
                                 "You",
-                                "Can\u0027t",
+                                "Cant",
                                 "Kill Me"
                             ],
                    "image":  "https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes/frank_sm.png"
