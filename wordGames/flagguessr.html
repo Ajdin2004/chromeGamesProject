@@ -19,13 +19,14 @@
         :root {
             --accent: #00d9ee;
             --accent-fg: #04222b;
-            --accent-soft: rgba(0, 217, 238, 0.13);
+            --accent-soft: rgba(0, 217, 238, 0.83);
             --wallpaper: url('../assets/wallpapers/flagguessr.jpg');
+            
         }
 
         body[data-cg-fullscreen="1"] {
             height: 100dvh;
-            overflow: hidden;
+            overflow: hidden;  
         }
 
         .fg-workspace {
@@ -564,10 +565,10 @@
             </div>
 
             <div class="guess-distribution" id="guess-distribution"></div>
-
-            <button id="btn-next-round" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <button id="btn-close-win" class="btn-share">CONTINUE</button>
             <button id="btn-share" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-win" class="btn-close-win">CONTINUE</button>
+            <button id="btn-next-round" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            
         </div>
     </div>
 
