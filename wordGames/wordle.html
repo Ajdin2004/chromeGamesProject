@@ -568,6 +568,12 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
+        <div class="cg-seg" role="group" aria-label="Word Length">
+            <button id="length-4" type="button" class="cg-seg-btn">4L</button>
+            <button id="length-5" type="button" class="cg-seg-btn active">5L</button>
+            <button id="length-6" type="button" class="cg-seg-btn">6L</button>
+            <button id="length-7" type="button" class="cg-seg-btn">7L</button>
+        </div>
         <div class="cg-seg" role="group" aria-label="Game Mode">
             <button id="mode-daily" type="button" class="cg-seg-btn active">Daily</button>
             <button id="mode-endless" type="button" class="cg-seg-btn">Endless</button>
@@ -665,7 +671,7 @@
             <div class="cg-card-title">How to Play</div>
             <div class="help-content">
                 <h3>Objective</h3>
-                <p>Guess the <strong>5-letter word</strong> in <strong>6 attempts</strong> or less.</p>
+                <p id="help-objective">Guess the <strong>selected 4-, 5-, 6-, or 7-letter word</strong> in <strong>6 attempts</strong> or less.</p>
                 <h3>Colors</h3>
                 <div class="color-demo">
                     <span class="demo-correct">Correct spot</span>

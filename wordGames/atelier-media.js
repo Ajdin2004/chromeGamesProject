@@ -20,6 +20,7 @@
         var root = document.documentElement;
         var playbackTimer = null;
         root.style.setProperty('--wallpaper', defaultWallpaper);
+        root.style.setProperty('--bg-blur', getCssValue('--wallpaper-blur'));
         document.body.classList.add('atelier-static-wallpaper');
 
         // Preload GIF + final frame off-thread; only swap once decoded so there is

@@ -17,7 +17,11 @@ function isMotionEnabled() {
 }
 
 // ---- Expanded Word Bank for Daily & Endless Targets ----
-const TARGET_WORDS = [
+const TARGET_WORDS_BY_LENGTH = {
+4: [
+    "ABLE","ACID","AGED","ALSO","AREA","ARMY","AUNT","AWAY","BABY","BACK","BALL","BAND","BANK","BASE","BATH","BEAR","BEAT","BELL","BEST","BIKE","BIRD","BLOW","BLUE","BOAT","BODY","BONE","BOOK","BOOM","BOWL","BULK","BURN","BUSY","CAKE","CALL","CALM","CAME","CARD","CARE","CASE","CASH","CAST","CELL","CHAT","CHIP","CITY","CLAY","CLUB","COAL","COAT","CODE","COLD","COME","COOK","COOL","COPY","CORE","COST","CREW","DARK","DATA","DATE","DAWN","DEAD","DEAL","DEAR","DEBT","DEEP","DESK","DISH","DOOR","DOWN","DRAW","DROP","DRUM","DUST","EACH","EARN","EASY","EDGE","EDIT","ENVY","EVEN","EVER","EXIT","FACE","FACT","FAIL","FAIR","FARM","FAST","FEAR","FEED","FELL","FILM","FIND","FINE","FIRE","FISH","FIVE","FLAG","FLOW","FOOD","FORM","FORT","FOUR","FREE","FROM","FUEL","FULL","GAME","GATE","GIFT","GIRL","GIVE","GLAD","GOAL","GOAT","GOOD","GRAY","GREW","GRID","GROW","HAIR","HALF","HAND","HARD","HEAD","HEAR","HEAT","HELP","HERB","HIGH","HILL","HOLD","HOLE","HOME","HOPE","HOST","HOUR","HUGE","IDEA","IRON","ITEM","JOIN","JUMP","JUST","KEEP","KEYS","KICK","KING","KNEE","KNOW","LACK","LAKE","LAND","LAST","LATE","LAWN","LEFT","LENS","LESS","LIFE","LIKE","LINE","LINK","LIST","LIVE","LOAD","LOCK","LONG","LOOK","LOVE","LUCK","MAIN","MAKE","MALE","MANY","MARK","MASK","MASS","MEAL","MEAN","MEAT","MEET","MENU","MILD","MILK","MIND","MISS","MOON","MORE","MOST","MOVE","MUCH","MUST","NAME","NEAR","NEAT","NECK","NEED","NEWS","NEXT","NICE","NINE","NODE","NONE","NOSE","NOTE","OKAY","ONCE","ONLY","OPEN","ORBIT","OVEN","PACE","PACK","PAGE","PAIN","PAIR","PALM","PARK","PART","PASS","PATH","PEAK","PERF","PICK","PINK","PIPE","PLAN","PLAY","PLUS","POEM","POND","POOL","PORT","POST","PURE","PUSH","RAIN","RANK","RATE","READ","REAL","RELY","REST","RICE","RICH","RIDE","RING","RISE","ROAD","ROCK","ROLE","ROOM","ROOT","ROPE","ROSE","RULE","SAFE","SAME","SAND","SAVE","SEAT","SEED","SEEK","SELF","SHIP","SHOP","SHOW","SHUT","SIDE","SIGN","SITE","SIZE","SKIN","SKIP","SLIP","SLOW","SNOW","SOFT","SOIL","SOLD","SONG","SORT","SOUL","SPOT","STAR","STAY","STEP","STOP","SUIT","SURE","SWIM","TAIL","TAKE","TALL","TAPE","TASK","TEAM","TELL","TENT","TERM","TEST","TEXT","THAN","THAT","THEM","THEN","THEY","THIN","THIS","TIDE","TIME","TINY","TONE","TOOL","TOPS","TOWN","TREE","TRIP","TRUE","TUBE","TWIN","TYPE","UNIT","USER","VIEW","WALK","WALL","WARM","WASH","WAVE","WAYS","WEAK","WEEK","WELL","WEST","WIND","WISE","WISH","WOOD","WOOL","WORD","WORK","YARD","YEAR","ZONE"
+],
+5: [
     "APPLE", "BEACH", "BRAIN", "BREAD", "CHAIR", "CHEST", "CLOCK", "CLOUD",
     "CROWN", "DANCE", "DREAM", "DRIVE", "EARTH", "FAITH", "FIELD", "FLAME",
     "FRUIT", "GLASS", "GREEN", "HEART", "HOUSE", "LIGHT", "MONEY", "MUSIC",
@@ -28,11 +32,88 @@ const TARGET_WORDS = [
     "IVORY", "JOKER", "KARMA", "LEMON", "LUNAR", "MAGIC", "MAPLE", "NOBLE",
     "OLIVE", "PEARL", "PIANO", "PRISM", "QUEST", "ROBIN", "SCALE", "SPARK",
     "STORM", "SUGAR", "SWIFT", "TORCH", "TRAIL", "UNITY", "VIVID", "WHALE"
-];
+],
+6: [
+    "ABROAD","ACCEPT","ACCESS","ACROSS","ACTION","ACTIVE","ACTUAL","ADVICE","AFTER","AGAIN",
+    "AGENT","AIRPORT","ALWAYS","AMOUNT","ANGEL","ANIMAL","ANOTHER","ANSWER","APPLE","APPLY",
+    "ARTIST","ASSET","AUTHOR","AUTUMN","AVATAR","BATTLE","BEACH","BEHIND","BETTER","BIRD",
+    "BLACK","BOARD","BORDER","BRAIN","BRANCH","BRAVE","BREAD","BREAK","BRIDGE","BRIGHT",
+    "BROKEN","BROWN","BUBBLE","BUTTON","CAMERA","CANDLE","CANDLE","CARRY","CASTLE","CENTER",
+    "CHAIN","CHAIR","CHANGE","CHASE","CHEESE","CHERRY","CHOOSE","CIRCLE","CLIENT","CLOSED",
+    "COAST","COFFEE","COLOR","COMMON","CORNER","COTTON","COUNTRY","COURSE","CREDIT","CROWN",
+    "CUSTOM","DANGER","DREAM","DRIVEN","DURING","EARLY","EARTH","EIGHT","ENERGY","ENGINE",
+    "ENOUGH","EVENT","EXACT","EXIST","EXTRA","FABRIC","FAIR","FAMILY","FAVOR","FELLOW",
+    "FIELD","FINGER","FLAME","FLOOR","FLOWER","FOCUS","FOREST","FORM","FORTUN","FRAME",
+    "FRESH","FRIDAY","FRONT","FRUIT","FUNNY","GARDEN","GIANT","GIVEN","GLASS","GLOBE",
+    "GOLDEN","GRACE","GRADE","GREAT","GREEN","GROUP","GROW","GUEST","GUIDE","HAPPY",
+    "HEART","HELLO","HONEY","HORSE","HOTEL","HOUSE","HUMAN","IDEAL","IMAGE","INNER",
+    "INPUT","JACKET","JUMP","JUNGLE","KEYBOARD","KITCHEN","KNIGHT","KNOWN","LADDER",
+    "LARGE","LASER","LATTER","LAUGH","LAYER","LEADER","LEARN","LEMON","LIGHT","LIMIT",
+    "LITTLE","LOCAL","LOGIC","LONGER","LOVELY","LUNCH","MAGIC","MAINLY","MAKE","MARKET",
+    "MASTER","MATCH","MAYBE","MEADOW","METAL","MIDDLE","MIGHT","MINUTE","MODEL","MONEY",
+    "MONTH","MORNING","MOUSE","MOVIE","MUSIC","NEARBY","NEED","NEVER","NIGHT","NOBLE",
+    "NOISE","NORTH","NOVEL","OCEAN","OFFER","OFTEN","ONLINE","ORANGE","ORDER","OTHER",
+    "OUTSIDE","PANEL","PAPER","PARTY","PEACE","PHONE","PICK","PIANO","PIECE","PILOT",
+    "PIXEL","PLACE","PLAIN","PLANE","PLANET","PLANT","PLATE","POINT","POUND","POWER",
+    "PRIZE","PUBLIC","PURPLE","QUICK","QUIET","RADIO","RAIN","RANGE","REACH","READY",
+    "RIGHT","RIVER","ROAD","ROBOT","ROCK","ROUND","ROUTE","ROYAL","SCALE","SCENE",
+    "SCHOOL","SCORE","SCREEN","SEARCH","SECOND","SECRET","SEVEN","SHADOW","SHAPE","SHARE",
+    "SHIFT","SHIRT","SHORE","SHORT","SHOWER","SILENT","SIMPLE","SINCE","SINGLE","SKILL",
+    "SMILE","SMOKE","SOLID","SOLVE","SORRY","SOUND","SOUTH","SPACE","SPEAK","SPEED",
+    "SPIRIT","SPOKEN","SPORT","SPRING","STACK","STAGE","STAND","START","STEAM","STILL",
+    "STONE","STORM","STORY","STRONG","STUDY","SUGAR","SUMMER","SUNSET","SUPER","SWEET",
+    "TABLE","TASTE","TEACH","THANK","THEME","THERE","THING","THINK","THREE","TICKET",
+    "TIMBER","TODAY","TOWER","TOWN","TRACK","TRADE","TRAIN","TREAT","TREE","TRIAL",
+    "TRUCK","TRULY","TULIP","TWICE","UNDER","UNION","UNIQUE","UNIT","VALUE","VIDEO",
+    "VOICE","WATER","WEALTH","WEEK","WHITE","WHOLE","WINDOW","WINTER","WOMAN","WORLD",
+    "WORTH","WRITE","WRONG","YELLOW","YOUNG","ZEBRA"
+],
+7: [
+    "ABILITY","ABSENCE","ACADEMY","ACCOUNT","ACHIEVE","ACTUAL","ADDRESS","ADVANCE","ADVICE",
+    "AIRPORT","ALBUM","ANIMAL","ANOTHER","ANSWER","APPEAL","ARRIVE","ARTICLE","ARTIST",
+    "AUTUMN","BALANCE","BATTLE","BEACH","BECAUSE","BECOME","BEFORE","BEHIND","BETWEEN",
+    "BICYCLE","BORDER","BOTTOM","BRANCH","BREATH","BRIDGE","BROTHER","BROWN","BUTTON",
+    "CABINET","CAMERA","CANDLE","CAPTAIN","CAPTURE","CAREFUL","CARRIER","CASTLE","CENTER",
+    "CENTURY","CHANCE","CHANGE","CHAPTER","CHARITY","CHARM","CHILDREN","CHOOSE","CIRCLE",
+    "CITIZEN","CLASSIC","CLIENT","CLOSE","CLOUD","COFFEE","COLLECT","COLOR","COMMON",
+    "COMPLEX","CONCEPT","CONTROL","CORNER","COUNTRY","COURAGE","CREATE","CREDIT","CUSTOM",
+    "DANGER","DEBATE","DECIDE","DEEPLY","DESIGN","DETAIL","DIGITAL","DINNER","DIRECT",
+    "DOCTOR","DOUBLE","DRAWING","DRIVER","DYNAMIC","EARLY","EARTH","EFFECT","EFFORT",
+    "ENERGY","ENGLISH","ENOUGH","ENTIRE","ESCAPE","EXAMPLE","EXPRESS","FAMILY","FASHION",
+    "FATHER","FEATURE","FEELING","FIELD","FINGER","FINISH","FLIGHT","FLOWER","FOREST",
+    "FORMER","FORWARD","FRIDAY","FRONT","FUTURE","GARDEN","GENERAL","GENTLE","GIFT",
+    "GLASS","GLOBAL","GOLDEN","GROWTH","HAPPEN","HEALTH","HEART","HISTORY","HOLIDAY",
+    "HONEST","HOSPITAL","HUMAN","HUNTER","IMPACT","IMPORT","INCLUDE","INCOME","INSIDE",
+    "ISLAND","JACKET","JOURNEY","JUNIOR","JUNGLE","KINGDOM","KITCHEN","LADDER","LAPTOP",
+    "LARGE","LATELY","LEADER","LEGEND","LENGTH","LETTER","LIBRARY","LIGHT","LIMIT",
+    "LITTLE","LONDON","LONGER","LOVELY","MACHINE","MAGNET","MANAGE","MARKET","MASTER",
+    "MATTER","MEADOW","MEMBER","MEMORY","METHOD","MIDDLE","MIGHTY","MINERAL","MINUTE",
+    "MISSION","MOBILE","MODERN","MOMENT","MONDAY","MORNING","MOTHER","MOTION","MUSIC",
+    "NATION","NATURE","NEARBY","NOTICE","NUMBER","OBJECT","OFFICE","ONLINE","ORANGE",
+    "ORIGIN","PALACE","PANEL","PARENT","PARTNER","PASSAGE","PATTERN","PEOPLE","PERIOD",
+    "PERSON","PICTURE","PLANET","PLASTIC","PLAYER","PLEASE","POCKET","POLICE","POPULAR",
+    "PRACTICE","PRETTY","PRINCE","PROCESS","PRODUCT","PROFIT","PROJECT","PROMISE","PROTECT",
+    "PURPLE","QUALITY","QUARTER","RACING","RAIN","RANDOM","READER","RECORD","REFLECT",
+    "REGION","RELAX","REMOTE","REPEAT","REPORT","RESCUE","RESULT","RETURN","REVIEW",
+    "SCHOOL","SEARCH","SEASON","SECOND","SECRET","SENSE","SCHOOL","SIMPLE","SINGLE",
+    "SISTER","SKILL","SOCIAL","SOURCE","SPEAKER","SPECIAL","SPIRIT","SPRING","STABLE",
+    "STATUS","STREAM","STREET","STRONG","STUDENT","SUMMER","SUNSET","SUPPLY","SYSTEM",
+    "TABLE","TEACHER","THERE","THREAD","THROUGH","TICKET","TIMBER","TODAY","TOMORROW",
+    "TONIGHT","TOURISM","TOWER","TRAVEL","TREAT","TRULY","UNIQUE","UNIVERSE","UPDATE",
+    "VALLEY","VILLAGE","VIRTUAL","VISION","VISUAL","WEATHER","WELCOME","WEEKEND","WINDOW",
+    "WINNER","WINTER","WOMAN","WONDER","WOODEN","WORKER","WRITING","YELLOW","YOUNG"
+]
+};
+
+Object.keys(TARGET_WORDS_BY_LENGTH).forEach(length => {
+    TARGET_WORDS_BY_LENGTH[length] = [...new Set(
+        TARGET_WORDS_BY_LENGTH[length].filter(word => word.length === Number(length))
+    )];
+});
 
 // Local dictionary fallback cache
 const VALID_GUESSES_CACHE = new Set([
-    ...TARGET_WORDS,
+    ...Object.values(TARGET_WORDS_BY_LENGTH).flat(),
     "ABACK", "ABUSE", "ACTOR", "ACUTE", "ADAPT", "ADMIT", "ADOPT", "ADULT", "AFTER", "AGAIN",
     "AGENT", "AGREE", "AHEAD", "ALARM", "ALBUM", "ALERT", "ALIEN", "ALIGN", "ALIKE", "ALIVE",
     "ALLOW", "ALONE", "ALONG", "ALTER", "AMONG", "ANGER", "ANGLE", "ANGRY", "APART", "APPLY",
@@ -89,26 +170,36 @@ function pruneOldSaves() {
     try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
-            if (k && k.startsWith('wordle_save_') && k !== `wordle_save_${TODAY_DATE_STR}`) {
+            if (k && k.startsWith('wordle_save_') && !k.endsWith(TODAY_DATE_STR)) {
                 localStorage.removeItem(k);
             }
         }
     } catch (e) { /* ignore */ }
 }
 
+function getDailySaveKey() {
+    return WORD_LENGTH === 5
+        ? `wordle_save_${TODAY_DATE_STR}`
+        : `wordle_save_${WORD_LENGTH}_${TODAY_DATE_STR}`;
+}
+
+function getStatsKey() {
+    return WORD_LENGTH === 5 ? 'wordle_stats' : `wordle_stats_${WORD_LENGTH}`;
+}
+
 function getDailyWord() {
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    return TARGET_WORDS[seed % TARGET_WORDS.length];
+    const words = TARGET_WORDS_BY_LENGTH[WORD_LENGTH];
+    return words[(seed + WORD_LENGTH * 7919) % words.length];
 }
 
-const DAILY_TARGET = getDailyWord();
 const MAX_ATTEMPTS = 6;
-const WORD_LENGTH = 5;
+let WORD_LENGTH = 5;
 
 let gameMode = 'daily'; // 'daily' | 'endless'
 let hardMode = false;
-let targetWord = DAILY_TARGET;
+let targetWord = getDailyWord();
 let currentAttempt = 0;
 let currentGuess = '';
 let gameOver = false;
@@ -124,6 +215,7 @@ const toastEl = document.getElementById('toast');
 const hudStreakEl = document.getElementById('hud-streak');
 const modeDailyBtn = document.getElementById('mode-daily');
 const modeEndlessBtn = document.getElementById('mode-endless');
+const lengthButtons = [4, 5, 6, 7].map(length => document.getElementById(`length-${length}`));
 const hardToggleBtn = document.getElementById('hard-toggle');
 const hardLabelEl = document.getElementById('hard-label');
 const endlessBanner = document.getElementById('endless-banner');
@@ -133,7 +225,7 @@ const confettiCanvas = document.getElementById('confetti-canvas');
 
 function readStats() {
     let stats = null;
-    try { stats = JSON.parse(localStorage.getItem('wordle_stats')); } catch (e) { /* ignore */ }
+    try { stats = JSON.parse(localStorage.getItem(getStatsKey())); } catch (e) { /* ignore */ }
     if (!stats || typeof stats !== 'object') {
         stats = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, dist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 } };
     }
@@ -162,6 +254,7 @@ function buildBoardGrid() {
         const row = document.createElement('div');
         row.className = 'row';
         row.id = `row-${r}`;
+        row.style.gridTemplateColumns = `repeat(${WORD_LENGTH}, var(--tile-size))`;
         for (let c = 0; c < WORD_LENGTH; c++) {
             const tile = document.createElement('div');
             tile.className = 'tile';
@@ -181,7 +274,7 @@ function initBoard() {
     lastWinAttempt = null;
 
     if (gameMode === 'daily') {
-        targetWord = DAILY_TARGET;
+        targetWord = getDailyWord();
         endlessBanner.classList.remove('visible');
         restoreDailyProgress();
         pruneOldSaves();
@@ -195,9 +288,10 @@ function initBoard() {
 }
 
 function pickEndlessWord() {
-    let next = TARGET_WORDS[Math.floor(Math.random() * TARGET_WORDS.length)];
-    if (TARGET_WORDS.length > 1 && next === targetWord) {
-        next = TARGET_WORDS[(TARGET_WORDS.indexOf(next) + 1) % TARGET_WORDS.length];
+    const words = TARGET_WORDS_BY_LENGTH[WORD_LENGTH];
+    let next = words[Math.floor(Math.random() * words.length)];
+    if (words.length > 1 && next === targetWord) {
+        next = words[(words.indexOf(next) + 1) % words.length];
     }
     targetWord = next;
     boardStateHistory = [];
@@ -227,7 +321,7 @@ function applyKeyState(char, state) {
 
 function restoreDailyProgress() {
     let savedData = null;
-    try { savedData = JSON.parse(localStorage.getItem(`wordle_save_${TODAY_DATE_STR}`)); } catch (e) { /* ignore */ }
+    try { savedData = JSON.parse(localStorage.getItem(getDailySaveKey())); } catch (e) { /* ignore */ }
     if (!savedData) return;
 
     boardStateHistory = savedData.history || [];
@@ -260,12 +354,13 @@ function saveDailyProgress(passed) {
     if (gameMode !== 'daily') return;
     const data = {
         date: TODAY_DATE_STR,
+        length: WORD_LENGTH,
         history: boardStateHistory,
         gameOver: gameOver,
         passed: passed,
         hardMode: hardMode
     };
-    try { localStorage.setItem(`wordle_save_${TODAY_DATE_STR}`, JSON.stringify(data)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(getDailySaveKey(), JSON.stringify(data)); } catch (e) { /* ignore */ }
 }
 
 function updateStats(passed, attemptsUsed) {
@@ -284,8 +379,8 @@ function updateStats(passed, attemptsUsed) {
     }
 
     try {
-        localStorage.setItem('wordle_stats', JSON.stringify(stats));
-        localStorage.setItem('wordle_streak', stats.currentStreak);
+        localStorage.setItem(getStatsKey(), JSON.stringify(stats));
+        if (WORD_LENGTH === 5) localStorage.setItem('wordle_streak', stats.currentStreak);
     } catch (e) { /* ignore */ }
     syncStreakHud();
 }
@@ -355,6 +450,11 @@ function launchConfetti() {
 // ---- Word List Loading ----
 const WORD_LIST_URL = 'https://cdn.jsdelivr.net/gh/tabatkins/wordle-list@main/words';
 const WORD_LIST_STORAGE_KEY = 'wordle_wordlist_v1';
+const DICTIONARY_API_URL = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+const DICTIONARY_API_CACHE = new Map();
+function getWordListStorageKey() {
+    return `wordle_wordlist_v1_${WORD_LENGTH}`;
+}
 
 function addWordsToCache(text) {
     text.split(/\r?\n/).forEach(w => {
@@ -365,24 +465,43 @@ function addWordsToCache(text) {
 
 function loadCachedWordList() {
     try {
-        const cached = localStorage.getItem(WORD_LIST_STORAGE_KEY);
-        if (cached) addWordsToCache(cached);
+        if (WORD_LENGTH === 5) {
+            const cached = localStorage.getItem(getWordListStorageKey()) ||
+                localStorage.getItem(WORD_LIST_STORAGE_KEY);
+            if (cached) addWordsToCache(cached);
+        }
     } catch (e) { /* ignore */ }
 }
 
 async function fetchWordList() {
+    if (WORD_LENGTH !== 5) return;
     try {
         const res = await fetch(WORD_LIST_URL);
         if (res.ok) {
             const text = await res.text();
             addWordsToCache(text);
-            try { localStorage.setItem(WORD_LIST_STORAGE_KEY, text); } catch (e) { /* ignore */ }
+            try { localStorage.setItem(getWordListStorageKey(), text); } catch (e) { /* ignore */ }
         }
     } catch (e) { /* offline fallback */ }
 }
 
 async function isValidEnglishWord(word) {
-    return VALID_GUESSES_CACHE.has(word);
+    if (WORD_LENGTH === 5) return VALID_GUESSES_CACHE.has(word);
+    if (DICTIONARY_API_CACHE.has(word)) return DICTIONARY_API_CACHE.get(word);
+
+    const response = await fetch(`${DICTIONARY_API_URL}${encodeURIComponent(word.toLowerCase())}`);
+    if (response.status === 404) {
+        DICTIONARY_API_CACHE.set(word, false);
+        return false;
+    }
+    if (!response.ok) {
+        throw new Error(`Dictionary API returned ${response.status}`);
+    }
+
+    const entries = await response.json();
+    const isValid = Array.isArray(entries) && entries.length > 0;
+    DICTIONARY_API_CACHE.set(word, isValid);
+    return isValid;
 }
 
 // ---- Hard Mode Validation ----
@@ -425,6 +544,11 @@ async function handleKey(key) {
             let isValid = false;
             try {
                 isValid = await isValidEnglishWord(currentGuess);
+            } catch (error) {
+                showToast('Dictionary lookup failed. Check your connection and try again.');
+                shakeCurrentRow();
+                playSfx('wrong');
+                return;
             } finally {
                 isSubmitting = false;
             }
@@ -567,6 +691,23 @@ function setMode(mode) {
     initBoard();
 }
 
+function setLength(length) {
+    if (WORD_LENGTH === length || isRevealing) return;
+    WORD_LENGTH = length;
+    lengthButtons.forEach((button, index) => {
+        button.classList.toggle('active', index + 4 === length);
+    });
+    boardStateHistory = [];
+    hardMode = false;
+    syncHardButton();
+    document.getElementById('help-objective').innerHTML =
+        `Guess the <strong>${length}-letter word</strong> in <strong>6 attempts</strong> or less.`;
+    loadCachedWordList();
+    fetchWordList();
+    playSfx('click');
+    initBoard();
+}
+
 function syncHardButton() {
     hardToggleBtn.classList.toggle('active', hardMode);
     hardToggleBtn.setAttribute('aria-pressed', String(hardMode));
@@ -575,6 +716,9 @@ function syncHardButton() {
 
 modeDailyBtn.addEventListener('click', () => setMode('daily'));
 modeEndlessBtn.addEventListener('click', () => setMode('endless'));
+lengthButtons.forEach((button, index) => {
+    button.addEventListener('click', () => setLength(index + 4));
+});
 nextWordBtn.addEventListener('click', startNextEndless);
 
 hardToggleBtn.addEventListener('click', () => {
@@ -686,7 +830,9 @@ async function copyShareResult() {
         showToast('Make a guess first!');
         return;
     }
-    const label = gameMode === 'daily' ? `Daily Wordle ${TODAY_DATE_STR}` : 'Wordle Endless';
+    const label = gameMode === 'daily'
+        ? `Daily ${WORD_LENGTH}-Letter Wordle ${TODAY_DATE_STR}`
+        : `Wordle ${WORD_LENGTH}-Letter Endless`;
     const scoreStr = gameOver && !boardStateHistory.some(g => g.guess === targetWord)
         ? `X/${MAX_ATTEMPTS}`
         : `${boardStateHistory.length}/${MAX_ATTEMPTS}`;
