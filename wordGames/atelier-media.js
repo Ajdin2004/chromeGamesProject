@@ -184,7 +184,7 @@
             button.title = enabled ? 'Pause music' : 'Play music';
             button.innerHTML = enabled
                 ? '<i class="fa-solid fa-volume-high"></i>'
-                : '<i class="fa-solid fa-music"></i>';
+                : '<i class="fa-solid fa-volume-xmark"></i>';
         }
 
         function clearUnlockHandler() {

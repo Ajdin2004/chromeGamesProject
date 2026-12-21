@@ -1,0 +1,602 @@
+{
+  "et-stats-001": {
+    "statBadge": "60%+ SVJETSKIH JEZERA",
+    "clue": "Ova sjeverna država ima više od 60% svih prirodnih jezera na Zemlji i najdužu morsku obalu na svijetu od 202.080 km.",
+    "fact": "Kanada ima više od 879.800 jezera većih od 0,1 kvadratnog kilometra i izlazi na tri okeana — Atlantski, Tihi i Arktički."
+  },
+  "et-stats-002": {
+    "statBadge": "11 VREMENSKIH ZONA",
+    "clue": "Sa površinom od oko 17,1 milion kvadratnih kilometara, ovo je najveća država na svijetu po kopnenoj površini i prostire se kroz 11 vremenskih zona.",
+    "fact": "Rusija zauzima približno jednu osminu naseljenog kopna Zemlje, protežući se od istočne Evrope preko sjeverne Azije do Tihog okeana."
+  },
+  "et-stats-003": {
+    "statBadge": "3,3 MIL. SAUNA",
+    "clue": "Sa oko 3,3 miliona sauna na oko 5,5 miliona stanovnika, ova nordijska država redovno predvodi svijet i po potrošnji kafe po glavi stanovnika (~12 kg godišnje).",
+    "fact": "Finska ima više sauna nego putničkih automobila i više godina zaredom zauzima prvo mjesto u UN-ovom Izvještaju o sreći u svijetu."
+  },
+  "et-stats-004": {
+    "statBadge": "CESTNI TUNEL OD 24,5 KM",
+    "clue": "Dom najdužeg cestovnog tunela na svijetu (tunel Lærdal dug 24,51 km), ova planinska država ujedno je i svjetski lider po udjelu električnih automobila (~80%+ novih vozila).",
+    "fact": "Tunel Lærdal u Norveškoj sadrži tri osvijetljene planinske pećine osmišljene da razbiju monotoniju i održe vozače budnima."
+  },
+  "et-stats-005": {
+    "statBadge": "23+ MIL. BICIKALA",
+    "clue": "Otprilike četvrtina ove ravničarske evropske države leži ispod nivoa mora, a ima više bicikala (~23 miliona) nego stanovnika (~17,8 miliona).",
+    "fact": "Holandija se također može pohvaliti najvišom prosječnom visinom odraslih ljudi na svijetu i povezanom mrežom od preko 35.000 km biciklističkih staza."
+  },
+  "et-stats-006": {
+    "statBadge": "HOTEL STAR 1.300 GODINA",
+    "clue": "Ova ostrvska država ima najstariji hotel na svijetu koji neprekidno radi (osnovan 705. godine n. e.) i najveći očekivani životni vijek među velikim državama (~84,5 godina).",
+    "fact": "Hotel Nishiyama Onsen Keiunkan u prefekturi Yamanashi u Japanu vodi ista porodica već više od 52 generacije."
+  },
+  "et-stats-007": {
+    "statBadge": "#1 PROIZVOĐAČ KAFE",
+    "clue": "Obuhvatajući oko 60% amazonske prašume, ovaj južnoamerički div proizvodi otprilike trećinu svjetske kafe i prvi je u svijetu po proizvodnji šećerne trske.",
+    "fact": "Brazil je najveći svjetski proizvođač kafe već više od 150 godina i posjeduje najveće zalihe slatke vode od svih država."
+  },
+  "et-stats-008": {
+    "statBadge": "1,4+ MLRD. STANOVNIKA",
+    "clue": "Danas najmnogoljudnija država svijeta, ova zemlja je ujedno i najveći globalni proizvođač mlijeka, banana, manga i začina.",
+    "fact": "Poštanska mreža Indije obuhvata više od 155.000 pošta — uključujući čuvenu plutajuću poštu na jezeru Dal u Srinagaru."
+  },
+  "et-stats-009": {
+    "statBadge": "45.000+ KM BRZIH PRUGA",
+    "clue": "Ova istočnoazijska država raspolaže sa više od 45.000 km brzih željeznica — više nego ostatak svijeta zajedno — i vodeća je u svjetskoj proizvodnji čaja i riže.",
+    "fact": "Kineska mreža brzih vozova narasla je od nule 2007. godine do sistema koji povezuje gotovo sve velike gradove širom zemlje."
+  },
+  "et-stats-010": {
+    "statBadge": "~100% OBNOVLJIVA ENERGIJA",
+    "clue": "Ovo vulkansko ostrvo u sjevernom Atlantiku gotovo 100% električne energije dobija iz geotermalnih i hidroelektrana — i potpuno je bez komaraca.",
+    "fact": "Brzi ciklusi smrzavanja i otapanja na Islandu sprečavaju larve komaraca da završe svoj životni ciklus, čineći ga jednim od rijetkih nastanjivih mjesta na Zemlji bez njih."
+  },
+  "et-stats-011": {
+    "statBadge": "UGLJIČNO NEGATIVNA DRŽAVA",
+    "clue": "Smještena u istočnim Himalajima, ova kraljevina mjeri napredak kroz Bruto nacionalnu sreću i jedna je od rijetkih ugljično negativnih država na svijetu.",
+    "fact": "Ustav Butana propisuje da najmanje 60% teritorije mora ostati pod šumom, zbog čega njegove šume upijaju znatno više CO2 nego što zemlja emituje."
+  },
+  "et-stats-012": {
+    "statBadge": "100%+ KAPACITET SKLONIŠTA",
+    "clue": "Ova alpska država održava dovoljno atomskih skloništa za više od 100% svog stanovništva i zauzima prvo mjesto u svijetu po potrošnji čokolade po glavi stanovnika.",
+    "fact": "Švicarska također ima najduži željeznički tunel na svijetu — 57 kilometara dug Bazni tunel Gotthard koji prolazi ispod Alpa."
+  },
+  "et-stats-013": {
+    "statBadge": "OGRADA OD 5.614 KM",
+    "clue": "Najveći svjetski izvoznik vune i litija ujedno je izgradio i najdužu neprekidnu ogradu na planeti — dugu 5.614 km kroz unutrašnjost kontinenta.",
+    "fact": "Izgrađena 1880-ih i održavana radi zaštite stada ovaca od divljih dinga, australska Ograda protiv dinga duža je od udaljenosti između New Yorka i Londona."
+  },
+  "et-stats-014": {
+    "statBadge": "#1 PROIZVOĐAČ BAKRA",
+    "clue": "Protežući se 4.300 km od sjevera ka jugu, ova uska država snabdijeva više od četvrtine svjetskog bakra i sadrži najsušu nepolarnu pustinju na Zemlji.",
+    "fact": "Dijelovi čileanske pustinje Atakame imaju meteorološke stanice koje u modernoj historiji nikada nisu zabilježile mjerljivu kišu."
+  },
+  "et-stats-015": {
+    "statBadge": "SLANA RAVNICA 10.582 KM²",
+    "clue": "Bez izlaza na more u Andima, ova država posjeduje najveću slanu ravnicu na svijetu (10.582 km²) i najviše sjedište vlade na Zemlji na 3.640 metara nadmorske visine.",
+    "fact": "Tokom kišne sezone, bolivijski Salar de Ujuni pretvara se u džinovsko prirodno ogledalo toliko ravno da sateliti preko njega kalibrišu visinomjere."
+  },
+  "et-stats-016": {
+    "statBadge": "NEPRAVOUGAONA ZASTAVA",
+    "clue": "Ova himalajska država jedina je na Zemlji koja nema četverougaonu zastavu i dom je za 8 od 10 najviših planinskih vrhova na svijetu.",
+    "fact": "Dvostruka trouglasta zastava Nepala simbolizuje Himalaje i dvije velike religije — hinduizam i budizam — uz simbole Sunca i Mjeseca."
+  },
+  "et-stats-017": {
+    "statBadge": "1.000+ ROBOTA / 10 HILJ. RADNIKA",
+    "clue": "Ova država na istočnoazijskom poluostrvu predvodi svijet po gustoći industrijskih robota (preko 1.000 robota na 10.000 fabričkih radnika) i proizvodnji memorijskih čipova.",
+    "fact": "Južna Koreja se ujedno ubraja među zemlje sa najvećom pokrivenošću optičkim internetom do domaćinstava na Zemlji."
+  },
+  "et-stats-018": {
+    "statBadge": "15.000+ AERODROMA",
+    "clue": "Sa više od 15.000 javnih i privatnih aerodroma — približno trećinom ukupnog broja na svijetu — ova federacija ima i najveću ekonomiju po nominalnom BDP-u.",
+    "fact": "Međunarodni aerodrom Hartsfield-Jackson u Atlanti u Sjedinjenim Američkim Državama većinu posljednjih 25 godina drži titulu najprometnijeg aerodroma na svijetu po broju putnika."
+  },
+  "et-stats-019": {
+    "statBadge": "50%+ ENERGIJE IZ VJETRA",
+    "clue": "Često na prvom mjestu indeksa najmanje korumpiranih zemalja organizacije Transparency International, ova nordijska kraljevina dobija više od polovine struje iz vjetroturbina.",
+    "fact": "Danska je 1991. godine izgradila prvu vjetroelektranu na moru na svijetu (Vindeby) i bila pionir moderne komercijalne proizvodnje vjetroturbina."
+  },
+  "et-stats-020": {
+    "statBadge": "PRVO PRAVO GLASA ŽENA (1893)",
+    "clue": "Ova ostrvska država je 1893. godine postala prva samoupravna zemlja koja je svim ženama dala pravo glasa — a i danas broji otprilike pet ovaca po svakom stanovniku.",
+    "fact": "Predvođen aktivisticom Kate Sheppard, novozelandski Izborni zakon iz 1893. usvojen je 27 godina prije Sjedinjenih Država i 35 godina prije potpunog jednakog prava glasa u Britaniji."
+  },
+  "et-stats-021": {
+    "statBadge": "17.500+ OSTRVA",
+    "clue": "Smještena duž ekvatora, najveća arhipelaška država na svijetu obuhvata preko 17.500 ostrva i prva je u svijetu po proizvodnji palminog ulja i karanfilića.",
+    "fact": "Indonezija je dom za više od 700 živih jezika i preko 120 aktivnih vulkana duž Pacifičkog vatrenog prstena."
+  },
+  "et-stats-022": {
+    "statBadge": "KALENDAR OD 13 MJESECI",
+    "clue": "Nikada kolonizovana od evropske sile, ova država na Rogu Afrike koristi kalendar od 13 mjeseci (oko 7–8 godina iza gregorijanskog) i postojbina je arabika kafe.",
+    "fact": "Etiopski kalendar ima dvanaest mjeseci po 30 dana i trinaesti mjesec (Pagume) od pet ili šest dana."
+  },
+  "et-stats-023": {
+    "statBadge": "NULA STALNIH RIJEKA",
+    "clue": "Sa površinom većom od 2,1 milion kvadratnih kilometara, ova bliskoistočna kraljevina najveća je država na svijetu bez ijedne stalne rijeke.",
+    "fact": "Umjesto rijeka, Saudijska Arabija se snažno oslanja na drevne podzemne izvore i posjeduje najveća postrojenja za desalinizaciju morske vode na svijetu."
+  },
+  "et-stats-024": {
+    "statBadge": "OMJER 3:1 MUŠKARACA I ŽENA",
+    "clue": "Isturena u Perzijski zaliv, ova poluostrvska država je pri samom vrhu svijeta po BDP-u po glavi stanovnika i ima približno tri muška stanovnika na svaku ženu.",
+    "fact": "Katar posjeduje treće najveće dokazane rezerve prirodnog gasa na svijetu i 2022. godine bio je domaćin prvog FIFA Svjetskog prvenstva na Bliskom istoku."
+  },
+  "et-stats-025": {
+    "statBadge": "NAJVEĆA KOPNENA DRŽAVA",
+    "clue": "Sa 2,72 miliona kvadratnih kilometara, ova srednjoazijska republika najveća je država bez izlaza na more na svijetu i proizvodi preko 40% globalnog uranija.",
+    "fact": "U Kazahstanu se nalazi i kosmodrom Bajkonur, prvo i najveće operativno svemirsko lansirno postrojenje na svijetu."
+  },
+  "et-stats-026": {
+    "statBadge": "2 STANOVNIKA NA KM²",
+    "clue": "Sa približno dva stanovnika po kvadratnom kilometru, ova država u istočnoj i srednjoj Aziji najrjeđe je naseljena suverena zemlja na Zemlji.",
+    "fact": "Gotovo polovina od 3,4 miliona stanovnika Mongolije živi u glavnom gradu Ulan Batoru, ostavljajući ogromne stepe uglavnom stočarima i stadima."
+  },
+  "et-stats-027": {
+    "statBadge": "840+ JEZIKA",
+    "clue": "Zauzimajući istočnu polovinu drugog najvećeg ostrva na svijetu, ova država je jezički najraznolikija zemlja na Zemlji sa više od 840 govornih jezika.",
+    "fact": "Otprilike 12% svih živih jezika na Zemlji govori se u planinskim dolinama i na priobalnim ostrvima Papue Nove Gvineje."
+  },
+  "et-stats-028": {
+    "statBadge": "90%+ ENDEMSKOG SVIJETA",
+    "clue": "Odvojena od afričkog kopna prije oko 165 miliona godina, ova velika ostrvska država ima biljni i životinjski svijet u kojem preko 90% vrsta — uključujući sve divlje lemure — ne postoji nigdje drugdje.",
+    "fact": "Madagaskar je ujedno najveći svjetski proizvođač prirodne vanilije, čineći oko 80% globalne proizvodnje."
+  },
+  "et-stats-029": {
+    "statBadge": "BEZ VOJSKE OD 1948.",
+    "clue": "Ova srednjoamerička država ukinula je stalnu vojsku 1948. godine, dobija oko 98% struje iz obnovljivih izvora i štiti oko 25% teritorije kao nacionalne parkove.",
+    "fact": "Kostarika je svoj vojni budžet preusmjerila u obrazovanje, zdravstvo i pošumljavanje — udvostručivši šumsku površinu od 1980-ih."
+  },
+  "et-stats-030": {
+    "statBadge": "1 LAPTOP PO UČENIKU (2009)",
+    "clue": "Ova južnoamerička priobalna država je 2009. godine postala prva zemlja na svijetu koja je obezbijedila besplatan laptop svakom učeniku javnih osnovnih škola.",
+    "fact": "Urugvaj više od 90% električne energije proizvodi iz vjetra, vode i sunca, a 1930. godine bio je domaćin — i pobjednik — prvog FIFA Svjetskog prvenstva."
+  },
+  "et-stats-031": {
+    "statBadge": "ONLINE GLASANJE OD 2005.",
+    "clue": "Ova baltička republika postala je prva zemlja koja je održala pravno obavezujuće glasanje putem interneta na državnim izborima (2005) i nudi digitalno e-rezidentstvo širom svijeta.",
+    "fact": "Gotovo 99% javnih usluga u Estoniji — od poreskih prijava do ljekarskih recepata — dostupno je online 24/7 pomoću digitalne lične karte."
+  },
+  "et-stats-032": {
+    "statBadge": "NAJMNOGOLJUDNIJA U AFRICI",
+    "clue": "Dom najvećeg stanovništva u Africi (~220+ miliona) sa prosječnom starošću blizu 18 godina, ova zapadnoafrička država snima preko 2.000 filmova godišnje u svom bujnom filmskom centru.",
+    "fact": "Lagos u Nigeriji najveće je metropolitansko područje Afrike i snažan centar afrobeats muzike i kinematografije Nollywooda."
+  },
+  "et-stats-033": {
+    "statBadge": "20.000+ DVORACA",
+    "clue": "Najveća evropska ekonomija sadrži više od 20.000 dvoraca i preko 1.500 pivara koje proizvode oko 5.000 različitih vrsta piva.",
+    "fact": "Njemački zakon o čistoći piva Reinheitsgebot iz 1516. godine jedna je od najstarijih neprekidno spominjanih tradicija regulacije hrane na svijetu."
+  },
+  "et-stats-034": {
+    "statBadge": "#1 NAJPOSJEĆENIJA DRŽAVA",
+    "clue": "Privlačeći oko 90–100 miliona međunarodnih posjetilaca godišnje, ova država je najposjećenija turistička destinacija svijeta i proteže se kroz 12 vremenskih zona preko svojih teritorija.",
+    "fact": "Računajući prekomorske departmane i teritorije od Francuske Polinezije do Réuniona, Francuska obuhvata više vremenskih zona od bilo koje druge države — čak i od Rusije."
+  },
+  "et-stats-035": {
+    "statBadge": "40%+ SVJETSKOG MASLINOVOG ULJA",
+    "clue": "Proizvodeći više od 40% svjetskog maslinovog ulja — više nego bilo koja druga država — ova iberijska zemlja posjeduje i najdužu mrežu brzih željeznica u Evropi.",
+    "fact": "Samo pokrajina Jaén u Andaluziji u Španiji ima više od 60 miliona stabala maslina i proizvodi više maslinovog ulja nego cijela Italija."
+  },
+  "et-stats-036": {
+    "statBadge": "65%+ SVJETSKIH LJEŠNJAKA",
+    "clue": "Spajajući Evropu i Aziju preko Bosforskog moreuza, ova država uzgaja gotovo 70% svjetskih lješnjaka i u samom je vrhu po potrošnji čaja po glavi stanovnika.",
+    "fact": "Crnomorski zasadi u Turskoj snabdijevaju većinu lješnjaka koji se koriste u svjetskim čokoladno-lješnjakovim namazima."
+  },
+  "et-stats-037": {
+    "statBadge": "#1 IZVOZNIK PRIRODNE GUME",
+    "clue": "Najveći svjetski izvoznik prirodne gume ujedno ima i glavni grad čiji puni ceremonijalni naziv sadrži 168 slova — što ga čini najdužim imenom grada na Zemlji.",
+    "fact": "Međunarodno poznat kao Bangkok, glavni grad Tajlanda lokalno stanovništvo zove Krung Thep — skraćeno od poetičnog naziva od 168 slova na pali-sanskrtu."
+  },
+  "et-stats-038": {
+    "statBadge": "NAJVEĆA PEĆINA NA SVIJETU",
+    "clue": "Drugi najveći svjetski izvoznik kafe (vodeći po sorti robusta) ujedno je dom pećine Son Doong, najvećeg poznatog pećinskog prolaza po zapremini na Zemlji.",
+    "fact": "Pećina Hang Son Doong u vijetnamskom nacionalnom parku Phong Nha-Kẻ Bàng dovoljno je visoka da u nju stane neboder od 40 spratova i sadrži vlastitu džunglu i rijeku."
+  },
+  "et-stats-039": {
+    "statBadge": "7.641 OSTRVO",
+    "clue": "Sačinjena od 7.641 ostrva u zapadnom Pacifiku, ova država daje najveći udio pomoraca na svjetskim trgovačkim brodovima i proslavlja Božić već od septembra.",
+    "fact": "Filipinski pomorci čine približno četvrtinu ukupne radne snage u svjetskom komercijalnom pomorstvu."
+  },
+  "et-stats-040": {
+    "statBadge": "267.570 OSTRVA",
+    "clue": "Sa 267.570 ostrva — više nego bilo koja druga država — ova skandinavska zemlja šalje manje od 1% komunalnog otpada na deponije.",
+    "fact": "Postrojenja za pretvaranje otpada u energiju u Švedskoj toliko su efikasna da zemlja uvozi otpad iz susjednih država radi proizvodnje grijanja i električne energije."
+  },
+  "et-landmarks-001": {
+    "statBadge": "VODOPAD VISOK 979 M",
+    "clue": "Obrušavajući se 979 metara sa visoravni Auyán-tepui u Nacionalnom parku Canaima, Anđeoski vodopad — najviši neprekidni vodopad na svijetu — nalazi se u ovoj državi.",
+    "fact": "Pad u Venecueli toliko je visok da se veliki dio vode pretvori u finu maglu prije nego što uopće dotakne korito rijeke Churún u podnožju."
+  },
+  "et-landmarks-002": {
+    "statBadge": "ANDSKA CITADELA NA 2.430 M",
+    "clue": "Smještena na 2.430 metara visine na andskom grebenu iznad rijeke Urubambe, kamena citadela Maču Pikču iz 15. vijeka nalazi se u ovoj zemlji.",
+    "fact": "Građen precizno uklopljenim kamenim blokovima bez maltera, Maču Pikču u Peruu ostao je skriven od španskih osvajača sve dok ga Hiram Bingham nije proslavio 1911. godine."
+  },
+  "et-landmarks-003": {
+    "statBadge": "ANTIČKO ČUDO (2560. P. N. E.)",
+    "clue": "Dom Velike piramide u Gizi — najstarijeg i jedinog očuvanog čuda antičkog svijeta — te Velike sfinge koja čuva dolinu Nila.",
+    "fact": "Više od 3.800 godina nakon završetka oko 2560. godine p. n. e., Velika piramida u Egiptu bila je najviša ljudska građevina na Zemlji."
+  },
+  "et-landmarks-004": {
+    "statBadge": "RUŽIČASTI GRAD U STIJENI",
+    "clue": "Dostupan kroz uski kanjon Siq, drevni ružičasti nabatejski grad Petra isklesan je direktno u litice od pješčara upravo ovdje.",
+    "fact": "Osnovana još u 4. vijeku p. n. e., Petra u Jordanu ovladala je kontrolom pustinjskih bujica pomoću brana, cisterni i glinenih vodovoda."
+  },
+  "et-landmarks-005": {
+    "statBadge": "HRAM OD 162,6 HEKTARA",
+    "clue": "Prostirući se na 162,6 hektara, Angkor Vat — najveći vjerski spomenik na Zemlji — prikazan je direktno na državnoj zastavi ove zemlje jugoistočne Azije.",
+    "fact": "Izgrađen početkom 12. vijeka za vrijeme kmerskog kralja Suryavarmana II, Angkor Vat u Kambodži prvobitno je bio posvećen Višnuu prije nego što je postepeno postao budistički hram."
+  },
+  "et-landmarks-006": {
+    "statBadge": "MAUZOLEJ OD BIJELOG MERMERA",
+    "clue": "Smješten na južnoj obali rijeke Jamune u Agri, mermerni mauzolej Tadž Mahal naručen je ovdje 1632. godine.",
+    "fact": "Ukrašen sa 28 vrsta poludragog kamenja, Tadž Mahal u Indiji blago mijenja nijansu od ružičaste u zoru do biserno bijele danju i zlatne pod mjesečinom."
+  },
+  "et-landmarks-007": {
+    "statBadge": "ZID DUG 21.196 KM",
+    "clue": "Protežući se preko 21.000 km kroz pustinje, stepe i planinske grebene — uz kvarcno-pješčane stubove Zhangjiajiea — ovo ogromno utvrđenje obilježava koju državu?",
+    "fact": "Malter od ljepljive riže pomiješane sa gašenim krečom povezivao je dijelove Kineskog zida iz dinastije Ming, čineći spojeve dovoljno čvrstim da odole korovu i zemljotresima."
+  },
+  "et-landmarks-008": {
+    "statBadge": "KANJON DUG 446 KM",
+    "clue": "Udubljen rijekom Colorado tokom miliona godina do dubine od 1.857 metara, Veliki kanjon i prvi nacionalni park na svijetu (Yellowstone) nalaze se ovdje.",
+    "fact": "Yellowstone u Sjedinjenim Američkim Državama, osnovan 1872. godine, leži iznad ogromne vulkanske kaldere sa približno polovinom svih aktivnih gejzira na svijetu."
+  },
+  "et-landmarks-009": {
+    "statBadge": "SAMOSTALNI VRH OD 5.895 M",
+    "clue": "Najviša planina Afrike — Kilimandžaro sa 5.895 metara — i ravnice Serengetija nalaze se u ovoj istočnoafričkoj državi.",
+    "fact": "Kilimandžaro u Tanzaniji najviši je samostalni vulkanski masiv na svijetu, uzdižući se gotovo 4.900 metara direktno iznad okolne visoravni."
+  },
+  "et-landmarks-010": {
+    "statBadge": "NAJVEĆA UNUTRAŠNJA DELTA",
+    "clue": "Ovdje se cijela rijeka ulijeva u pustinju Kalahari umjesto u okean, stvarajući sezonski tirkizni lavirint Delte Okavanga.",
+    "fact": "Svake godine poplavne vode sa angolskih visoravni mjesecima putuju kroz Deltu Okavanga u Bocvani — dostižući vrhunac upravo usred sušne zimske sezone."
+  },
+  "et-landmarks-011": {
+    "statBadge": "CRVENE DINE OD 325 M",
+    "clue": "Visoke narandžasto-crvene pješčane dine kod Sossusvleija i sablasna 900 godina stara osušena stabla u Deadvleiju leže duž atlantske pustinjske obale ove države.",
+    "fact": "Pustinja Namib u Namibiji smatra se najstarijom pustinjom na Zemlji, sa sušnim uslovima koji traju najmanje 55 miliona godina."
+  },
+  "et-landmarks-012": {
+    "statBadge": "SREDNJOVJEKOVNE KAMENE RUŠEVINE",
+    "clue": "Samo ime ove zemlje na jeziku šona znači 'kamene kuće', u čast monumentalnih suhozidnih ruševina srednjovjekovne trgovačke prijestolnice iz 11–15. vijeka.",
+    "fact": "Skulpture ptice od sapunice pronađene u ruševinama Velikog Zimbabvea postale su nacionalni simbol Zimbabvea."
+  },
+  "et-landmarks-013": {
+    "statBadge": "EL CASTILLO I CENOTE",
+    "clue": "Na poluostrvu Yucatán, sjene za vrijeme ravnodnevnice klize niz stepenastu piramidu El Castillo u Chichén Itzi, u blizini hiljada kraških jama zvanih cenote.",
+    "fact": "Maje u današnjem Meksiku uskladile su 365 stepenica piramide El Castillo — po 91 na svake četiri strane plus gornja platforma — sa solarnom godinom."
+  },
+  "et-landmarks-014": {
+    "statBadge": "HRAMOVI TIKALA U PRAŠUMI",
+    "clue": "Strme krečnjačke piramide Maja u Tikalu probijaju krošnje prašume Petén, dok vulkansko jezero Atitlán blista u visoravnima ove srednjoameričke države.",
+    "fact": "Hram IV u Tikalu u Gvatemali uzdiže se 70 metara iznad tla džungle, što ga čini jednom od najviših pretkolumbovskih građevina u Amerikama."
+  },
+  "et-landmarks-015": {
+    "statBadge": "DARWINOVA VULKANSKA OSTRVA",
+    "clue": "Gotovo 1.000 km od pacifičke obale Južne Amerike, ostrva Galapagos — dom morskih iguana i džinovskih kornjača — pripadaju ovoj andskoj državi.",
+    "fact": "Zapažanja Charlesa Darwina iz 1835. godine o zebama i kornjačama na ekvadorskom arhipelagu Galapagos pomogla su u oblikovanju teorije evolucije prirodnom selekcijom."
+  },
+  "et-landmarks-016": {
+    "statBadge": "AKONKAGVA OD 6.961 M",
+    "clue": "I glečer Perito Moreno u Patagoniji i Akonkagva — najviša planina izvan Azije sa 6.961 metrom — nalaze se u ovoj državi.",
+    "fact": "Argentina na svojoj sjeveroistočnoj granici dijeli i gromoglasno potkovičasto Đavolje grlo vodopada Iguazú."
+  },
+  "et-landmarks-017": {
+    "statBadge": "VOŠTANE PALME OD 60 M",
+    "clue": "Od rijeke Caño Cristales obojene algama duginih boja do 60 metara visokih voštanih palmi doline Cocora (najviših palmi na Zemlji), ova čuda leže u kojoj zemlji?",
+    "fact": "Kolumbija je jedina južnoamerička država koja ima obale i na Tihom okeanu i na Karipskom moru."
+  },
+  "et-landmarks-018": {
+    "statBadge": "118 OSTRVA U LAGUNI",
+    "clue": "Dom drevnog amfiteatra Koloseuma, pepelom očuvanih ulica Pompeja i grada na laguni sagrađenog na 118 ostrva povezanih sa više od 400 mostova.",
+    "fact": "Italija ima više lokaliteta na UNESCO-voj listi svjetske baštine (60) nego bilo koja druga država na svijetu."
+  },
+  "et-landmarks-019": {
+    "statBadge": "MANASTIRI NA LITICAMA",
+    "clue": "Pored mermernog Partenona na Akropolju, manastiri se uzdižu na vrhovima strmih pješčanih stubova u Meteori u ovoj mediteranskoj zemlji.",
+    "fact": "Sve dok kamene stepenice nisu uklesane 1920-ih, monasi u Meteori u Grčkoj penjali su se do svojih manastira pomoću ljestava od užeta i mreža na čekrku."
+  },
+  "et-landmarks-020": {
+    "statBadge": "KAMENI KRUG STAR 5.000 GODINA",
+    "clue": "Neolitski graditelji dovukli su kamene blokove od 25 tona i velški plavi kamen na ravnicu Salisbury kako bi poravnali Stounhendž sa solsticijima u ovoj ostrvskoj zemlji.",
+    "fact": "Neki manji plavi kameni blokovi Stounhendža u Ujedinjenom Kraljevstvu prevezeni su oko 225 km iz brda Preseli u Velsu oko 2500. godine p. n. e."
+  },
+  "et-landmarks-021": {
+    "statBadge": "GROBNICA IZ 3200. P. N. E.",
+    "clue": "Uzdižući se 214 metara iznad Atlantika na liticama Mohera i skrivajući Newgrange — 5.200 godina staru grobnicu stariju od Stounhendža — na ovom smaragdnom ostrvu.",
+    "fact": "Svakog zimskog solsticija u zoru uski otvor iznad ulaza u Newgrange u Irskoj usmjerava zraku sunca pravo niz 19 metara dug kameni hodnik."
+  },
+  "et-landmarks-022": {
+    "statBadge": "PLIVANJE IZMEĐU PLOČA",
+    "clue": "U pukotini Silfra u Nacionalnom parku Þingvellir, ronioci mogu bukvalno dodirnuti sjevernoameričku i euroazijsku tektonsku ploču u kristalno čistoj glečerskoj vodi.",
+    "fact": "Otopljena glečerska voda u Silfri na Islandu decenijama se filtrira kroz porozna polja lave prije nego što izbije na površinu, dajući podvodnu vidljivost veću od 100 metara."
+  },
+  "et-landmarks-023": {
+    "statBadge": "LITICA OD 700 M IZNAD FJORDA",
+    "clue": "Isturena horizontalno 700 metara iznad jezera Ringedalsvatnet, dramatična stijena Trolltunga i duboki Geirangerfjord nalaze se u ovoj nordijskoj zemlji.",
+    "fact": "Obala Norveške — računajući njene razvedene fjordove i ostrva — jedna je od najdužih i najrazvedenijih na svijetu."
+  },
+  "et-landmarks-024": {
+    "statBadge": "PIRAMIDALNI VRH OD 4.478 M",
+    "clue": "Oštra piramida Matterhorna (4.478 m) i najviša željeznička stanica u Evropi na Jungfraujochu (3.454 m) prepoznatljivi su alpski simboli ove zemlje.",
+    "fact": "Željeznica Jungfrau u Švicarskoj probija se kroz 7 km čvrste stijene vrhova Eiger i Mönch kako bi stigla do stanice 'Vrh Evrope'."
+  },
+  "et-landmarks-025": {
+    "statBadge": "RUDNIK SOLI STAR 7.000 GODINA",
+    "clue": "U alpskom jezerskom selu Hallstatt rudari vade kamenu so još od oko 5000. godine p. n. e. — što ga čini najstarijim neprekidno aktivnim rudnikom soli na svijetu.",
+    "fact": "Hallstatt u Austriji dao je ime čitavoj halštatskoj kulturi starijeg željeznog doba u srednjoj Evropi zahvaljujući bogatstvu prahistorijskih nalaza."
+  },
+  "et-landmarks-026": {
+    "statBadge": "BAJKOVITI ALPSKI DVORAC",
+    "clue": "Smješten na strmom bavarskom brdu iznad Hohenschwangaua, dvorac Neuschwanstein iz 19. vijeka inspirisao je čuvene bajkovite dvorce u zabavnim parkovima širom svijeta.",
+    "fact": "Uprkos srednjovjekovnom izgledu, kralj Ludwig II je 1880-ih opremio Neuschwanstein u Njemačkoj centralnim grijanjem, tekućom vodom i električnim zvoncima."
+  },
+  "et-landmarks-027": {
+    "statBadge": "ASTRONOMSKI SAT IZ 1410.",
+    "clue": "Postavljen 1410. godine na gotičkom Starogradskom trgu nedaleko od kamenog Karlovog mosta na Vltavi, najstariji još aktivni astronomski sat na svijetu otkucava ovdje.",
+    "fact": "Svakog punog sata praški Orloj u Češkoj pokreće drvene figure dvanaest apostola uz kostura koji zvoni zvonom."
+  },
+  "et-landmarks-028": {
+    "statBadge": "KARPATSKA UTVRĐENJA",
+    "clue": "Dramatični zamak Bran na stijeni u Transilvaniji i prostrani močvarni lavirint Delte Dunava leže na suprotnim krajevima ove zemlje.",
+    "fact": "Delta Dunava u Rumuniji druga je najveća riječna delta u Evropi i utočište za više od 300 vrsta ptica selica i stanarica."
+  },
+  "et-landmarks-029": {
+    "statBadge": "16 TERASASTIH JEZERA",
+    "clue": "Šesnaest mineralima bogatih tirkiznih jezera povezanih pjenušavim slapovima na Plitvicama — i jadranske krečnjačke zidine Dubrovnika — krase ovu balkansku priobalnu državu.",
+    "fact": "Prirodne sedrene barijere na Plitvičkim jezerima u Hrvatskoj rastu otprilike jedan centimetar godišnje dok mahovine i alge talože otopljeni kalcijev karbonat."
+  },
+  "et-landmarks-030": {
+    "statBadge": "SINTRA I MORSKE PEĆINE",
+    "clue": "Šareni romantičarski dvorac Pena kruniše maglovita brda Sintre, dok se suncem obasjana morska pećina Benagil otvara prema Atlantiku u ovoj zapadnoevropskoj zemlji.",
+    "fact": "Rt Cabo da Roca kod Sintre u Portugalu predstavlja najzapadniju tačku kontinentalne Evrope."
+  },
+  "et-landmarks-031": {
+    "statBadge": "140+ GODINA GRADNJE",
+    "clue": "Veličanstvena bazilika Sagrada Familija Antonija Gaudíja (započeta 1882) i maurska palača Alhambra u Granadi arhitektonske su ikone ove zemlje.",
+    "fact": "Dvorište lavova u Alhambri u Španiji koristi gravitacione hidraulične kanale koji bez pumpi održavaju stalan nivo vode u svakom mermernom bazenu."
+  },
+  "et-landmarks-032": {
+    "statBadge": "PLAVI PLANINSKI BISER",
+    "clue": "Smještene u planinama Rif, kobaltno plave uličice Chefchaouena i zemljana kasba Aït Benhaddou nalaze se u ovoj sjevernoafričkoj kraljevini.",
+    "fact": "Utvrđeno selo od ćerpiča Aït Benhaddou u Maroku poslužilo je kao kulisa za filmske klasike od 'Lawrencea od Arabije' do 'Gladijatora'."
+  },
+  "et-landmarks-033": {
+    "statBadge": "15.000+ SAHARSKIH CRTEŽA",
+    "clue": "Duboko u centralnoj Sahari, pješčana visoravan Tassili n'Ajjer čuva više od 15.000 prahistorijskih crteža na stijenama koji prikazuju nilskog konja i žirafe iz doba kada je pustinja bila zelena.",
+    "fact": "Alžir je najveća afrička država po površini, prostirući se od mediteranske obale duboko u Saharu."
+  },
+  "et-landmarks-034": {
+    "statBadge": "PLANINA RAVNOG VRHA",
+    "clue": "Pješčani masiv ravnog vrha visok 1.085 metara, često prekriven 'stolnjakom' od oblaka, nadvija se nad poluostrvom Cape Towna između dva okeana u ovoj zemlji.",
+    "fact": "Stolna planina u Južnoafričkoj Republici dio je Kapskog florističkog carstva — najmanjeg ali najbogatijeg od šest svjetskih florističkih carstava sa preko 9.000 biljnih vrsta."
+  },
+  "et-landmarks-035": {
+    "statBadge": "2.000+ DREVNIH PAGODA",
+    "clue": "Uz okuku rijeke Irrawaddy, više od 2.000 očuvanih stupa od opeke i budističkih hramova izdiže se iz maglovite ravnice Bagana.",
+    "fact": "Između 11. i 13. vijeka kraljevi carstva Pagan na području današnjeg Mijanmara sagradili su preko 10.000 vjerskih spomenika na suhoj ravnici Bagana."
+  },
+  "et-landmarks-036": {
+    "statBadge": "NAJVEĆI BUDISTIČKI HRAM",
+    "clue": "Dom i Borobudura — najvećeg budističkog hrama na svijetu — na ostrvu Java i divljih komodo zmajeva koji lutaju vulkanskim istočnim ostrvima.",
+    "fact": "Borobudur u Indoneziji sagrađen je u 9. vijeku od dva miliona uklopljenih blokova vulkanskog andezita bez ijedne kapi maltera."
+  },
+  "et-landmarks-037": {
+    "statBadge": "PLIME OD 16 M U ZALIVU FANDI",
+    "clue": "Glečersko tirkizno jezero Louise u Banfu i Zaliv Fandi — čije plime narastu i do 16 metara, najviše na Zemlji — nalaze se u ovoj zemlji.",
+    "fact": "Svakih dvanaest sati oko 160 milijardi tona morske vode uđe i izađe iz Zaliva Fandi u Kanadi — više nego sve slatkovodne rijeke svijeta zajedno."
+  },
+  "et-landmarks-038": {
+    "statBadge": "GOREĆI GASNI KRATER (1971)",
+    "clue": "U pustinji Karakum, 69 metara širok krater prirodnog gasa nazvan 'Vrata pakla' neprekidno gori već više od 50 godina.",
+    "fact": "Geolozi su navodno zapalili krater Darvaza u Turkmenistanu 1971. godine očekujući da će metan izgorjeti za nekoliko dana — ali on i dalje sija kilometrima daleko."
+  },
+  "et-landmarks-039": {
+    "statBadge": "REGISTAN NA PUTU SVILE",
+    "clue": "Tri veličanstvene medrese obložene tirkiznim mozaicima uokviruju trg Registan u Samarkandu, dragulju drevnog Puta svile u ovoj dvostruko kopnenoj državi.",
+    "fact": "Uzbekistan je jedna od samo dvije dvostruko kopnene države na Zemlji (uz Lihtenštajn) — što znači da morate preći najmanje dvije granice da biste došli do otvorenog okeana."
+  },
+  "et-landmarks-040": {
+    "statBadge": "OSTRVO ZMAJEVE KRVI",
+    "clue": "Uz Arapsko poluostrvo, udaljeno ostrvo Sokotra dom je kišobranastih stabala zmajeve krvi koja ne rastu nigdje drugdje na planeti.",
+    "fact": "Više od trećine biljnog svijeta Sokotre je endemsko, zbog čega ovaj jemenski arhipelag nosi nadimak 'Galapagos Indijskog okeana'."
+  },
+  "et-culture-001": {
+    "statBadge": "NAJSTARIJI UNIVERZITET (859. N. E.)",
+    "clue": "Osnovan u Fesu 859. godine n. e. od strane Fatime al-Fihri, Univerzitet al-Qarawiyyin — koji UNESCO priznaje kao najstariji univerzitet u neprekidnom radu — nalazi se u ovoj zemlji.",
+    "fact": "Al-Qarawiyyin u Maroku privlačio je učenjake iz cijelog Mediterana i islamskog svijeta, uključujući filozofa Majmonida i papu Silvestra II."
+  },
+  "et-culture-002": {
+    "statBadge": "KOLIJEVKA PISMA",
+    "clue": "Drevni Sumer i Babilon cvjetali su ovdje između Tigrisa i Eufrata, donoseći klinasto pismo, sat od 60 minuta i Hamurabijev zakonik.",
+    "fact": "Brojevni sistem sa osnovom 60 mezopotamijskih astronoma na prostoru današnjeg Iraka razlog je što naši satovi i danas dijele sat na 60 minuta, a krug na 360 stepeni."
+  },
+  "et-culture-003": {
+    "statBadge": "OLIMPIJADA 776. P. N. E.",
+    "clue": "Kolijevka klasičnog pozorišta, filozofije i prvih antičkih Olimpijskih igara održanih 776. godine p. n. e. u čast Zeusa.",
+    "fact": "Tokom antičkih Olimpijskih igara u Grčkoj glasnici su proglašavali sveto primirje (ekecheiria) kako bi sportisti i gledaoci mogli sigurno putovati kroz zaraćene gradove-države."
+  },
+  "et-culture-004": {
+    "statBadge": "RENESANSA I KLAVIR",
+    "clue": "Ova mediteranska zemlja pokrenula je evropsku renesansu u Firenci, uvela dvojno knjigovodstvo i dala Bartolomea Cristoforija koji je oko 1700. izumio klavir.",
+    "fact": "Cristofori u Italiji nazvao je svoj novi instrument gravicembalo col piano e forte — 'čembalo sa tihim i glasnim' — što je kasnije skraćeno u piano."
+  },
+  "et-culture-005": {
+    "statBadge": "4 VELIKA IZUMA",
+    "clue": "Proizvodnja papira, magnetni kompas, barut i štampa drvorezom i pokretnim slovima potekli su upravo odavde — zajedno sa Vojskom od terakote od 8.000 ratnika.",
+    "fact": "Majstor Bi Sheng u Kini izradio je keramička pokretna slova oko 1040. godine n. e. — četiri vijeka prije Gutenbergove štamparije u Evropi."
+  },
+  "et-culture-006": {
+    "statBadge": "3.000 GODINA HIJEROGLIFA",
+    "clue": "Više od tri milenija pisari su ovdje klesali svete hijeroglife, pravili svitke papirusa od nilske trske i gradili hramove Abu Simbela uklesane u stijenu.",
+    "fact": "Kamen iz Rosette, isklesan 196. godine p. n. e. na tri pisma, dao je Jean-Françoisu Champollionu ključ za dešifrovanje drevnih egipatskih hijeroglifa 1822. godine."
+  },
+  "et-culture-007": {
+    "statBadge": "KIPU I CESTE INKA",
+    "clue": "Srce Carstva Inka, čiji su inženjeri izgradili 40.000 km andskih puteva i bilježili popise pomoću čvorova na šarenim uzicama zvanim kipu.",
+    "fact": "Štafetni trkači zvani časkiji jurili su preko visećih mostova duž mreže puteva Inka u današnjem Peruu, prenoseći poruke stotinama kilometara u jednom danu."
+  },
+  "et-culture-008": {
+    "statBadge": "POSTOJBINA ČOKOLADE",
+    "clue": "Drevni mezoamerički narodi ovdje su prvi pripitomili kakao za gorku obrednu čokoladu, a danas ova zemlja slavi Dan mrtvih (Día de los Muertos) sa oltarima od kadifica.",
+    "fact": "I Asteci i Maje na prostoru današnjeg Meksika toliko su cijenili zrna kakaa da su ih koristili kao svakodnevni novac — za 100 zrna mogla se kupiti ćurka."
+  },
+  "et-culture-009": {
+    "statBadge": "PRVI ROMAN NA SVIJETU (1008)",
+    "clue": "Oko 1008. godine n. e. plemkinja Murasaki Shikibu napisala je 'Priču o Genjiju' — naširoko smatranu prvim romanom na svijetu — u zemlji koja je iznjedrila i haiku i origami.",
+    "fact": "Kroz 54 poglavlja i preko 1.000 stranica u modernim prevodima, 'Priča o Genjiju' pruža intiman uvid u dvorski život u Kyotu u Japanu tokom Heian perioda."
+  },
+  "et-culture-010": {
+    "statBadge": "NAUČNO PISMO (1443)",
+    "clue": "Kralj Sejong je 1443. godine naručio Hangul — pismo čiji oblici suglasnika oponašaju položaj jezika i usta — u istoj državi koja je 1377. štampala Jikji metalnim slovima.",
+    "fact": "Jikji, štampan u Cheongjuu u Južnoj Koreji 1377. godine, najstarija je sačuvana knjiga štampana pokretnim metalnim slovima — 78 godina prije Gutenbergove Biblije."
+  },
+  "et-culture-011": {
+    "statBadge": "ŠAH I BROJ NULA",
+    "clue": "Drevni matematičari ovdje su formalizovali nulu kao pisani broj, dok su stratezi iz doba dinastije Gupta osmislili čaturangu — preteču modernog šaha.",
+    "fact": "Indijski učenjak Brahmagupta napisao je 628. godine n. e. najstarija sačuvana pravila za aritmetičke operacije sa nulom."
+  },
+  "et-culture-012": {
+    "statBadge": "PERSEPOLIS I NOVRUZ",
+    "clue": "Mjesto ceremonijalnog Persepolisa, prijestolnice Ahemenidskog Perzijskog Carstva, i domovina 3.000 godina starog praznika proljetne ravnodnevnice Novruza.",
+    "fact": "Kirov cilindar, otkriven u Babilonu i povezan sa perzijskim vladarom Kirom Velikim iz 539. godine p. n. e., u Iranu i svijetu slavi se kao jedna od najranijih povelja kulturne tolerancije."
+  },
+  "et-culture-013": {
+    "statBadge": "MEGALITI IZ 9600. P. N. E.",
+    "clue": "U jugoistočnoj Anadoliji, krečnjački stubovi u obliku slova T u Göbekli Tepeu potiču iz oko 9600. godine p. n. e. — 6.000 godina prije Stounhendža.",
+    "fact": "Podignut od strane lovaca-sakupljača prije izuma grnčarstva ili metalnog oruđa, Göbekli Tepe u Turskoj iz temelja je promijenio arheološko shvatanje rane gradnje spomenika."
+  },
+  "et-culture-014": {
+    "statBadge": "ŠTAMPARSKA PRESA 1440.",
+    "clue": "U Mainzu oko 1440. godine Johannes Gutenberg spojio je uljanu tintu, metalnu leguru za pokretna slova i vijčanu presu — pokrenuvši evropsku informacijsku revoluciju.",
+    "fact": "U roku od 50 godina od Gutenbergovog izuma u Njemačkoj, štamparske radionice proširile su se u preko 250 evropskih gradova i proizvele milione knjiga."
+  },
+  "et-culture-015": {
+    "statBadge": "MAGNA CARTA (1215)",
+    "clue": "Zapečaćena u Runnymedeu 1215. godine, Magna Carta postavila je rana ograničenja kraljevskoj vlasti u zemlji koja je kasnije pokrenula Industrijsku revoluciju i kodifikovala moderni nogomet.",
+    "fact": "Klubovi koji su se 1863. okupili u londonskoj Freemasons' Tavern u Ujedinjenom Kraljevstvu napisali su prva Pravila igre, razdvojivši nogomet od ragbija."
+  },
+  "et-culture-016": {
+    "statBadge": "METRIČKI SISTEM I FILM",
+    "clue": "Ova država standardizovala je metar i kilogram 1790-ih i 1895. godine bila domaćin prve javne filmske projekcije braće Lumière.",
+    "fact": "Prvobitni metrički metar u Francuskoj definisan je 1791. godine kao desetomilioniti dio udaljenosti od Sjevernog pola do ekvatora duž pariskog meridijana."
+  },
+  "et-culture-017": {
+    "statBadge": "MORSKI PUT 1498. I FADO",
+    "clue": "Moreplovci njenih karavela u 15. vijeku oplovili su Afriku do Indije 1498. godine, dok lisabonskim kafanama i danas odjekuju sjetne akustične balade fada.",
+    "fact": "Anglo-portugalski savez iz 1373. godine i dalje je najstariji aktivni diplomatski i vojni savez na svijetu."
+  },
+  "et-culture-018": {
+    "statBadge": "KOPERNIK I MARIE CURIE",
+    "clue": "Astronom Nikola Kopernik, kompozitor Frédéric Chopin i dvostruka nobelovka Marie Skłodowska Curie svi su rođeni u ovoj srednjoevropskoj državi.",
+    "fact": "Marie Curie, rođena u Poljskoj, i dalje je jedina osoba u historiji koja je osvojila Nobelovu nagradu u dvije različite naučne oblasti — fizici (1903) i hemiji (1911)."
+  },
+  "et-culture-019": {
+    "statBadge": "BEČKE KAFANE",
+    "clue": "UNESCO-om zaštićena kultura kafana njenog glavnog grada njegovala je Mozarta, Beethovena, Schuberta i Gustava Klimta, uz najstariji zoološki vrt na svijetu u neprekidnom radu (1752).",
+    "fact": "Tiergarten Schönbrunn u Beču u Austriji prvobitno je otvoren kao carski zvjerinjak 1752. godine i i danas prima posjetioce."
+  },
+  "et-culture-020": {
+    "statBadge": "RUBIKOVA KOCKA I HEMIJSKA",
+    "clue": "Profesor arhitekture u Budimpešti Ernő Rubik izumio je ovdje svoju čuvenu šarenu kocku 1974. godine — u istoj zemlji čiji je rođeni László Bíró stvorio modernu hemijsku olovku.",
+    "fact": "Širom svijeta prodato je više od 500 miliona mađarskih Rubikovih kocki, što je čini najprodavanijom slagalicom u historiji."
+  },
+  "et-culture-021": {
+    "statBadge": "PRVA BERZA (1602)",
+    "clue": "Amsterdam je 1602. godine ugostio prvu zvaničnu berzu dionica na svijetu tokom Zlatnog doba trgovine, optičkih sočiva i slikara poput Rembrandta i Vermeera.",
+    "fact": "Holandski optičari Hans Lippershey i Zacharias Janssen oko 1600. godine pomogli su u stvaranju prvih refraktorskih teleskopa i složenih mikroskopa."
+  },
+  "et-culture-022": {
+    "statBadge": "NOBELOVE NAGRADE I TAKSONOMIJA",
+    "clue": "Hemičar Alfred Nobel osnovao je ovdje Nobelove nagrade 1895. godine, dva vijeka nakon što je Carl Linnaeus u Uppsali osmislio modernu binomnu nomenklaturu vrsta.",
+    "fact": "Švedska je 1766. godine donijela i prvi Zakon o slobodi štampe na svijetu, garantujući javni pristup službenim državnim dokumentima."
+  },
+  "et-culture-023": {
+    "statBadge": "LEGO I BAJKE",
+    "clue": "Stolar Ole Kirk Christiansen osnovao je LEGO u Billundu 1932. godine, čitav vijek nakon što je Hans Christian Andersen ovdje počeo objavljivati 'Malu sirenu' i 'Ružno pače'.",
+    "fact": "Naziv LEGO potiče od danskih riječi 'leg godt', što znači 'igraj se dobro'."
+  },
+  "et-culture-024": {
+    "statBadge": "LINUX I KALEVALA",
+    "clue": "Student Univerziteta u Helsinkiju Linus Torvalds napisao je 1991. godine prvo jezgro sistema Linux upravo ovdje, u kulturi koju slavi narodni ep Kalevala.",
+    "fact": "'Sauna' je najraširenija finska riječ usvojena u engleskom jeziku — i koristi se širom svijeta na stotinama jezika."
+  },
+  "et-culture-025": {
+    "statBadge": "SPUTNIK (1957) I GAGARIN",
+    "clue": "Lansirala je prvi vještački satelit (Sputnik 1, 1957) i prvog čovjeka u orbitu (Jurij Gagarin, 1961), a svijetu je podarila i književne velikane Tolstoja i Dostojevskog.",
+    "fact": "Dmitrij Mendeljejev je 1869. godine u Rusiji formulisao i Periodni sistem elemenata, ostavivši prazna polja koja su tačno predvidjela još neotkrivene elemente."
+  },
+  "et-culture-026": {
+    "statBadge": "PRVI LET I ŠETNJA MJESECOM",
+    "clue": "Od prvog motornog leta u Kitty Hawku 1903. do slijetanja Apolla 11 na Mjesec 1969., ova zemlja je iznjedrila i džez iz New Orleansa, bluz delte Mississippija i hip-hop.",
+    "fact": "Samo 66 godina dijelilo je dvanaestosekundni let braće Wright u Sjevernoj Karolini od trenutka kada je Neil Armstrong iz Sjedinjenih Američkih Država zakoračio na Mjesec."
+  },
+  "et-culture-027": {
+    "statBadge": "INZULIN (1921) I IMAX",
+    "clue": "Istraživači u Torontu otkrili su spasonosni inzulin 1921. godine, a ovdašnji inženjeri kasnije su izumili motorne sanke i filmsku projekciju velikog formata IMAX.",
+    "fact": "Frederick Banting i Charles Best u Kanadi prodali su svoj patent za inzulin Univerzitetu u Torontu za samo 1 dolar kako bi lijek bio dostupan pacijentima širom svijeta."
+  },
+  "et-culture-028": {
+    "statBadge": "SAMBA I CAPOEIRA",
+    "clue": "Spajajući afričke ritmove i iberijsku tradiciju, ova država podarila je svijetu sambu, bossa novu i akrobatsku borilačko-plesnu vještinu capoeiru.",
+    "fact": "Sambadrom u Rio de Janeiru u Brazilu svakog karnevala ugošćuje desetine lokalnih škola sambe u jednoj od najvećih sinhronizovanih parada na Zemlji."
+  },
+  "et-culture-029": {
+    "statBadge": "POSTOJBINA TANGA",
+    "clue": "Duž radničkih luka rijeke Río de la Plata krajem 19. vijeka, evropski, afrički i lokalni ritmovi spojili su se ovdje u tango.",
+    "fact": "Harmonika bandoneon — prvobitno izrađena u Njemačkoj kao prenosive crkvene orgulje — postala je prepoznatljiv sjetni glas tanga u Buenos Ajresu u Argentini."
+  },
+  "et-culture-030": {
+    "statBadge": "SON CUBANO I MAMBO",
+    "clue": "Karipsko ostrvo koje je kolijevka mamba, cha-cha-cha i ritmova iz kojih je nastala moderna salsa — poznato i po starim automobilima iz 1950-ih duž živopisnih kolonijalnih trgova.",
+    "fact": "Šareni kolonijalni trgovi Stare Havane na Kubi potiču iz ranih 1500-ih, kada je luka služila kao okupljalište španske flote s blagom."
+  },
+  "et-culture-031": {
+    "statBadge": "KOLIJEVKA REGGAE MUZIKE",
+    "clue": "Studiji u Kingstonu na ovom karipskom ostrvu iznjedrili su ska, rocksteady, dub i reggae — muzički žanr koji je UNESCO uvrstio u nematerijalnu kulturnu baštinu.",
+    "fact": "Iako ima manje od 3 miliona stanovnika, Jamajka je ostvarila izuzetan udio svjetskih i olimpijskih rekorda u sprintu."
+  },
+  "et-culture-032": {
+    "statBadge": "OBELISCI AKSUM I BUNA",
+    "clue": "Drevni Aksum podigao je ovdje visoke isklesane granitne stele i kovao zlatnike, a porodice i danas prže zelena zrna na žaru tokom tradicionalne ceremonije kafe buna.",
+    "fact": "Crkve u Lalibeli iz 12. vijeka na sjeveru Etiopije isklesane su odozgo nadole iz jednog jedinog masivnog bloka vulkanske stijene."
+  },
+  "et-culture-033": {
+    "statBadge": "RUKOPISI IZ TIMBUKTUA",
+    "clue": "U 14. vijeku car Mansa Musa vladao je ovdje zlatom bogatim carstvom čije je saharsko središte Timbuktu sačuvalo stotine hiljada srednjovjekovnih naučnih rukopisa.",
+    "fact": "Džamija Sankore i okolne biblioteke u Timbuktuu u Maliju na vrhuncu su podučavale astronomiju, pravo, poeziju i medicinu desetinama hiljada studenata."
+  },
+  "et-culture-034": {
+    "statBadge": "TKANINA KENTE I 1957.",
+    "clue": "Poznata po ručno tkanoj geometrijskoj tkanini kente i historijskom kraljevstvu Ašanti, ova zapadnoafrička država postala je prva podsaharska kolonija koja je stekla nezavisnost 1957. godine.",
+    "fact": "Svaka šara i boja u tradicionalnom tkanju kente u Gani nosi određenu poslovicu, historijski događaj ili moralnu poruku."
+  },
+  "et-culture-035": {
+    "statBadge": "NOK I BENINSKE BRONZE",
+    "clue": "Skulpture od terakote kulture Nok (~500. p. n. e.) i složene kraljevske mesingane ploče livene metodom izgubljenog voska iz historijskog kraljevstva Edo potekle su iz ove zapadnoafričke zemlje.",
+    "fact": "Terakote kulture Nok u Nigeriji najranije su poznate figurativne skulpture u prirodnoj veličini u podsaharskoj Africi."
+  },
+  "et-culture-036": {
+    "statBadge": "VODENI FESTIVAL SONGKRAN",
+    "clue": "Jedina država jugoistočne Azije koju Evropa nikada nije kolonizovala slavi svoju aprilsku Novu godinu Songkran veselim prskanjem vodom na ulicama širom zemlje.",
+    "fact": "Kraljevi Mongkut i Chulalongkorn modernizovali su diplomatiju i željeznice u 19. vijeku, očuvavši nezavisnost Sijama (današnjeg Tajlanda) između britanskog i francuskog carstva."
+  },
+  "et-culture-037": {
+    "statBadge": "LUTKARSTVO NA VODI I PHỞ",
+    "clue": "Poljoprivrednici u poplavljenoj delti Crvene rijeke osmislili su tradicionalno lutkarstvo na vodi (Múa rối nước) prije više od 1.000 godina u postojbini aromatične supe phở.",
+    "fact": "Lutkari u Vijetnamu stoje do pojasa u vodi iza bambusovog paravana koristeći potopljene drvene štapove i konce kako bi lakirani zmajevi i plesači klizili po površini vode."
+  },
+  "et-culture-038": {
+    "statBadge": "RIŽINE TERASE STARE 2.000 GOD.",
+    "clue": "U planinama Cordillera preci naroda Ifugao ručno su prije 2.000 godina isklesali prostrane rižine terase od kamena i blata, uz drevno pismo baybayin.",
+    "fact": "Visokoplaninske terase naroda Ifugao na Filipinima napajaju se drevnom zajedničkom mrežom navodnjavanja koja koristi izvore planinskih prašuma."
+  },
+  "et-culture-039": {
+    "statBadge": "HAKA I MAORSKO NASLIJEĐE",
+    "clue": "Polinezijski moreplovci preplovili su Pacifik u dvotrupnim kanuima waka kako bi naselili ova ostrva, stvorivši ceremonijalni ples haka i umjetnost tetoviranja ta moko.",
+    "fact": "Maori su stigli oko 1250–1300. godine n. e., čineći Aotearou (Novi Zeland) jednim od posljednjih velikih kopnenih područja na Zemlji koje su naselili ljudi."
+  },
+  "et-culture-040": {
+    "statBadge": "SAKSOFON I TINTIN",
+    "clue": "U Dinantu je Adolphe Sax 1840-ih izumio saksofon — prije nego što je Brisel postao prijestolnica secesije i strip-klasika poput 'Avantura Tintina' i 'Štrumpfova'.",
+    "fact": "Brisel u Belgiji čak ima i Rutu stripa sa više od 60 velikih murala oslikanih na fasadama gradskih zgrada."
+  }
+}

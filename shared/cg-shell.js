@@ -143,19 +143,32 @@
     var BG_ORDER = ['stars', 'editorial', 'charcoal', 'sepia', 'oled', 'grain', 'slate'];
 
     var ACCENT_PALETTE = [
-        { hex: '#e4572e', name: 'Ember' },
-        { hex: '#c73e1d', name: 'Burnt Orange' },
-        { hex: '#0f766e', name: 'Jade' },
-        { hex: '#1d4ed8', name: 'Ultramarine' },
-        { hex: '#6d28d9', name: 'Amethyst' },
-        { hex: '#b91c1c', name: 'Crimson' },
-        { hex: '#0e7490', name: 'Teal Ink' },
-        { hex: '#a16207', name: 'Brass' },
-        { hex: '#334155', name: 'Graphite' },
-        { hex: '#be185d', name: 'Magenta' },
-        { hex: '#4d7c0f', name: 'Chartreuse' },
-        { hex: '#7c2d12', name: 'Espresso' }
+        { hex: '#e4572e', name: 'Ember', key: 'shell.accent.ember' },
+        { hex: '#c73e1d', name: 'Burnt Orange', key: 'shell.accent.burnt_orange' },
+        { hex: '#0f766e', name: 'Jade', key: 'shell.accent.jade' },
+        { hex: '#1d4ed8', name: 'Ultramarine', key: 'shell.accent.ultramarine' },
+        { hex: '#6d28d9', name: 'Amethyst', key: 'shell.accent.amethyst' },
+        { hex: '#b91c1c', name: 'Crimson', key: 'shell.accent.crimson' },
+        { hex: '#0e7490', name: 'Teal Ink', key: 'shell.accent.teal_ink' },
+        { hex: '#a16207', name: 'Brass', key: 'shell.accent.brass' },
+        { hex: '#334155', name: 'Graphite', key: 'shell.accent.graphite' },
+        { hex: '#be185d', name: 'Magenta', key: 'shell.accent.magenta' },
+        { hex: '#4d7c0f', name: 'Chartreuse', key: 'shell.accent.chartreuse' },
+        { hex: '#7c2d12', name: 'Espresso', key: 'shell.accent.espresso' }
     ];
+
+    function t(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        var out = fallback !== undefined ? String(fallback) : String(key);
+        if (params && typeof params === 'object') {
+            out = out.replace(/\{([a-zA-Z0-9_.-]+)\}/g, function (m, k) {
+                return params[k] !== undefined ? String(params[k]) : m;
+            });
+        }
+        return out;
+    }
 
     var VALID_RADIUS = ['sharp', 'soft', 'round'];
     var VALID_DENSITY = ['compact', 'cozy', 'spacious'];
@@ -1006,15 +1019,19 @@
     var popoverEl = null;
     var activeThemeBtn = null;
     var popoverListenersBound = false;
+    var i18nBound = false;
 
     function syncMuteButtons() {
         var btns = document.querySelectorAll('.cg-mute-btn');
+        var label = sfxMuted
+            ? t('shell.unmuteSfx', 'Unmute sound effects')
+            : t('shell.muteSfx', 'Mute sound effects');
         for (var i = 0; i < btns.length; i++) {
             var btn = btns[i];
             btn.innerHTML = sfxMuted ? SVG_VOL_OFF : SVG_VOL_ON;
             btn.setAttribute('aria-pressed', String(!sfxMuted));
-            btn.title = sfxMuted ? 'Unmute sound effects' : 'Mute sound effects';
-            btn.setAttribute('aria-label', btn.title);
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
             btn.classList.toggle('active', false);
         }
     }
@@ -1029,8 +1046,111 @@
             slider.style.setProperty('--cg-vol-pct', pct + '%');
         }
         if (valEl) {
-            valEl.textContent = sfxMuted ? 'Muted' : (pct + '%');
+            valEl.textContent = sfxMuted ? t('shell.muted', 'Muted') : (pct + '%');
             valEl.classList.toggle('is-muted', sfxMuted);
+        }
+    }
+
+    function syncPopoverI18n() {
+        if (!popoverEl) return;
+        popoverEl.setAttribute('aria-label', t('shell.themePicker', 'Theme Quick-Picker'));
+        var titleEl = popoverEl.querySelector('.cg-popover-title');
+        if (titleEl) titleEl.textContent = t('shell.themeStudio', 'Theme Studio');
+        var closeBtn = popoverEl.querySelector('.cg-popover-close');
+        if (closeBtn) closeBtn.setAttribute('aria-label', t('shell.closeThemePicker', 'Close theme picker'));
+
+        var lblMap = [
+            ['[data-cg-pop-lbl="bg"]', 'shell.background', 'Background'],
+            ['[data-cg-pop-lbl="accent"]', 'shell.accent', 'Accent'],
+            ['[data-cg-pop-lbl="corners"]', 'shell.corners', 'Corners'],
+            ['[data-cg-pop-lbl="motion"]', 'shell.motion', 'Motion'],
+            ['[data-cg-pop-lbl="lang"]', 'shell.language', 'Language'],
+            ['[data-cg-pop-lbl="volume"]', 'shell.volume', 'Volume']
+        ];
+        for (var li = 0; li < lblMap.length; li++) {
+            var el = popoverEl.querySelector(lblMap[li][0]);
+            if (el) el.textContent = t(lblMap[li][1], lblMap[li][2]);
+        }
+
+        var bgChips = popoverEl.querySelectorAll('.cg-bg-chip');
+        for (var bi = 0; bi < bgChips.length; bi++) {
+            var bgKey = bgChips[bi].dataset.bg;
+            var info = BG_THEMES[bgKey];
+            var lblSpan = bgChips[bi].querySelector('.cg-bg-chip-label');
+            if (info && lblSpan) {
+                lblSpan.textContent = t('shell.bg.' + bgKey, info.label);
+            }
+        }
+
+        var accDots = popoverEl.querySelectorAll('.cg-accent-dot');
+        for (var ai = 0; ai < accDots.length; ai++) {
+            var acc = ACCENT_PALETTE[ai];
+            if (acc) {
+                var accName = t(acc.key, acc.name);
+                accDots[ai].title = accName;
+                accDots[ai].setAttribute('aria-label', t('shell.accentAria', 'Accent {name}', { name: accName }));
+            }
+        }
+
+        var radBtns = popoverEl.querySelectorAll('[data-cg-radius]');
+        for (var ri = 0; ri < radBtns.length; ri++) {
+            var rad = radBtns[ri].dataset.cgRadius;
+            var fallbackRad = rad.charAt(0).toUpperCase() + rad.slice(1);
+            radBtns[ri].textContent = t('shell.radius.' + rad, fallbackRad);
+        }
+
+        var motBtns = popoverEl.querySelectorAll('[data-cg-motion]');
+        for (var mi = 0; mi < motBtns.length; mi++) {
+            var m = motBtns[mi].dataset.cgMotion;
+            motBtns[mi].textContent = m === 'on' ? t('shell.on', 'On') : t('shell.off', 'Off');
+        }
+
+        var langBtns = popoverEl.querySelectorAll('[data-cg-pop-lang]');
+        for (var gi = 0; gi < langBtns.length; gi++) {
+            var code = langBtns[gi].getAttribute('data-cg-pop-lang');
+            langBtns[gi].title = code === 'bs' ? t('shell.langBs', 'Bosnian') : t('shell.langEn', 'English');
+        }
+
+        var volSlider = popoverEl.querySelector('.cg-volume-slider');
+        if (volSlider) {
+            volSlider.setAttribute('aria-label', t('shell.masterVolume', 'Master volume'));
+        }
+        syncVolumeUI();
+    }
+
+    function syncShellI18n() {
+        syncMuteButtons();
+
+        var themeBtns = document.querySelectorAll('.cg-theme-btn');
+        var pickerLabel = t('shell.themePicker', 'Theme Quick-Picker');
+        for (var i = 0; i < themeBtns.length; i++) {
+            themeBtns[i].title = pickerLabel;
+            themeBtns[i].setAttribute('aria-label', pickerLabel);
+        }
+
+        var hubBtns = document.querySelectorAll('.cg-hub-btn');
+        var hubTitle = t('shell.backToHubTitle', 'Back to Chromium Games Hub');
+        var hubAria = t('shell.backToHub', 'Back to Hub');
+        var hubText = t('shell.hub', 'Hub');
+        for (var j = 0; j < hubBtns.length; j++) {
+            hubBtns[j].title = hubTitle;
+            hubBtns[j].setAttribute('aria-label', hubAria);
+            var lbl = hubBtns[j].querySelector('.cg-hub-label');
+            if (lbl) lbl.textContent = hubText;
+        }
+
+        syncPopoverI18n();
+        syncPopoverUI();
+    }
+
+    function bindI18nListener() {
+        if (i18nBound) return;
+        if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+            i18nBound = true;
+            if (window.CG && !window.CG.i18n) {
+                window.CG.i18n = window.CGI18n;
+            }
+            window.CGI18n.onLangChange(syncShellI18n);
         }
     }
 
@@ -1052,6 +1172,13 @@
         for (var m = 0; m < radiusBtns.length; m++) {
             radiusBtns[m].classList.toggle('active', radiusBtns[m].dataset.cgRadius === personal.radius);
         }
+        var curLang = (window.CGI18n && typeof window.CGI18n.getLang === 'function') ? window.CGI18n.getLang() : 'en';
+        var langBtns = popoverEl.querySelectorAll('[data-cg-pop-lang]');
+        for (var l = 0; l < langBtns.length; l++) {
+            var activeLang = langBtns[l].getAttribute('data-cg-pop-lang') === curLang;
+            langBtns[l].classList.toggle('active', activeLang);
+            langBtns[l].setAttribute('aria-pressed', String(activeLang));
+        }
         syncVolumeUI();
     }
 
@@ -1065,22 +1192,23 @@
 
     function buildThemePopover() {
         if (popoverEl) return popoverEl;
+        bindI18nListener();
         var pop = document.createElement('div');
         pop.className = 'cg-theme-popover';
         pop.id = 'cg-theme-popover';
         pop.setAttribute('role', 'dialog');
-        pop.setAttribute('aria-label', 'Theme Quick-Picker');
+        pop.setAttribute('aria-label', t('shell.themePicker', 'Theme Quick-Picker'));
 
         var head = document.createElement('div');
         head.className = 'cg-popover-head';
         var title = document.createElement('div');
         title.className = 'cg-popover-title';
-        title.textContent = 'Theme Studio';
+        title.textContent = t('shell.themeStudio', 'Theme Studio');
         var closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'cg-popover-close';
-        closeBtn.setAttribute('aria-label', 'Close theme picker');
-        closeBtn.textContent = '×';
+        closeBtn.setAttribute('aria-label', t('shell.closeThemePicker', 'Close theme picker'));
+        closeBtn.textContent = '\u00D7';
         closeBtn.addEventListener('click', function () {
             closeThemePopover();
             sfx('close');
@@ -1093,7 +1221,8 @@
         var bgSec = document.createElement('div');
         var bgLbl = document.createElement('div');
         bgLbl.className = 'cg-popover-label';
-        bgLbl.textContent = 'Background';
+        bgLbl.setAttribute('data-cg-pop-lbl', 'bg');
+        bgLbl.textContent = t('shell.background', 'Background');
         var bgGrid = document.createElement('div');
         bgGrid.className = 'cg-bg-grid';
 
@@ -1108,7 +1237,8 @@
                 sw.className = 'cg-bg-swatch';
                 sw.style.background = info.swatch;
                 var lbl = document.createElement('span');
-                lbl.textContent = info.label;
+                lbl.className = 'cg-bg-chip-label';
+                lbl.textContent = t('shell.bg.' + bgKey, info.label);
                 chip.appendChild(sw);
                 chip.appendChild(lbl);
                 chip.addEventListener('click', function () {
@@ -1126,18 +1256,20 @@
         var accSec = document.createElement('div');
         var accLbl = document.createElement('div');
         accLbl.className = 'cg-popover-label';
-        accLbl.textContent = 'Accent';
+        accLbl.setAttribute('data-cg-pop-lbl', 'accent');
+        accLbl.textContent = t('shell.accent', 'Accent');
         var accGrid = document.createElement('div');
         accGrid.className = 'cg-accent-grid';
 
         for (var j = 0; j < ACCENT_PALETTE.length; j++) {
             (function (acc) {
+                var accName = t(acc.key, acc.name);
                 var dot = document.createElement('button');
                 dot.type = 'button';
                 dot.className = 'cg-accent-dot';
                 dot.dataset.hex = acc.hex;
-                dot.title = acc.name;
-                dot.setAttribute('aria-label', 'Accent ' + acc.name);
+                dot.title = accName;
+                dot.setAttribute('aria-label', t('shell.accentAria', 'Accent {name}', { name: accName }));
                 dot.style.background = acc.hex;
                 dot.addEventListener('click', function () {
                     setTheme({ accent: acc.hex });
@@ -1150,13 +1282,14 @@
         accSec.appendChild(accGrid);
         pop.appendChild(accSec);
 
-        // Radius & Motion quick row
+        // Radius & Motion quick rows
         var radRow = document.createElement('div');
         radRow.className = 'cg-popover-row';
         var radLbl = document.createElement('div');
         radLbl.className = 'cg-popover-label';
+        radLbl.setAttribute('data-cg-pop-lbl', 'corners');
         radLbl.style.marginBottom = '0';
-        radLbl.textContent = 'Corners';
+        radLbl.textContent = t('shell.corners', 'Corners');
         var radSeg = document.createElement('div');
         radSeg.className = 'cg-mini-seg';
         ['sharp', 'soft', 'round'].forEach(function (rad) {
@@ -1164,7 +1297,7 @@
             b.type = 'button';
             b.className = 'cg-mini-seg-btn';
             b.dataset.cgRadius = rad;
-            b.textContent = rad.charAt(0).toUpperCase() + rad.slice(1);
+            b.textContent = t('shell.radius.' + rad, rad.charAt(0).toUpperCase() + rad.slice(1));
             b.addEventListener('click', function () {
                 setTheme({ radius: rad });
                 sfx('click');
@@ -1179,8 +1312,9 @@
         motRow.className = 'cg-popover-row';
         var motLbl = document.createElement('div');
         motLbl.className = 'cg-popover-label';
+        motLbl.setAttribute('data-cg-pop-lbl', 'motion');
         motLbl.style.marginBottom = '0';
-        motLbl.textContent = 'Motion';
+        motLbl.textContent = t('shell.motion', 'Motion');
         var motSeg = document.createElement('div');
         motSeg.className = 'cg-mini-seg';
         ['on', 'off'].forEach(function (m) {
@@ -1188,7 +1322,7 @@
             b.type = 'button';
             b.className = 'cg-mini-seg-btn';
             b.dataset.cgMotion = m;
-            b.textContent = m === 'on' ? 'On' : 'Off';
+            b.textContent = m === 'on' ? t('shell.on', 'On') : t('shell.off', 'Off');
             b.addEventListener('click', function () {
                 setTheme({ motion: m });
                 sfx('click');
@@ -1199,6 +1333,40 @@
         motRow.appendChild(motSeg);
         pop.appendChild(motRow);
 
+        // Language row (shown whenever CGI18n runtime is loaded)
+        if (window.CGI18n && typeof window.CGI18n.setLang === 'function') {
+            var langRow = document.createElement('div');
+            langRow.className = 'cg-popover-row';
+            var langLbl = document.createElement('div');
+            langLbl.className = 'cg-popover-label';
+            langLbl.setAttribute('data-cg-pop-lbl', 'lang');
+            langLbl.style.marginBottom = '0';
+            langLbl.textContent = t('shell.language', 'Language');
+            var langSeg = document.createElement('div');
+            langSeg.className = 'cg-mini-seg';
+            [
+                { code: 'en', label: 'EN', titleKey: 'shell.langEn', fallback: 'English' },
+                { code: 'bs', label: 'BS', titleKey: 'shell.langBs', fallback: 'Bosnian' }
+            ].forEach(function (item) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'cg-mini-seg-btn';
+                b.setAttribute('data-cg-pop-lang', item.code);
+                b.title = t(item.titleKey, item.fallback);
+                b.textContent = item.label;
+                b.addEventListener('click', function () {
+                    if (window.CGI18n && typeof window.CGI18n.setLang === 'function') {
+                        window.CGI18n.setLang(item.code);
+                    }
+                    sfx('click');
+                });
+                langSeg.appendChild(b);
+            });
+            langRow.appendChild(langLbl);
+            langRow.appendChild(langSeg);
+            pop.appendChild(langRow);
+        }
+
         // Master Volume slider
         var volSec = document.createElement('div');
         volSec.className = 'cg-volume-sec';
@@ -1206,8 +1374,9 @@
         volHead.className = 'cg-popover-row';
         var volLbl = document.createElement('div');
         volLbl.className = 'cg-popover-label';
+        volLbl.setAttribute('data-cg-pop-lbl', 'volume');
         volLbl.style.marginBottom = '0';
-        volLbl.textContent = 'Volume';
+        volLbl.textContent = t('shell.volume', 'Volume');
         var volVal = document.createElement('span');
         volVal.className = 'cg-volume-val';
         volHead.appendChild(volLbl);
@@ -1220,7 +1389,7 @@
         volSlider.max = '100';
         volSlider.step = '1';
         volSlider.value = String(Math.round(masterVolume * 100));
-        volSlider.setAttribute('aria-label', 'Master volume');
+        volSlider.setAttribute('aria-label', t('shell.masterVolume', 'Master volume'));
         volSlider.addEventListener('input', function () {
             var nextVol = clamp(parseFloat(volSlider.value) / 100, 0, 1);
             if (sfxMuted && nextVol > 0) {
@@ -1279,11 +1448,12 @@
         }
 
         if (container.dataset.cgMounted === '1') {
-            syncMuteButtons();
-            syncPopoverUI();
+            bindI18nListener();
+            syncShellI18n();
             return container;
         }
         container.dataset.cgMounted = '1';
+        bindI18nListener();
 
         if (Array.isArray(cfg.extraButtons)) {
             for (var i = 0; i < cfg.extraButtons.length; i++) {
@@ -1294,7 +1464,7 @@
                 extraBtn.className = item.className || (item.label ? 'cg-pill-btn' : 'cg-icon-btn');
                 if (item.id) extraBtn.id = item.id;
                 if (item.title) extraBtn.title = item.title;
-                extraBtn.setAttribute('aria-label', item.ariaLabel || item.title || item.label || 'Action');
+                extraBtn.setAttribute('aria-label', item.ariaLabel || item.title || item.label || t('shell.action', 'Action'));
                 if (item.iconHtml) {
                     extraBtn.innerHTML = item.iconHtml + (item.label ? ' <span>' + item.label + '</span>' : '');
                 } else if (item.label) {
@@ -1305,6 +1475,10 @@
                 }
                 container.appendChild(extraBtn);
             }
+        }
+
+        if (cfg.langSwitcher !== false && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function' && !container.querySelector('.cg-lang-switcher')) {
+            container.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'topbar' }));
         }
 
         if (cfg.muteToggle !== false && !container.querySelector('.cg-mute-btn')) {
@@ -1322,8 +1496,9 @@
             var themeBtn = document.createElement('button');
             themeBtn.type = 'button';
             themeBtn.className = 'cg-icon-btn cg-theme-btn';
-            themeBtn.title = 'Theme Quick-Picker';
-            themeBtn.setAttribute('aria-label', 'Theme Quick-Picker');
+            var pickerLbl = t('shell.themePicker', 'Theme Quick-Picker');
+            themeBtn.title = pickerLbl;
+            themeBtn.setAttribute('aria-label', pickerLbl);
             themeBtn.setAttribute('aria-expanded', 'false');
             themeBtn.innerHTML = SVG_PALETTE;
             themeBtn.addEventListener('click', function (e) {
@@ -1334,6 +1509,7 @@
                 pop.classList.toggle('open', opening);
                 themeBtn.setAttribute('aria-expanded', String(opening));
                 if (opening) {
+                    syncPopoverI18n();
                     syncPopoverUI();
                     sfx('open');
                 } else {
@@ -1347,13 +1523,13 @@
             var hub = document.createElement('a');
             hub.className = 'cg-pill-btn cg-hub-btn';
             hub.href = cfg.hubHref || '../index.html';
-            hub.title = 'Back to Chromium Games Hub';
-            hub.setAttribute('aria-label', 'Back to Hub');
-            hub.innerHTML = SVG_HUB + '<span class="cg-hub-label">Hub</span>';
+            hub.title = t('shell.backToHubTitle', 'Back to Chromium Games Hub');
+            hub.setAttribute('aria-label', t('shell.backToHub', 'Back to Hub'));
+            hub.innerHTML = SVG_HUB + '<span class="cg-hub-label">' + t('shell.hub', 'Hub') + '</span>';
             container.appendChild(hub);
         }
 
-        syncMuteButtons();
+        syncShellI18n();
         return container;
     }
 
@@ -1449,6 +1625,7 @@
     function onReady() {
         applyPersonalToDOM();
         ensureBackdrop();
+        bindI18nListener();
 
         if (!document.body.hasAttribute('data-cg-no-stars')) {
             initStars('auto');
@@ -1503,6 +1680,7 @@
         toast: toast,
         initStars: initStars,
         mountActions: mountActions,
+        i18n: window.CGI18n || null,
         PALETTE: ACCENT_PALETTE,
         THEMES: BG_THEMES
     };
