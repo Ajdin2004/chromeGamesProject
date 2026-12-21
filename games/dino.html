@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Chrome Dino · Custom Studio</title>
+    <title data-i18n="dino.pageTitle">Chrome Dino · Custom Studio</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/dino.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -229,82 +232,82 @@
 </head>
 <body data-cg-no-stars="1">
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill">Score <strong id="scoreDisplay">0</strong></div>
-        <div class="cg-hud-pill">Best <strong id="highDisplay">0</strong></div>
-        <div class="cg-hud-pill">Spd <strong id="speedDisplay">1.0x</strong></div>
-        <div class="cg-hud-pill" id="grazePill" style="display:none;">Graze <strong id="grazeDisplay">x1</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="dino.spd">Spd</span> <strong id="speedDisplay">1.0x</strong></div>
+        <div class="cg-hud-pill" id="grazePill" style="display:none;"><span data-i18n="dino.graze">Graze</span> <strong id="grazeDisplay">x1</strong></div>
     </div>
 
     <div class="cg-hud-bl dino-touch-hints">
-        <div class="cg-hud-pill dino-touch-pill"><i class="fa-solid fa-arrow-down"></i> Left Half: Duck</div>
-        <div class="cg-hud-pill dino-touch-pill"><i class="fa-solid fa-arrow-up"></i> Right Half: Jump</div>
+        <div class="cg-hud-pill dino-touch-pill" data-i18n-html="dino.touchDuck"><i class="fa-solid fa-arrow-down"></i> Left Half: Duck</div>
+        <div class="cg-hud-pill dino-touch-pill" data-i18n-html="dino.touchJump"><i class="fa-solid fa-arrow-up"></i> Right Half: Jump</div>
     </div>
 
     <div class="game-wrapper" id="gameWrapper">
-        <canvas id="gameCanvas" aria-label="Chrome Dino game canvas"></canvas>
+        <canvas id="gameCanvas" aria-label="Chrome Dino game canvas" data-i18n-aria="dino.canvasAria"></canvas>
     </div>
 
     <!-- Custom Dino Studio Overlay -->
-    <div id="editorOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Custom Dino Studio">
+    <div id="editorOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Custom Dino Studio" data-i18n-aria="dino.studioAria">
         <div class="cg-card editor-card">
             <div class="editor-head">
-                <div class="cg-card-title"><i class="fa-solid fa-palette"></i> Dino Studio</div>
-                <button type="button" id="closeEditorBtn" class="cg-popover-close" aria-label="Close Studio">&times;</button>
+                <div class="cg-card-title" data-i18n-html="dino.studioTitle"><i class="fa-solid fa-palette"></i> Dino Studio</div>
+                <button type="button" id="closeEditorBtn" class="cg-popover-close" aria-label="Close Studio" data-i18n-aria="dino.closeStudioAria">&times;</button>
             </div>
             <div class="preset-row">
-                <span class="preset-label">Presets</span>
-                <button type="button" id="presetClassicBtn" class="cg-mini-seg-btn">Classic</button>
-                <button type="button" id="presetCyberBtn" class="cg-mini-seg-btn">Cyber</button>
-                <button type="button" id="presetGhostBtn" class="cg-mini-seg-btn">Ghost</button>
+                <span class="preset-label" data-i18n="dino.presets">Presets</span>
+                <button type="button" id="presetClassicBtn" class="cg-mini-seg-btn" data-i18n="dino.presetClassic">Classic</button>
+                <button type="button" id="presetCyberBtn" class="cg-mini-seg-btn" data-i18n="dino.presetCyber">Cyber</button>
+                <button type="button" id="presetGhostBtn" class="cg-mini-seg-btn" data-i18n="dino.presetGhost">Ghost</button>
             </div>
             <div class="editor-toolbar">
-                <button type="button" id="btnFrame0" class="tool-btn active">Frame 1</button>
-                <button type="button" id="btnFrame1" class="tool-btn">Frame 2</button>
-                <button type="button" id="btnCopy" class="tool-btn"><i class="fa-solid fa-copy"></i> Mirror</button>
+                <button type="button" id="btnFrame0" class="tool-btn active" data-i18n="dino.frame1">Frame 1</button>
+                <button type="button" id="btnFrame1" class="tool-btn" data-i18n="dino.frame2">Frame 2</button>
+                <button type="button" id="btnCopy" class="tool-btn" data-i18n-html="dino.mirror"><i class="fa-solid fa-copy"></i> Mirror</button>
             </div>
             <div class="editor-toolbar">
-                <button type="button" id="btnBrush" class="tool-btn active"><i class="fa-solid fa-paintbrush"></i> Brush</button>
-                <button type="button" id="btnEraser" class="tool-btn"><i class="fa-solid fa-eraser"></i> Eraser</button>
-                <button type="button" id="clearDinoBtn" class="tool-btn danger" title="Clear Grid"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" id="btnBrush" class="tool-btn active" data-i18n-html="dino.brush"><i class="fa-solid fa-paintbrush"></i> Brush</button>
+                <button type="button" id="btnEraser" class="tool-btn" data-i18n-html="dino.eraser"><i class="fa-solid fa-eraser"></i> Eraser</button>
+                <button type="button" id="clearDinoBtn" class="tool-btn danger" title="Clear Grid" data-i18n-title="dino.clearGridTitle"><i class="fa-solid fa-trash"></i></button>
             </div>
             <div class="pixel-grid-wrap">
                 <div id="pixelGrid" class="pixel-grid"></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" id="saveDinoBtn" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Save &amp; Run</button>
+                <button type="button" id="saveDinoBtn" class="cg-btn-primary" style="flex:1;" data-i18n-html="dino.saveRun"><i class="fa-solid fa-play"></i> Save &amp; Run</button>
             </div>
         </div>
     </div>
 
     <!-- Pause Overlay -->
-    <div id="pauseOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Paused">
+    <div id="pauseOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Paused" data-i18n-aria="arcade.paused">
         <div class="cg-card">
-            <div class="cg-card-title">Paused</div>
-            <div class="cg-card-sub">Take a breather before the next cactus cluster.</div>
+            <div class="cg-card-title" data-i18n="arcade.paused">Paused</div>
+            <div class="cg-card-sub" data-i18n="dino.pauseSub">Take a breather before the next cactus cluster.</div>
             <div class="cg-btn-row">
-                <button type="button" id="resumeBtn" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button type="button" id="restartPauseBtn" class="cg-btn-ghost"><i class="fa-solid fa-rotate-right"></i> Restart</button>
-                <button type="button" id="pauseOpenEditorBtn" class="cg-btn-ghost"><i class="fa-solid fa-palette"></i> Studio</button>
+                <button type="button" id="resumeBtn" class="cg-btn-primary" style="flex:1;" data-i18n-html="dino.resumeIcon"><i class="fa-solid fa-play"></i> Resume</button>
+                <button type="button" id="restartPauseBtn" class="cg-btn-ghost" data-i18n-html="dino.restartIcon"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+                <button type="button" id="pauseOpenEditorBtn" class="cg-btn-ghost" data-i18n-html="dino.studioIcon"><i class="fa-solid fa-palette"></i> Studio</button>
             </div>
         </div>
     </div>
 
     <!-- Help Overlay -->
-    <div id="helpOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+    <div id="helpOverlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play" data-i18n-aria="arcade.howToPlay">
         <div class="cg-card">
             <div class="editor-head">
-                <div class="cg-card-title">Chrome Dino · Controls</div>
-                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help">&times;</button>
+                <div class="cg-card-title" data-i18n="dino.helpTitle">Chrome Dino · Controls</div>
+                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help" data-i18n-aria="dino.closeHelpAria">&times;</button>
             </div>
             <div class="help-list">
-                <div class="help-row"><span>Jump (hold for higher)</span><span class="help-key">Space / ↑ / Tap Right</span></div>
-                <div class="help-row"><span>Duck / Fast-Fall</span><span class="help-key">↓ / Swipe / Tap Left</span></div>
-                <div class="help-row"><span>Pause / Resume</span><span class="help-key">P / Esc</span></div>
-                <div class="help-row"><span>Near-Miss Graze</span><span class="help-key">+15 × Streak</span></div>
-                <div class="help-row"><span>Milestone Burst</span><span class="help-key">Every 100 / 500 pts</span></div>
+                <div class="help-row"><span data-i18n="dino.helpJump">Jump (hold for higher)</span><span class="help-key" data-i18n="dino.helpJumpKey">Space / ↑ / Tap Right</span></div>
+                <div class="help-row"><span data-i18n="dino.helpDuck">Duck / Fast-Fall</span><span class="help-key" data-i18n="dino.helpDuckKey">↓ / Swipe / Tap Left</span></div>
+                <div class="help-row"><span data-i18n="dino.helpPause">Pause / Resume</span><span class="help-key" data-i18n="dino.helpPauseKey">P / Esc</span></div>
+                <div class="help-row"><span data-i18n="dino.helpGraze">Near-Miss Graze</span><span class="help-key" data-i18n="dino.helpGrazeKey">+15 × Streak</span></div>
+                <div class="help-row"><span data-i18n="dino.helpMilestone">Milestone Burst</span><span class="help-key" data-i18n="dino.helpMilestoneKey">Every 100 / 500 pts</span></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;">Got it</button>
+                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;" data-i18n="arcade.gotIt">Got it</button>
             </div>
         </div>
     </div>

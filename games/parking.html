@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Parking Mania</title>
+    <title data-i18n="parking.pageTitle">Parking Mania</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/parking.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -601,21 +604,21 @@
 <body data-cg-no-stars="1">
     <!-- Top-Left HUD -->
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill">Lvl <strong id="levelDisplay">1</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="parking.hud.lvl">Lvl</span> <strong id="levelDisplay">1</strong></div>
         <div class="cg-hud-pill"><strong id="timerDisplay">0.0s</strong> <span id="starsDisplay" style="color:#facc15;">★★★</span></div>
-        <button type="button" class="cg-hud-pill hud-gear-pill" id="hudGearBtn" title="Toggle Drive / Reverse (Q)">Gear <strong id="gearDisplay">D</strong></button>
-        <div class="cg-hud-pill hud-desktop-only">Best <strong id="bestDisplay">0</strong></div>
+        <button type="button" class="cg-hud-pill hud-gear-pill" id="hudGearBtn" title="Toggle Drive / Reverse (Q)" data-i18n-title="parking.hud.gearTitle"><span data-i18n="parking.hud.gear">Gear</span> <strong id="gearDisplay">D</strong></button>
+        <div class="cg-hud-pill hud-desktop-only"><span data-i18n="parking.hud.best">Best</span> <strong id="bestDisplay">0</strong></div>
         <div class="cg-hud-pill hud-desktop-only"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
     </div>
 
     <!-- Single Compact Mobile Burger Button (<= 780px) -->
-    <button type="button" class="pm-burger-btn" id="mobileMenuBtn" aria-label="Open Game Menu" aria-expanded="false">
+    <button type="button" class="pm-burger-btn" id="mobileMenuBtn" aria-label="Open Game Menu" data-i18n-aria="parking.aria.openMenu" aria-expanded="false">
         <i class="fa-solid fa-bars"></i>
     </button>
 
     <!-- Main Game Canvas -->
     <div class="game-wrapper" id="gameWrapper">
-        <canvas id="gameCanvas" aria-label="Parking Mania canvas"></canvas>
+        <canvas id="gameCanvas" aria-label="Parking Mania canvas" data-i18n-aria="parking.aria.canvas"></canvas>
     </div>
 
     <!-- Touch Controls Dock (Compact, non-blocking) -->
@@ -626,29 +629,29 @@
                 <div class="steer-gauge-thumb" id="steerGaugeThumb"></div>
             </div>
             <div class="touch-row">
-                <button type="button" class="pm-touch-btn steer-btn" id="tLeft" aria-label="Steer Left"><i class="fa-solid fa-rotate-left"></i></button>
-                <button type="button" class="pm-touch-btn steer-btn" id="tRight" aria-label="Steer Right"><i class="fa-solid fa-rotate-right"></i></button>
+                <button type="button" class="pm-touch-btn steer-btn" id="tLeft" aria-label="Steer Left" data-i18n-aria="parking.aria.steerLeft"><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" class="pm-touch-btn steer-btn" id="tRight" aria-label="Steer Right" data-i18n-aria="parking.aria.steerRight"><i class="fa-solid fa-rotate-right"></i></button>
             </div>
         </div>
         <div class="touch-cluster" style="align-items:flex-end;">
             <div class="touch-row">
-                <button type="button" class="pm-touch-btn gear-btn" id="tGear" aria-label="Toggle Gear Drive or Reverse">D</button>
-                <button type="button" class="pm-touch-btn util-btn" id="tHand" aria-label="Handbrake" title="Handbrake"><i class="fa-solid fa-hand"></i></button>
-                <button type="button" class="pm-touch-btn pedal-btn pedal-brake" id="tBrake" aria-label="Brake or Reverse"><i class="fa-solid fa-caret-down"></i><span id="tBrakeLabel">BRK/R</span></button>
-                <button type="button" class="pm-touch-btn pedal-btn pedal-gas" id="tGas" aria-label="Gas Pedal"><i class="fa-solid fa-caret-up"></i><span id="tGasLabel">GAS</span></button>
+                <button type="button" class="pm-touch-btn gear-btn" id="tGear" aria-label="Toggle Gear Drive or Reverse" data-i18n-aria="parking.aria.toggleGear">D</button>
+                <button type="button" class="pm-touch-btn util-btn" id="tHand" aria-label="Handbrake" title="Handbrake" data-i18n-aria="parking.aria.handbrake" data-i18n-title="parking.aria.handbrake"><i class="fa-solid fa-hand"></i></button>
+                <button type="button" class="pm-touch-btn pedal-btn pedal-brake" id="tBrake" aria-label="Brake or Reverse" data-i18n-aria="parking.aria.brake"><i class="fa-solid fa-caret-down"></i><span id="tBrakeLabel">BRK/R</span></button>
+                <button type="button" class="pm-touch-btn pedal-btn pedal-gas" id="tGas" aria-label="Gas Pedal" data-i18n-aria="parking.aria.gas"><i class="fa-solid fa-caret-up"></i><span id="tGasLabel">GAS</span></button>
             </div>
         </div>
     </div>
 
     <!-- Mobile Burger Menu Drawer Modal -->
-    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Menu" data-i18n-aria="parking.aria.menu">
         <div class="cg-card" style="max-width:340px;">
             <div class="card-head">
                 <div class="cg-card-title"><i class="fa-solid fa-car" style="color:var(--accent);"></i> Parking Mania</div>
-                <button type="button" class="cg-popover-close" id="closeMobileMenuBtn" aria-label="Close Menu">&times;</button>
+                <button type="button" class="cg-popover-close" id="closeMobileMenuBtn" aria-label="Close Menu" data-i18n-aria="parking.aria.closeMenu">&times;</button>
             </div>
             <div class="level-summary-bar">
-                <span>Best <strong id="menuBestDisplay">0</strong></span>
+                <span><span data-i18n="parking.hud.best">Best</span> <strong id="menuBestDisplay">0</strong></span>
                 <span><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="menuCoinsDisplay">0</strong></span>
             </div>
             <div class="pm-menu-list">
@@ -657,45 +660,49 @@
                     <span class="pm-mi-meta">P</span>
                 </button>
                 <button type="button" class="pm-menu-item" id="menuRestartBtn">
-                    <span class="pm-mi-left"><i class="fa-solid fa-rotate-right"></i> Restart Level</span>
+                    <span class="pm-mi-left"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="parking.menu.restartLevel">Restart Level</span></span>
                     <span class="pm-mi-meta">R</span>
                 </button>
                 <button type="button" class="pm-menu-item" id="menuLevelsBtn">
-                    <span class="pm-mi-left"><i class="fa-solid fa-map"></i> Select Lot</span>
+                    <span class="pm-mi-left"><i class="fa-solid fa-map"></i> <span data-i18n="parking.menu.selectLot">Select Lot</span></span>
                     <span class="pm-mi-meta" id="menuStarsMeta">★ 0/30</span>
                 </button>
                 <button type="button" class="pm-menu-item" id="menuGarageBtn">
-                    <span class="pm-mi-left"><i class="fa-solid fa-warehouse"></i> Garage &amp; Paint</span>
-                    <span class="pm-mi-meta">Cars</span>
+                    <span class="pm-mi-left"><i class="fa-solid fa-warehouse"></i> <span data-i18n="parking.menu.garagePaint">Garage &amp; Paint</span></span>
+                    <span class="pm-mi-meta" data-i18n="parking.menu.cars">Cars</span>
                 </button>
                 <button type="button" class="pm-menu-item" id="menuSoundBtn">
                     <span class="pm-mi-left"><i class="fa-solid fa-volume-high" id="menuSoundIcon"></i> <span id="menuSoundText">Sound: On</span></span>
-                    <span class="pm-mi-meta">Audio</span>
+                    <span class="pm-mi-meta" data-i18n="parking.menu.audio">Audio</span>
                 </button>
                 <button type="button" class="pm-menu-item" id="menuHelpBtn">
-                    <span class="pm-mi-left"><i class="fa-solid fa-circle-question"></i> Controls &amp; Tips</span>
+                    <span class="pm-mi-left"><i class="fa-solid fa-circle-question"></i> <span data-i18n="parking.menu.controlsTips">Controls &amp; Tips</span></span>
                     <span class="pm-mi-meta">?</span>
                 </button>
+                <div class="pm-menu-item" style="cursor:default;">
+                    <span class="pm-mi-left"><i class="fa-solid fa-globe"></i> <span data-i18n="parking.menu.language">Language</span></span>
+                    <span id="menuLangHost"></span>
+                </div>
                 <a class="pm-menu-item" href="../index.html">
-                    <span class="pm-mi-left"><i class="fa-solid fa-house"></i> Back to Hub</span>
-                    <span class="pm-mi-meta">Exit</span>
+                    <span class="pm-mi-left"><i class="fa-solid fa-house"></i> <span data-i18n="parking.menu.backToHub">Back to Hub</span></span>
+                    <span class="pm-mi-meta" data-i18n="parking.menu.exit">Exit</span>
                 </a>
             </div>
         </div>
     </div>
 
     <!-- Garage Modal -->
-    <div class="cg-overlay" id="garageOverlay" role="dialog" aria-modal="true" aria-label="Garage">
+    <div class="cg-overlay" id="garageOverlay" role="dialog" aria-modal="true" aria-label="Garage" data-i18n-aria="parking.aria.garage">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title"><i class="fa-solid fa-warehouse" style="color:var(--accent);"></i> Garage</div>
+                <div class="cg-card-title"><i class="fa-solid fa-warehouse" style="color:var(--accent);"></i> <span data-i18n="parking.garage.title">Garage</span></div>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <span class="cg-hud-pill" style="height:28px;"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="garageCurrency">0</strong></span>
-                    <button type="button" class="cg-popover-close" id="closeShop" aria-label="Close Garage">&times;</button>
+                    <button type="button" class="cg-popover-close" id="closeShop" aria-label="Close Garage" data-i18n-aria="parking.aria.closeGarage">&times;</button>
                 </div>
             </div>
             <div class="vol-row">
-                <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> Engine &amp; Sensor Volume</span>
+                <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> <span data-i18n="parking.garage.volumeLabel">Engine &amp; Sensor Volume</span></span>
                 <input type="range" id="volumeSlider" min="0" max="100" value="80">
             </div>
             <div id="garageList"></div>
@@ -703,50 +710,50 @@
     </div>
 
     <!-- Level Select Modal -->
-    <div class="cg-overlay" id="levelOverlay" role="dialog" aria-modal="true" aria-label="Level Select">
+    <div class="cg-overlay" id="levelOverlay" role="dialog" aria-modal="true" aria-label="Level Select" data-i18n-aria="parking.aria.levelSelect">
         <div class="cg-card" style="max-width:480px;">
             <div class="card-head">
-                <div class="cg-card-title"><i class="fa-solid fa-map" style="color:var(--accent);"></i> Select Lot</div>
-                <button type="button" class="cg-popover-close" id="closeLevelBtn" aria-label="Close Level Select">&times;</button>
+                <div class="cg-card-title"><i class="fa-solid fa-map" style="color:var(--accent);"></i> <span data-i18n="parking.levels.title">Select Lot</span></div>
+                <button type="button" class="cg-popover-close" id="closeLevelBtn" aria-label="Close Level Select" data-i18n-aria="parking.aria.closeLevelSelect">&times;</button>
             </div>
             <div class="level-summary-bar">
-                <span>Handcrafted Campaign</span>
+                <span data-i18n="parking.levels.campaign">Handcrafted Campaign</span>
                 <strong id="totalStarsLabel">★ 0 / 30</strong>
             </div>
-            <div class="cg-card-sub" style="font-size:0.78rem;">3 Stars: finish under par time, cleanly aligned, with zero scratches.</div>
+            <div class="cg-card-sub" style="font-size:0.78rem;" data-i18n="parking.levels.threeStarsHint">3 Stars: finish under par time, cleanly aligned, with zero scratches.</div>
             <div class="level-grid" id="levelGrid"></div>
         </div>
     </div>
 
     <!-- Pause Modal -->
-    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused" data-i18n-aria="parking.aria.paused">
         <div class="cg-card" style="max-width:380px;">
-            <div class="cg-card-title">Paused</div>
-            <div class="cg-card-sub">Check your mirrors, watch the reverse trajectory arc, and ease off the gas inside the bay.</div>
+            <div class="cg-card-title" data-i18n="parking.pause.title">Paused</div>
+            <div class="cg-card-sub" data-i18n="parking.pause.sub">Check your mirrors, watch the reverse trajectory arc, and ease off the gas inside the bay.</div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button type="button" class="cg-btn-ghost" id="retryPauseBtn"><i class="fa-solid fa-rotate-right"></i> Retry</button>
-                <button type="button" class="cg-btn-ghost" id="pauseLevelsBtn"><i class="fa-solid fa-map"></i> Lots</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> <span data-i18n="parking.pause.resume">Resume</span></button>
+                <button type="button" class="cg-btn-ghost" id="retryPauseBtn"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="parking.pause.retry">Retry</span></button>
+                <button type="button" class="cg-btn-ghost" id="pauseLevelsBtn"><i class="fa-solid fa-map"></i> <span data-i18n="parking.pause.lots">Lots</span></button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips">
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips" data-i18n-aria="parking.aria.help">
         <div class="cg-card" style="max-width:420px;">
             <div class="card-head">
-                <div class="cg-card-title">Parking Mania · Driving Guide</div>
-                <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help">&times;</button>
+                <div class="cg-card-title" data-i18n="parking.help.title">Parking Mania · Driving Guide</div>
+                <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help" data-i18n-aria="parking.aria.closeHelp">&times;</button>
             </div>
-            <div class="help-row"><span>Gas / Brake &amp; Reverse</span><span class="help-key">W / S or ↑ / ↓</span></div>
-            <div class="help-row"><span>Ackermann Steering</span><span class="help-key">A / D or ← / →</span></div>
-            <div class="help-row"><span>Toggle Drive / Reverse Gear</span><span class="help-key">Q or Shift</span></div>
-            <div class="help-row"><span>Handbrake / Tight Pivot</span><span class="help-key">Space</span></div>
-            <div class="help-row"><span>Quick Retry / Pause</span><span class="help-key">R / P or Esc</span></div>
-            <div class="help-row"><span>Backup Assist</span><span class="help-key">Arc + Sonar Beeps</span></div>
-            <div class="help-row"><span>3-Star Mastery</span><span class="help-key">Par + 0% Scratch + Clean</span></div>
+            <div class="help-row"><span data-i18n="parking.help.gasBrake">Gas / Brake &amp; Reverse</span><span class="help-key" data-i18n="parking.help.gasBrakeKey">W / S or ↑ / ↓</span></div>
+            <div class="help-row"><span data-i18n="parking.help.steering">Ackermann Steering</span><span class="help-key" data-i18n="parking.help.steeringKey">A / D or ← / →</span></div>
+            <div class="help-row"><span data-i18n="parking.help.gear">Toggle Drive / Reverse Gear</span><span class="help-key" data-i18n="parking.help.gearKey">Q or Shift</span></div>
+            <div class="help-row"><span data-i18n="parking.help.handbrake">Handbrake / Tight Pivot</span><span class="help-key" data-i18n="parking.help.handbrakeKey">Space</span></div>
+            <div class="help-row"><span data-i18n="parking.help.retryPause">Quick Retry / Pause</span><span class="help-key" data-i18n="parking.help.retryPauseKey">R / P or Esc</span></div>
+            <div class="help-row"><span data-i18n="parking.help.backup">Backup Assist</span><span class="help-key" data-i18n="parking.help.backupKey">Arc + Sonar Beeps</span></div>
+            <div class="help-row"><span data-i18n="parking.help.mastery">3-Star Mastery</span><span class="help-key" data-i18n="parking.help.masteryKey">Par + 0% Scratch + Clean</span></div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;">Hit the Lot</button>
+                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;" data-i18n="parking.help.done">Hit the Lot</button>
             </div>
         </div>
     </div>

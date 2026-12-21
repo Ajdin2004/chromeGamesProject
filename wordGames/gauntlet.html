@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#101012">
-    <title>Category Gauntlet | Chromium Games</title>
+    <title data-i18n="gt.pageTitle">Category Gauntlet | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/gauntlet.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         /* ============================================================
@@ -523,48 +526,50 @@
     <div class="cg-hud-tl">
         <div class="cg-hud-pill hud-stat-group">
             <span><i class="fa-solid fa-star"></i> <strong id="score-val">0</strong> <span id="streak-mult" class="mult-badge">1×</span></span>
-            <span><i class="fa-solid fa-crown"></i> Best <strong id="stat-best-score">0</strong></span>
+            <span><i class="fa-solid fa-crown"></i> <span data-i18n="gt.bestPrefix">Best</span> <strong id="stat-best-score">0</strong></span>
             <span><i class="fa-solid fa-route"></i> <strong id="stat-best-stage">–</strong></span>
         </div>
         <div class="cg-hud-pill hud-stat-group" id="run-hud-pill" style="display:none;">
-            <span>Stage <strong id="stage-num">1</strong>/8</span>
-            <span>Goal <strong id="stage-progress-text">0/3</strong></span>
-            <span id="lives-row" aria-label="Lives remaining"></span>
+            <span id="stage-hud-chip">Stage <strong id="stage-num">1</strong>/8</span>
+            <span id="goal-hud-chip">Goal <strong id="stage-progress-text">0/3</strong></span>
+            <span id="lives-row" aria-label="Lives remaining" data-i18n-aria="gt.livesAria"></span>
         </div>
     </div>
 
     <!-- Top-Right Action Cluster -->
     <div class="cg-topbar-actions">
-        <button id="btn-pause" class="cg-icon-btn" title="Pause (P / Esc)" aria-label="Pause" style="display:none;"><i class="fa-solid fa-pause"></i></button>
-        <button id="btn-wallpaper" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="btn-stats" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="btn-help" class="cg-icon-btn" title="How to Play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-pause" class="cg-icon-btn" title="Pause (P / Esc)" aria-label="Pause" data-i18n-title="gt.pauseTitle" data-i18n-aria="gt.pauseAria" style="display:none;"><i class="fa-solid fa-pause"></i></button>
+        <button id="btn-wallpaper" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper" data-i18n-title="atelier.wallpaperShow" data-i18n-aria="atelier.wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="btn-stats" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="atelier.stats" data-i18n-aria="atelier.stats"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" class="cg-icon-btn" title="How to Play" aria-label="How to play" data-i18n-title="gt.helpTitle" data-i18n-aria="gt.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="game-panel gt-workspace">
+        <div id="en-badge-slot" style="display:flex; justify-content:center; width:100%; flex-shrink:0;"></div>
+
         <!-- Start Screen -->
         <section id="start-screen" class="start-screen">
             <div class="start-ring"><i class="fa-solid fa-trophy"></i></div>
             <div class="start-title">Category <em>Gauntlet</em></div>
-            <p class="start-desc">
+            <p class="start-desc" data-i18n-html="gt.startDesc">
                 Survive <strong>8 escalating trivia stages</strong> with only <strong>3 lives</strong>.
                 Chain fast correct answers for <strong>2× / 3× streak multipliers</strong> and pick stage-clear bonuses!
             </p>
 
-            <div class="stage-preview-grid" id="stage-preview-grid" aria-label="Gauntlet stages preview"></div>
+            <div class="stage-preview-grid" id="stage-preview-grid" aria-label="Gauntlet stages preview" data-i18n-aria="gt.stagePreviewAria"></div>
 
             <div class="rules-chips">
-                <span class="rule-chip"><i class="fa-solid fa-bolt"></i> 2×/3× Streak Mult</span>
-                <span class="rule-chip"><i class="fa-solid fa-heart-crack"></i> 3 Lives</span>
-                <span class="rule-chip"><i class="fa-solid fa-scissors"></i> 50/50 &amp; Skip</span>
-                <span class="rule-chip"><i class="fa-solid fa-pause"></i> P / Esc Pause</span>
+                <span class="rule-chip"><i class="fa-solid fa-bolt"></i> <span data-i18n="gt.chipMult">2×/3× Streak Mult</span></span>
+                <span class="rule-chip"><i class="fa-solid fa-heart-crack"></i> <span data-i18n="gt.chipLives">3 Lives</span></span>
+                <span class="rule-chip"><i class="fa-solid fa-scissors"></i> <span data-i18n="gt.chipLifelines">50/50 &amp; Skip</span></span>
+                <span class="rule-chip"><i class="fa-solid fa-pause"></i> <span data-i18n="gt.chipPause">P / Esc Pause</span></span>
             </div>
-            <button id="btn-start" class="btn-start"><i class="fa-solid fa-play"></i> Start The Gauntlet</button>
+            <button id="btn-start" class="btn-start"><i class="fa-solid fa-play"></i> <span data-i18n="gt.btnStart">Start The Gauntlet</span></button>
         </section>
 
         <!-- Run UI -->
         <section id="run-ui" class="run-ui" style="display:none;">
-            <div id="stage-dots" class="stage-track" aria-label="Stage progress"></div>
+            <div id="stage-dots" class="stage-track" aria-label="Stage progress" data-i18n-aria="gt.stageTrackAria"></div>
 
             <div class="timer-track" aria-hidden="true"><div id="timer-fill"></div></div>
 
@@ -573,7 +578,7 @@
                     <span id="q-category">—</span>
                     <span id="q-difficulty">—</span>
                 </div>
-                <div id="question-text" class="q-text">Loading questions…</div>
+                <div id="question-text" class="q-text" data-i18n="gt.loadingQuestions">Loading questions…</div>
             </div>
 
             <div id="answers-grid" class="answers-grid"></div>
@@ -581,14 +586,14 @@
             <div id="feedback" class="toast" role="status"></div>
 
             <div class="lifeline-row">
-                <button id="btn-fifty" class="life-btn" disabled><i class="fa-solid fa-scissors"></i><span>50 / 50</span></button>
-                <button id="btn-skip" class="life-btn" disabled><i class="fa-solid fa-forward"></i><span>Skip</span></button>
+                <button id="btn-fifty" class="life-btn" disabled><i class="fa-solid fa-scissors"></i><span data-i18n="gt.lifelineFifty">50 / 50</span></button>
+                <button id="btn-skip" class="life-btn" disabled><i class="fa-solid fa-forward"></i><span data-i18n="gt.lifelineSkip">Skip</span></button>
             </div>
         </section>
 
         <!-- Loading Box -->
         <div id="loading-box" class="loading-box" style="display:none;">
-            <i class="fa-solid fa-spinner fa-spin"></i> Loading questions…
+            <i class="fa-solid fa-spinner fa-spin"></i> <span data-i18n="gt.loadingQuestions">Loading questions…</span>
         </div>
     </main>
 
@@ -604,18 +609,18 @@
     <!-- Pause Modal (hides question via .is-paused) -->
     <div id="pause-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title"><i class="fa-solid fa-pause"></i> Run Paused</div>
-            <p class="modal-sub">The timer is paused and the current question is hidden.</p>
-            <button id="btn-resume" class="btn-close-win"><i class="fa-solid fa-play"></i> RESUME (P / Esc)</button>
-            <button id="btn-quit-run" class="btn-share">Quit to Start</button>
+            <div class="modal-title"><i class="fa-solid fa-pause"></i> <span data-i18n="gt.pauseTitleModal">Run Paused</span></div>
+            <p class="modal-sub" data-i18n="gt.pauseSub">The timer is paused and the current question is hidden.</p>
+            <button id="btn-resume" class="btn-close-win"><i class="fa-solid fa-play"></i> <span data-i18n="gt.btnResume">RESUME (P / Esc)</span></button>
+            <button id="btn-quit-run" class="btn-share" data-i18n="gt.btnQuitRun">Quit to Start</button>
         </div>
     </div>
 
     <!-- Stage Clear Bonus Choice Modal -->
     <div id="stage-bonus-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title"><i class="fa-solid fa-gift"></i> Stage Cleared!</div>
-            <p class="modal-sub" id="bonus-subtitle">Pick one reward before advancing:</p>
+            <div class="modal-title"><i class="fa-solid fa-gift"></i> <span data-i18n="gt.bonusTitle">Stage Cleared!</span></div>
+            <p class="modal-sub" id="bonus-subtitle" data-i18n="gt.bonusSubDefault">Pick one reward before advancing:</p>
             <div class="bonus-choices" id="bonus-choices"></div>
         </div>
     </div>
@@ -623,17 +628,17 @@
     <!-- Game Over Modal -->
     <div id="gameover-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title lose"><i class="fa-solid fa-heart-crack"></i> Gauntlet Failed</div>
-            <p class="modal-sub">You ran out of lives. Sharpen up and try again!</p>
+            <div class="modal-title lose"><i class="fa-solid fa-heart-crack"></i> <span data-i18n="gt.goTitle">Gauntlet Failed</span></div>
+            <p class="modal-sub" data-i18n="gt.goSub">You ran out of lives. Sharpen up and try again!</p>
             <div class="win-stats">
-                <div><strong>Final Score:</strong> <span id="go-score">0</span></div>
-                <div><strong>Stage Reached:</strong> <span id="go-stage">–</span></div>
-                <div><strong>Correct:</strong> <span id="go-correct">0</span></div>
-                <div><strong>Best Score:</strong> <span id="go-best">0</span></div>
+                <div><strong data-i18n="gt.finalScore">Final Score:</strong> <span id="go-score">0</span></div>
+                <div><strong data-i18n="gt.stageReached">Stage Reached:</strong> <span id="go-stage">–</span></div>
+                <div><strong data-i18n="gt.correctLabel">Correct:</strong> <span id="go-correct">0</span></div>
+                <div><strong data-i18n="gt.bestScore">Best Score:</strong> <span id="go-best">0</span></div>
             </div>
-            <div id="go-newbest" class="new-best" style="display:none;"><i class="fa-solid fa-crown"></i> NEW BEST SCORE!</div>
-            <button id="btn-play-again-lose" class="btn-share"><i class="fa-solid fa-rotate-right"></i> Try Again</button>
-            <button id="btn-close-lose" class="btn-close-win">BACK TO START</button>
+            <div id="go-newbest" class="new-best" style="display:none;"><i class="fa-solid fa-crown"></i> <span data-i18n="gt.newBest">NEW BEST SCORE!</span></div>
+            <button id="btn-play-again-lose" class="btn-share"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="gt.tryAgain">Try Again</span></button>
+            <button id="btn-close-lose" class="btn-close-win" data-i18n="gt.backToStart">BACK TO START</button>
         </div>
     </div>
 
@@ -641,59 +646,59 @@
     <div id="victory-modal" class="modal-overlay">
         <canvas id="confetti-canvas"></canvas>
         <div class="modal-card">
-            <div class="modal-title win"><i class="fa-solid fa-trophy"></i> Gauntlet Conquered!</div>
-            <p class="modal-sub">You survived all 8 categories. Legendary!</p>
+            <div class="modal-title win"><i class="fa-solid fa-trophy"></i> <span data-i18n="gt.vicTitle">Gauntlet Conquered!</span></div>
+            <p class="modal-sub" data-i18n="gt.vicSub">You survived all 8 categories. Legendary!</p>
             <div class="win-stats">
-                <div><strong>Final Score:</strong> <span id="vic-score">0</span></div>
-                <div><strong>Lives Left:</strong> <span id="vic-lives">0</span></div>
-                <div><strong>Accuracy:</strong> <span id="vic-accuracy">0%</span></div>
-                <div><strong>Best Score:</strong> <span id="vic-best">0</span></div>
+                <div><strong data-i18n="gt.finalScore">Final Score:</strong> <span id="vic-score">0</span></div>
+                <div><strong data-i18n="gt.livesLeft">Lives Left:</strong> <span id="vic-lives">0</span></div>
+                <div><strong data-i18n="gt.accuracyLabel">Accuracy:</strong> <span id="vic-accuracy">0%</span></div>
+                <div><strong data-i18n="gt.bestScore">Best Score:</strong> <span id="vic-best">0</span></div>
             </div>
-            <div id="vic-newbest" class="new-best" style="display:none;"><i class="fa-solid fa-crown"></i> NEW BEST SCORE!</div>
-            <button id="btn-play-again-vic" class="btn-share"><i class="fa-solid fa-rotate-right"></i> Run It Again</button>
-            <button id="btn-close-vic" class="btn-close-win">BACK TO START</button>
+            <div id="vic-newbest" class="new-best" style="display:none;"><i class="fa-solid fa-crown"></i> <span data-i18n="gt.newBest">NEW BEST SCORE!</span></div>
+            <button id="btn-play-again-vic" class="btn-share"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="gt.runAgain">Run It Again</span></button>
+            <button id="btn-close-vic" class="btn-close-win" data-i18n="gt.backToStart">BACK TO START</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title"><i class="fa-solid fa-chart-simple"></i> Statistics</div>
+            <div class="modal-title"><i class="fa-solid fa-chart-simple"></i> <span data-i18n="gt.statsTitle">Statistics</span></div>
             <div class="stats-grid">
-                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Runs</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-best-score">0</div><div class="stat-label">Best Score</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-best-stage">–</div><div class="stat-label">Best Stage</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-accuracy">0%</div><div class="stat-label">Accuracy</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label" data-i18n="gt.statRuns">Runs</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-best-score">0</div><div class="stat-label" data-i18n="gt.statBestScore">Best Score</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-best-stage">–</div><div class="stat-label" data-i18n="gt.statBestStage">Best Stage</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-accuracy">0%</div><div class="stat-label" data-i18n="gt.statAccuracy">Accuracy</div></div>
             </div>
             <div class="win-stats">
-                <div><strong>Total Correct:</strong> <span id="stats-total-correct">0</span></div>
-                <div><strong>Best Streak:</strong> <span id="stats-best-streak">0</span></div>
+                <div><strong data-i18n="gt.totalCorrect">Total Correct:</strong> <span id="stats-total-correct">0</span></div>
+                <div><strong data-i18n="gt.bestStreak">Best Streak:</strong> <span id="stats-best-streak">0</span></div>
             </div>
-            <button id="btn-reset-stats" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> Reset Stats</button>
-            <button id="btn-close-stats" class="btn-close-win">CLOSE</button>
+            <button id="btn-reset-stats" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="gt.resetStats">Reset Stats</span></button>
+            <button id="btn-close-stats" class="btn-close-win" data-i18n="gt.close">CLOSE</button>
         </div>
     </div>
 
     <!-- How to Play Modal -->
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title"><i class="fa-solid fa-circle-question"></i> How to Play</div>
+            <div class="modal-title"><i class="fa-solid fa-circle-question"></i> <span data-i18n="gt.helpTitle">How to Play</span></div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p>Clear all <strong>8 trivia categories</strong> in a single run without running out of lives.</p>
+                <h3 data-i18n="gt.helpH1">Objective</h3>
+                <p data-i18n-html="gt.helpP1">Clear all <strong>8 trivia categories</strong> in a single run without running out of lives.</p>
 
-                <h3>Multiplier &amp; Stage Rewards</h3>
+                <h3 data-i18n="gt.helpH2">Multiplier &amp; Stage Rewards</h3>
                 <ul>
-                    <li>Consecutive correct answers activate <strong>2×</strong> (2–3 streak) and <strong>3×</strong> (4+ streak) score multipliers.</li>
-                    <li>After clearing each stage, choose a bonus: <strong>+1 Heart</strong>, <strong>50/50 recharge</strong>, or <strong>Skip recharge</strong>.</li>
+                    <li data-i18n-html="gt.helpL1">Consecutive correct answers activate <strong>2×</strong> (2–3 streak) and <strong>3×</strong> (4+ streak) score multipliers.</li>
+                    <li data-i18n-html="gt.helpL2">After clearing each stage, choose a bonus: <strong>+1 Heart</strong>, <strong>50/50 recharge</strong>, or <strong>Skip recharge</strong>.</li>
                 </ul>
 
-                <h3>Shortcuts</h3>
+                <h3 data-i18n="gt.helpH3">Shortcuts</h3>
                 <div class="help-shortcuts">
-                    <p><kbd>1</kbd>–<kbd>4</kbd> Pick answer &nbsp; <kbd>P</kbd>/<kbd>Esc</kbd> Pause &nbsp; <kbd>?</kbd> Help</p>
+                    <p data-i18n-html="gt.helpShortcuts"><kbd>1</kbd>–<kbd>4</kbd> Pick answer &nbsp; <kbd>P</kbd>/<kbd>Esc</kbd> Pause &nbsp; <kbd>?</kbd> Help</p>
                 </div>
             </div>
-            <button id="btn-close-help" class="btn-close-win">GOT IT</button>
+            <button id="btn-close-help" class="btn-close-win" data-i18n="gt.gotIt">GOT IT</button>
         </div>
     </div>
 

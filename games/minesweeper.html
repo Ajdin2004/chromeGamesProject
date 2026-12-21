@@ -8,6 +8,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -394,19 +397,19 @@
 <body>
 
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill" id="mine-counter" title="Mines Remaining">
+        <div class="cg-hud-pill" id="mine-counter" title="Mines Remaining" data-i18n-title="minesweeper.minesLeftTitle">
             <i class="fa-solid fa-bomb"></i> <span>10</span>
         </div>
-        <div class="cg-hud-pill" id="timer" title="Elapsed Time">
+        <div class="cg-hud-pill" id="timer" title="Elapsed Time" data-i18n-title="minesweeper.elapsedTitle">
             <i class="fa-solid fa-stopwatch"></i> <span>0</span>s
         </div>
-        <div class="cg-seg-group" role="group" aria-label="Difficulty" data-mobile-drawer="Board Settings">
-            <button class="mode-btn active" id="btn-beginner">Beginner</button>
-            <button class="mode-btn" id="btn-intermediate">Inter</button>
-            <button class="mode-btn" id="btn-expert">Expert</button>
+        <div class="cg-seg-group" role="group" aria-label="Difficulty" data-i18n-aria="arcade.difficulty" data-mobile-drawer="Board Settings" data-mobile-drawer-i18n="mobile.section.boardSettings">
+            <button class="mode-btn active" id="btn-beginner" data-i18n="minesweeper.beginner">Beginner</button>
+            <button class="mode-btn" id="btn-intermediate" data-i18n="minesweeper.inter">Inter</button>
+            <button class="mode-btn" id="btn-expert" data-i18n="minesweeper.expert">Expert</button>
         </div>
-        <div class="cg-hud-pill" title="Best Time" data-mobile-drawer="Board Settings">
-            Best <strong id="hud-best">--</strong>
+        <div class="cg-hud-pill" title="Best Time" data-i18n-title="arcade.bestTime" data-mobile-drawer="Board Settings" data-mobile-drawer-i18n="mobile.section.boardSettings">
+            <span data-i18n="arcade.best">Best</span> <strong id="hud-best">--</strong>
         </div>
     </div>
 
@@ -422,67 +425,67 @@
     </main>
 
     <div class="cg-hud-bl">
-        <button class="cg-pill-btn" id="btn-touch-mode" title="Toggle Tap Mode (Reveal / Flag)">
+        <button class="cg-pill-btn" id="btn-touch-mode" title="Toggle Tap Mode (Reveal / Flag)" data-i18n-title="minesweeper.touchModeTitle">
             <i class="fa-solid fa-magnifying-glass"></i> <span id="touch-mode-lbl">Mode: Reveal</span>
         </button>
-        <button class="cg-pill-btn" id="btn-hint" title="Reveal Safe Cell">
-            <i class="fa-solid fa-lightbulb"></i> <span>Hint (<span id="hint-count">0</span>)</span>
+        <button class="cg-pill-btn" id="btn-hint" title="Reveal Safe Cell" data-i18n-title="minesweeper.hintTitle">
+            <i class="fa-solid fa-lightbulb"></i> <span><span data-i18n="arcade.hint">Hint</span> (<span id="hint-count">0</span>)</span>
         </button>
-        <button class="cg-pill-btn" id="btn-qmark-toggle" title="Toggle Question Mark (?) Flag Cycle" data-mobile-drawer="Board Settings">
+        <button class="cg-pill-btn" id="btn-qmark-toggle" title="Toggle Question Mark (?) Flag Cycle" data-i18n-title="minesweeper.qmarkTitle" data-mobile-drawer="Board Settings" data-mobile-drawer-i18n="mobile.section.boardSettings">
             <i class="fa-solid fa-question"></i> <span id="qmark-lbl">?: Off</span>
         </button>
-        <button class="cg-pill-btn" id="btn-reset" title="New Board">
+        <button class="cg-pill-btn" id="btn-reset" title="New Board" data-i18n-title="minesweeper.newBoardTitle">
             <i class="fa-solid fa-face-smile"></i> <span>New Game</span>
         </button>
     </div>
 
     <!-- Stats Modal -->
-    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Statistics">
+    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Statistics" data-i18n-aria="minesweeper.statsAria">
         <div class="cg-card">
-            <div class="cg-card-title">Minesweeper Record</div>
+            <div class="cg-card-title" data-i18n="minesweeper.statsTitle">Minesweeper Record</div>
             <div class="stats-grid">
-                <div class="stat-box"><div class="lbl">Wins</div><div class="val" id="score-wins">0</div></div>
-                <div class="stat-box"><div class="lbl">Losses</div><div class="val" id="score-losses">0</div></div>
-                <div class="stat-box"><div class="lbl">Best Time</div><div class="val" id="score-best">--</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="arcade.wins">Wins</div><div class="val" id="score-wins">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="arcade.losses">Losses</div><div class="val" id="score-losses">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="arcade.bestTime">Best Time</div><div class="val" id="score-best">--</div></div>
             </div>
             <div class="cg-btn-row" style="justify-content: space-between;">
-                <button class="cg-btn-ghost" id="btn-reset-stats">Reset Stats</button>
-                <button class="cg-btn-primary" id="btn-close-stats">Close</button>
+                <button class="cg-btn-ghost" id="btn-reset-stats" data-i18n="arcade.resetStats">Reset Stats</button>
+                <button class="cg-btn-primary" id="btn-close-stats" data-i18n="arcade.close">Close</button>
             </div>
         </div>
     </div>
 
     <!-- Post-Game Summary Modal -->
-    <div class="cg-overlay" id="summary-overlay" role="dialog" aria-modal="true" aria-label="Board Summary">
+    <div class="cg-overlay" id="summary-overlay" role="dialog" aria-modal="true" aria-label="Board Summary" data-i18n-aria="minesweeper.summaryAria">
         <div class="cg-card">
             <div class="cg-card-title" id="summary-title">Board Cleared!</div>
             <div class="cg-card-sub" id="summary-sub">3BV &amp; Efficiency breakdown</div>
             <div class="stats-grid">
-                <div class="stat-box"><div class="lbl">Time</div><div class="val" id="sum-time">0s</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="arcade.time">Time</div><div class="val" id="sum-time">0s</div></div>
                 <div class="stat-box"><div class="lbl">3BV</div><div class="val" id="sum-3bv">0</div></div>
                 <div class="stat-box"><div class="lbl">3BV/s</div><div class="val" id="sum-3bvs">0.0</div></div>
-                <div class="stat-box"><div class="lbl">Efficiency</div><div class="val" id="sum-eff">100%</div></div>
-                <div class="stat-box"><div class="lbl">Clicks</div><div class="val" id="sum-clicks">0</div></div>
-                <div class="stat-box"><div class="lbl">Hints</div><div class="val" id="sum-hints">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="minesweeper.efficiency">Efficiency</div><div class="val" id="sum-eff">100%</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="minesweeper.clicks">Clicks</div><div class="val" id="sum-clicks">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="minesweeper.hints">Hints</div><div class="val" id="sum-hints">0</div></div>
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
-                <button class="cg-btn-ghost" id="btn-close-summary">Inspect Board</button>
-                <button class="cg-btn-primary" id="btn-summary-retry">Play Again</button>
+                <button class="cg-btn-ghost" id="btn-close-summary" data-i18n="minesweeper.inspectBoard">Inspect Board</button>
+                <button class="cg-btn-primary" id="btn-summary-retry" data-i18n="arcade.playAgain">Play Again</button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Help">
+    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Minesweeper Help" data-i18n-aria="minesweeper.helpAria">
         <div class="cg-card">
-            <div class="cg-card-title">How to Play Minesweeper</div>
-            <div class="cg-card-sub">
+            <div class="cg-card-title" data-i18n="minesweeper.helpTitle">How to Play Minesweeper</div>
+            <div class="cg-card-sub" data-i18n-html="minesweeper.helpBody">
                 <strong>Reveal:</strong> Left-click (or tap in Reveal mode) to uncover safe cells. First click is always safe.<br>
                 <strong>Flag / ?:</strong> Right-click, long-press on touch, or switch to <strong>Mode: Flag</strong> to mark mines. Enable <strong>?: On</strong> to cycle 🚩 → ? → blank.<br>
                 <strong>Chord-Click:</strong> Click a revealed number once its adjacent flags match the number to auto-clear all remaining neighbors!
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
-                <button class="cg-btn-primary" id="btn-close-help">Got it</button>
+                <button class="cg-btn-primary" id="btn-close-help" data-i18n="arcade.gotIt">Got it</button>
             </div>
         </div>
     </div>

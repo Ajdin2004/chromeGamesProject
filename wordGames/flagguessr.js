@@ -3,6 +3,140 @@
 //  Modes: Daily, Endless, Quiz (Multiple Choice + Blitz 10s)
 // ============================================================
 
+// --- Localization Helpers ---
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (
+        params[k] !== undefined && params[k] !== null ? String(params[k]) : m
+    ));
+}
+
+function isBs() {
+    return Boolean(window.CGI18n && typeof window.CGI18n.getLang === 'function' && window.CGI18n.getLang() === 'bs');
+}
+
+function fmtNum(n, opts) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n, opts);
+    }
+    return opts ? Number(n).toLocaleString(undefined, opts) : Number(n).toLocaleString();
+}
+
+function plural(n, forms, params) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, forms, params);
+    }
+    const tpl = Number(n) === 1
+        ? (forms.enOne !== undefined ? forms.enOne : (forms.one !== undefined ? forms.one : forms.other))
+        : (forms.enOther !== undefined ? forms.enOther : (forms.other !== undefined ? forms.other : forms.one));
+    const merged = Object.assign({ n }, params || {});
+    return String(tpl || '').replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (
+        merged[k] !== undefined && merged[k] !== null ? String(merged[k]) : m
+    ));
+}
+
+function foldText(str) {
+    if (window.CGI18n && typeof window.CGI18n.fold === 'function') {
+        return window.CGI18n.fold(str);
+    }
+    let s = String(str == null ? '' : str).replace(/[\u0111\u0110]/g, 'd');
+    if (typeof s.normalize === 'function') {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    return s.toLowerCase();
+}
+
+function compareLocale(a, b) {
+    if (window.CGI18n && typeof window.CGI18n.compare === 'function') {
+        return window.CGI18n.compare(a, b);
+    }
+    return String(a || '').localeCompare(String(b || ''));
+}
+
+function getBsCountryEntry(code) {
+    if (!code) return null;
+    const dict = window.__CG_COUNTRIES_BS__ && window.__CG_COUNTRIES_BS__.countries;
+    return dict ? dict[String(code).toUpperCase()] || null : null;
+}
+
+function getCountryDisplayName(countryOrCode, fallbackName) {
+    const code = typeof countryOrCode === 'string'
+        ? countryOrCode
+        : (countryOrCode && countryOrCode.code);
+    const enName = typeof countryOrCode === 'string'
+        ? (fallbackName || '')
+        : ((countryOrCode && countryOrCode.name) || fallbackName || '');
+    if (isBs() && code) {
+        const bs = getBsCountryEntry(code);
+        if (bs && bs.name) return bs.name;
+    }
+    return enName;
+}
+
+function getCountryCapital(country) {
+    if (!country) return '';
+    if (isBs() && country.code) {
+        const bs = getBsCountryEntry(country.code);
+        if (bs && bs.capital) return bs.capital;
+    }
+    return country.capital || '';
+}
+
+function getContinentDisplayName(continent) {
+    if (!continent) return '';
+    if (isBs()) {
+        const map = window.__CG_COUNTRIES_BS__ && window.__CG_COUNTRIES_BS__.continents;
+        if (map && map[continent]) return map[continent];
+    }
+    return continent;
+}
+
+function getCountryAliases(country) {
+    if (!country || !country.code) return [];
+    const bs = getBsCountryEntry(country.code);
+    return (bs && Array.isArray(bs.aliases)) ? bs.aliases : [];
+}
+
+function getCountrySearchTerms(country) {
+    const display = getCountryDisplayName(country);
+    if (!isBs()) return { primary: display, aliases: [], enName: country.name };
+    return {
+        primary: display,
+        aliases: getCountryAliases(country),
+        enName: country.name
+    };
+}
+
+function formatPopulation(pop) {
+    if (!pop) return '';
+    if (!isBs()) return pop;
+    const m = /^(\d+(?:\.\d+)?)\s*([MBK])$/i.exec(String(pop).trim());
+    if (!m) return pop;
+    const num = parseFloat(m[1]);
+    const unit = m[2].toUpperCase();
+    const formatted = fmtNum(num, {
+        minimumFractionDigits: m[1].includes('.') ? 1 : 0,
+        maximumFractionDigits: 1
+    });
+    if (unit === 'B') return t('flag.pop.billion', '{num}B', { num: formatted });
+    if (unit === 'M') return t('flag.pop.million', '{num}M', { num: formatted });
+    if (unit === 'K') return t('flag.pop.thousand', '{num}K', { num: formatted });
+    return pop;
+}
+
+function formatPts(pts) {
+    return plural(pts, {
+        enOne: '{pts} pt',
+        enOther: '{pts} pts',
+        one: t('flag.plural.pts.one', '{pts} pt'),
+        few: t('flag.plural.pts.few', '{pts} pts'),
+        other: t('flag.plural.pts.other', '{pts} pts')
+    }, { pts: fmtNum(pts) });
+}
+
 // --- Sound & Motion Integration with CG Shell ---
 function isMotionOn() {
     return !window.CG || window.CG.getTheme().motion === 'on';
@@ -118,7 +252,7 @@ function findNearestCountry(target) {
     let best = null;
     let bestDist = Infinity;
     for (const c of COUNTRIES) {
-        if (c.name === target.name) continue;
+        if (c.code === target.code) continue;
         const d = haversineKm(target, c);
         if (d !== null && d < bestDist) {
             bestDist = d;
@@ -152,6 +286,8 @@ let endlessRound = 1;
 let endlessWins = 0;
 let endlessStreak = 0;
 let endlessUsedCountries = new Set();
+let toastState = { type: 'loading' };
+let mcFeedbackState = { type: 'pick' };
 
 // Quiz mode state
 let quizRound = 1;
@@ -320,17 +456,29 @@ function updateCountdown() {
 // --- Share Function ---
 function buildShareText(won) {
     const lines = [];
-    const modeLabel = gameMode === 'daily' ? 'Daily' : (gameMode === 'endless' ? 'Endless' : 'Quiz');
+    const modeLabel = gameMode === 'daily'
+        ? t('flag.mode.daily', 'Daily')
+        : (gameMode === 'endless' ? t('flag.mode.endless', 'Endless') : t('flag.mode.quiz', 'Quiz'));
     const roundNum = gameMode === 'daily'
         ? Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000)
         : endlessRound;
 
     if (gameMode === 'quiz') {
-        lines.push(`🚩 Flag Guessr Quiz${quizBlitzEnabled ? ' ⚡Blitz' : ''} ${quizScore}/${quizTotal} (${quizPoints} pts)`);
+        lines.push(t('flag.share.quiz', '🚩 Flag Guessr Quiz{blitz} {score}/{total} ({pts})', {
+            blitz: quizBlitzEnabled ? ' ⚡Blitz' : '',
+            score: quizScore,
+            total: quizTotal,
+            pts: formatPts(quizPoints)
+        }));
         return lines.join('\n');
     }
 
-    lines.push(`🚩 Flag Guessr ${modeLabel} #${roundNum} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`);
+    lines.push(t('flag.share.header', '🚩 Flag Guessr {mode} #{round} {result}/{max}', {
+        mode: modeLabel,
+        round: roundNum,
+        result: won ? guessesHistory.length : 'X',
+        max: MAX_GUESSES
+    }));
     if (hintsUsed > 0) lines[0] += ` 💡${hintsUsed}`;
     lines.push('');
 
@@ -340,7 +488,9 @@ function buildShareText(won) {
         } else {
             const tile = (guess.sameContinent || (typeof guess.distanceKm === 'number' && guess.distanceKm <= 1500)) ? '🟨' : '⬛';
             const dir = guess.arrow || '';
-            const dist = typeof guess.distanceKm === 'number' ? ` ${guess.distanceKm.toLocaleString()}km` : '';
+            const dist = typeof guess.distanceKm === 'number'
+                ? (isBs() ? ` ${fmtNum(guess.distanceKm)} km` : ` ${fmtNum(guess.distanceKm)}km`)
+                : '';
             lines.push(`${tile}${dir}${dist}`);
         }
     });
@@ -362,14 +512,141 @@ async function shareResults(btn, won) {
         document.body.removeChild(textarea);
     }
     btn.classList.add('copied');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    btn.innerHTML = `<i class="fa-solid fa-check"></i> ${t('flag.btn.copied', 'Copied!')}`;
     if (window.CG && typeof window.CG.toast === 'function') {
-        window.CG.toast('Results copied to clipboard!');
+        window.CG.toast(t('flag.toast.copied', 'Results copied to clipboard!'));
     }
     setTimeout(() => {
         btn.classList.remove('copied');
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+        btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${t('flag.btn.share', 'Share')}`;
     }, 2000);
+}
+
+function setToastState(state) {
+    toastState = state;
+    renderToastState();
+}
+
+function renderToastState() {
+    const s = toastState;
+    if (!s) return;
+    switch (s.type) {
+        case 'loading':
+            toastEl.textContent = t('flag.toast.loading', 'Loading flag data...');
+            break;
+        case 'guessDaily':
+            toastEl.textContent = t('flag.toast.guessDaily', "Guess today's mystery country!");
+            break;
+        case 'guessEndless':
+            toastEl.textContent = t('flag.toast.guessEndless', 'Endless mode! Guess the mystery country!');
+            break;
+        case 'endlessRound':
+            toastEl.textContent = t('flag.toast.endlessRound', 'Endless Round {round} — guess the mystery flag!', { round: s.round });
+            break;
+        case 'noHints':
+            toastEl.textContent = t('flag.toast.noHints', 'No hints remaining!');
+            break;
+        case 'enterName':
+            toastEl.textContent = t('flag.toast.enterName', 'Please enter a country name.');
+            break;
+        case 'notFound':
+            toastEl.textContent = t('flag.toast.notFound', 'Country not found!');
+            break;
+        case 'alreadyGuessed':
+            toastEl.textContent = t('flag.toast.alreadyGuessed', 'Already Guessed!');
+            break;
+        case 'solved':
+            toastEl.textContent = t('flag.toast.solved', 'Splendid! Flag Guessr Solved!');
+            break;
+        case 'dailySolved':
+            toastEl.textContent = t('flag.toast.dailySolved', 'Daily Flag Guessr Solved!');
+            break;
+        case 'gameOver':
+            toastEl.textContent = t('flag.toast.gameOver', 'Game Over! Country was: {country}', {
+                country: getCountryDisplayName(s.country)
+            });
+            break;
+        case 'mysteryWas':
+            toastEl.textContent = t('flag.toast.mysteryWas', 'Mystery Country was: {country}', {
+                country: getCountryDisplayName(s.country)
+            });
+            break;
+        case 'attemptsLeft': {
+            const info = typeof s.distanceKm === 'number'
+                ? `${fmtNum(s.distanceKm)} km ${s.arrow || ''}`.trim()
+                : getContinentDisplayName(s.continent);
+            toastEl.textContent = plural(s.remaining, {
+                enOne: '{info} · {n} attempt left.',
+                enOther: '{info} · {n} attempts left.',
+                one: t('flag.plural.attempts.one', '{info} · {n} attempt left.'),
+                few: t('flag.plural.attempts.few', '{info} · {n} attempts left.'),
+                other: t('flag.plural.attempts.other', '{info} · {n} attempts left.')
+            }, { info });
+            break;
+        }
+        case 'loadError':
+            toastEl.textContent = t('flag.toast.loadError', 'Error loading flag data. Check console for details.');
+            break;
+        default:
+            break;
+    }
+}
+
+function setMcFeedbackState(state) {
+    mcFeedbackState = state;
+    renderMcFeedbackState();
+}
+
+function renderMcFeedbackState() {
+    const s = mcFeedbackState;
+    if (!s) return;
+    switch (s.type) {
+        case 'blitzActive':
+            mcFeedback.textContent = t('flag.quiz.blitzActive', 'Blitz active! Answer within 10s for speed bonus!');
+            break;
+        case 'pick':
+            mcFeedback.textContent = t('flag.quiz.pickCountry', 'Pick the correct country!');
+            break;
+        case 'timesUp':
+            mcFeedback.textContent = t('flag.quiz.timesUp', "⏰ Time's up! It was {country}", {
+                country: getCountryDisplayName(s.country)
+            });
+            break;
+        case 'correctSpeed':
+            mcFeedback.textContent = t('flag.quiz.correctSpeed', '✅ Correct! +{gained} (+{bonus} speed)', {
+                gained: formatPts(s.gained),
+                bonus: fmtNum(s.bonus)
+            });
+            break;
+        case 'correct':
+            mcFeedback.textContent = t('flag.quiz.correctCountry', '✅ Correct! {country}', {
+                country: getCountryDisplayName(s.country)
+            });
+            break;
+        case 'wrong':
+            mcFeedback.textContent = t('flag.quiz.wrongCountry', '❌ Wrong! It was {country}', {
+                country: getCountryDisplayName(s.country)
+            });
+            break;
+        case 'complete':
+            mcFeedback.textContent = t('flag.quiz.complete', 'Quiz Complete! {score}/{total} ({pts})', {
+                score: s.score,
+                total: s.total,
+                pts: formatPts(s.points)
+            });
+            break;
+        default:
+            break;
+    }
+}
+
+function updateBlitzButtonUI() {
+    btnBlitzToggle.classList.toggle('active', quizBlitzEnabled);
+    btnBlitzToggle.setAttribute('aria-pressed', String(quizBlitzEnabled));
+    const label = quizBlitzEnabled
+        ? t('flag.quiz.blitzOn', 'Blitz 10s: ON')
+        : t('flag.quiz.blitzOff', 'Blitz 10s: OFF');
+    btnBlitzToggle.innerHTML = `<i class="fa-solid fa-stopwatch"></i> ${label}`;
 }
 
 // --- Modal Helpers ---
@@ -525,8 +802,8 @@ function setGameMode(mode) {
         countdownBar.style.display = 'flex';
         selectionMode.style.display = 'flex';
         mcContainer.style.display = 'none';
-        inputEl.placeholder = "Enter country name...";
-        toastEl.textContent = "Guess today's mystery country!";
+        inputEl.placeholder = t('flag.input.placeholder', 'Enter country name...');
+        setToastState({ type: 'guessDaily' });
         resetToDaily();
     } else if (mode === 'endless') {
         endlessCounterEl.classList.add('visible');
@@ -534,8 +811,8 @@ function setGameMode(mode) {
         countdownBar.style.display = 'none';
         selectionMode.style.display = 'flex';
         mcContainer.style.display = 'none';
-        inputEl.placeholder = "Enter country name...";
-        toastEl.textContent = "Endless mode! Guess the mystery country!";
+        inputEl.placeholder = t('flag.input.placeholder', 'Enter country name...');
+        setToastState({ type: 'guessEndless' });
         startEndlessRound();
     } else {
         endlessCounterEl.classList.remove('visible');
@@ -593,19 +870,19 @@ function revealFlagVisual() {
 
 function startEndlessRound() {
     resetBoard();
-    const available = COUNTRIES.filter(c => !endlessUsedCountries.has(c.name));
+    const available = COUNTRIES.filter(c => !endlessUsedCountries.has(c.code));
     if (available.length === 0) {
         endlessUsedCountries.clear();
         TARGET_COUNTRY = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
     } else {
         TARGET_COUNTRY = available[Math.floor(Math.random() * available.length)];
     }
-    endlessUsedCountries.add(TARGET_COUNTRY.name);
+    endlessUsedCountries.add(TARGET_COUNTRY.code);
     endlessRoundEl.textContent = endlessRound;
     endlessWinsEl.textContent = endlessWins;
     endlessStreakEl.textContent = endlessStreak;
     setFlag(TARGET_COUNTRY);
-    toastEl.textContent = `Endless Round ${endlessRound} — guess the mystery flag!`;
+    setToastState({ type: 'endlessRound', round: endlessRound });
 }
 
 function resetToDaily() {
@@ -616,7 +893,7 @@ function resetToDaily() {
     setFlag(TARGET_COUNTRY);
     restoreProgress();
     if (!gameOver) {
-        toastEl.textContent = "Guess today's mystery country!";
+        setToastState({ type: 'guessDaily' });
     }
 }
 
@@ -680,9 +957,7 @@ function startQuizTimer() {
 btnBlitzToggle.addEventListener('click', () => {
     Sound.click();
     quizBlitzEnabled = !quizBlitzEnabled;
-    btnBlitzToggle.classList.toggle('active', quizBlitzEnabled);
-    btnBlitzToggle.setAttribute('aria-pressed', String(quizBlitzEnabled));
-    btnBlitzToggle.innerHTML = `<i class="fa-solid fa-stopwatch"></i> Blitz 10s: ${quizBlitzEnabled ? 'ON' : 'OFF'}`;
+    updateBlitzButtonUI();
     if (gameMode === 'quiz') {
         startQuizGame();
     }
@@ -700,7 +975,7 @@ function startQuizGame() {
     mcScoreEl.textContent = quizScore;
     mcPointsEl.textContent = quizPoints;
     mcStreakEl.textContent = quizStreak;
-    mcFeedback.textContent = quizBlitzEnabled ? 'Blitz active! Answer within 10s for speed bonus!' : 'Pick the correct country!';
+    setMcFeedbackState({ type: quizBlitzEnabled ? 'blitzActive' : 'pick' });
     loadQuizRound();
 }
 
@@ -712,17 +987,18 @@ function loadQuizRound() {
     TARGET_COUNTRY = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
     setFlag(TARGET_COUNTRY);
 
-    const distractors = COUNTRIES.filter(c => c.name !== TARGET_COUNTRY.name);
+    const distractors = COUNTRIES.filter(c => c.code !== TARGET_COUNTRY.code);
     const shuffled = [...distractors].sort(() => Math.random() - 0.5).slice(0, 3);
     const options = [TARGET_COUNTRY, ...shuffled].sort(() => Math.random() - 0.5);
 
     options.forEach((country, idx) => {
         const btn = document.createElement('button');
         btn.className = 'mc-btn';
-        btn.dataset.name = country.name;
+        btn.dataset.code = country.code;
 
         const span = document.createElement('span');
-        span.textContent = country.name;
+        span.className = 'mc-option-label';
+        span.textContent = getCountryDisplayName(country);
 
         const keycap = document.createElement('span');
         keycap.className = 'mc-keycap';
@@ -743,13 +1019,13 @@ function handleQuizTimeout() {
     const allBtns = mcGrid.querySelectorAll('.mc-btn');
     allBtns.forEach(b => {
         b.disabled = true;
-        if (b.dataset.name === TARGET_COUNTRY.name) {
+        if (b.dataset.code === TARGET_COUNTRY.code) {
             b.classList.add('correct');
         }
     });
     quizStreak = 0;
     mcStreakEl.textContent = quizStreak;
-    mcFeedback.textContent = `⏰ Time's up! It was ${TARGET_COUNTRY.name}`;
+    setMcFeedbackState({ type: 'timesUp', country: TARGET_COUNTRY });
     Sound.wrong();
 
     setTimeout(() => {
@@ -765,12 +1041,12 @@ function handleQuizAnswer(country, btn) {
     stopQuizTimer();
     quizAnswered = true;
 
-    const isCorrect = country.name === TARGET_COUNTRY.name;
+    const isCorrect = country.code === TARGET_COUNTRY.code;
     const allBtns = mcGrid.querySelectorAll('.mc-btn');
 
     allBtns.forEach(b => {
         b.disabled = true;
-        if (b.dataset.name === TARGET_COUNTRY.name) {
+        if (b.dataset.code === TARGET_COUNTRY.code) {
             b.classList.add('correct');
         }
     });
@@ -785,15 +1061,17 @@ function handleQuizAnswer(country, btn) {
         mcScoreEl.textContent = quizScore;
         mcPointsEl.textContent = quizPoints;
         mcStreakEl.textContent = quizStreak;
-        mcFeedback.textContent = speedBonus > 0
-            ? `✅ Correct! +${gained} pts (+${speedBonus} speed)`
-            : `✅ Correct! ${TARGET_COUNTRY.name}`;
+        if (speedBonus > 0) {
+            setMcFeedbackState({ type: 'correctSpeed', gained, bonus: speedBonus });
+        } else {
+            setMcFeedbackState({ type: 'correct', country: TARGET_COUNTRY });
+        }
         Sound.correct();
     } else {
         btn.classList.add('wrong');
         quizStreak = 0;
         mcStreakEl.textContent = quizStreak;
-        mcFeedback.textContent = `❌ Wrong! It was ${TARGET_COUNTRY.name}`;
+        setMcFeedbackState({ type: 'wrong', country: TARGET_COUNTRY });
         Sound.wrong();
     }
 
@@ -808,9 +1086,44 @@ function handleQuizAnswer(country, btn) {
     }, 1350);
 }
 
+function renderVictoryModalFields() {
+    if (!TARGET_COUNTRY) return;
+    winFlagImg.src = `${FLAG_CDN}${TARGET_COUNTRY.code.toLowerCase()}.png`;
+    winName.textContent = getCountryDisplayName(TARGET_COUNTRY);
+    winCapital.textContent = getCountryCapital(TARGET_COUNTRY);
+    winContinent.textContent = getContinentDisplayName(TARGET_COUNTRY.continent);
+    winPopulation.textContent = formatPopulation(TARGET_COUNTRY.population);
+    if (gameMode === 'quiz') {
+        winGuesses.textContent = t('flag.quiz.scoreFormat', '{score}/{total} ({pts})', {
+            score: quizScore,
+            total: quizTotal,
+            pts: formatPts(quizPoints)
+        });
+        btnNextRound.innerHTML = `<i class="fa-solid fa-rotate-right"></i> ${t('flag.btn.playAgain', 'Play Again')}`;
+    } else {
+        winGuesses.textContent = `${guessesHistory.length}/${MAX_GUESSES}`;
+        if (gameMode === 'endless') {
+            btnNextRound.innerHTML = `<i class="fa-solid fa-forward"></i> ${t('flag.btn.nextRound', 'Next Round')}`;
+        }
+    }
+}
+
+function renderGameOverModalFields() {
+    if (!TARGET_COUNTRY) return;
+    loseFlagImg.src = `${FLAG_CDN}${TARGET_COUNTRY.code.toLowerCase()}.png`;
+    loseName.textContent = getCountryDisplayName(TARGET_COUNTRY);
+    loseCapital.textContent = getCountryCapital(TARGET_COUNTRY);
+    loseContinent.textContent = getContinentDisplayName(TARGET_COUNTRY.continent);
+    losePopulation.textContent = formatPopulation(TARGET_COUNTRY.population);
+    loseCode.textContent = TARGET_COUNTRY.code;
+    if (gameMode === 'endless') {
+        btnNextRoundLose.innerHTML = `<i class="fa-solid fa-forward"></i> ${t('flag.btn.nextRound', 'Next Round')}`;
+    }
+}
+
 function endQuizGame() {
     stopQuizTimer();
-    mcFeedback.textContent = `Quiz Complete! ${quizScore}/${quizTotal} (${quizPoints} pts)`;
+    setMcFeedbackState({ type: 'complete', score: quizScore, total: quizTotal, points: quizPoints });
     revealFlagVisual();
 
     if (quizScore >= 7) {
@@ -818,15 +1131,9 @@ function endQuizGame() {
         runConfetti();
     }
 
-    winFlagImg.src = `${FLAG_CDN}${TARGET_COUNTRY.code.toLowerCase()}.png`;
-    winName.textContent = TARGET_COUNTRY.name;
-    winCapital.textContent = TARGET_COUNTRY.capital;
-    winContinent.textContent = TARGET_COUNTRY.continent;
-    winPopulation.textContent = TARGET_COUNTRY.population;
-    winGuesses.textContent = `${quizScore}/${quizTotal} (${quizPoints} pts)`;
+    renderVictoryModalFields();
     guessDistributionEl.innerHTML = '';
     btnNextRound.style.display = 'block';
-    btnNextRound.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Play Again';
     btnNextRound.onclick = () => {
         btnNextRound.onclick = null;
         btnNextRound.style.display = 'none';
@@ -840,20 +1147,45 @@ function endQuizGame() {
 function renderHintContent(level) {
     if (!TARGET_COUNTRY) return '';
     const coords = getCoords(TARGET_COUNTRY);
-    const hemi = coords
-        ? `${coords[0] >= 0 ? 'Northern' : 'Southern'} & ${coords[1] >= 0 ? 'Eastern' : 'Western'} Hemisphere`
-        : TARGET_COUNTRY.continent;
+    let hemi = getContinentDisplayName(TARGET_COUNTRY.continent);
+    if (coords) {
+        const ns = coords[0] >= 0 ? 'N' : 'S';
+        const ew = coords[1] >= 0 ? 'E' : 'W';
+        const hemiKey = `flag.hint.hemi.${ns}${ew}`;
+        const hemiEn = `${ns === 'N' ? 'Northern' : 'Southern'} & ${ew === 'E' ? 'Eastern' : 'Western'} Hemisphere`;
+        hemi = t(hemiKey, hemiEn);
+    }
     const nearest = findNearestCountry(TARGET_COUNTRY);
+    const displayName = getCountryDisplayName(TARGET_COUNTRY);
     const parts = [];
     if (level >= 1) {
-        parts.push(`<strong>1.</strong> Continent: <strong>${TARGET_COUNTRY.continent}</strong> (${hemi})`);
+        parts.push(t('flag.hint.level1', '<strong>1.</strong> Continent: <strong>{continent}</strong> ({hemi})', {
+            continent: getContinentDisplayName(TARGET_COUNTRY.continent),
+            hemi
+        }));
     }
     if (level >= 2) {
-        parts.push(`<strong>2.</strong> Capital: <strong>${TARGET_COUNTRY.capital}</strong> · Pop: <strong>${TARGET_COUNTRY.population}</strong>`);
+        parts.push(t('flag.hint.level2', '<strong>2.</strong> Capital: <strong>{capital}</strong> · Pop: <strong>{pop}</strong>', {
+            capital: getCountryCapital(TARGET_COUNTRY),
+            pop: formatPopulation(TARGET_COUNTRY.population)
+        }));
     }
     if (level >= 3) {
-        const nearText = nearest ? `Nearest: <strong>${nearest.name}</strong>` : '';
-        parts.push(`<strong>3.</strong> Starts with '<strong>${TARGET_COUNTRY.name.charAt(0)}</strong>' (${TARGET_COUNTRY.name.length} chars)${nearText ? ' · ' + nearText : ''}`);
+        const nearText = nearest
+            ? ' · ' + t('flag.hint.nearest', 'Nearest: <strong>{name}</strong>', { name: getCountryDisplayName(nearest) })
+            : '';
+        const charsText = plural(displayName.length, {
+            enOne: '{n} char',
+            enOther: '{n} chars',
+            one: t('flag.plural.chars.one', '{n} char'),
+            few: t('flag.plural.chars.few', '{n} chars'),
+            other: t('flag.plural.chars.other', '{n} chars')
+        });
+        parts.push(t('flag.hint.level3', "<strong>3.</strong> Starts with '<strong>{letter}</strong>' ({chars}){near}", {
+            letter: displayName.charAt(0),
+            chars: charsText,
+            near: nearText
+        }));
     }
     return parts.join('<br>');
 }
@@ -862,7 +1194,7 @@ function useHint() {
     if (gameOver || !TARGET_COUNTRY) return;
     if (gameMode === 'quiz') return;
     if (hintsUsed >= MAX_HINTS) {
-        toastEl.textContent = "No hints remaining!";
+        setToastState({ type: 'noHints' });
         return;
     }
     hintsUsed++;
@@ -878,29 +1210,50 @@ function useHint() {
 btnHint.addEventListener('click', useHint);
 
 // --- Autocomplete ---
+function getMatchScore(country, rawFolded, rawNorm) {
+    const terms = getCountrySearchTerms(country);
+    const candidates = [
+        { text: terms.primary, tier: 0 },
+        ...terms.aliases.map(alias => ({ text: alias, tier: 1 })),
+        ...(terms.enName && terms.enName !== terms.primary ? [{ text: terms.enName, tier: 2 }] : [])
+    ];
+    let bestRank = Infinity;
+    for (const cand of candidates) {
+        const folded = foldText(cand.text);
+        const norm = normalizeName(cand.text);
+        if (norm && rawNorm && norm === rawNorm) {
+            bestRank = Math.min(bestRank, cand.tier);
+        } else if (folded.startsWith(rawFolded) || (rawNorm && norm.startsWith(rawNorm))) {
+            bestRank = Math.min(bestRank, 10 + cand.tier);
+        } else if (folded.includes(rawFolded) || (rawNorm && norm.includes(rawNorm))) {
+            bestRank = Math.min(bestRank, 20 + cand.tier);
+        }
+    }
+    return bestRank;
+}
+
 function handleAutocomplete() {
-    const val = inputEl.value.toLowerCase().trim();
+    const raw = inputEl.value.trim();
     suggestionsEl.innerHTML = '';
 
-    if (!val || COUNTRIES.length === 0) {
+    if (!raw || COUNTRIES.length === 0) {
         currentMatches = [];
         suggestionsEl.style.display = 'none';
         return;
     }
 
-    currentMatches = COUNTRIES.filter(c =>
-        c.name.toLowerCase().includes(val)
-    ).sort((a, b) => {
-        const aName = a.name.toLowerCase();
-        const bName = b.name.toLowerCase();
-        const aStarts = aName.startsWith(val);
-        const bStarts = bName.startsWith(val);
+    const valFolded = foldText(raw);
+    const valNorm = normalizeName(raw);
 
-        if (aStarts && !bStarts) return -1;
-        if (!aStarts && bStarts) return 1;
-
-        return aName.localeCompare(bName);
-    }).slice(0, 8);
+    currentMatches = COUNTRIES
+        .map(c => ({ country: c, rank: getMatchScore(c, valFolded, valNorm) }))
+        .filter(item => item.rank < Infinity)
+        .sort((a, b) => {
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            return compareLocale(getCountryDisplayName(a.country), getCountryDisplayName(b.country));
+        })
+        .slice(0, 8)
+        .map(item => item.country);
 
     if (currentMatches.length > 0) {
         suggestionsEl.style.display = 'block';
@@ -914,7 +1267,7 @@ function handleAutocomplete() {
             info.className = 'suggestion-info';
 
             const nameSpan = document.createElement('span');
-            nameSpan.textContent = c.name;
+            nameSpan.textContent = getCountryDisplayName(c);
 
             info.appendChild(nameSpan);
             div.appendChild(info);
@@ -929,7 +1282,7 @@ function handleAutocomplete() {
 
             div.addEventListener('click', () => {
                 suggestionActiveIndex = idx;
-                selectCountry(c.name);
+                selectCountry(getCountryDisplayName(c));
             });
 
             suggestionsEl.appendChild(div);
@@ -962,12 +1315,21 @@ function triggerShake() {
     inputWrapper.classList.add('shake');
 }
 
+function isExactCountryMatch(country, rawInput) {
+    const norm = normalizeName(rawInput);
+    if (!norm || !country) return false;
+    const terms = getCountrySearchTerms(country);
+    if (normalizeName(terms.primary) === norm) return true;
+    if (normalizeName(terms.enName) === norm) return true;
+    return terms.aliases.some(alias => normalizeName(alias) === norm);
+}
+
 inputEl.addEventListener('keydown', e => {
     const isSuggestionsVisible = suggestionsEl.style.display === 'block' && currentMatches.length > 0;
     if (e.key === 'Tab' && isSuggestionsVisible) {
         e.preventDefault();
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
-        selectCountry(currentMatches[idx].name);
+        selectCountry(getCountryDisplayName(currentMatches[idx]));
     } else if (e.key === 'ArrowDown' && isSuggestionsVisible) {
         e.preventDefault();
         suggestionActiveIndex = (suggestionActiveIndex + 1) % currentMatches.length;
@@ -977,9 +1339,9 @@ inputEl.addEventListener('keydown', e => {
         suggestionActiveIndex = (suggestionActiveIndex - 1 + currentMatches.length) % currentMatches.length;
         updateActiveSuggestion();
     } else if (e.key === 'Enter') {
-        if (isSuggestionsVisible && suggestionActiveIndex >= 0 && normalizeName(inputEl.value) !== normalizeName(currentMatches[suggestionActiveIndex].name)) {
+        if (isSuggestionsVisible && suggestionActiveIndex >= 0 && !isExactCountryMatch(currentMatches[suggestionActiveIndex], inputEl.value)) {
             e.preventDefault();
-            selectCountry(currentMatches[suggestionActiveIndex].name);
+            selectCountry(getCountryDisplayName(currentMatches[suggestionActiveIndex]));
         } else {
             submitGuess();
         }
@@ -991,7 +1353,25 @@ inputEl.addEventListener('input', handleAutocomplete);
 // --- Guess Submission ---
 function normalizeName(name) {
     if (!name) return '';
-    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return foldText(name).replace(/[^a-z0-9]/g, '');
+}
+
+function findCountryByInput(val) {
+    const valFolded = foldText(val);
+    const valNorm = normalizeName(val);
+    if (!valFolded && !valNorm) return null;
+
+    let bestCountry = null;
+    let bestRank = Infinity;
+    for (const c of COUNTRIES) {
+        const rank = getMatchScore(c, valFolded, valNorm);
+        if (rank < bestRank) {
+            bestRank = rank;
+            bestCountry = c;
+            if (rank === 0) break;
+        }
+    }
+    return bestCountry;
 }
 
 function submitGuess() {
@@ -999,14 +1379,12 @@ function submitGuess() {
 
     const val = inputEl.value.trim();
     if (!val) {
-        toastEl.textContent = 'Please enter a country name.';
+        setToastState({ type: 'enterName' });
         triggerShake();
         return;
     }
 
-    let guessedCountry = COUNTRIES.find(c => normalizeName(c.name) === normalizeName(val));
-    if (!guessedCountry) guessedCountry = COUNTRIES.find(c => c.name.toLowerCase() === val.toLowerCase());
-    if (!guessedCountry) guessedCountry = COUNTRIES.find(c => c.name.toLowerCase().startsWith(val.toLowerCase()) || c.name.toLowerCase().includes(val.toLowerCase()));
+    let guessedCountry = findCountryByInput(val);
 
     if (!guessedCountry && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
@@ -1014,18 +1392,18 @@ function submitGuess() {
     }
 
     if (!guessedCountry) {
-        toastEl.textContent = "Country not found!";
+        setToastState({ type: 'notFound' });
         triggerShake();
         return;
     }
 
-    if (guessesHistory.some(g => g.name === guessedCountry.name)) {
-        toastEl.textContent = "Already Guessed!";
+    if (guessesHistory.some(g => g.code ? g.code === guessedCountry.code : g.name === guessedCountry.name)) {
+        setToastState({ type: 'alreadyGuessed' });
         triggerShake();
         return;
     }
 
-    const isCorrect = guessedCountry.name === TARGET_COUNTRY.name;
+    const isCorrect = guessedCountry.code === TARGET_COUNTRY.code;
     const distanceKm = isCorrect ? 0 : haversineKm(guessedCountry, TARGET_COUNTRY);
     const arrow = isCorrect ? '🎯' : bearingArrow(guessedCountry, TARGET_COUNTRY);
     const sameContinent = guessedCountry.continent === TARGET_COUNTRY.continent;
@@ -1050,7 +1428,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = true;
         Sound.win();
-        toastEl.textContent = `Splendid! Flag Guessr Solved!`;
+        setToastState({ type: 'solved' });
         inputEl.disabled = true;
         btnGuess.disabled = true;
         revealFlagVisual();
@@ -1070,7 +1448,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = false;
         Sound.lose();
-        toastEl.textContent = `Game Over! Country was: ${TARGET_COUNTRY.name}`;
+        setToastState({ type: 'gameOver', country: TARGET_COUNTRY });
         inputEl.disabled = true;
         btnGuess.disabled = true;
         revealFlagVisual();
@@ -1085,8 +1463,13 @@ function submitGuess() {
 
         triggerGameOverModal(TARGET_COUNTRY);
     } else {
-        const distInfo = typeof distanceKm === 'number' ? `${distanceKm.toLocaleString()} km ${arrow}` : guessedCountry.continent;
-        toastEl.textContent = `${distInfo} · ${MAX_GUESSES - guessesHistory.length} attempts left.`;
+        setToastState({
+            type: 'attemptsLeft',
+            distanceKm,
+            arrow,
+            continent: guessedCountry.continent,
+            remaining: MAX_GUESSES - guessesHistory.length
+        });
         if (gameMode === 'daily') saveProgress(false);
     }
 }
@@ -1107,7 +1490,7 @@ function renderGuessRow(guess) {
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'guess-country';
-    nameSpan.textContent = guess.name;
+    nameSpan.textContent = getCountryDisplayName(guess.code || guess, guess.name);
     row.appendChild(nameSpan);
 
     const meta = document.createElement('div');
@@ -1116,14 +1499,14 @@ function renderGuessRow(guess) {
     if (guess.continent) {
         const contSpan = document.createElement('span');
         contSpan.className = 'guess-continent' + (guess.sameContinent ? ' match' : '');
-        contSpan.textContent = guess.continent;
+        contSpan.textContent = getContinentDisplayName(guess.continent);
         meta.appendChild(contSpan);
     }
 
     if (!guess.isCorrect && typeof guess.distanceKm === 'number') {
         const distSpan = document.createElement('span');
         distSpan.className = 'guess-distance' + (guess.distanceKm <= 1500 ? ' near' : '');
-        distSpan.textContent = `${guess.distanceKm.toLocaleString()} km ${guess.arrow || ''}`.trim();
+        distSpan.textContent = `${fmtNum(guess.distanceKm)} km ${guess.arrow || ''}`.trim();
         meta.appendChild(distSpan);
     }
 
@@ -1140,19 +1523,14 @@ function renderGuessRow(guess) {
 function triggerVictoryModal(country) {
     if (!country) return;
 
-    winFlagImg.src = `${FLAG_CDN}${country.code.toLowerCase()}.png`;
-    winName.textContent = country.name;
-    winCapital.textContent = country.capital;
-    winContinent.textContent = country.continent;
-    winPopulation.textContent = country.population;
-    winGuesses.textContent = `${guessesHistory.length}/${MAX_GUESSES}`;
+    renderVictoryModalFields();
 
     const stats = getStats();
     renderGuessDistribution(guessDistributionEl, stats, guessesHistory.length);
 
     if (gameMode === 'endless') {
         btnNextRound.style.display = 'block';
-        btnNextRound.innerHTML = '<i class="fa-solid fa-forward"></i> Next Round';
+        btnNextRound.innerHTML = `<i class="fa-solid fa-forward"></i> ${t('flag.btn.nextRound', 'Next Round')}`;
         btnNextRound.onclick = () => {
             btnNextRound.onclick = null;
             btnNextRound.style.display = 'none';
@@ -1176,16 +1554,11 @@ function triggerVictoryModal(country) {
 function triggerGameOverModal(country) {
     if (!country) return;
 
-    loseFlagImg.src = `${FLAG_CDN}${country.code.toLowerCase()}.png`;
-    loseName.textContent = country.name;
-    loseCapital.textContent = country.capital;
-    loseContinent.textContent = country.continent;
-    losePopulation.textContent = country.population;
-    loseCode.textContent = country.code;
+    renderGameOverModalFields();
 
     if (gameMode === 'endless') {
         btnNextRoundLose.style.display = 'block';
-        btnNextRoundLose.innerHTML = '<i class="fa-solid fa-forward"></i> Next Round';
+        btnNextRoundLose.innerHTML = `<i class="fa-solid fa-forward"></i> ${t('flag.btn.nextRound', 'Next Round')}`;
         btnNextRoundLose.onclick = () => {
             btnNextRoundLose.onclick = null;
             btnNextRoundLose.style.display = 'none';
@@ -1216,7 +1589,10 @@ function restoreProgress() {
     hintsUsed = Math.min(MAX_HINTS, saved.hintsUsed || 0);
     hintCountEl.textContent = String(MAX_HINTS - hintsUsed);
     btnHint.disabled = hintsUsed >= MAX_HINTS;
-    if (saved.hintText) {
+    if (hintsUsed > 0 && TARGET_COUNTRY) {
+        hintBox.style.display = 'block';
+        hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${renderHintContent(hintsUsed)}`;
+    } else if (saved.hintText) {
         hintBox.style.display = 'block';
         hintBox.innerHTML = saved.hintText;
     }
@@ -1239,7 +1615,11 @@ function restoreProgress() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         revealFlagVisual();
-        toastEl.textContent = saved.passed ? "Daily Flag Guessr Solved!" : `Mystery Country was: ${TARGET_COUNTRY.name}`;
+        if (saved.passed) {
+            setToastState({ type: 'dailySolved' });
+        } else {
+            setToastState({ type: 'mysteryWas', country: TARGET_COUNTRY });
+        }
     }
 }
 
@@ -1284,6 +1664,61 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// --- Live Language Re-render ---
+function refreshLocalizedUI() {
+    updateBlitzButtonUI();
+    inputEl.placeholder = t('flag.input.placeholder', 'Enter country name...');
+    renderToastState();
+    renderMcFeedbackState();
+
+    // Re-render guess history in current language
+    if (guessesHistory.length > 0) {
+        guessesContainer.innerHTML = '';
+        guessesHistory.forEach(guess => renderGuessRow(guess));
+    }
+
+    // Re-render progressive hints in current language
+    if (hintsUsed > 0 && TARGET_COUNTRY) {
+        hintBox.style.display = 'block';
+        hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${renderHintContent(hintsUsed)}`;
+    }
+
+    // Refresh autocomplete list if currently visible
+    if (suggestionsEl.style.display === 'block' && inputEl.value.trim()) {
+        handleAutocomplete();
+    }
+
+    // Update multiple-choice option labels
+    if (gameMode === 'quiz') {
+        mcGrid.querySelectorAll('.mc-btn').forEach(btn => {
+            const code = btn.dataset.code;
+            const country = COUNTRIES.find(c => c.code === code);
+            const labelEl = btn.querySelector('.mc-option-label');
+            if (country && labelEl) {
+                labelEl.textContent = getCountryDisplayName(country);
+            }
+        });
+    }
+
+    // Refresh open modals
+    if (victoryModal.classList.contains('active')) {
+        renderVictoryModalFields();
+    }
+    if (gameoverModal.classList.contains('active')) {
+        renderGameOverModalFields();
+    }
+    if (!btnShare.classList.contains('copied')) {
+        btnShare.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${t('flag.btn.share', 'Share')}`;
+    }
+    if (!btnShareLose.classList.contains('copied')) {
+        btnShareLose.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${t('flag.btn.share', 'Share')}`;
+    }
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(refreshLocalizedUI);
+}
+
 // --- Data Loading ---
 async function fetchFlagsData() {
     try {
@@ -1291,6 +1726,7 @@ async function fetchFlagsData() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
+        // Keep canonical English sort order so daily seed selection stays identical across languages
         COUNTRIES = Object.keys(data).map(key => {
             const c = data[key];
             return {
@@ -1301,14 +1737,15 @@ async function fetchFlagsData() {
                 capital: c.capital,
                 population: c.population
             };
-        }).sort((a, b) => a.name.localeCompare(b.name));
+        }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
         if (!COUNTRIES || COUNTRIES.length === 0) {
             throw new Error('No countries loaded from ' + FLAGS_URL);
         }
 
-        inputEl.placeholder = "Enter country name...";
-        toastEl.textContent = "Guess today's mystery country!";
+        inputEl.placeholder = t('flag.input.placeholder', 'Enter country name...');
+        updateBlitzButtonUI();
+        setToastState({ type: 'guessDaily' });
         updateStatsDisplay();
         updateCountdown();
         setInterval(() => {
@@ -1322,11 +1759,12 @@ async function fetchFlagsData() {
         resetToDaily();
     } catch (err) {
         console.error('Failed to load flags data:', err);
-        toastEl.textContent = "Error loading flag data. Check console for details.";
+        setToastState({ type: 'loadError' });
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
 }
 
 // --- Init ---
+updateBlitzButtonUI();
 fetchFlagsData();

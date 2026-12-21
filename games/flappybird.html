@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/flappybird.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -142,14 +145,14 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></span>
             <span>·</span>
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
         </div>
-        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-mobile-drawer="Difficulty">
-            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="normal">Easy</button>
-            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Normal</button>
-            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="crazy">Hard</button>
+        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-i18n-aria="arcade.difficulty" data-mobile-drawer="Difficulty" data-mobile-drawer-i18n="mobile.section.difficulty">
+            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="normal" data-i18n="arcade.easy">Easy</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard" data-i18n="arcade.normal">Normal</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="crazy" data-i18n="arcade.hard">Hard</button>
         </div>
     </div>
 
@@ -161,33 +164,33 @@
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Flight Paused</div>
-            <div class="cg-card-sub">Keep steady between the pipes.</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="flappy.pauseTitle">Flight Paused</div>
+            <div class="cg-card-sub" data-i18n="flappy.pauseSub">Keep steady between the pipes.</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
-                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Golden Rings</span><strong id="pauseRings">0</strong></div>
-                <div class="cg-stat-box"><span>Medal</span><strong id="pauseMedal">None</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.best">Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="flappy.goldenRings">Golden Rings</span><strong id="pauseRings">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="flappy.medal">Medal</span><strong id="pauseMedal">None</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="arcade.restart">Restart</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">How to Play Flappy Bird</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="flappy.helpTitle">How to Play Flappy Bird</div>
             <div class="cg-help-list">
-                <div><strong>Flap:</strong> Press <strong>Space</strong>, <strong>Up Arrow</strong>, <strong>W</strong>, or click/tap anywhere on the canvas.</div>
-                <div><strong>Golden Rings:</strong> Fly straight through glowing rings inside pipe gaps for <strong>+2</strong> (+3 on Hard) bonus points!</div>
-                <div><strong>Near-Miss Graze:</strong> Skimming closely past a pipe lip scores a <strong>+1 Graze</strong> bonus.</div>
-                <div><strong>Medals:</strong> Earn Bronze (10), Silver (25), Gold (50), and Platinum (80+) medals.</div>
-                <div><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause.</div>
+                <div data-i18n-html="flappy.helpFlap"><strong>Flap:</strong> Press <strong>Space</strong>, <strong>Up Arrow</strong>, <strong>W</strong>, or click/tap anywhere on the canvas.</div>
+                <div data-i18n-html="flappy.helpRings"><strong>Golden Rings:</strong> Fly straight through glowing rings inside pipe gaps for <strong>+2</strong> (+3 on Hard) bonus points!</div>
+                <div data-i18n-html="flappy.helpGraze"><strong>Near-Miss Graze:</strong> Skimming closely past a pipe lip scores a <strong>+1 Graze</strong> bonus.</div>
+                <div data-i18n-html="flappy.helpMedals"><strong>Medals:</strong> Earn Bronze (10), Silver (25), Gold (50), and Platinum (80+) medals.</div>
+                <div data-i18n-html="flappy.helpShortcuts"><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause.</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

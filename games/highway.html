@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Highway Racer · Overdrive</title>
+    <title data-i18n="highway.pageTitle">Highway Racer · Overdrive</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/highway.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -632,133 +635,133 @@
 <body data-cg-no-stars="1">
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl hw-hud-tl">
-        <div class="cg-hud-pill hw-pill-score">Score <strong id="scoreDisplay">0</strong></div>
-        <div class="cg-hud-pill">Best <strong id="highDisplay">0</strong></div>
+        <div class="cg-hud-pill hw-pill-score"><span data-i18n="highway.hud.score">Score</span> <strong id="scoreDisplay">0</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="highway.hud.best">Best</span> <strong id="highDisplay">0</strong></div>
         <div class="cg-hud-pill hw-desktop-only"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="currencyDisplay">0</strong></div>
-        <button type="button" class="cg-hud-pill mode-pill-btn hw-desktop-only" id="trafficModeBtn" title="Toggle Traffic Mode">Mode <strong id="trafficModeLabel">1-Way</strong></button>
+        <button type="button" class="cg-hud-pill mode-pill-btn hw-desktop-only" id="trafficModeBtn" title="Toggle Traffic Mode" data-i18n-title="highway.hud.modeTitle"><span data-i18n="highway.hud.mode">Mode</span> <strong id="trafficModeLabel">1-Way</strong></button>
         <div class="cg-hud-pill hw-zone-pill hw-desktop-only" id="zonePill">Sunset</div>
-        <div class="cg-hud-pill hw-combo-pill" id="streakPill">Combo <strong id="streakDisplay">x2</strong></div>
+        <div class="cg-hud-pill hw-combo-pill" id="streakPill"><span data-i18n="highway.hud.combo">Combo</span> <strong id="streakDisplay">x2</strong></div>
     </div>
 
     <!-- Single Compact Mobile Burger Menu Button -->
-    <button type="button" class="hw-burger-btn" id="mobileMenuBtn" aria-label="Open Menu" aria-expanded="false" aria-controls="mobileMenuOverlay" title="Menu">
+    <button type="button" class="hw-burger-btn" id="mobileMenuBtn" aria-label="Open Menu" data-i18n-aria="highway.aria.openMenu" aria-expanded="false" aria-controls="mobileMenuOverlay" title="Menu" data-i18n-title="highway.aria.menuTitle">
         <i class="fa-solid fa-bars"></i>
     </button>
 
     <!-- Fullscreen Game Canvas -->
     <div class="game-wrapper" id="gameWrapper">
-        <canvas id="gameCanvas" aria-label="Highway Racer canvas"></canvas>
+        <canvas id="gameCanvas" aria-label="Highway Racer canvas" data-i18n-aria="highway.aria.canvas"></canvas>
     </div>
 
     <!-- Thumb-Friendly Mobile Touch Controls -->
     <div class="highway-touch-dock" id="touchLayer">
         <div class="touch-cluster">
-            <button type="button" class="touch-btn" id="tLeft" aria-label="Steer Left">
+            <button type="button" class="touch-btn" id="tLeft" aria-label="Steer Left" data-i18n-aria="highway.aria.steerLeft">
                 <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <button type="button" class="touch-btn" id="tRight" aria-label="Steer Right">
+            <button type="button" class="touch-btn" id="tRight" aria-label="Steer Right" data-i18n-aria="highway.aria.steerRight">
                 <i class="fa-solid fa-chevron-right"></i>
             </button>
         </div>
         <div class="touch-cluster">
-            <button type="button" class="touch-btn brake-btn" id="tBrake" aria-label="Brake">
+            <button type="button" class="touch-btn brake-btn" id="tBrake" aria-label="Brake" data-i18n-aria="highway.aria.brake">
                 <i class="fa-solid fa-caret-down"></i>
-                <span>Brake</span>
+                <span data-i18n="highway.touch.brake">Brake</span>
             </button>
-            <button type="button" class="touch-btn nitro-btn" id="tNitro" aria-label="Nitro Boost">
+            <button type="button" class="touch-btn nitro-btn" id="tNitro" aria-label="Nitro Boost" data-i18n-aria="highway.aria.nitro">
                 <i class="fa-solid fa-fire-flame-curved"></i>
-                <span>Nitro</span>
+                <span data-i18n="highway.touch.nitro">Nitro</span>
             </button>
         </div>
     </div>
 
     <!-- Start Overlay -->
-    <div class="cg-overlay open" id="startOverlay" role="dialog" aria-modal="true" aria-label="Highway Racer Start">
+    <div class="cg-overlay open" id="startOverlay" role="dialog" aria-modal="true" aria-label="Highway Racer Start" data-i18n-aria="highway.aria.startDialog">
         <div class="cg-card hw-overlay-card">
-            <div class="hw-title-badge"><i class="fa-solid fa-bolt"></i> Arcade Overdrive</div>
+            <div class="hw-title-badge"><i class="fa-solid fa-bolt"></i> <span data-i18n="highway.start.badge">Arcade Overdrive</span></div>
             <h1 class="hw-hero-title">HIGHWAY RACER</h1>
-            <div class="cg-card-sub">Weave through highway traffic, draft slipstreams, chain near-miss combos, and burn nitro across escalating zones.</div>
+            <div class="cg-card-sub" data-i18n="highway.start.sub">Weave through highway traffic, draft slipstreams, chain near-miss combos, and burn nitro across escalating zones.</div>
 
-            <div class="hw-mode-switch" role="group" aria-label="Traffic Mode">
+            <div class="hw-mode-switch" role="group" aria-label="Traffic Mode" data-i18n-aria="highway.aria.trafficMode">
                 <button type="button" class="hw-mode-opt active" id="startModeOneWay">
-                    1-Way Highway
-                    <small>Standard 1.0x Score</small>
+                    <span data-i18n="highway.start.oneWayTitle">1-Way Highway</span>
+                    <small data-i18n="highway.start.oneWaySub">Standard 1.0x Score</small>
                 </button>
                 <button type="button" class="hw-mode-opt" id="startModeTwoWay">
-                    2-Way Rush
-                    <small>Oncoming Lanes · 1.5x Score</small>
+                    <span data-i18n="highway.start.twoWayTitle">2-Way Rush</span>
+                    <small data-i18n="highway.start.twoWaySub">Oncoming Lanes · 1.5x Score</small>
                 </button>
             </div>
 
             <div class="hw-tips-strip">
-                <span>A / D · Steer</span>
-                <span>W / S · Gas / Brake</span>
-                <span>Shift / Space · Nitro</span>
-                <span>Draft &amp; Near-Miss = Nitro</span>
+                <span data-i18n="highway.start.tipSteer">A / D · Steer</span>
+                <span data-i18n="highway.start.tipGasBrake">W / S · Gas / Brake</span>
+                <span data-i18n="highway.start.tipNitro">Shift / Space · Nitro</span>
+                <span data-i18n="highway.start.tipDraft">Draft &amp; Near-Miss = Nitro</span>
             </div>
 
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="startRaceBtn" style="flex:1.4;">
-                    <i class="fa-solid fa-flag-checkered"></i> Hit the Road
+                    <i class="fa-solid fa-flag-checkered"></i> <span data-i18n="highway.start.hitRoad">Hit the Road</span>
                 </button>
                 <button type="button" class="cg-btn-ghost" id="startGarageBtn">
-                    <i class="fa-solid fa-car"></i> Garage
+                    <i class="fa-solid fa-car"></i> <span data-i18n="highway.start.garage">Garage</span>
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Game Over Summary Overlay -->
-    <div class="cg-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-label="Race Summary">
+    <div class="cg-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-label="Race Summary" data-i18n-aria="highway.aria.raceSummary">
         <div class="cg-card hw-overlay-card">
-            <div class="hw-new-best" id="newBestBadge"><i class="fa-solid fa-crown"></i> NEW HIGH SCORE</div>
-            <h2 class="hw-hero-title" style="color:#ef4444;">WRECKED</h2>
+            <div class="hw-new-best" id="newBestBadge"><i class="fa-solid fa-crown"></i> <span data-i18n="highway.go.newBest">NEW HIGH SCORE</span></div>
+            <h2 class="hw-hero-title" style="color:#ef4444;" data-i18n="highway.go.wrecked">WRECKED</h2>
             <div class="cg-card-sub" id="crashSubtext">Stage 1 · Golden Sunset Highway</div>
 
             <div class="hw-summary-grid">
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Score</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.score">Score</div>
                     <div class="hw-stat-val accent" id="goScore">0</div>
                 </div>
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Best</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.best">Best</div>
                     <div class="hw-stat-val" id="goBest">0</div>
                 </div>
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Near Misses</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.nearMisses">Near Misses</div>
                     <div class="hw-stat-val" id="goNearMiss">0</div>
                 </div>
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Top Speed</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.topSpeed">Top Speed</div>
                     <div class="hw-stat-val" id="goTopSpeed">0 MPH</div>
                 </div>
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Distance</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.distance">Distance</div>
                     <div class="hw-stat-val" id="goDistance">0.0 km</div>
                 </div>
                 <div class="hw-stat-box">
-                    <div class="hw-stat-label">Coins Earned</div>
+                    <div class="hw-stat-label" data-i18n="highway.go.coinsEarned">Coins Earned</div>
                     <div class="hw-stat-val gold" id="goCoins">+0</div>
                 </div>
             </div>
 
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="retryBtn" style="flex:1.4;">
-                    <i class="fa-solid fa-rotate-right"></i> Race Again
+                    <i class="fa-solid fa-rotate-right"></i> <span data-i18n="highway.go.raceAgain">Race Again</span>
                 </button>
                 <button type="button" class="cg-btn-ghost" id="goGarageBtn">
-                    <i class="fa-solid fa-car"></i> Garage
+                    <i class="fa-solid fa-car"></i> <span data-i18n="highway.start.garage">Garage</span>
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Compact Mobile Burger Menu Drawer -->
-    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Game Menu">
+    <div class="cg-overlay" id="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Game Menu" data-i18n-aria="highway.aria.gameMenu">
         <div class="cg-card hw-menu-card">
             <div class="card-head">
-                <div class="cg-card-title"><i class="fa-solid fa-bars" style="color:var(--accent);"></i> Highway Menu</div>
-                <button type="button" class="cg-popover-close" id="closeMobileMenu" aria-label="Close Menu">&times;</button>
+                <div class="cg-card-title"><i class="fa-solid fa-bars" style="color:var(--accent);"></i> <span data-i18n="highway.menu.title">Highway Menu</span></div>
+                <button type="button" class="cg-popover-close" id="closeMobileMenu" aria-label="Close Menu" data-i18n-aria="highway.aria.closeMenu">&times;</button>
             </div>
 
             <div class="hw-menu-stats">
@@ -771,7 +774,7 @@
                     <i class="fa-solid fa-play"></i> <span id="menuResumeLabel">Resume Race</span>
                 </button>
                 <button type="button" class="hw-menu-item" id="menuRestartBtn">
-                    <i class="fa-solid fa-rotate-right"></i> Restart
+                    <i class="fa-solid fa-rotate-right"></i> <span data-i18n="highway.menu.restart">Restart</span>
                 </button>
                 <button type="button" class="hw-menu-item" id="menuSoundBtn">
                     <i class="fa-solid fa-volume-high" id="menuSoundIcon"></i> <span id="menuSoundLabel">Sound On</span>
@@ -780,79 +783,83 @@
                     <i class="fa-solid fa-road"></i> <span id="menuModeLabel">Mode: 1-Way</span>
                 </button>
                 <button type="button" class="hw-menu-item" id="menuGarageBtn">
-                    <i class="fa-solid fa-car"></i> Garage
+                    <i class="fa-solid fa-car"></i> <span data-i18n="highway.menu.garage">Garage</span>
                 </button>
                 <button type="button" class="hw-menu-item" id="menuHelpBtn">
-                    <i class="fa-solid fa-circle-question"></i> Controls
+                    <i class="fa-solid fa-circle-question"></i> <span data-i18n="highway.menu.controls">Controls</span>
                 </button>
                 <a class="hw-menu-item" href="../index.html">
-                    <i class="fa-solid fa-arrow-left"></i> Hub
+                    <i class="fa-solid fa-arrow-left"></i> <span data-i18n="highway.menu.hub">Hub</span>
                 </a>
+            </div>
+            <div class="hw-menu-stats">
+                <span><i class="fa-solid fa-globe" style="color:var(--accent);"></i> <span data-i18n="highway.menu.language">Language</span></span>
+                <span id="menuLangHost"></span>
             </div>
         </div>
     </div>
 
     <!-- Garage & Achievements Modal -->
-    <div class="cg-overlay" id="shopOverlay" role="dialog" aria-modal="true" aria-label="Garage and Achievements">
+    <div class="cg-overlay" id="shopOverlay" role="dialog" aria-modal="true" aria-label="Garage and Achievements" data-i18n-aria="highway.aria.garageAch">
         <div class="cg-card garage-card">
             <div class="card-head">
-                <div class="cg-card-title"><i class="fa-solid fa-car" style="color:var(--accent);"></i> Garage</div>
+                <div class="cg-card-title"><i class="fa-solid fa-car" style="color:var(--accent);"></i> <span data-i18n="highway.shop.title">Garage</span></div>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <span class="cg-hud-pill" style="height:28px;"><i class="fa-solid fa-coins" style="color:#facc15;"></i> <strong id="shopCurrency">0</strong></span>
-                    <button type="button" class="cg-popover-close" id="closeShop" aria-label="Close Garage">&times;</button>
+                    <button type="button" class="cg-popover-close" id="closeShop" aria-label="Close Garage" data-i18n-aria="highway.aria.closeGarage">&times;</button>
                 </div>
             </div>
             <div class="tab-bar">
-                <button type="button" class="tab-btn active" id="tabGarageBtn">Upgrades &amp; Cars</button>
-                <button type="button" class="tab-btn" id="tabAchBtn">Achievements</button>
+                <button type="button" class="tab-btn active" id="tabGarageBtn" data-i18n="highway.shop.tabGarage">Upgrades &amp; Cars</button>
+                <button type="button" class="tab-btn" id="tabAchBtn" data-i18n="highway.shop.tabAch">Achievements</button>
             </div>
             <div id="garageTabPane">
                 <div class="vol-row" style="margin-top:0.4rem;">
-                    <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> Engine Volume</span>
+                    <span><i class="fa-solid fa-volume-high" id="volumeIcon"></i> <span data-i18n="highway.shop.engineVolume">Engine Volume</span></span>
                     <input type="range" id="volumeSlider" min="0" max="100" value="80">
                 </div>
-                <div class="section-header">Performance Upgrades</div>
+                <div class="section-header" data-i18n="highway.shop.upgradesHeader">Performance Upgrades</div>
                 <div id="upgradeList"></div>
-                <div class="section-header">Vehicle Chassis</div>
+                <div class="section-header" data-i18n="highway.shop.chassisHeader">Vehicle Chassis</div>
                 <div id="shopList"></div>
             </div>
             <div id="achTabPane" style="display:none;">
-                <div class="section-header">Career Milestones</div>
+                <div class="section-header" data-i18n="highway.shop.milestonesHeader">Career Milestones</div>
                 <div id="achList"></div>
             </div>
         </div>
     </div>
 
     <!-- Pause Modal (Desktop) -->
-    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused" data-i18n-aria="highway.aria.paused">
         <div class="cg-card">
-            <div class="cg-card-title">Paused</div>
-            <div class="cg-card-sub">Pit stop. Ready to tear up the asphalt again?</div>
+            <div class="cg-card-title" data-i18n="highway.pause.title">Paused</div>
+            <div class="cg-card-sub" data-i18n="highway.pause.sub">Pit stop. Ready to tear up the asphalt again?</div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartPauseBtn"><i class="fa-solid fa-rotate-right"></i> Restart</button>
-                <button type="button" class="cg-btn-ghost" id="pauseGarageBtn"><i class="fa-solid fa-car"></i> Garage</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> <span data-i18n="highway.pause.resume">Resume</span></button>
+                <button type="button" class="cg-btn-ghost" id="restartPauseBtn"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="highway.pause.restart">Restart</span></button>
+                <button type="button" class="cg-btn-ghost" id="pauseGarageBtn"><i class="fa-solid fa-car"></i> <span data-i18n="highway.pause.garage">Garage</span></button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips">
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Controls and Tips" data-i18n-aria="highway.aria.help">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title">Highway Racer · Guide</div>
-                <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help">&times;</button>
+                <div class="cg-card-title" data-i18n="highway.help.title">Highway Racer · Guide</div>
+                <button type="button" class="cg-popover-close" id="closeHelpBtn" aria-label="Close Help" data-i18n-aria="highway.aria.closeHelp">&times;</button>
             </div>
-            <div class="help-row"><span>Steer &amp; Weave</span><span class="help-key">← / → · A / D · Touch/Drag</span></div>
-            <div class="help-row"><span>Full Throttle / Brake</span><span class="help-key">↑ / ↓ · W / S</span></div>
-            <div class="help-row"><span>Nitro Overdrive</span><span class="help-key">Shift / Space / Nitro Btn</span></div>
-            <div class="help-row"><span>Horn (Warn Ahead)</span><span class="help-key">H</span></div>
-            <div class="help-row"><span>Slipstream Drafting</span><span class="help-key">Tailgate to pull + charge Nitro</span></div>
-            <div class="help-row"><span>Near-Miss Combo</span><span class="help-key">Pass close at speed (up to 8x)</span></div>
-            <div class="help-row"><span>Turn Signals</span><span class="help-key">Watch amber blinkers before merges</span></div>
-            <div class="help-row"><span>Two-Way Mode</span><span class="help-key">Oncoming lanes = 1.5x Score</span></div>
+            <div class="help-row"><span data-i18n="highway.help.steer">Steer &amp; Weave</span><span class="help-key" data-i18n="highway.help.steerKey">← / → · A / D · Touch/Drag</span></div>
+            <div class="help-row"><span data-i18n="highway.help.throttle">Full Throttle / Brake</span><span class="help-key" data-i18n="highway.help.throttleKey">↑ / ↓ · W / S</span></div>
+            <div class="help-row"><span data-i18n="highway.help.nitro">Nitro Overdrive</span><span class="help-key" data-i18n="highway.help.nitroKey">Shift / Space / Nitro Btn</span></div>
+            <div class="help-row"><span data-i18n="highway.help.horn">Horn (Warn Ahead)</span><span class="help-key" data-i18n="highway.help.hornKey">H</span></div>
+            <div class="help-row"><span data-i18n="highway.help.draft">Slipstream Drafting</span><span class="help-key" data-i18n="highway.help.draftKey">Tailgate to pull + charge Nitro</span></div>
+            <div class="help-row"><span data-i18n="highway.help.nearMiss">Near-Miss Combo</span><span class="help-key" data-i18n="highway.help.nearMissKey">Pass close at speed (up to 8x)</span></div>
+            <div class="help-row"><span data-i18n="highway.help.signals">Turn Signals</span><span class="help-key" data-i18n="highway.help.signalsKey">Watch amber blinkers before merges</span></div>
+            <div class="help-row"><span data-i18n="highway.help.twoWay">Two-Way Mode</span><span class="help-key" data-i18n="highway.help.twoWayKey">Oncoming lanes = 1.5x Score</span></div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;">Got it</button>
+                <button type="button" class="cg-btn-primary" id="helpDoneBtn" style="flex:1;" data-i18n="highway.help.done">Got it</button>
             </div>
         </div>
     </div>

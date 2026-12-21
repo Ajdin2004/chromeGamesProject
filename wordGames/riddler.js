@@ -7,6 +7,40 @@
    ============================================================ */
 'use strict';
 
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
+function formatLettersCount(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            one: '{n} slovo',
+            few: '{n} slova',
+            other: '{n} slova',
+            enOne: '{n} letter',
+            enOther: '{n} letters'
+        });
+    }
+    return n === 1 ? '1 letter' : `${n} letters`;
+}
+
+function formatVowelsCount(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            one: '{n} samoglasnik',
+            few: '{n} samoglasnika',
+            other: '{n} samoglasnika',
+            enOne: '{n} vowel',
+            enOther: '{n} vowels'
+        });
+    }
+    return n === 1 ? '1 vowel' : `${n} vowels`;
+}
+
 function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
         window.CG.sfx(type, opts);
@@ -51,7 +85,10 @@ let checkingGuess = false;
 let previousGuesses = [];
 let revealedHintLevel = 0;
 let manualHintsUsed = 0;
+let currentEntryCategoryKey = 'general';
 let currentEntryCategory = 'General';
+let lastRelatedState = 'prompt'; // 'prompt' | 'yes' | 'no'
+let lastMessageSpec = null;
 
 const dictCache = {};
 
@@ -99,22 +136,43 @@ function syncStreakHud() {
     scoreLabelEl.textContent = String(s.score || 0);
 }
 
+function getCategoryLabel(catKey) {
+    if (catKey === 'nature') return i18nT('rd.catNature', 'Nature & Science');
+    if (catKey === 'mind') return i18nT('rd.catMind', 'Mind & Ideas');
+    if (catKey === 'action') return i18nT('rd.catAction', 'Action & Motion');
+    if (catKey === 'craft') return i18nT('rd.catCraft', 'Craft & Everyday');
+    return i18nT('rd.catGeneral', 'General');
+}
+
+function getRelatedStatusText(state) {
+    if (state === 'yes') return i18nT('rd.relatedYes', 'RELATED to the secret answer!');
+    if (state === 'no') return i18nT('rd.relatedNo', 'Not in related clue list.');
+    return i18nT('rd.relatedPrompt', 'Submit a guess to check connection.');
+}
+
 function classifyEntry(entry) {
     const text = `${entry.word} ${entry.clue} ${(entry.related || []).join(' ')}`.toLowerCase();
     if (/nature|earth|water|plant|animal|weather|sun|star|ocean|tree|flower|wind|light|sound|body|life|cell/.test(text)) {
-        return { key: 'nature', label: 'Nature & Science' };
+        return { key: 'nature', label: getCategoryLabel('nature') };
     }
     if (/mind|thought|idea|feel|emotion|know|reason|truth|sense|belief|memory|spirit|mental|dream/.test(text)) {
-        return { key: 'mind', label: 'Mind & Ideas' };
+        return { key: 'mind', label: getCategoryLabel('mind') };
     }
     if (/move|act|action|force|make|change|speed|flow|break|travel|carry|reach|begin|create|work/.test(text)) {
-        return { key: 'action', label: 'Action & Motion' };
+        return { key: 'action', label: getCategoryLabel('action') };
     }
-    return { key: 'craft', label: 'Craft & Everyday' };
+    return { key: 'craft', label: getCategoryLabel('craft') };
 }
 
 function setMessage(text, type = 'info') {
+    lastMessageSpec = null;
     messageEl.textContent = text;
+    messageEl.className = `message ${type}`;
+}
+
+function setMessageI18n(key, fallback, params, type = 'info') {
+    lastMessageSpec = { key, fallback, params, type };
+    messageEl.textContent = i18nT(key, fallback, params);
     messageEl.className = `message ${type}`;
 }
 
@@ -194,22 +252,34 @@ function renderProgressiveClues() {
     if (!dailyEntry) return;
     const rel = Array.isArray(dailyEntry.related) ? dailyEntry.related : [];
     const vowels = (targetWord.match(/[AEIOU]/g) || []).length;
+    const midPos = Math.ceil(targetLength / 2);
     const clueTiers = [
         {
-            label: 'Clue 1',
-            text: rel[0] ? `Related word: ${rel[0]}` : `Starts with "${targetWord[0]}"`
+            label: i18nT('rd.clueLabel', 'Clue {n}', { n: 1 }),
+            text: rel[0]
+                ? i18nT('rd.clueRelated', 'Related word: {word}', { word: rel[0] })
+                : i18nT('rd.clueStartsWith', 'Starts with "{letter}"', { letter: targetWord[0] })
         },
         {
-            label: 'Clue 2',
-            text: `${vowels} vowels · Ends with "${targetWord[targetLength - 1]}"`
+            label: i18nT('rd.clueLabel', 'Clue {n}', { n: 2 }),
+            text: i18nT('rd.clueVowelsEnd', '{vowels} · Ends with "{letter}"', {
+                vowels: formatVowelsCount(vowels),
+                letter: targetWord[targetLength - 1]
+            })
         },
         {
-            label: 'Clue 3',
-            text: rel[1] ? `Related word: ${rel[1]}` : `Contains "${targetWord[Math.floor(targetLength / 2)]}"`
+            label: i18nT('rd.clueLabel', 'Clue {n}', { n: 3 }),
+            text: rel[1]
+                ? i18nT('rd.clueRelated', 'Related word: {word}', { word: rel[1] })
+                : i18nT('rd.clueContains', 'Contains "{letter}"', { letter: targetWord[Math.floor(targetLength / 2)] })
         },
         {
-            label: 'Clue 4',
-            text: `Letter #1 is "${targetWord[0]}" · Letter #${Math.ceil(targetLength / 2)} is "${targetWord[Math.ceil(targetLength / 2) - 1]}"`
+            label: i18nT('rd.clueLabel', 'Clue {n}', { n: 4 }),
+            text: i18nT('rd.cluePositions', 'Letter #1 is "{first}" · Letter #{midPos} is "{mid}"', {
+                first: targetWord[0],
+                midPos,
+                mid: targetWord[midPos - 1]
+            })
         }
     ];
 
@@ -218,7 +288,9 @@ function renderProgressiveClues() {
         const div = document.createElement('div');
         const unlocked = idx < revealedHintLevel || gameOver;
         div.className = 'clue-chip' + (unlocked ? '' : ' locked');
-        div.textContent = unlocked ? `${tier.label}: ${tier.text}` : `${tier.label}: Locked (guess or tap Reveal Clue)`;
+        div.textContent = unlocked
+            ? `${tier.label}: ${tier.text}`
+            : i18nT('rd.clueLocked', '{label}: Locked (guess or tap Reveal Clue)', { label: tier.label });
         progressiveCluesEl.appendChild(div);
     });
 
@@ -250,10 +322,14 @@ function restoreProgress() {
 
     if (gameOver) {
         const solved = previousGuesses.some(entry => entry.guess === targetWord);
-        setMessage(solved ? "You already solved today's riddle." : `The answer was ${targetWord}.`, solved ? 'success' : 'error');
+        if (solved) {
+            setMessageI18n('rd.alreadySolved', "You already solved today's riddle.", null, 'success');
+        } else {
+            setMessageI18n('rd.answerWas', 'The answer was {word}.', { word: targetWord }, 'error');
+        }
     }
 
-    updateDashboard();
+    updateDashboard('prompt');
     renderProgressiveClues();
 }
 
@@ -269,9 +345,10 @@ function saveProgress() {
     } catch (e) { /* ignore */ }
 }
 
-function updateDashboard(relatedStatus = 'Submit a guess to check connection.') {
+function updateDashboard(relatedState = 'prompt') {
+    lastRelatedState = relatedState;
     attemptsInfoEl.textContent = `${currentAttempt} / ${maxAttempts}`;
-    relatedHintEl.textContent = relatedStatus;
+    relatedHintEl.textContent = getRelatedStatusText(relatedState);
 }
 
 function getWordStates(guess) {
@@ -424,14 +501,17 @@ function recordRoundResult(solved) {
 
 async function handleGuessSubmit() {
     if (currentGuess.length < MIN_GUESS_LENGTH || currentGuess.length > MAX_GUESS_LENGTH) {
-        setMessage(`Guess must be ${MIN_GUESS_LENGTH} to ${MAX_GUESS_LENGTH} letters.`, 'warning');
+        setMessageI18n('rd.guessLenWarn', 'Guess must be {min} to {max} letters.', {
+            min: MIN_GUESS_LENGTH,
+            max: MAX_GUESS_LENGTH
+        }, 'warning');
         shakeBoard();
         playSfx('wrong');
         return;
     }
 
     if (previousGuesses.some(entry => entry.guess === currentGuess)) {
-        setMessage('You already tried that word.', 'warning');
+        setMessageI18n('rd.alreadyTried', 'You already tried that word.', null, 'warning');
         shakeBoard();
         playSfx('wrong');
         return;
@@ -442,16 +522,15 @@ async function handleGuessSubmit() {
     checkingGuess = false;
 
     if (!inDictionary) {
-        setMessage(`"${currentGuess}" is not valid.`, 'warning');
+        setMessageI18n('rd.invalidWord', '"{word}" is not valid.', { word: currentGuess }, 'warning');
         shakeBoard();
         playSfx('wrong');
         return;
     }
 
     const isRelated = relatedWords.has(currentGuess);
-    const relatedText = isRelated
-        ? 'RELATED to the secret answer!'
-        : 'Not in related clue list.';
+    const relState = isRelated ? 'yes' : 'no';
+    const relatedText = getRelatedStatusText(relState);
 
     if (currentGuess.length === targetLength) {
         const states = getWordStates(currentGuess);
@@ -473,10 +552,10 @@ async function handleGuessSubmit() {
         if (currentGuess === targetWord) {
             gameOver = true;
             const pts = recordRoundResult(true);
-            setMessage(`Solved! "${targetWord}" (+${pts} pts)`, 'success');
+            setMessageI18n('rd.solvedMsg', 'Solved! "{word}" (+{pts} pts)', { word: targetWord, pts }, 'success');
             playSfx('win');
             launchConfetti();
-            updateDashboard(relatedText);
+            updateDashboard(relState);
             renderProgressiveClues();
             saveProgress();
             return;
@@ -489,22 +568,25 @@ async function handleGuessSubmit() {
         if (currentAttempt >= maxAttempts) {
             gameOver = true;
             recordRoundResult(false);
-            setMessage(`Out of tries! Answer was ${targetWord}.`, 'error');
+            setMessageI18n('rd.outOfTries', 'Out of tries! Answer was {word}.', { word: targetWord }, 'error');
             playSfx('fail');
         } else {
             playSfx(isRelated ? 'combo' : 'pop');
-            setMessage(`Row checked! ${relatedText}`, 'info');
+            setMessageI18n('rd.rowChecked', 'Row checked! {related}', { related: relatedText }, 'info');
         }
     } else {
         playSfx(isRelated ? 'score' : 'pop');
-        setMessage(`${currentGuess.length}-letter probe: ${relatedText}`, isRelated ? 'success' : 'info');
+        setMessageI18n('rd.probeMsg', '{len}-letter probe: {related}', {
+            len: currentGuess.length,
+            related: relatedText
+        }, isRelated ? 'success' : 'info');
     }
 
     currentGuess = '';
     if (!gameOver) updateRowUI();
 
     saveProgress();
-    updateDashboard(relatedText);
+    updateDashboard(relState);
 }
 
 // ---- Progressive Hint Button ----
@@ -514,7 +596,7 @@ hintBtn.addEventListener('click', () => {
     manualHintsUsed++;
     renderProgressiveClues();
     playSfx('pop');
-    setMessage('Progressive clue unlocked!', 'info');
+    setMessageI18n('rd.clueUnlocked', 'Progressive clue unlocked!', null, 'info');
     saveProgress();
 });
 
@@ -525,6 +607,7 @@ function applyEntry(entry) {
     targetLength = targetWord.length;
     relatedWords = new Set((entry.related || []).map(w => w.toUpperCase()));
     const cat = classifyEntry(entry);
+    currentEntryCategoryKey = cat.key;
     currentEntryCategory = cat.label;
 
     currentAttempt = 0;
@@ -538,18 +621,20 @@ function applyEntry(entry) {
     revealedHintLevel = spec.startHints;
 
     riddleTextEl.textContent = entry.clue;
-    lengthBadgeEl.textContent = `${targetLength} letters`;
-    topicLabelEl.textContent = currentEntryCategory;
-    clueModeLabel.textContent = gameMode === 'daily' ? "Today's Clue" : 'Endless Riddle';
+    lengthBadgeEl.textContent = formatLettersCount(targetLength);
+    topicLabelEl.textContent = getCategoryLabel(currentEntryCategoryKey);
+    clueModeLabel.textContent = gameMode === 'daily'
+        ? i18nT('rd.todaysClue', "Today's Clue")
+        : i18nT('rd.endlessRiddle', 'Endless Riddle');
 
     initBoard();
     resetKeyboardUI();
-    updateDashboard();
+    updateDashboard('prompt');
     renderProgressiveClues();
 }
 
 async function initializeGame() {
-    setMessage('Loading riddle...');
+    setMessageI18n('rd.loading', 'Loading riddle...', null, 'info');
     await loadEntries();
 
     if (gameMode === 'daily') {
@@ -559,16 +644,16 @@ async function initializeGame() {
         applyEntry(entry);
         restoreProgress();
         if (!gameOver && previousGuesses.length === 0) {
-            setMessage('Type a 7-letter guess, or probe 5–6 letter related words.', 'info');
+            setMessageI18n('rd.dailyIntro', 'Type a 7-letter guess, or probe 5–6 letter related words.', null, 'info');
         } else if (!gameOver) {
-            setMessage('Continue solving today\'s riddle.', 'info');
+            setMessageI18n('rd.dailyContinue', "Continue solving today's riddle.", null, 'info');
         }
     } else {
         filterControls.classList.add('visible');
         nextRiddleBtn.style.display = 'inline-flex';
         const entry = pickEndlessEntry();
         applyEntry(entry);
-        setMessage('Endless mode: solve to build your Streak Multiplier!', 'info');
+        setMessageI18n('rd.endlessIntro', 'Endless mode: solve to build your Streak Multiplier!', null, 'info');
     }
     syncStreakHud();
 }
@@ -579,7 +664,38 @@ function switchMode(mode) {
     modeDailyBtn.classList.toggle('active', mode === 'daily');
     modeEndlessBtn.classList.toggle('active', mode === 'endless');
     playSfx('click');
-    initializeGame();
+    if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
+
+initializeGame();
 }
 
 modeDailyBtn.addEventListener('click', () => switchMode('daily'));
@@ -587,19 +703,112 @@ modeEndlessBtn.addEventListener('click', () => switchMode('endless'));
 
 nextRiddleBtn.addEventListener('click', () => {
     playSfx('click');
-    initializeGame();
+    if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
+
+initializeGame();
 });
 
 difficultySelect.addEventListener('change', () => {
     difficulty = difficultySelect.value;
     playSfx('click');
-    if (gameMode === 'endless') initializeGame();
+    if (gameMode === 'endless') if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
+
+initializeGame();
 });
 
 categorySelect.addEventListener('change', () => {
     categoryFilter = categorySelect.value;
     playSfx('click');
-    if (gameMode === 'endless') initializeGame();
+    if (gameMode === 'endless') if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
+
+initializeGame();
 });
 
 // ---- Input Listeners ----
@@ -607,7 +816,38 @@ window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     if (k === 'ENTER' && gameMode === 'endless' && gameOver && !helpModal.classList.contains('active') && !statsModal.classList.contains('active')) {
-        initializeGame();
+        if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
+
+initializeGame();
         return;
     }
     handleKey(k);
@@ -661,21 +901,24 @@ helpModal.addEventListener('click', e => {
 
 async function copyShareResult() {
     if (previousGuesses.length === 0) {
-        setMessage('Make a full guess before sharing!', 'warning');
+        setMessageI18n('rd.shareNeedGuess', 'Make a full guess before sharing!', null, 'warning');
         return;
     }
     const grid = previousGuesses
         .map(g => g.states.map(st => st === 'correct' ? '\u{1F7E9}' : st === 'present' ? '\u{1F7E8}' : '\u2B1B').join(''))
         .join('\n');
     const solved = previousGuesses.some(g => g.guess === targetWord);
-    const label = gameMode === 'daily' ? `Riddler ${TODAY_DATE_STR}` : 'Riddler Endless';
-    const text = `${label} (${currentEntryCategory}) ${solved ? previousGuesses.length : 'X'}/${maxAttempts}\n\n${grid}`;
+    const label = gameMode === 'daily'
+        ? i18nT('rd.shareDaily', 'Riddler {date}', { date: TODAY_DATE_STR })
+        : i18nT('rd.shareEndless', 'Riddler Endless');
+    const catLabel = getCategoryLabel(currentEntryCategoryKey);
+    const text = `${label} (${catLabel}) ${solved ? previousGuesses.length : 'X'}/${maxAttempts}\n\n${grid}`;
     try {
         await navigator.clipboard.writeText(text);
-        setMessage('Result copied to clipboard!', 'success');
+        setMessageI18n('rd.shareCopied', 'Result copied to clipboard!', null, 'success');
         playSfx('score');
     } catch (e) {
-        setMessage("Couldn't copy result", 'warning');
+        setMessageI18n('rd.shareFail', "Couldn't copy result", null, 'warning');
     }
 }
 
@@ -691,7 +934,9 @@ const particles = document.querySelectorAll('.particle');
 function syncWallpaperButton() {
     if (!btnWallpaper) return;
     btnWallpaper.classList.toggle('active', particlesActive);
-    btnWallpaper.title = particlesActive ? 'Hide floating tiles' : 'Show floating tiles';
+    btnWallpaper.title = particlesActive
+        ? i18nT('rd.hideTiles', 'Hide floating tiles')
+        : i18nT('rd.showTiles', 'Show floating tiles');
     const icon = btnWallpaper.querySelector('i');
     if (icon) icon.className = particlesActive ? 'fa-solid fa-image' : 'fa-regular fa-image';
 }
@@ -758,5 +1003,36 @@ document.addEventListener('click', function (e) {
         }, 400);
     }
 });
+
+if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'rd.enBadge',
+            text: 'Zagonetke na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncWallpaperButton();
+            lengthBadgeEl.textContent = formatLettersCount(targetLength);
+            currentEntryCategory = getCategoryLabel(currentEntryCategoryKey);
+            topicLabelEl.textContent = currentEntryCategory;
+            clueModeLabel.textContent = gameMode === 'daily'
+                ? i18nT('rd.todaysClue', "Today's Clue")
+                : i18nT('rd.endlessRiddle', 'Endless Riddle');
+            updateDashboard(lastRelatedState);
+            renderProgressiveClues();
+            if (lastMessageSpec) {
+                if (lastMessageSpec.key === 'rd.rowChecked' || lastMessageSpec.key === 'rd.probeMsg') {
+                    lastMessageSpec.params = Object.assign({}, lastMessageSpec.params, {
+                        related: getRelatedStatusText(lastRelatedState)
+                    });
+                }
+                messageEl.textContent = i18nT(lastMessageSpec.key, lastMessageSpec.fallback, lastMessageSpec.params);
+            }
+        });
+    }
+}
 
 initializeGame();

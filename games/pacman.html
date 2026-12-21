@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/pacman.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -187,12 +190,12 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></span>
             <span>·</span>
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
         </div>
         <div class="cg-hud-pill">
-            <span>Lv <strong id="levelDisplay">1</strong></span>
+            <span><span data-i18n="arcade.lv">Lv</span> <strong id="levelDisplay">1</strong></span>
             <span>·</span>
             <span id="livesHearts">❤️❤️❤️</span>
         </div>
@@ -204,42 +207,42 @@
         </div>
     </main>
 
-    <div class="cg-touch-pad pac-dpad" id="pacDpad" aria-label="Directional Controls">
-        <button type="button" class="dpad-up" data-dir="up" aria-label="Move Up">▲</button>
-        <button type="button" class="dpad-left" data-dir="left" aria-label="Move Left">◄</button>
-        <button type="button" class="dpad-down" data-dir="down" aria-label="Move Down">▼</button>
-        <button type="button" class="dpad-right" data-dir="right" aria-label="Move Right">►</button>
+    <div class="cg-touch-pad pac-dpad" id="pacDpad" aria-label="Directional Controls" data-i18n-aria="arcade.dirControls">
+        <button type="button" class="dpad-up" data-dir="up" aria-label="Move Up" data-i18n-aria="arcade.moveUp">▲</button>
+        <button type="button" class="dpad-left" data-dir="left" aria-label="Move Left" data-i18n-aria="arcade.moveLeft">◄</button>
+        <button type="button" class="dpad-down" data-dir="down" aria-label="Move Down" data-i18n-aria="arcade.moveDown">▼</button>
+        <button type="button" class="dpad-right" data-dir="right" aria-label="Move Right" data-i18n-aria="arcade.moveRight">►</button>
     </div>
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Game Paused</div>
-            <div class="cg-card-sub">The ghosts are waiting in the maze.</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="arcade.gamePaused">Game Paused</div>
+            <div class="cg-card-sub" data-i18n="pacman.pauseSub">The ghosts are waiting in the maze.</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
-                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Level</span><strong id="pauseLevel">1</strong></div>
-                <div class="cg-stat-box"><span>Lives</span><strong id="pauseLives">3</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.best">Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.level">Level</span><strong id="pauseLevel">1</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.lives">Lives</span><strong id="pauseLives">3</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
-                <button type="button" class="cg-btn-ghost" id="toggleDpadBtn">D-Pad</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="arcade.restart">Restart</button>
+                <button type="button" class="cg-btn-ghost" id="toggleDpadBtn" data-i18n="arcade.dpad">D-Pad</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">How to Play Pac-Man</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="pacman.helpTitle">How to Play Pac-Man</div>
             <div class="cg-help-list">
-                <div><strong>Move:</strong> Arrow keys, WASD, swipe anywhere on the maze, or use the touch D-Pad.</div>
-                <div><strong>Power Pellets:</strong> Grab large glowing pellets to turn ghosts blue, then eat them in sequence for <strong>200 → 400 → 800 → 1600</strong> combo points!</div>
-                <div><strong>Bonus Fruit:</strong> Cherries and bonus fruits appear periodically at the center path — grab them before they vanish!</div>
-                <div><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>Space</strong> to start or restart.</div>
+                <div data-i18n-html="pacman.helpMove"><strong>Move:</strong> Arrow keys, WASD, swipe anywhere on the maze, or use the touch D-Pad.</div>
+                <div data-i18n-html="pacman.helpPellets"><strong>Power Pellets:</strong> Grab large glowing pellets to turn ghosts blue, then eat them in sequence for <strong>200 → 400 → 800 → 1600</strong> combo points!</div>
+                <div data-i18n-html="pacman.helpFruit"><strong>Bonus Fruit:</strong> Cherries and bonus fruits appear periodically at the center path — grab them before they vanish!</div>
+                <div data-i18n-html="pacman.helpShortcuts"><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>Space</strong> to start or restart.</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

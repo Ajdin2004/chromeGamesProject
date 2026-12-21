@@ -5,6 +5,28 @@
    ============================================================ */
 'use strict';
 
+// ----- i18n Helpers -----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback !== undefined ? fallback : key;
+    return String(fallback !== undefined ? fallback : key).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+}
+
+function formatDartsCount(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} dart',
+            enOther: '{n} darts',
+            one: '{n} strelica',
+            few: '{n} strelice',
+            other: '{n} strelica'
+        });
+    }
+    return n === 1 ? `${n} dart` : `${n} darts`;
+}
+
 // ----- Theme & Shell -----
 let theme = window.CG ? window.CG.getTheme() : {
     bg: 'stars', mode: 'dark', isLight: false, accent: '#e4572e',
@@ -133,6 +155,19 @@ function paintBoard() {
 paintBoard();
 
 // ----- Scoring -----
+function formatHitLabel(hit) {
+    if (!hit) return '—';
+    if (hit.code === 'MISS') return t('darts.miss', 'Miss');
+    if (hit.code === 'BULL') return t('darts.bullUpper', 'BULL');
+    return hit.code;
+}
+
+function formatThrowCode(code) {
+    if (code === 'BULL') return t('darts.bull', 'Bull');
+    if (code === 'MISS') return t('darts.miss', 'Miss');
+    return code;
+}
+
 function scoreAt(px, py) {
     const dx = px - CX;
     const dy = py - CY;
@@ -146,42 +181,42 @@ function scoreAt(px, py) {
         segVal = SEG_ORDER[Math.floor(((deg + 9) % 360) / 18)];
     }
 
-    if (rNorm > RING.doubleOut) return { points: 0, label: 'Miss', mult: 0, seg: 0 };
-    if (rNorm <= RING.bull) return { points: 50, label: 'BULL', mult: 2, seg: 25 };
-    if (rNorm <= RING.outerBull) return { points: 25, label: '25', mult: 1, seg: 25 };
+    if (rNorm > RING.doubleOut) return { points: 0, code: 'MISS', isBull: false, mult: 0, seg: 0 };
+    if (rNorm <= RING.bull) return { points: 50, code: 'BULL', isBull: true, mult: 2, seg: 25 };
+    if (rNorm <= RING.outerBull) return { points: 25, code: '25', isBull: false, mult: 1, seg: 25 };
     if (rNorm >= RING.tripleIn && rNorm <= RING.tripleOut)
-        return { points: segVal * 3, label: `T${segVal}`, mult: 3, seg: segVal };
+        return { points: segVal * 3, code: `T${segVal}`, isBull: false, mult: 3, seg: segVal };
     if (rNorm >= RING.doubleIn)
-        return { points: segVal * 2, label: `D${segVal}`, mult: 2, seg: segVal };
-    return { points: segVal, label: `${segVal}`, mult: 1, seg: segVal };
+        return { points: segVal * 2, code: `D${segVal}`, isBull: false, mult: 2, seg: segVal };
+    return { points: segVal, code: `${segVal}`, isBull: false, mult: 1, seg: segVal };
 }
 
 // ----- Checkout Suggestion Solver (<= 170) -----
 const ALL_THROWS = (() => {
     const arr = [];
     for (let v = 20; v >= 1; v--) {
-        arr.push({ label: `T${v}`, pts: v * 3, isDouble: false });
-        arr.push({ label: `D${v}`, pts: v * 2, isDouble: true });
-        arr.push({ label: `${v}`, pts: v, isDouble: false });
+        arr.push({ code: `T${v}`, pts: v * 3, isDouble: false });
+        arr.push({ code: `D${v}`, pts: v * 2, isDouble: true });
+        arr.push({ code: `${v}`, pts: v, isDouble: false });
     }
-    arr.push({ label: 'Bull', pts: 50, isDouble: true });
-    arr.push({ label: '25', pts: 25, isDouble: false });
+    arr.push({ code: 'BULL', pts: 50, isDouble: true });
+    arr.push({ code: '25', pts: 25, isDouble: false });
     return arr;
 })();
 
-const FINISH_DOUBLES = ALL_THROWS.filter(t => t.isDouble);
+const FINISH_DOUBLES = ALL_THROWS.filter(item => item.isDouble);
 
 function getCheckoutHint(rem, dartsLeft) {
     if (rem < 2 || rem > 170) return '';
     // 1-dart finish
     const oneD = FINISH_DOUBLES.find(d => d.pts === rem);
-    if (oneD) return oneD.label;
+    if (oneD) return formatThrowCode(oneD.code);
     // Direct single finish (this game allows 0 via any segment, still prefer pro doubles first)
     if (dartsLeft >= 2) {
         for (const a of ALL_THROWS) {
             if (a.pts >= rem) continue;
             const d = FINISH_DOUBLES.find(x => x.pts === rem - a.pts);
-            if (d) return `${a.label} · ${d.label}`;
+            if (d) return `${formatThrowCode(a.code)} · ${formatThrowCode(d.code)}`;
         }
     }
     if (dartsLeft >= 3) {
@@ -190,14 +225,14 @@ function getCheckoutHint(rem, dartsLeft) {
             for (const b of ALL_THROWS) {
                 if (a.pts + b.pts >= rem) continue;
                 const d = FINISH_DOUBLES.find(x => x.pts === rem - a.pts - b.pts);
-                if (d) return `${a.label} · ${b.label} · ${d.label}`;
+                if (d) return `${formatThrowCode(a.code)} · ${formatThrowCode(b.code)} · ${formatThrowCode(d.code)}`;
             }
         }
     }
     // Fallback for odd/bogey numbers (169, 168, 166, 165, 163, 162, 159 or <40 odd)
     if (rem <= 20) return `${rem}`;
     if (rem <= 60 && rem % 3 === 0) return `T${rem / 3}`;
-    return 'T20 · Setup';
+    return t('darts.checkoutSetup', 'T20 · Setup');
 }
 
 // ----- DOM refs -----
@@ -232,6 +267,9 @@ let clockTarget = 1;     // 1..20, then 25 (Bull)
 let dartsInVisit = 0;
 let dartsUsed = 0;
 let visitThrows = [];
+let lastHit = null;
+let lastVisitBusted = false;
+let lastWinInfo = null;
 let stuckDarts = [];
 let flyDart = null;
 let aimPos = -1;
@@ -321,11 +359,21 @@ function updateStatsModal() {
     const avg = session.totalDarts > 0 ? ((session.totalPoints / session.totalDarts) * 3).toFixed(1) : '0.0';
     const best501 = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
     document.getElementById('statAvg').textContent = avg;
-    document.getElementById('statBest501').textContent = best501 > 0 ? `${best501} darts` : '—';
+    document.getElementById('statBest501').textContent = best501 > 0 ? formatDartsCount(best501) : '—';
     document.getElementById('stat180').textContent = String(session.count180);
     document.getElementById('stat100').textContent = String(session.count100);
     document.getElementById('statHighVisit').textContent = String(session.highVisit);
     document.getElementById('statLegs').textContent = String(session.legsWon);
+}
+
+function updateRemainingHUD() {
+    remainingLabelEl.textContent = gameVariant === 'clock' ? t('darts.hudHit', 'Hit') : gameVariant;
+    if (gameVariant === 'clock') {
+        if (remaining === 0) remainingEl.textContent = t('darts.done', 'DONE');
+        else remainingEl.textContent = clockTarget === 25 ? t('darts.bull', 'Bull') : String(clockTarget);
+    } else {
+        remainingEl.textContent = String(remaining);
+    }
 }
 
 function resetGame(showStart = true) {
@@ -336,13 +384,15 @@ function resetGame(showStart = true) {
     dartsInVisit = 0;
     dartsUsed = 0;
     visitThrows = [];
+    lastHit = null;
+    lastVisitBusted = false;
+    lastWinInfo = null;
     stuckDarts = [];
     flyDart = null;
     aimPos = -1;
     aimDir = 1;
 
-    remainingLabelEl.textContent = gameVariant === 'clock' ? 'Hit' : gameVariant;
-    remainingEl.textContent = gameVariant === 'clock' ? '1' : String(remaining);
+    updateRemainingHUD();
     lastThrowEl.textContent = '—';
     dartsUsedEl.textContent = '0';
     renderPips();
@@ -409,7 +459,10 @@ function landDart() {
     dartsUsed++;
     dartsInVisit++;
     visitThrows.push(hit);
-    lastThrowEl.textContent = hit.label;
+    lastHit = hit;
+    lastVisitBusted = false;
+    const hitLabel = formatHitLabel(hit);
+    lastThrowEl.textContent = hitLabel;
     dartsUsedEl.textContent = String(dartsUsed);
     renderPips();
 
@@ -417,14 +470,14 @@ function landDart() {
 
     if (hit.points === 0) {
         playSfx('fail');
-        addPopup(tx, ty - 10, 'MISS', '#ef4444');
-    } else if (hit.label === 'BULL' || hit.mult === 3) {
-        playSfx('combo', { step: hit.label === 'BULL' ? 5 : 2 });
-        spawnConfetti(tx, ty, hit.label === 'BULL' ? 22 : 12);
-        addPopup(tx, ty - 12, hit.label, theme.accent);
+        addPopup(tx, ty - 10, t('darts.missUpper', 'MISS'), '#ef4444');
+    } else if (hit.isBull || hit.mult === 3) {
+        playSfx('combo', { step: hit.isBull ? 5 : 2 });
+        spawnConfetti(tx, ty, hit.isBull ? 22 : 12);
+        addPopup(tx, ty - 12, hitLabel, theme.accent);
     } else {
         playSfx('hit');
-        addPopup(tx, ty - 10, hit.label, theme.ink);
+        addPopup(tx, ty - 10, hitLabel, theme.ink);
     }
 
     if (gameVariant === 'clock') {
@@ -440,14 +493,15 @@ function landDart() {
             spawnConfetti(tx, ty, 14);
             if (clockTarget === 25) {
                 remaining = 0;
-                remainingEl.textContent = 'DONE';
+                updateRemainingHUD();
                 winGame();
                 return;
             }
             clockTarget = clockTarget < 20 ? clockTarget + 1 : 25;
             remaining = 21 - (clockTarget === 25 ? 20 : clockTarget - 1);
-            remainingEl.textContent = clockTarget === 25 ? 'Bull' : String(clockTarget);
-            if (window.CG) window.CG.toast(`Hit! Next: ${clockTarget === 25 ? 'Bull' : clockTarget}`);
+            updateRemainingHUD();
+            const nextLabel = clockTarget === 25 ? t('darts.bull', 'Bull') : String(clockTarget);
+            if (window.CG) window.CG.toast(t('darts.toastNext', 'Hit! Next: {target}', { target: nextLabel }));
         }
 
         if (dartsInVisit >= 3) {
@@ -468,10 +522,11 @@ function landDart() {
 
     if (nextRemaining < 0 || nextRemaining === 1) {
         remaining = visitStartScore;
-        remainingEl.textContent = String(remaining);
+        updateRemainingHUD();
         playSfx('fail');
-        renderVisitLog('BUST!');
-        if (window.CG) window.CG.toast('Bust! Score reverted', 'fa-xmark');
+        lastVisitBusted = true;
+        renderVisitLog(true);
+        if (window.CG) window.CG.toast(t('darts.bustToast', 'Bust! Score reverted'), 'fa-xmark');
         updateCheckoutUI();
         endVisit();
         return;
@@ -481,7 +536,7 @@ function landDart() {
 
     if (nextRemaining === 0) {
         remaining = 0;
-        remainingEl.textContent = '0';
+        updateRemainingHUD();
         updateCheckoutUI();
         recordVisitStats();
         winGame();
@@ -489,7 +544,7 @@ function landDart() {
     }
 
     remaining = nextRemaining;
-    remainingEl.textContent = String(remaining);
+    updateRemainingHUD();
     updateCheckoutUI();
 
     if (dartsInVisit >= 3) {
@@ -512,7 +567,7 @@ function recordVisitStats() {
         session.count180++;
         playSfx('combo');
         spawnConfetti(CX, CY, 36, '#facc15');
-        if (window.CG) window.CG.toast('180! MAXIMUM!', 'fa-fire');
+        if (window.CG) window.CG.toast(t('darts.toast180', '180! MAXIMUM!'), 'fa-fire');
     } else if (visitTotal >= 100) {
         session.count100++;
     }
@@ -533,41 +588,58 @@ function endVisit() {
     }, 850);
 }
 
+function renderWinOverlay() {
+    if (!lastWinInfo) return;
+    document.getElementById('win-darts').textContent = String(lastWinInfo.dartsUsed);
+    const modeLabel = lastWinInfo.variant === 'clock'
+        ? t('darts.modeClockFull', 'Around the Clock')
+        : t('darts.modeCheckout', '{variant} Checkout', { variant: lastWinInfo.variant });
+    document.getElementById('win-subtitle').textContent = t('darts.winSubtitle', 'Darts To Finish ({mode})', { mode: modeLabel });
+
+    let detail = lastWinInfo.variant === 'clock'
+        ? t('darts.winClockDetail', 'Cleared 1–20 + Bull in {darts}', { darts: formatDartsCount(lastWinInfo.dartsUsed) })
+        : t('darts.winCheckout', 'Checkout: {seq}', { seq: lastWinInfo.checkoutHits.map(formatHitLabel).join(' → ') });
+
+    if (lastWinInfo.isNewBest) {
+        if (lastWinInfo.variant === '501') detail += t('darts.newBest501', ' — New 501 Best!');
+        else if (lastWinInfo.variant === '301') detail += t('darts.newBest301', ' — New 301 Best!');
+        else detail += t('darts.newBestClock', ' — New Clock Best!');
+    }
+
+    document.getElementById('win-detail').textContent = detail;
+}
+
 function winGame() {
     mode = 'over';
     session.legsWon++;
     playSfx('win');
     spawnConfetti(CX, CY, 48);
 
-    document.getElementById('win-darts').textContent = String(dartsUsed);
-    const modeLabel = gameVariant === 'clock' ? 'Around the Clock' : `${gameVariant} Checkout`;
-    document.getElementById('win-subtitle').textContent = `Darts To Finish (${modeLabel})`;
-
-    let detail = gameVariant === 'clock'
-        ? `Cleared 1–20 + Bull in ${dartsUsed} darts`
-        : `Checkout: ${stuckDarts.slice(-3).map(d => scoreAt(d.x, d.y).label).join(' → ')}`;
+    const checkoutHits = stuckDarts.slice(-3).map(d => scoreAt(d.x, d.y));
+    let isNewBest = false;
 
     if (gameVariant === '501') {
         const best = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_highscore', String(dartsUsed));
-            detail += ' — New 501 Best!';
+            isNewBest = true;
         }
     } else if (gameVariant === '301') {
         const best = parseInt(safeGetStorage('darts_301_best', '0') || '0', 10);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_301_best', String(dartsUsed));
-            detail += ' — New 301 Best!';
+            isNewBest = true;
         }
     } else {
         const best = parseInt(safeGetStorage('darts_clock_best', '0') || '0', 10);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_clock_best', String(dartsUsed));
-            detail += ' — New Clock Best!';
+            isNewBest = true;
         }
     }
 
-    document.getElementById('win-detail').textContent = detail;
+    lastWinInfo = { dartsUsed, variant: gameVariant, isNewBest, checkoutHits };
+    renderWinOverlay();
     updateBestChip();
     updateStatsModal();
     winOverlay.classList.add('open');
@@ -583,10 +655,11 @@ function renderPips() {
     }
 }
 
-function renderVisitLog(prefix) {
-    const parts = prefix ? [prefix] : [];
-    if (visitThrows.length) parts.push(visitThrows.map(t => t.label).join(' + '));
-    if (!parts.length && !prefix) parts.push('Visit 1');
+function renderVisitLog(isBust) {
+    const bust = isBust !== undefined ? Boolean(isBust) : lastVisitBusted;
+    const parts = bust ? [t('darts.bust', 'BUST!')] : [];
+    if (visitThrows.length) parts.push(visitThrows.map(formatHitLabel).join(' + '));
+    if (!parts.length && !bust) parts.push(t('darts.visitNum', 'Visit {n}', { n: 1 }));
     visitLogEl.textContent = parts.join(' · ');
 }
 
@@ -823,6 +896,22 @@ document.getElementById('statsDoneBtn').addEventListener('click', () => statsOve
 document.getElementById('closeHelpBtn').addEventListener('click', () => helpOverlay.classList.remove('open'));
 document.getElementById('helpDoneBtn').addEventListener('click', () => helpOverlay.classList.remove('open'));
 
+function syncTopbarButtonsI18n() {
+    const map = [
+        ['btn-new', 'darts.newGameMode', 'New Game / Mode'],
+        ['statsBtn', 'darts.sessionStats', 'Session Stats'],
+        ['helpBtn', 'darts.rulesTitle', 'Rules & Controls']
+    ];
+    map.forEach(([id, key, fallback]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fallback);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+        el.setAttribute('data-am-label-i18n', key);
+    });
+}
+
 // ----- Mount Topbar Actions & Theme Sync -----
 if (window.CG) {
     CG.mountActions({
@@ -830,7 +919,7 @@ if (window.CG) {
         extraButtons: [
             {
                 id: 'btn-new',
-                title: 'New Game / Mode',
+                title: t('darts.newGameMode', 'New Game / Mode'),
                 iconHtml: '<i class="fa-solid fa-rotate-right"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -839,7 +928,7 @@ if (window.CG) {
             },
             {
                 id: 'statsBtn',
-                title: 'Session Stats',
+                title: t('darts.sessionStats', 'Session Stats'),
                 iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
                 onClick: () => {
                     updateStatsModal();
@@ -850,7 +939,7 @@ if (window.CG) {
             },
             {
                 id: 'helpBtn',
-                title: 'Rules & Controls',
+                title: t('darts.rulesTitle', 'Rules & Controls'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => {
                     helpOverlay.classList.toggle('open');
@@ -860,9 +949,22 @@ if (window.CG) {
             }
         ]
     });
+    syncTopbarButtonsI18n();
     CG.onThemeChange((nextTheme) => {
         theme = nextTheme;
         paintBoard();
+    });
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncTopbarButtonsI18n();
+        updateRemainingHUD();
+        lastThrowEl.textContent = formatHitLabel(lastHit);
+        renderVisitLog();
+        updateCheckoutUI();
+        updateStatsModal();
+        if (lastWinInfo) renderWinOverlay();
     });
 }
 

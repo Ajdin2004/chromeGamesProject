@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
-    <title>Silver Palacedle | Chromium Games</title>
+    <title data-i18n="fandom.silverpalacedle.pageTitle">Silver Palacedle | Chromium Games</title>
     <link rel="icon" type="image/png" href="https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/fandom.bs.js"></script>
+    <script src="dle-i18n.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -326,31 +330,31 @@
 <body data-cg-fullscreen="1">
 
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode">
-            <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
-            <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode" data-i18n-aria="fandom.mode.aria">
+            <button id="btn-daily-mode" type="button" class="mode-btn active" data-i18n="fandom.mode.daily">Daily</button>
+            <button id="btn-endless-mode" type="button" class="mode-btn" data-i18n="fandom.mode.endless">Endless</button>
         </div>
-        <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate">
+        <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate" data-i18n-title="fandom.hud.statsTitle">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
             <span class="cg-hud-sep">·</span>
             <span><i class="fa-solid fa-trophy"></i> <strong id="stat-max-streak">0</strong></span>
             <span class="cg-hud-sep">·</span>
             <span><strong id="stat-winrate">0%</strong></span>
         </div>
-        <div id="endless-counter" class="cg-hud-pill endless-counter" title="Endless Round & Streak">
-            <i class="fa-solid fa-infinity"></i> Rd <strong id="endless-round">1</strong>
+        <div id="endless-counter" class="cg-hud-pill endless-counter" title="Endless Round & Streak" data-i18n-title="fandom.hud.endlessTitle">
+            <i class="fa-solid fa-infinity"></i> <span data-i18n="fandom.hud.rd">Rd</span> <strong id="endless-round">1</strong>
             <span class="cg-hud-sep">·</span>
             <span><i class="fa-solid fa-bolt"></i> <strong id="endless-streak">0</strong></span>
             <span class="cg-hud-sep">·</span>
-            <span>Best <strong id="endless-best">0</strong></span>
+            <span><span data-i18n="fandom.hud.best">Best</span> <strong id="endless-best">0</strong></span>
         </div>
     </div>
 
     <div class="cg-topbar-actions">
-        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="btn-music" type="button" class="cg-icon-btn" title="Toggle music" aria-label="Toggle music"><i class="fa-solid fa-music"></i></button>
-        <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper" data-i18n-title="fandom.topbar.wallpaper" data-i18n-aria="fandom.topbar.wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="btn-music" type="button" class="cg-icon-btn" title="Toggle music" aria-label="Toggle music" data-i18n-title="fandom.topbar.music" data-i18n-aria="fandom.topbar.music"><i class="fa-solid fa-music"></i></button>
+        <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="fandom.topbar.stats" data-i18n-aria="fandom.topbar.stats"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="fandom.topbar.help" data-i18n-aria="fandom.topbar.help"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <div class="game-panel">
@@ -358,32 +362,32 @@
 
         <div class="search-container">
             <div class="input-box" id="input-wrapper">
-                <input type="text" id="character-input" placeholder="Loading Silver Palace roster..." autocomplete="off" aria-label="Search Silver Palace character">
-                <button id="btn-guess" type="button" class="btn-submit">GUESS</button>
+                <input type="text" id="character-input" placeholder="Loading Silver Palace roster..." data-i18n-placeholder="fandom.silverpalacedle.loadingInput" autocomplete="off" aria-label="Search Silver Palace character" data-i18n-aria="fandom.silverpalacedle.searchAria">
+                <button id="btn-guess" type="button" class="btn-submit" data-i18n="fandom.btn.guess">GUESS</button>
             </div>
-            <div id="suggestions" class="suggestions" role="listbox" aria-label="Character suggestions"></div>
+            <div id="suggestions" class="suggestions" role="listbox" aria-label="Character suggestions" data-i18n-aria="fandom.silverpalacedle.suggestionsAria"></div>
         </div>
 
-        <div id="trait-helper" class="trait-helper" aria-label="Quick-compare summary of confirmed and eliminated traits"></div>
+        <div id="trait-helper" class="trait-helper" aria-label="Quick-compare summary of confirmed and eliminated traits" data-i18n-aria="fandom.traitHelper.aria"></div>
         <div id="hint-box" class="clue-strip" aria-live="polite"></div>
 
         <div class="table-scroll-wrapper">
             <div class="grid-header">
-                <span><i class="fa-solid fa-user-secret"></i> Character</span>
-                <span><i class="fa-solid fa-venus-mars"></i> Gender</span>
-                <span><i class="fa-solid fa-atom"></i> Reactor</span>
-                <span><i class="fa-solid fa-crosshairs"></i> Role</span>
-                <span><i class="fa-solid fa-shield-halved"></i> Archetype</span>
-                <span><i class="fa-solid fa-star"></i> Rarity</span>
-                <span><i class="fa-solid fa-code-branch"></i> Version</span>
-                <span><i class="fa-solid fa-ticket"></i> Source</span>
+                <span><i class="fa-solid fa-user-secret"></i> <span data-i18n="fandom.col.character">Character</span></span>
+                <span><i class="fa-solid fa-venus-mars"></i> <span data-i18n="fandom.col.gender">Gender</span></span>
+                <span><i class="fa-solid fa-atom"></i> <span data-i18n="fandom.col.reactor">Reactor</span></span>
+                <span><i class="fa-solid fa-crosshairs"></i> <span data-i18n="fandom.col.role">Role</span></span>
+                <span><i class="fa-solid fa-shield-halved"></i> <span data-i18n="fandom.col.archetype">Archetype</span></span>
+                <span><i class="fa-solid fa-star"></i> <span data-i18n="fandom.col.rarity">Rarity</span></span>
+                <span><i class="fa-solid fa-code-branch"></i> <span data-i18n="fandom.col.version">Version</span></span>
+                <span><i class="fa-solid fa-ticket"></i> <span data-i18n="fandom.col.source">Source</span></span>
             </div>
 
             <div id="guesses-container" class="guesses-list"></div>
         </div>
 
         <div class="cg-footer-bar">
-            <div id="toast" class="toast">Loading Silver Palace dossier...</div>
+            <div id="toast" class="toast" data-i18n="fandom.silverpalacedle.loadingToast">Loading Silver Palace dossier...</div>
             <div id="countdown-bar" class="countdown"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
         </div>
     </div>
@@ -392,111 +396,111 @@
     <div id="victory-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
         <canvas id="confetti-canvas"></canvas>
         <div class="modal-card cg-card">
-            <div id="victory-title" class="modal-title">Case Solved!</div>
+            <div id="victory-title" class="modal-title" data-i18n="fandom.silverpalacedle.modalVictory">Case Solved!</div>
             <img id="win-avatar" class="win-avatar" src="" alt="Character crest">
             <div id="win-name" class="win-name">---</div>
             <div id="win-title" class="win-subtitle"></div>
 
             <div class="win-stats">
-                <div><strong>Gender:</strong> <span id="win-gender"></span></div>
-                <div><strong>Reactor:</strong> <span id="win-reactor"></span></div>
-                <div><strong>Role:</strong> <span id="win-role"></span></div>
-                <div><strong>Archetype:</strong> <span id="win-archetype"></span></div>
-                <div><strong>Rarity:</strong> <span id="win-rarity"></span></div>
-                <div><strong>Source:</strong> <span id="win-banner"></span></div>
-                <div><strong>Version:</strong> <span id="win-version"></span></div>
+                <div><strong><span data-i18n="fandom.col.gender">Gender</span>:</strong> <span id="win-gender"></span></div>
+                <div><strong><span data-i18n="fandom.col.reactor">Reactor</span>:</strong> <span id="win-reactor"></span></div>
+                <div><strong><span data-i18n="fandom.col.role">Role</span>:</strong> <span id="win-role"></span></div>
+                <div><strong><span data-i18n="fandom.col.archetype">Archetype</span>:</strong> <span id="win-archetype"></span></div>
+                <div><strong><span data-i18n="fandom.col.rarity">Rarity</span>:</strong> <span id="win-rarity"></span></div>
+                <div><strong><span data-i18n="fandom.col.source">Source</span>:</strong> <span id="win-banner"></span></div>
+                <div><strong><span data-i18n="fandom.col.version">Version</span>:</strong> <span id="win-version"></span></div>
             </div>
 
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
             <div class="guess-distribution" id="guess-distribution"></div>
 
-            <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
-            <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-win" type="button" class="btn-close-win">CONTINUE</button>
+            <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> <span data-i18n="fandom.btn.nextRound">Next Round</span></button>
+            <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="fandom.btn.share">Share</span></button>
+            <button id="btn-close-win" type="button" class="btn-close-win" data-i18n="fandom.btn.continue">CONTINUE</button>
         </div>
     </div>
 
     <!-- Game Over Modal -->
     <div id="gameover-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
         <div class="modal-card cg-card">
-            <div id="gameover-title" class="modal-title lose">Case Cold</div>
+            <div id="gameover-title" class="modal-title lose" data-i18n="fandom.silverpalacedle.modalGameOver">Case Cold</div>
             <img id="lose-avatar" class="win-avatar" src="" alt="Character crest">
             <div id="lose-name" class="win-name">---</div>
             <div id="lose-title" class="win-subtitle"></div>
 
             <div class="win-stats">
-                <div><strong>Gender:</strong> <span id="lose-gender"></span></div>
-                <div><strong>Reactor:</strong> <span id="lose-reactor"></span></div>
-                <div><strong>Role:</strong> <span id="lose-role"></span></div>
-                <div><strong>Archetype:</strong> <span id="lose-archetype"></span></div>
-                <div><strong>Rarity:</strong> <span id="lose-rarity"></span></div>
-                <div><strong>Source:</strong> <span id="lose-banner"></span></div>
-                <div><strong>Version:</strong> <span id="lose-version"></span></div>
+                <div><strong><span data-i18n="fandom.col.gender">Gender</span>:</strong> <span id="lose-gender"></span></div>
+                <div><strong><span data-i18n="fandom.col.reactor">Reactor</span>:</strong> <span id="lose-reactor"></span></div>
+                <div><strong><span data-i18n="fandom.col.role">Role</span>:</strong> <span id="lose-role"></span></div>
+                <div><strong><span data-i18n="fandom.col.archetype">Archetype</span>:</strong> <span id="lose-archetype"></span></div>
+                <div><strong><span data-i18n="fandom.col.rarity">Rarity</span>:</strong> <span id="lose-rarity"></span></div>
+                <div><strong><span data-i18n="fandom.col.source">Source</span>:</strong> <span id="lose-banner"></span></div>
+                <div><strong><span data-i18n="fandom.col.version">Version</span>:</strong> <span id="lose-version"></span></div>
             </div>
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
 
-            <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
-            <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-lose" type="button" class="btn-close-win">CLOSE</button>
+            <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> <span data-i18n="fandom.btn.nextRound">Next Round</span></button>
+            <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="fandom.btn.share">Share</span></button>
+            <button id="btn-close-lose" type="button" class="btn-close-win" data-i18n="fandom.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
         <div class="modal-card cg-card">
-            <div id="stats-modal-title" class="modal-title">Statistics</div>
+            <div id="stats-modal-title" class="modal-title" data-i18n="fandom.modal.stats">Statistics</div>
             <div class="stats-grid">
-                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Played</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-won">0</div><div class="stat-label">Won</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label">Streak</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label">Max</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label" data-i18n="fandom.stats.played">Played</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-won">0</div><div class="stat-label" data-i18n="fandom.stats.won">Won</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label" data-i18n="fandom.stats.streak">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label" data-i18n="fandom.stats.max">Max</div></div>
             </div>
             <div class="endless-stats-summary">
-                <span>Endless Streak: <strong id="stats-endless-streak">0</strong></span>
-                <span>Endless Best: <strong id="stats-endless-best">0</strong></span>
+                <span><span data-i18n="fandom.stats.endlessStreak">Endless Streak:</span> <strong id="stats-endless-streak">0</strong></span>
+                <span><span data-i18n="fandom.stats.endlessBest">Endless Best:</span> <strong id="stats-endless-best">0</strong></span>
             </div>
             <div class="guess-distribution" id="stats-distribution"></div>
-            <button id="btn-close-stats" type="button" class="btn-close-win">CLOSE</button>
+            <button id="btn-close-stats" type="button" class="btn-close-win" data-i18n="fandom.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- How to Play Modal -->
     <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
         <div class="modal-card cg-card">
-            <div id="help-modal-title" class="modal-title">How to Play</div>
+            <div id="help-modal-title" class="modal-title" data-i18n="fandom.modal.help">How to Play</div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p>Identify today's mystery <strong>Silver Palace</strong> operative in <strong>8 guesses</strong> or less.</p>
+                <h3 data-i18n="fandom.help.objective">Objective</h3>
+                <p data-i18n-html="fandom.silverpalacedle.help.objective">Identify today's mystery <strong>Silver Palace</strong> operative in <strong>8 guesses</strong> or less.</p>
 
-                <h3>Comparison Grid</h3>
-                <p>Each guess compares 6 attributes: <strong>Gender</strong>, <strong>Reactor</strong>, <strong>Role</strong>, <strong>Archetype</strong>, <strong>Rarity</strong>, and <strong>Source</strong>.</p>
+                <h3 data-i18n="fandom.help.comparisonGrid">Comparison Grid</h3>
+                <p data-i18n-html="fandom.silverpalacedle.help.attrIntro">Each guess compares 6 attributes: <strong>Gender</strong>, <strong>Reactor</strong>, <strong>Role</strong>, <strong>Archetype</strong>, <strong>Rarity</strong>, and <strong>Source</strong>.</p>
                 <div class="color-demo">
-                    <span class="demo-correct">✓ Correct</span>
-                    <span class="demo-partial">◐ Partial</span>
-                    <span class="demo-wrong">✗ Wrong</span>
+                    <span class="demo-correct" data-i18n="fandom.help.demoCorrect">✓ Correct</span>
+                    <span class="demo-partial" data-i18n="fandom.help.demoPartial">◐ Partial</span>
+                    <span class="demo-wrong" data-i18n="fandom.help.demoWrong">✗ Wrong</span>
                 </div>
                 <ul>
-                    <li><strong>Correct</strong> — exact attribute match</li>
-                    <li><strong>Partial</strong> — shares a Role keyword (e.g., <em>Skill</em>, <em>Resonance</em>, <em>Striker</em>, <em>Support</em>)</li>
-                    <li><strong>Wrong</strong> — no match</li>
+                    <li data-i18n-html="fandom.silverpalacedle.help.correct"><strong>Correct</strong> — exact attribute match</li>
+                    <li data-i18n-html="fandom.silverpalacedle.help.partial"><strong>Partial</strong> — shares a Role keyword (e.g., <em>Skill</em>, <em>Resonance</em>, <em>Striker</em>, <em>Support</em>)</li>
+                    <li data-i18n-html="fandom.help.legendWrong"><strong>Wrong</strong> — no match</li>
                 </ul>
 
-                <h3>Reactor &amp; Archetype Filters</h3>
-                <p>Tap any <strong>Reactor</strong> or <strong>Archetype</strong> chip above the search box to narrow down candidates quickly.</p>
+                <h3 data-i18n="fandom.silverpalacedle.help.filtersHead">Reactor &amp; Archetype Filters</h3>
+                <p data-i18n-html="fandom.silverpalacedle.help.filtersBody">Tap any <strong>Reactor</strong> or <strong>Archetype</strong> chip above the search box to narrow down candidates quickly.</p>
 
-                <h3>Progressive Clues</h3>
-                <p>Clues unlock at <strong>3</strong> (Role &amp; Archetype), <strong>5</strong> (Reactor &amp; Initial), and <strong>7</strong> (Silvernia Lore Title, Source &amp; Crest Silhouette) guesses.</p>
+                <h3 data-i18n="fandom.help.clues">Progressive Clues</h3>
+                <p data-i18n-html="fandom.silverpalacedle.help.clues">Clues unlock at <strong>3</strong> (Role &amp; Archetype), <strong>5</strong> (Reactor &amp; Initial), and <strong>7</strong> (Silvernia Lore Title, Source &amp; Crest Silhouette) guesses.</p>
 
-                <h3>Endless Mode</h3>
-                <p>Switch to <strong>Endless</strong> mode to test your Silvernia deduction streak without affecting Daily stats.</p>
+                <h3 data-i18n="fandom.help.endless">Endless Mode</h3>
+                <p data-i18n-html="fandom.silverpalacedle.help.endless">Switch to <strong>Endless</strong> mode to test your Silvernia deduction streak without affecting Daily stats.</p>
 
-                <h3>Shortcuts</h3>
+                <h3 data-i18n="fandom.help.shortcuts">Shortcuts</h3>
                 <div class="help-shortcuts">
-                    <p><kbd>?</kbd> Open help &nbsp; <kbd>S</kbd> Share results &nbsp; <kbd>Tab</kbd> Autocomplete &nbsp; <kbd>Esc</kbd> Close</p>
+                    <p data-i18n-html="fandom.help.shortcutsLineEsc"><kbd>?</kbd> Open help &nbsp; <kbd>S</kbd> Share results &nbsp; <kbd>Tab</kbd> Autocomplete &nbsp; <kbd>Esc</kbd> Close</p>
                 </div>
             </div>
-            <button id="btn-close-help" type="button" class="btn-close-win">GOT IT</button>
+            <button id="btn-close-help" type="button" class="btn-close-win" data-i18n="fandom.btn.gotIt">GOT IT</button>
         </div>
     </div>
 

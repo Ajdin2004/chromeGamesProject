@@ -5,6 +5,24 @@
 
 const API_BASE = 'https://opentdb.com';
 
+// ---------------- i18n Helpers ----------------
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
+function getStageName(stage) {
+    return i18nT(`gt.stage.${stage.id}`, stage.name);
+}
+
+function getDiffLabel(diff) {
+    const cap = diff.charAt(0).toUpperCase() + diff.slice(1);
+    return i18nT(`gt.diff.${diff}`, cap);
+}
+
 const STAGES = [
     { name: 'General Knowledge', id: 9,  difficulty: 'easy',   required: 3 },
     { name: 'Video Games',       id: 15, difficulty: 'easy',   required: 3 },
@@ -97,8 +115,10 @@ const btnPause = document.getElementById('btn-pause');
 const livesRow = document.getElementById('lives-row');
 const scoreVal = document.getElementById('score-val');
 const streakMultEl = document.getElementById('streak-mult');
-const stageNumEl = document.getElementById('stage-num');
-const stageProgressText = document.getElementById('stage-progress-text');
+const stageHudChip = document.getElementById('stage-hud-chip');
+const goalHudChip = document.getElementById('goal-hud-chip');
+let stageNumEl = document.getElementById('stage-num');
+let stageProgressText = document.getElementById('stage-progress-text');
 const stageDots = document.getElementById('stage-dots');
 const timerFill = document.getElementById('timer-fill');
 const qCard = document.getElementById('q-card');
@@ -177,10 +197,10 @@ function renderStagePreview() {
         card.className = 'stage-preview-card';
         card.innerHTML = `
             <div class="sp-head">
-                <span>Stage ${idx + 1} · ${st.required}Q</span>
-                <span class="sp-diff ${st.difficulty}">${st.difficulty}</span>
+                <span>${i18nT('gt.stageCardHead', 'Stage {n} · {req}Q', { n: idx + 1, req: st.required })}</span>
+                <span class="sp-diff ${st.difficulty}">${getDiffLabel(st.difficulty)}</span>
             </div>
-            <div class="sp-name">${st.name}</div>
+            <div class="sp-name">${getStageName(st)}</div>
         `;
         stagePreviewGrid.appendChild(card);
     });
@@ -208,7 +228,7 @@ async function fetchQuestions(stage) {
         const res = await fetch(url);
         data = await res.json();
     } catch (err) {
-        throw new Error('Network error while fetching questions.');
+        throw new Error(i18nT('gt.netError', 'Network error while fetching questions.'));
     }
 
     if ((data.response_code === 3 || data.response_code === 4)) {
@@ -221,7 +241,7 @@ async function fetchQuestions(stage) {
     }
 
     if (data.response_code !== 0 || !Array.isArray(data.results) || data.results.length === 0) {
-        throw new Error(`No questions available (code ${data.response_code}).`);
+        throw new Error(i18nT('gt.noQuestions', 'No questions available (code {code}).', { code: data.response_code }));
     }
 
     return data.results.map(q => ({
@@ -278,14 +298,18 @@ async function beginStage(index) {
     stageCorrect = 0;
 
     const stage = STAGES[index];
-    stageNumEl.textContent = index + 1;
     renderStageDots();
     updateHud();
 
-    document.getElementById('banner-stage').textContent = `STAGE ${index + 1} OF ${STAGES.length}`;
-    document.getElementById('banner-name').textContent = stage.name;
-    document.getElementById('banner-diff').textContent =
-        `${stage.difficulty.charAt(0).toUpperCase() + stage.difficulty.slice(1)} · Get ${stage.required} correct to advance`;
+    document.getElementById('banner-stage').textContent = i18nT('gt.bannerStage', 'STAGE {n} OF {total}', {
+        n: index + 1,
+        total: STAGES.length
+    });
+    document.getElementById('banner-name').textContent = getStageName(stage);
+    document.getElementById('banner-diff').textContent = i18nT('gt.bannerDiff', '{diff} · Get {req} correct to advance', {
+        diff: getDiffLabel(stage.difficulty),
+        req: stage.required
+    });
 
     if (index > 0) Sound.stageUp();
     stageBanner.classList.add('active');
@@ -301,8 +325,8 @@ async function beginStage(index) {
     } catch (err) {
         console.error(err);
         setQuestionLoading(false);
-        questionText.textContent = 'Could not load questions.';
-        feedbackEl.textContent = '⚠ ' + err.message + ' Check your connection and try again.';
+        questionText.textContent = i18nT('gt.loadFailTitle', 'Could not load questions.');
+        feedbackEl.textContent = i18nT('gt.loadFailDetail', '⚠ {msg} Check your connection and try again.', { msg: err.message });
         feedbackEl.className = 'toast bad';
         runActive = false;
     }
@@ -328,7 +352,7 @@ function nextQuestion() {
             .catch(err => {
                 console.error(err);
                 setQuestionLoading(false);
-                feedbackEl.textContent = '⚠ Could not load more questions.';
+                feedbackEl.textContent = i18nT('gt.loadMoreFail', '⚠ Could not load more questions.');
                 feedbackEl.className = 'toast bad';
                 endRun(false);
             });
@@ -342,7 +366,7 @@ function nextQuestion() {
 
     qCategory.textContent = currentQuestion.category;
     const diff = currentQuestion.difficulty;
-    qDifficulty.textContent = diff.toUpperCase();
+    qDifficulty.textContent = getDiffLabel(diff).toUpperCase();
     qDifficulty.className = `diff-${diff}`;
 
     questionText.textContent = currentQuestion.question;
@@ -462,7 +486,14 @@ function handleAnswer(btn, isCorrect) {
         const basePoints = 100 * diffMult * streakMult;
         const timeBonus = Math.round(Math.max(0, timeLeft)) * diffMult;
         score += basePoints + timeBonus;
-        feedbackEl.textContent = `✅ Correct! +${basePoints} pts (${streakMult}×)${timeBonus > 0 ? ` · +${timeBonus} speed` : ''}`;
+        const speedStr = timeBonus > 0
+            ? i18nT('gt.feedbackSpeed', ' · +{bonus} speed', { bonus: timeBonus })
+            : '';
+        feedbackEl.textContent = i18nT('gt.feedbackCorrect', '✅ Correct! +{base} pts ({mult}×){speed}', {
+            base: basePoints,
+            mult: streakMult,
+            speed: speedStr
+        });
         feedbackEl.className = 'toast good';
 
         updateHud();
@@ -477,7 +508,7 @@ function handleAnswer(btn, isCorrect) {
         Sound.wrong();
         streak = 0;
         updateHud();
-        loseLife('❌ Wrong! Streak reset.');
+        loseLife(i18nT('gt.feedbackWrong', '❌ Wrong! Streak reset.'));
     }
 }
 
@@ -490,7 +521,7 @@ function handleTimeout() {
     totalAnsweredThisRun++;
     streak = 0;
     updateHud();
-    loseLife("⏰ Time's up! Streak reset.");
+    loseLife(i18nT('gt.feedbackTimeout', "⏰ Time's up! Streak reset."));
 }
 
 function loseLife(message) {
@@ -518,17 +549,19 @@ function advanceStage() {
     openStageBonusModal();
 }
 
-function openStageBonusModal() {
-    awaitingBonus = true;
-    stopTimer();
-    Sound.stageUp();
+function renderStageBonusModal() {
     const clearedStage = STAGES[stageIdx];
-    bonusSubtitleEl.textContent = `${clearedStage.name} cleared! Pick a reward before Stage ${stageIdx + 2}:`;
+    bonusSubtitleEl.textContent = i18nT('gt.bonusSub', '{stage} cleared! Pick a reward before Stage {next}:', {
+        stage: getStageName(clearedStage),
+        next: stageIdx + 2
+    });
 
     const options = [
         {
             icon: 'fa-heart',
-            text: lives < MAX_LIVES ? 'Restore +1 Heart' : '+200 Bonus Points (Full Hearts)',
+            text: lives < MAX_LIVES
+                ? i18nT('gt.bonusHeart', 'Restore +1 Heart')
+                : i18nT('gt.bonusHeartFull', '+200 Bonus Points (Full Hearts)'),
             apply: () => {
                 if (lives < MAX_LIVES) {
                     lives++;
@@ -540,7 +573,9 @@ function openStageBonusModal() {
         },
         {
             icon: 'fa-scissors',
-            text: fiftyUsed ? 'Recharge 50/50 Lifeline' : '+150 Bonus Points (50/50 Ready)',
+            text: fiftyUsed
+                ? i18nT('gt.bonusFifty', 'Recharge 50/50 Lifeline')
+                : i18nT('gt.bonusFiftyReady', '+150 Bonus Points (50/50 Ready)'),
             apply: () => {
                 if (fiftyUsed) {
                     fiftyUsed = false;
@@ -552,7 +587,9 @@ function openStageBonusModal() {
         },
         {
             icon: 'fa-forward',
-            text: skipUsed ? 'Recharge Skip Lifeline' : '+150 Bonus Points (Skip Ready)',
+            text: skipUsed
+                ? i18nT('gt.bonusSkip', 'Recharge Skip Lifeline')
+                : i18nT('gt.bonusSkipReady', '+150 Bonus Points (Skip Ready)'),
             apply: () => {
                 if (skipUsed) {
                     skipUsed = false;
@@ -581,7 +618,13 @@ function openStageBonusModal() {
         };
         bonusChoicesEl.appendChild(btn);
     });
+}
 
+function openStageBonusModal() {
+    awaitingBonus = true;
+    stopTimer();
+    Sound.stageUp();
+    renderStageBonusModal();
     showModal(stageBonusModal);
 }
 
@@ -605,7 +648,7 @@ function useSkip() {
     skipUsed = true;
     btnSkip.disabled = true;
     Sound.click();
-    feedbackEl.textContent = '⏭ Question skipped — no penalty.';
+    feedbackEl.textContent = i18nT('gt.feedbackSkip', '⏭ Question skipped — no penalty.');
     feedbackEl.className = 'toast';
     nextQuestion();
 }
@@ -641,7 +684,10 @@ function endRun(victory) {
     } else {
         document.getElementById('go-score').textContent = score;
         document.getElementById('go-stage').textContent = `${stageReached} / ${STAGES.length}`;
-        document.getElementById('go-correct').textContent = `${totalCorrectThisRun} of ${totalAnsweredThisRun}`;
+        document.getElementById('go-correct').textContent = i18nT('gt.correctOf', '{correct} of {total}', {
+            correct: totalCorrectThisRun,
+            total: totalAnsweredThisRun
+        });
         document.getElementById('go-best').textContent = stats.bestScore;
         const newBest = score >= stats.bestScore && score > 0;
         document.getElementById('go-newbest').style.display = newBest ? 'block' : 'none';
@@ -664,7 +710,7 @@ function backToStart() {
     runHudPill.style.display = 'none';
     btnPause.style.display = 'none';
     startScreen.style.display = 'flex';
-    questionText.textContent = 'Loading...';
+    questionText.textContent = i18nT('gt.loadingShort', 'Loading...');
 }
 
 // ---------------- Rendering Helpers ----------------
@@ -690,7 +736,24 @@ function updateHud() {
     scoreVal.textContent = String(score);
     streakMultEl.textContent = `${getStreakMultiplier(streak)}×`;
     const required = STAGES[stageIdx] ? STAGES[stageIdx].required : 3;
-    stageProgressText.textContent = `${stageCorrect}/${required}`;
+    if (stageHudChip) {
+        stageHudChip.innerHTML = i18nT('gt.stageHud', 'Stage <strong id="stage-num">{num}</strong>/{total}', {
+            num: stageIdx + 1,
+            total: STAGES.length
+        });
+        stageNumEl = document.getElementById('stage-num');
+    } else if (stageNumEl) {
+        stageNumEl.textContent = String(stageIdx + 1);
+    }
+    if (goalHudChip) {
+        goalHudChip.innerHTML = i18nT('gt.goalHud', 'Goal <strong id="stage-progress-text">{done}/{req}</strong>', {
+            done: stageCorrect,
+            req: required
+        });
+        stageProgressText = document.getElementById('stage-progress-text');
+    } else if (stageProgressText) {
+        stageProgressText.textContent = `${stageCorrect}/${required}`;
+    }
 }
 
 function updateStatsBar() {
@@ -806,7 +869,7 @@ document.getElementById('btn-close-stats').addEventListener('click', () => hideM
 statsModal.addEventListener('click', (e) => { if (e.target === statsModal) hideModal(statsModal); });
 
 document.getElementById('btn-reset-stats').addEventListener('click', () => {
-    if (confirm('Reset all Category Gauntlet stats?')) {
+    if (confirm(i18nT('gt.resetConfirm', 'Reset all Category Gauntlet stats?'))) {
         stats = defaultStats();
         saveStats();
         updateStatsBar();
@@ -850,6 +913,34 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
+
+if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'gt.enBadge',
+            text: 'Pitanja na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            renderStagePreview();
+            updateHud();
+            if (currentQuestion) {
+                qDifficulty.textContent = getDiffLabel(currentQuestion.difficulty).toUpperCase();
+            }
+            if (awaitingBonus && stageBonusModal.classList.contains('active')) {
+                renderStageBonusModal();
+            }
+            if (gameoverModal.classList.contains('active')) {
+                document.getElementById('go-correct').textContent = i18nT('gt.correctOf', '{correct} of {total}', {
+                    correct: totalCorrectThisRun,
+                    total: totalAnsweredThisRun
+                });
+            }
+        });
+    }
+}
 
 renderStagePreview();
 updateStatsBar();

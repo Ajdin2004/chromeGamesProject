@@ -1,15 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Daily Earthdle</title>
+    <title data-i18n="earthdle.pageTitle">Daily Earthdle</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/earthdle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/countries.bs.js"></script>
+    <script src="../shared/locales/geo-typing.bs.js"></script>
     <style>
         :root {
             --accent: #2e9e4f;
@@ -130,6 +134,19 @@
             display: flex;
             align-items: center;
             gap: 0.45rem;
+        }
+
+        .lang-switcher-slot {
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .header-actions .cg-lang-switcher {
+            height: 38px;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            box-shadow: none;
         }
 
         #game-title {
@@ -776,6 +793,9 @@
                 min-width: 44px;
                 height: 44px;
             }
+            body.atelier-mobile-nav .header-actions .cg-lang-switcher {
+                height: 38px;
+            }
             body.atelier-mobile-nav .globe-fullscreen {
                 height: clamp(200px, 36dvh, 300px);
             }
@@ -811,19 +831,20 @@
     <div class="ui-overlay">
         <header class="header-bar">
             <div class="header-left">
-                <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
-                <h1 class="header-title"><i class="fa-solid fa-earth-americas"></i> <span id="game-title">Daily Earthdle</span></h1>
+                <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="shell.hub">Hub</span></a>
+                <h1 class="header-title"><i class="fa-solid fa-earth-americas"></i> <span id="game-title" data-i18n="earthdle.titleDaily">Daily Earthdle</span></h1>
             </div>
             <div id="globe-hover-pill" class="globe-hover-pill" aria-live="polite">
                 <i class="fa-solid fa-location-crosshairs"></i>
-                <span id="globe-hover-label">Click any country on Earth</span>
+                <span id="globe-hover-label" data-i18n="earthdle.hoverPrompt">Click any country on Earth</span>
             </div>
             <div class="header-actions">
-                <button id="btn-hint" class="icon-btn hint-btn" title="Get a Hint"><i class="fa-solid fa-lightbulb"></i><span id="hint-count" class="hint-count">2</span></button>
-                <button id="btn-stats" class="icon-btn" title="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-                <button id="btn-settings" class="icon-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
-                <button id="btn-rotate" class="icon-btn" title="Toggle Rotation"><i class="fa-solid fa-camera-rotate"></i></button>
-                <button id="btn-help" class="icon-btn" title="How to Play"><i class="fa-solid fa-circle-question"></i></button>
+                <div id="lang-switcher-slot" class="lang-switcher-slot"></div>
+                <button id="btn-hint" class="icon-btn hint-btn" title="Get a Hint" aria-label="Get a Hint" data-i18n-title="earthdle.btn.hint" data-i18n-aria="earthdle.btn.hint" data-menu-label-i18n="earthdle.btn.hintLabel"><i class="fa-solid fa-lightbulb"></i><span id="hint-count" class="hint-count">2</span></button>
+                <button id="btn-stats" class="icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="earthdle.btn.stats" data-i18n-aria="earthdle.btn.stats"><i class="fa-solid fa-chart-simple"></i></button>
+                <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings" data-i18n-title="earthdle.btn.settings" data-i18n-aria="earthdle.btn.settings"><i class="fa-solid fa-gear"></i></button>
+                <button id="btn-rotate" class="icon-btn" title="Toggle Rotation" aria-label="Toggle Rotation" data-i18n-title="earthdle.btn.rotate" data-i18n-aria="earthdle.btn.rotate"><i class="fa-solid fa-camera-rotate"></i></button>
+                <button id="btn-help" class="icon-btn" title="How to Play" aria-label="How to Play" data-i18n-title="earthdle.btn.help" data-i18n-aria="earthdle.btn.help"><i class="fa-solid fa-circle-question"></i></button>
             </div>
         </header>
 
@@ -832,32 +853,32 @@
                 <!-- Mode & Difficulty Selectors -->
                 <div class="selectors-row">
                     <div class="mode-selector">
-                        <button class="mode-btn active" data-mode="daily">Daily</button>
-                        <button class="mode-btn" data-mode="endless">Endless</button>
+                        <button class="mode-btn active" data-mode="daily" data-i18n="earthdle.mode.daily">Daily</button>
+                        <button class="mode-btn" data-mode="endless" data-i18n="earthdle.mode.endless">Endless</button>
                     </div>
                     <div class="difficulty-selector" id="difficulty-selector" style="display:none;">
-                        <button class="diff-btn" data-diff="easy">Easy</button>
-                        <button class="diff-btn active" data-diff="normal">Normal</button>
-                        <button class="diff-btn" data-diff="hard">Hard</button>
+                        <button class="diff-btn" data-diff="easy" data-i18n="earthdle.diff.easy">Easy</button>
+                        <button class="diff-btn active" data-diff="normal" data-i18n="earthdle.diff.normal">Normal</button>
+                        <button class="diff-btn" data-diff="hard" data-i18n="earthdle.diff.hard">Hard</button>
                     </div>
                 </div>
 
                 <!-- Daily Reset Cooldown -->
                 <div id="daily-countdown" class="daily-countdown">
-                    Next Daily Earthdle in <strong id="countdown-timer">--:--:--</strong>
+                    <span data-i18n="earthdle.nextDailyIn">Next Daily Earthdle in</span> <strong id="countdown-timer">--:--:--</strong>
                 </div>
 
                 <!-- Endless Score Display -->
                 <div id="endless-score" class="endless-score" style="display:none;">
-                    <span>Round: <strong id="endless-round-num">1</strong></span>
-                    <span>Wins: <strong id="endless-wins-num">0</strong></span>
-                    <span>Streak: <strong id="endless-streak-num">0</strong></span>
+                    <span><span data-i18n="earthdle.endless.round">Round:</span> <strong id="endless-round-num">1</strong></span>
+                    <span><span data-i18n="earthdle.endless.wins">Wins:</span> <strong id="endless-wins-num">0</strong></span>
+                    <span><span data-i18n="earthdle.endless.streak">Streak:</span> <strong id="endless-streak-num">0</strong></span>
                 </div>
 
                 <div class="search-container">
                     <div class="input-box">
-                        <input type="text" id="country-input" placeholder="Enter country..." autocomplete="off">
-                        <button id="btn-guess" class="btn-submit">GUESS</button>
+                        <input type="text" id="country-input" placeholder="Enter country..." data-i18n-placeholder="earthdle.inputPlaceholder" autocomplete="off">
+                        <button id="btn-guess" class="btn-submit" data-i18n="earthdle.btn.guess">GUESS</button>
                     </div>
                     <div id="suggestions" class="suggestions"></div>
                 </div>
@@ -866,17 +887,17 @@
 
                 <div id="guesses-container" class="guesses-list"></div>
 
-                <div id="toast" class="toast">Initializing 3D World...</div>
+                <div id="toast" class="toast" data-i18n="earthdle.toast.init">Initializing 3D World...</div>
 
                 <div class="action-buttons">
                     <button id="btn-share" class="btn-share" style="display:none;">
-                        <i class="fa-solid fa-share-nodes"></i> SHARE
+                        <i class="fa-solid fa-share-nodes"></i> <span data-i18n="earthdle.btn.share">SHARE</span>
                     </button>
                     <button id="btn-facts" class="btn-facts" style="display:none;">
-                        <i class="fa-solid fa-book"></i> FACTS
+                        <i class="fa-solid fa-book"></i> <span data-i18n="earthdle.btn.facts">FACTS</span>
                     </button>
                     <button id="btn-next-round" class="btn-next-round" style="display:none;">
-                        <i class="fa-solid fa-forward"></i> NEXT
+                        <i class="fa-solid fa-forward"></i> <span data-i18n="earthdle.btn.next">NEXT</span>
                     </button>
                 </div>
             </div>
@@ -886,73 +907,73 @@
     <!-- Help Modal -->
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
-            <h3>How to Play <i class="fa-solid fa-earth-americas"></i></h3>
-            <p>Click any country on the 3D globe or type its name to guess the mystery target country in 6 attempts or fewer!</p>
+            <h3><span data-i18n="earthdle.help.title">How to Play</span> <i class="fa-solid fa-earth-americas"></i></h3>
+            <p data-i18n="earthdle.help.intro">Click any country on the 3D globe or type its name to guess the mystery target country in 6 attempts or fewer!</p>
             <ul class="modal-list">
-                <li><i class="fa-solid fa-ruler-horizontal" style="color: var(--primary-cyan);"></i> <strong>Distance:</strong> Shows how far your guess is from the mystery target.</li>
-                <li><i class="fa-solid fa-compass" style="color: var(--primary-cyan);"></i> <strong>Direction:</strong> Points toward the target country's location.</li>
-                <li><i class="fa-solid fa-bullseye" style="color: var(--primary-cyan);"></i> <strong>Proximity:</strong> Represents closeness percentage (100% = Correct).</li>
-                <li><i class="fa-solid fa-lightbulb" style="color: var(--primary-cyan);"></i> <strong>Hints:</strong> Use up to 2 hints per game (continent, first letter).</li>
-                <li><i class="fa-solid fa-infinity" style="color: var(--primary-cyan);"></i> <strong>Endless Mode:</strong> Play unlimited rounds with random countries.</li>
-                <li><i class="fa-solid fa-gauge-high" style="color: var(--primary-cyan);"></i> <strong>Difficulty:</strong> Easy shows proximity, Hard hides direction & proximity.</li>
+                <li><i class="fa-solid fa-ruler-horizontal" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.distance"><strong>Distance:</strong> Shows how far your guess is from the mystery target.</span></li>
+                <li><i class="fa-solid fa-compass" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.direction"><strong>Direction:</strong> Points toward the target country's location.</span></li>
+                <li><i class="fa-solid fa-bullseye" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.proximity"><strong>Proximity:</strong> Represents closeness percentage (100% = Correct).</span></li>
+                <li><i class="fa-solid fa-lightbulb" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.hints"><strong>Hints:</strong> Use up to 2 hints per game (continent, first letter).</span></li>
+                <li><i class="fa-solid fa-infinity" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.endless"><strong>Endless Mode:</strong> Play unlimited rounds with random countries.</span></li>
+                <li><i class="fa-solid fa-gauge-high" style="color: var(--primary-cyan);"></i> <span data-i18n-html="earthdle.help.difficulty"><strong>Difficulty:</strong> Easy shows proximity, Hard hides direction &amp; proximity.</span></li>
             </ul>
-            <button id="btn-close-help" class="btn-close-modal">GOT IT</button>
+            <button id="btn-close-help" class="btn-close-modal" data-i18n="earthdle.btn.gotIt">GOT IT</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
         <div class="modal-card">
-            <h3>Statistics <i class="fa-solid fa-chart-simple"></i></h3>
+            <h3><span data-i18n="earthdle.stats.title">Statistics</span> <i class="fa-solid fa-chart-simple"></i></h3>
             <div class="stats-grid">
-                <div class="stat-item"><span id="stat-games">0</span><label>Played</label></div>
-                <div class="stat-item"><span id="stat-winrate">0%</span><label>Win %</label></div>
-                <div class="stat-item"><span id="stat-streak">0</span><label>Streak</label></div>
-                <div class="stat-item"><span id="stat-best">0</span><label>Best</label></div>
+                <div class="stat-item"><span id="stat-games">0</span><label data-i18n="earthdle.stats.played">Played</label></div>
+                <div class="stat-item"><span id="stat-winrate">0%</span><label data-i18n="earthdle.stats.winRate">Win %</label></div>
+                <div class="stat-item"><span id="stat-streak">0</span><label data-i18n="earthdle.stats.streak">Streak</label></div>
+                <div class="stat-item"><span id="stat-best">0</span><label data-i18n="earthdle.stats.best">Best</label></div>
             </div>
-            <h4 style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.85rem;">Guess Distribution</h4>
+            <h4 style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.85rem;" data-i18n="earthdle.stats.distribution">Guess Distribution</h4>
             <div id="guess-distribution" class="guess-distribution"></div>
-            <button id="btn-close-stats" class="btn-close-modal">CLOSE</button>
+            <button id="btn-close-stats" class="btn-close-modal" data-i18n="earthdle.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- Settings Modal -->
     <div id="settings-modal" class="modal-overlay">
         <div class="modal-card">
-            <h3>Settings <i class="fa-solid fa-gear"></i></h3>
+            <h3><span data-i18n="earthdle.settings.title">Settings</span> <i class="fa-solid fa-gear"></i></h3>
             <div class="setting-row">
-                <span>Sound Effects</span>
+                <span data-i18n="earthdle.settings.sound">Sound Effects</span>
                 <label class="switch">
                     <input type="checkbox" id="setting-sound" checked>
                     <span class="slider"></span>
                 </label>
             </div>
             <div class="setting-row">
-                <span>Auto-Rotate Globe</span>
+                <span data-i18n="earthdle.settings.rotate">Auto-Rotate Globe</span>
                 <label class="switch">
                     <input type="checkbox" id="setting-rotate" checked>
                     <span class="slider"></span>
                 </label>
             </div>
             <div class="setting-row">
-                <span>Globe Theme</span>
+                <span data-i18n="earthdle.settings.theme">Globe Theme</span>
                 <select id="setting-theme" class="setting-select">
-                    <option value="dark">Dark Earth</option>
-                    <option value="satellite">Satellite</option>
-                    <option value="blue">Blue Marble</option>
+                    <option value="dark" data-i18n="earthdle.settings.themeDark">Dark Earth</option>
+                    <option value="satellite" data-i18n="earthdle.settings.themeSatellite">Satellite</option>
+                    <option value="blue" data-i18n="earthdle.settings.themeBlue">Blue Marble</option>
                 </select>
             </div>
-            <button id="btn-reset-stats" class="btn-reset">Reset Statistics</button>
-            <button id="btn-close-settings" class="btn-close-modal">CLOSE</button>
+            <button id="btn-reset-stats" class="btn-reset" data-i18n="earthdle.settings.resetStats">Reset Statistics</button>
+            <button id="btn-close-settings" class="btn-close-modal" data-i18n="earthdle.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- Facts Modal -->
     <div id="facts-modal" class="modal-overlay">
         <div class="modal-card">
-            <h3 id="facts-title">Country Facts</h3>
+            <h3 id="facts-title" data-i18n="earthdle.facts.title">Country Facts</h3>
             <div id="facts-content" class="facts-content"></div>
-            <button id="btn-close-facts" class="btn-close-modal">CLOSE</button>
+            <button id="btn-close-facts" class="btn-close-modal" data-i18n="earthdle.btn.close">CLOSE</button>
         </div>
     </div>
 

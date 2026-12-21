@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Daily Flag Guessr | Chromium Games</title>
+    <title data-i18n="flag.title">Daily Flag Guessr | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/flagguessr.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/countries.bs.js"></script>
+    <script src="../shared/locales/geo-typing.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         /* ============================================================
@@ -471,12 +475,12 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="mode-toggle" role="tablist" aria-label="Game Mode">
-            <button id="btn-daily-mode" class="mode-btn active" role="tab">Daily</button>
-            <button id="btn-endless-mode" class="mode-btn" role="tab">Endless</button>
-            <button id="btn-mc-mode" class="mode-btn" role="tab">Quiz</button>
+        <div class="mode-toggle" role="tablist" aria-label="Game Mode" data-i18n-aria="flag.mode.aria">
+            <button id="btn-daily-mode" class="mode-btn active" role="tab" data-i18n="flag.mode.daily">Daily</button>
+            <button id="btn-endless-mode" class="mode-btn" role="tab" data-i18n="flag.mode.endless">Endless</button>
+            <button id="btn-mc-mode" class="mode-btn" role="tab" data-i18n="flag.mode.quiz">Quiz</button>
         </div>
-        <div class="cg-hud-pill hud-stat-group" id="hud-stats-pill" title="Daily stats">
+        <div class="cg-hud-pill hud-stat-group" id="hud-stats-pill" title="Daily stats" data-i18n-title="flag.hud.dailyStats">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
             <span><i class="fa-solid fa-trophy"></i> <strong id="stat-max-streak">0</strong></span>
             <span><i class="fa-solid fa-percent"></i> <strong id="stat-winrate">0%</strong></span>
@@ -485,20 +489,20 @@
 
     <!-- Top-Right Action Cluster (Mute, Theme Quick-Picker, Hub appended by cg-shell.js) -->
     <div class="cg-topbar-actions">
-        <button id="btn-hint" class="cg-pill-btn" title="Reveal progressive hint" aria-label="Reveal progressive hint">
+        <button id="btn-hint" class="cg-pill-btn" title="Reveal progressive hint" aria-label="Reveal progressive hint" data-i18n-title="flag.hint.title" data-i18n-aria="flag.hint.title">
             <i class="fa-solid fa-lightbulb"></i>
             <span id="hint-count">3</span>
         </button>
-        <button id="btn-wallpaper" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="btn-stats" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="btn-help" class="cg-icon-btn" title="How to Play" aria-label="How to Play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper" data-i18n-title="atelier.wallpaperShow" data-i18n-aria="atelier.wallpaperShow"><i class="fa-regular fa-image"></i></button>
+        <button id="btn-stats" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="flag.stats.title" data-i18n-aria="flag.stats.title"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" class="cg-icon-btn" title="How to Play" aria-label="How to Play" data-i18n-title="flag.help.title" data-i18n-aria="flag.help.title"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="game-panel fg-workspace">
         <!-- Flag Display Area -->
         <div class="flag-container">
             <div class="flag-wrapper">
-                <img id="flag-image" class="flag-image loading" src="" alt="Country flag" />
+                <img id="flag-image" class="flag-image loading" src="" alt="Country flag" data-i18n-attr="alt:flag.flagAlt" />
             </div>
         </div>
 
@@ -506,8 +510,8 @@
         <div id="selection-mode" class="selection-container">
             <div class="search-container">
                 <div class="input-box" id="input-wrapper">
-                    <input type="text" id="country-input" placeholder="Enter country name..." autocomplete="off">
-                    <button id="btn-guess" class="btn-submit">GUESS</button>
+                    <input type="text" id="country-input" placeholder="Enter country name..." data-i18n-placeholder="flag.input.placeholder" autocomplete="off">
+                    <button id="btn-guess" class="btn-submit" data-i18n="flag.input.guess">GUESS</button>
                 </div>
                 <div id="suggestions" class="suggestions"></div>
             </div>
@@ -521,12 +525,12 @@
         <div id="mc-container" class="mc-container">
             <div class="mc-score-row">
                 <div class="mc-chips-left">
-                    <div class="mc-score-chip">Round <span id="mc-round">1</span>/<span id="mc-total">10</span></div>
-                    <div class="mc-score-chip"><i class="fa-solid fa-star"></i> Correct <span id="mc-score">0</span></div>
-                    <div class="mc-score-chip"><i class="fa-solid fa-bolt"></i> Pts <span id="mc-points">0</span></div>
-                    <div class="mc-score-chip"><i class="fa-solid fa-fire"></i> Streak <span id="mc-streak">0</span></div>
+                    <div class="mc-score-chip"><span data-i18n="flag.quiz.round">Round</span> <span id="mc-round">1</span>/<span id="mc-total">10</span></div>
+                    <div class="mc-score-chip"><i class="fa-solid fa-star"></i> <span data-i18n="flag.quiz.correct">Correct</span> <span id="mc-score">0</span></div>
+                    <div class="mc-score-chip"><i class="fa-solid fa-bolt"></i> <span data-i18n="flag.quiz.pts">Pts</span> <span id="mc-points">0</span></div>
+                    <div class="mc-score-chip"><i class="fa-solid fa-fire"></i> <span data-i18n="flag.quiz.streak">Streak</span> <span id="mc-streak">0</span></div>
                 </div>
-                <button id="btn-blitz-toggle" type="button" class="blitz-toggle-btn" aria-pressed="false" title="Toggle 10-second Blitz timer with speed bonus">
+                <button id="btn-blitz-toggle" type="button" class="blitz-toggle-btn" aria-pressed="false" title="Toggle 10-second Blitz timer with speed bonus" data-i18n-title="flag.quiz.blitzTitle">
                     <i class="fa-solid fa-stopwatch"></i> Blitz 10s: OFF
                 </button>
             </div>
@@ -535,17 +539,17 @@
                 <span id="quiz-timer-label" class="quiz-timer-label">10.0s</span>
             </div>
             <div id="mc-grid" class="mc-grid"></div>
-            <div id="mc-feedback" class="toast">Pick the correct country!</div>
+            <div id="mc-feedback" class="toast" data-i18n="flag.quiz.pickCountry">Pick the correct country!</div>
         </div>
 
         <div class="status-footer">
-            <div id="endless-counter" class="endless-counter"><i class="fa-solid fa-infinity"></i> Round <strong id="endless-round">1</strong></div>
+            <div id="endless-counter" class="endless-counter"><i class="fa-solid fa-infinity"></i> <span data-i18n="flag.endless.round">Round</span> <strong id="endless-round">1</strong></div>
             <div id="endless-score" class="endless-score" style="display:none;">
-                <span>Wins: <strong id="endless-wins">0</strong></span> &nbsp;•&nbsp;
-                <span>Streak: <strong id="endless-streak">0</strong></span>
+                <span><span data-i18n="flag.endless.wins">Wins:</span> <strong id="endless-wins">0</strong></span> &nbsp;•&nbsp;
+                <span><span data-i18n="flag.endless.streak">Streak:</span> <strong id="endless-streak">0</strong></span>
             </div>
             <div id="countdown-bar" class="countdown" style="justify-content:center;"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
-            <div id="toast" class="toast">Loading flag data...</div>
+            <div id="toast" class="toast" data-i18n="flag.toast.loading">Loading flag data...</div>
         </div>
     </main>
 
@@ -553,21 +557,21 @@
     <div id="victory-modal" class="modal-overlay">
         <canvas id="confetti-canvas"></canvas>
         <div class="modal-card">
-            <div class="modal-title">Victory!</div>
-            <img id="win-flag-img" class="win-flag" src="" alt="Country flag">
+            <div class="modal-title" data-i18n="flag.modal.victory">Victory!</div>
+            <img id="win-flag-img" class="win-flag" src="" alt="Country flag" data-i18n-attr="alt:flag.flagAlt">
             <div id="win-name" class="win-name">---</div>
             
             <div class="win-stats">
-                <div><strong>Capital:</strong> <span id="win-capital"></span></div>
-                <div><strong>Continent:</strong> <span id="win-continent"></span></div>
-                <div><strong>Population:</strong> <span id="win-population"></span></div>
-                <div><strong>Score / Guesses:</strong> <span id="win-guesses"></span></div>
+                <div><strong data-i18n="flag.field.capital">Capital:</strong> <span id="win-capital"></span></div>
+                <div><strong data-i18n="flag.field.continent">Continent:</strong> <span id="win-continent"></span></div>
+                <div><strong data-i18n="flag.field.population">Population:</strong> <span id="win-population"></span></div>
+                <div><strong data-i18n="flag.field.scoreGuesses">Score / Guesses:</strong> <span id="win-guesses"></span></div>
             </div>
 
             <div class="guess-distribution" id="guess-distribution"></div>
-            <button id="btn-close-win" class="btn-share">CONTINUE</button>
-            <button id="btn-share" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-next-round" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <button id="btn-close-win" class="btn-share" data-i18n="flag.btn.continue">CONTINUE</button>
+            <button id="btn-share" class="btn-share"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="flag.btn.share">Share</span></button>
+            <button id="btn-next-round" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> <span data-i18n="flag.btn.nextRound">Next Round</span></button>
             
         </div>
     </div>
@@ -575,62 +579,62 @@
     <!-- Game Over Modal -->
     <div id="gameover-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title lose">Game Over</div>
-            <img id="lose-flag-img" class="win-flag" src="" alt="Country flag">
+            <div class="modal-title lose" data-i18n="flag.modal.gameOver">Game Over</div>
+            <img id="lose-flag-img" class="win-flag" src="" alt="Country flag" data-i18n-attr="alt:flag.flagAlt">
             <div id="lose-name" class="win-name">---</div>
             
             <div class="win-stats">
-                <div><strong>Capital:</strong> <span id="lose-capital"></span></div>
-                <div><strong>Continent:</strong> <span id="lose-continent"></span></div>
-                <div><strong>Population:</strong> <span id="lose-population"></span></div>
-                <div><strong>Code:</strong> <span id="lose-code"></span></div>
+                <div><strong data-i18n="flag.field.capital">Capital:</strong> <span id="lose-capital"></span></div>
+                <div><strong data-i18n="flag.field.continent">Continent:</strong> <span id="lose-continent"></span></div>
+                <div><strong data-i18n="flag.field.population">Population:</strong> <span id="lose-population"></span></div>
+                <div><strong data-i18n="flag.field.code">Code:</strong> <span id="lose-code"></span></div>
             </div>
 
-            <button id="btn-next-round-lose" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
-            <button id="btn-share-lose" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-lose" class="btn-close-win">CLOSE</button>
+            <button id="btn-next-round-lose" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> <span data-i18n="flag.btn.nextRound">Next Round</span></button>
+            <button id="btn-share-lose" class="btn-share"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="flag.btn.share">Share</span></button>
+            <button id="btn-close-lose" class="btn-close-win" data-i18n="flag.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title">Statistics</div>
+            <div class="modal-title" data-i18n="flag.stats.title">Statistics</div>
             <div class="stats-grid">
-                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Played</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-won">0</div><div class="stat-label">Won</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label">Streak</div></div>
-                <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label">Max</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label" data-i18n="flag.stats.played">Played</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-won">0</div><div class="stat-label" data-i18n="flag.stats.won">Won</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label" data-i18n="flag.stats.streak">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label" data-i18n="flag.stats.max">Max</div></div>
             </div>
             <div class="guess-distribution" id="stats-distribution"></div>
-            <button id="btn-close-stats" class="btn-close-win">CLOSE</button>
+            <button id="btn-close-stats" class="btn-close-win" data-i18n="flag.btn.close">CLOSE</button>
         </div>
     </div>
 
     <!-- How to Play Modal -->
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title">How to Play</div>
+            <div class="modal-title" data-i18n="flag.help.title">How to Play</div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p>Guess today's mystery country from its flag in <strong>6 attempts</strong> or less.</p>
+                <h3 data-i18n="flag.help.objectiveHeading">Objective</h3>
+                <p data-i18n-html="flag.help.objectiveBody">Guess today's mystery country from its flag in <strong>6 attempts</strong> or less.</p>
                 
-                <h3>Modes</h3>
+                <h3 data-i18n="flag.help.modesHeading">Modes</h3>
                 <ul>
-                    <li><strong>Daily</strong> — One flag per day with saved progress and shareable emoji grid</li>
-                    <li><strong>Endless</strong> — Unlimited rounds with live streak tracking</li>
-                    <li><strong>Quiz</strong> — 10 multiple-choice rounds with optional <strong>Blitz 10s</strong> speed bonus</li>
+                    <li data-i18n-html="flag.help.modeDaily"><strong>Daily</strong> — One flag per day with saved progress and shareable emoji grid</li>
+                    <li data-i18n-html="flag.help.modeEndless"><strong>Endless</strong> — Unlimited rounds with live streak tracking</li>
+                    <li data-i18n-html="flag.help.modeQuiz"><strong>Quiz</strong> — 10 multiple-choice rounds with optional <strong>Blitz 10s</strong> speed bonus</li>
                 </ul>
 
-                <h3>Progressive Hints &amp; Compass</h3>
-                <p>Use up to <strong>3 hints</strong> (Continent, Capital &amp; Population, Nearest Neighbor &amp; First Letter). Every wrong guess also reveals distance and compass direction toward the target.</p>
+                <h3 data-i18n="flag.help.hintsHeading">Progressive Hints &amp; Compass</h3>
+                <p data-i18n-html="flag.help.hintsBody">Use up to <strong>3 hints</strong> (Continent, Capital &amp; Population, Nearest Neighbor &amp; First Letter). Every wrong guess also reveals distance and compass direction toward the target.</p>
 
-                <h3>Shortcuts</h3>
+                <h3 data-i18n="flag.help.shortcutsHeading">Shortcuts</h3>
                 <div class="help-shortcuts">
-                    <p><kbd>?</kbd> Help &nbsp; <kbd>S</kbd> Share &nbsp; <kbd>Tab</kbd> Autocomplete &nbsp; <kbd>1-4</kbd> Quiz pick</p>
+                    <p data-i18n-html="flag.help.shortcutsBody"><kbd>?</kbd> Help &nbsp; <kbd>S</kbd> Share &nbsp; <kbd>Tab</kbd> Autocomplete &nbsp; <kbd>1-4</kbd> Quiz pick</p>
                 </div>
             </div>
-            <button id="btn-close-help" class="btn-close-win">GOT IT</button>
+            <button id="btn-close-help" class="btn-close-win" data-i18n="flag.btn.gotIt">GOT IT</button>
         </div>
     </div>
 

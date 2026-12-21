@@ -219,8 +219,12 @@
     .am-drawer-options .cg-mini-seg-btn {
         flex: 1 1 auto;
         min-height: 38px !important;
-        padding: 0.34rem 0.55rem !important;
-        font-size: 0.78rem !important;
+        padding: 0.34rem 0.5rem !important;
+        font-size: 0.76rem !important;
+        line-height: 1.15;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: break-word;
     }
 
     .am-drawer-options .cg-pill-btn {
@@ -264,17 +268,17 @@
         min-width: 0 !important;
         min-height: 44px !important;
         height: auto !important;
-        padding: 0.5rem 0.65rem !important;
+        padding: 0.45rem 0.6rem !important;
         justify-content: flex-start;
         gap: 0.48rem;
         background: var(--bg-2);
         border: var(--b-w) solid var(--line-soft);
         box-shadow: none;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: break-word;
         text-align: left;
     }
 
@@ -287,11 +291,30 @@
     .am-drawer-actions .cg-icon-btn[data-am-label]::after {
         content: attr(data-am-label);
         font-family: var(--font-body);
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: break-word;
+        min-width: 0;
+    }
+
+    .am-drawer-actions .cg-lang-switcher {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        padding: 3px;
+        background: var(--bg-2);
+        border: var(--b-w) solid var(--line-soft);
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .am-drawer-actions .cg-lang-switcher .cg-lang-btn {
+        flex: 1 1 0;
+        font-size: 0.78rem;
     }
 
     .am-drawer-actions .cg-hub-btn {

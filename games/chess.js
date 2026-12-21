@@ -22,8 +22,18 @@ const INITIAL_BOARD = [
     ['R','N','B','Q','K','B','N','R']
 ];
 
+// --- i18n Helper ---
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback !== undefined ? fallback : key;
+    return String(fallback !== undefined ? fallback : key).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+}
+
 const PUZZLES = [
     {
+        key: 'chess.puzzle.0',
         name: "Mate in 1 - Scholar's Mate Finish",
         board: [
             ['r','n','b','q','k','b','.','r'],
@@ -38,6 +48,7 @@ const PUZZLES = [
         solution: { fromR: 5, fromC: 5, toR: 1, toC: 5 }
     },
     {
+        key: 'chess.puzzle.1',
         name: "Tactics - Back Rank Smother",
         board: [
             ['.','r','.','.','.','r','k','.'],
@@ -52,6 +63,7 @@ const PUZZLES = [
         solution: { fromR: 3, fromC: 4, toR: 0, toC: 4 }
     },
     {
+        key: 'chess.puzzle.2',
         name: "Mate in 1 - Arabian Corner",
         board: [
             ['.','.','.','.','.','.','.','k'],
@@ -66,6 +78,7 @@ const PUZZLES = [
         solution: { fromR: 4, fromC: 7, toR: 0, toC: 7 }
     },
     {
+        key: 'chess.puzzle.3',
         name: "Mate in 1 - Anastasia's Rook",
         board: [
             ['.','.','.','.','.','.','.','.'],
@@ -100,6 +113,7 @@ let currentPuzzleIdx = 0;
 let aiDifficulty = 3;
 let isAnimating = false;
 let gameOver = false;
+let endState = null; // null | { reason: 'checkmate'|'timeout'|'stalemate'|'insufficient'|'fiftyMove'|'puzzleSolved'|'puzzleWrong', winner: 'white'|'black'|null }
 let castlingRights = { K: true, Q: true, k: true, q: true };
 let enPassantTarget = null;
 let halfmoveClock = 0;
@@ -261,7 +275,8 @@ function startClockIfEnabled() {
             if (whiteTime === 0) {
                 stopClock();
                 gameOver = true;
-                statusEl.textContent = "Time Out! Black Wins!";
+                endState = { reason: 'timeout', winner: 'black' };
+                updateStatus();
                 playSfx(gameMode === 'ai' ? 'fail' : 'win');
                 recordOutcome('loss');
                 renderClocks();
@@ -273,7 +288,8 @@ function startClockIfEnabled() {
             if (blackTime === 0) {
                 stopClock();
                 gameOver = true;
-                statusEl.textContent = "Time Out! White Wins!";
+                endState = { reason: 'timeout', winner: 'white' };
+                updateStatus();
                 playSfx('win');
                 recordOutcome('win');
                 renderClocks();
@@ -300,8 +316,14 @@ function renderMaterialAndStrips() {
     stripWhite.classList.toggle('active-turn', !gameOver && turn === 'w');
     stripBlack.classList.toggle('active-turn', !gameOver && turn === 'b');
 
-    labelWhite.textContent = gameMode === 'ai' ? 'White (You)' : 'White';
-    labelBlack.textContent = gameMode === 'ai' ? 'Black (AI)' : (gameMode === 'puzzle' ? 'Black (Puzzle)' : 'Black');
+    labelWhite.textContent = gameMode === 'ai'
+        ? t('chess.labelWhiteYou', 'White (You)')
+        : t('chess.labelWhite', 'White');
+    labelBlack.textContent = gameMode === 'ai'
+        ? t('chess.labelBlackAi', 'Black (AI)')
+        : (gameMode === 'puzzle'
+            ? t('chess.labelBlackPuzzle', 'Black (Puzzle)')
+            : t('chess.labelBlack', 'Black'));
 
     capturedWhiteEl.textContent = capturedByWhite.map(p => PIECE_SYMBOLS[p] || '').join('');
     capturedBlackEl.textContent = capturedByBlack.map(p => PIECE_SYMBOLS[p] || '').join('');
@@ -338,7 +360,8 @@ function cloneSnapshot() {
         capturedByBlack: [...capturedByBlack],
         whiteTime,
         blackTime,
-        gameOver
+        gameOver,
+        endState: endState ? { ...endState } : null
     };
 }
 
@@ -355,6 +378,7 @@ function restoreSnapshot(snap) {
     whiteTime = snap.whiteTime;
     blackTime = snap.blackTime;
     gameOver = snap.gameOver;
+    endState = snap.endState ? { ...snap.endState } : null;
     selectedSquare = null;
     validMoves = [];
     hintMove = null;
@@ -388,6 +412,7 @@ function initBoard(customBoard = null) {
     capturedByBlack = [];
     isAnimating = false;
     gameOver = false;
+    endState = null;
     pendingPromotion = null;
     promoOverlay.classList.remove('open');
     castlingRights = { K: true, Q: true, k: true, q: true };
@@ -523,16 +548,16 @@ function openPromotionPicker(fromR, fromC, toR, toC, side) {
     pendingPromotion = { fromR, fromC, toR, toC, side };
     promoGrid.innerHTML = '';
     const choices = [
-        { code: side === 'w' ? 'Q' : 'q', label: 'Queen' },
-        { code: side === 'w' ? 'R' : 'r', label: 'Rook' },
-        { code: side === 'w' ? 'B' : 'b', label: 'Bishop' },
-        { code: side === 'w' ? 'N' : 'n', label: 'Knight' }
+        { code: side === 'w' ? 'Q' : 'q', key: 'chess.piece.queen', label: 'Queen' },
+        { code: side === 'w' ? 'R' : 'r', key: 'chess.piece.rook', label: 'Rook' },
+        { code: side === 'w' ? 'B' : 'b', key: 'chess.piece.bishop', label: 'Bishop' },
+        { code: side === 'w' ? 'N' : 'n', key: 'chess.piece.knight', label: 'Knight' }
     ];
     choices.forEach(ch => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'promo-btn';
-        btn.innerHTML = `<span class="${side === 'w' ? 'white-piece' : 'black-piece'}">${PIECE_SYMBOLS[ch.code]}</span><span class="promo-lbl">${ch.label}</span>`;
+        btn.innerHTML = `<span class="${side === 'w' ? 'white-piece' : 'black-piece'}">${PIECE_SYMBOLS[ch.code]}</span><span class="promo-lbl" data-promo-key="${ch.key}" data-promo-en="${ch.label}">${t(ch.key, ch.label)}</span>`;
         btn.addEventListener('click', () => {
             const p = pendingPromotion;
             pendingPromotion = null;
@@ -670,7 +695,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         if (fromR === puzzle.solution.fromR && fromC === puzzle.solution.fromC &&
             toR === puzzle.solution.toR && toC === puzzle.solution.toC) {
             gameOver = true;
-            statusEl.textContent = "SOLVED! Great Job!";
+            endState = { reason: 'puzzleSolved', winner: 'white' };
+            updateStatus();
             playSfx('win');
             spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 18);
             renderBoard();
@@ -682,7 +708,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
             undoStack.pop();
             playSfx('fail');
             renderLog();
-            statusEl.textContent = "Incorrect Solution. Try Again!";
+            endState = { reason: 'puzzleWrong', winner: null };
+            updateStatus();
             renderBoard();
             renderMaterialAndStrips();
             updateActionButtons();
@@ -700,14 +727,15 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         gameOver = true;
         stopClock();
         if (inCheck) {
-            const winner = opponent === 'w' ? 'Black' : 'White';
-            statusEl.textContent = `Checkmate! ${winner} Wins!`;
-            const playerWon = (gameMode === 'ai' && winner === 'White') || (gameMode === 'local' && winner === 'White');
-            playSfx(gameMode === 'ai' && winner === 'Black' ? 'fail' : 'win');
-            recordOutcome(winner === 'White' ? 'win' : 'loss');
+            const winnerSide = opponent === 'w' ? 'black' : 'white';
+            endState = { reason: 'checkmate', winner: winnerSide };
+            updateStatus();
+            playSfx(gameMode === 'ai' && winnerSide === 'black' ? 'fail' : 'win');
+            recordOutcome(winnerSide === 'white' ? 'win' : 'loss');
             spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 20);
         } else {
-            statusEl.textContent = "Stalemate! It's a Draw!";
+            endState = { reason: 'stalemate', winner: null };
+            updateStatus();
             playSfx('click');
             recordOutcome('draw');
         }
@@ -721,7 +749,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     if (isInsufficientMaterial(boardState)) {
         gameOver = true;
         stopClock();
-        statusEl.textContent = "Draw - Insufficient Material!";
+        endState = { reason: 'insufficient', winner: null };
+        updateStatus();
         playSfx('click');
         recordOutcome('draw');
         renderBoard();
@@ -733,7 +762,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     if (halfmoveClock >= 100) {
         gameOver = true;
         stopClock();
-        statusEl.textContent = "Draw - 50 Move Rule!";
+        endState = { reason: 'fiftyMove', winner: null };
+        updateStatus();
         playSfx('click');
         recordOutcome('draw');
         renderBoard();
@@ -1087,7 +1117,10 @@ function showHint() {
         playSfx('click');
         renderBoard();
         const colNames = ['a','b','c','d','e','f','g','h'];
-        showToast(`Hint: ${colNames[hintMove.fromC]}${8 - hintMove.fromR} → ${colNames[hintMove.toC]}${8 - hintMove.toR}`, 'fa-lightbulb');
+        showToast(t('chess.hintToast', 'Hint: {from} → {to}', {
+            from: `${colNames[hintMove.fromC]}${8 - hintMove.fromR}`,
+            to: `${colNames[hintMove.toC]}${8 - hintMove.toR}`
+        }), 'fa-lightbulb');
     }
 }
 
@@ -1097,19 +1130,19 @@ function autoSaveGame() {
     const saveState = {
         boardState, turn, moveLog, lastMove, aiDifficulty,
         gameMode, castlingRights, enPassantTarget, halfmoveClock,
-        capturedByWhite, capturedByBlack, clockBaseSeconds, whiteTime, blackTime, gameOver
+        capturedByWhite, capturedByBlack, clockBaseSeconds, whiteTime, blackTime, gameOver, endState
     };
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
     if (gameMode === 'puzzle') {
-        showToast("Saving unavailable in Puzzle Mode", 'fa-circle-info');
+        showToast(t('chess.saveUnavailablePuzzle', 'Saving unavailable in Puzzle Mode'), 'fa-circle-info');
         return;
     }
     autoSaveGame();
     playSfx('click');
-    showToast("Game Saved!", 'fa-floppy-disk');
+    showToast(t('chess.gameSaved', 'Game Saved!'), 'fa-floppy-disk');
 }
 
 function syncModeUI(mode) {
@@ -1124,7 +1157,7 @@ function loadSavedGame() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.boardState) {
-        showToast("No saved game found!", 'fa-circle-exclamation');
+        showToast(t('chess.noSavedGame', 'No saved game found!'), 'fa-circle-exclamation');
         return;
     }
 
@@ -1148,6 +1181,7 @@ function loadSavedGame() {
     whiteTime = saved.whiteTime || clockBaseSeconds;
     blackTime = saved.blackTime || clockBaseSeconds;
     gameOver = Boolean(saved.gameOver);
+    endState = saved.endState || null;
     undoStack = [];
     hintMove = null;
     selectedSquare = null;
@@ -1166,24 +1200,62 @@ function loadSavedGame() {
     updateActionButtons();
     startClockIfEnabled();
     playSfx('click');
-    showToast("Saved game loaded!", 'fa-folder-open');
+    showToast(t('chess.gameLoaded', 'Saved game loaded!'), 'fa-folder-open');
 }
 
 function updateStatus() {
-    if (gameMode === 'puzzle') return;
+    if (endState) {
+        if (endState.reason === 'puzzleSolved') {
+            statusEl.textContent = t('chess.puzzleSolved', 'SOLVED! Great Job!');
+            return;
+        }
+        if (endState.reason === 'puzzleWrong') {
+            statusEl.textContent = t('chess.puzzleWrong', 'Incorrect Solution. Try Again!');
+            return;
+        }
+        if (endState.reason === 'checkmate') {
+            statusEl.textContent = endState.winner === 'white'
+                ? t('chess.checkmateWhite', 'Checkmate! White Wins!')
+                : t('chess.checkmateBlack', 'Checkmate! Black Wins!');
+            return;
+        }
+        if (endState.reason === 'timeout') {
+            statusEl.textContent = endState.winner === 'white'
+                ? t('chess.timeoutWhite', 'Time Out! White Wins!')
+                : t('chess.timeoutBlack', 'Time Out! Black Wins!');
+            return;
+        }
+        if (endState.reason === 'stalemate') {
+            statusEl.textContent = t('chess.stalemate', "Stalemate! It's a Draw!");
+            return;
+        }
+        if (endState.reason === 'insufficient') {
+            statusEl.textContent = t('chess.drawInsufficient', 'Draw - Insufficient Material!');
+            return;
+        }
+        if (endState.reason === 'fiftyMove') {
+            statusEl.textContent = t('chess.drawFiftyMove', 'Draw - 50 Move Rule!');
+            return;
+        }
+    }
+
+    if (gameMode === 'puzzle') {
+        statusEl.textContent = t('chess.whiteToMove', 'White to Move');
+        return;
+    }
     if (gameOver) return;
 
     const inCheck = isInCheck(boardState, turn);
-    const checkSuffix = inCheck ? " - CHECK!" : "";
+    const checkSuffix = inCheck ? t('chess.checkSuffix', ' - CHECK!') : '';
 
     if (gameMode === 'ai') {
-        statusEl.textContent = turn === 'w'
-            ? `White's Turn (You)${checkSuffix}`
-            : `Black's Turn (AI Thinking...)${checkSuffix}`;
+        statusEl.textContent = (turn === 'w'
+            ? t('chess.whiteTurnYou', "White's Turn (You)")
+            : t('chess.blackTurnAi', "Black's Turn (AI Thinking...)")) + checkSuffix;
     } else if (gameMode === 'local') {
-        statusEl.textContent = turn === 'w'
-            ? `White's Turn${checkSuffix}`
-            : `Black's Turn${checkSuffix}`;
+        statusEl.textContent = (turn === 'w'
+            ? t('chess.whiteTurn', "White's Turn")
+            : t('chess.blackTurn', "Black's Turn")) + checkSuffix;
     }
 }
 
@@ -1239,11 +1311,18 @@ document.getElementById('btn-next-puzzle').addEventListener('click', () => {
     loadPuzzle(currentPuzzleIdx);
 });
 
+function renderPuzzleDescription() {
+    const puzzle = PUZZLES[currentPuzzleIdx];
+    if (puzzle) {
+        puzzleDesc.textContent = t(puzzle.key, puzzle.name);
+    }
+}
+
 function loadPuzzle(idx) {
     const puzzle = PUZZLES[idx];
-    puzzleDesc.textContent = puzzle.name;
+    renderPuzzleDescription();
     initBoard(puzzle.board);
-    statusEl.textContent = "White to Move";
+    updateStatus();
 }
 
 document.getElementById('btn-reset').addEventListener('click', () => {
@@ -1270,7 +1349,7 @@ document.getElementById('btn-reset-stats').addEventListener('click', () => {
     playSfx('click');
     saveStats({ wins: 0, losses: 0, draws: 0 });
     renderStatsModal();
-    showToast("Chess stats reset", 'fa-rotate-right');
+    showToast(t('chess.statsReset', 'Chess stats reset'), 'fa-rotate-right');
 });
 document.getElementById('btn-close-help').addEventListener('click', () => {
     playSfx('click');
@@ -1290,25 +1369,42 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+function syncTopbarButtonsI18n() {
+    const map = [
+        ['btn-save', 'chess.saveGame', 'Save Game'],
+        ['btn-load', 'chess.loadGame', 'Load Game'],
+        ['btn-stats', 'chess.statistics', 'Statistics'],
+        ['btn-help', 'chess.help', 'Help']
+    ];
+    map.forEach(([id, key, fallback]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fallback);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+        el.setAttribute('data-am-label-i18n', key);
+    });
+}
+
 // Mount top-right CG action cluster
 if (window.CG && typeof window.CG.mountActions === 'function') {
     window.CG.mountActions({
         extraButtons: [
             {
                 id: 'btn-save',
-                title: 'Save Game',
+                title: t('chess.saveGame', 'Save Game'),
                 iconHtml: '<i class="fa-solid fa-floppy-disk"></i>',
                 onClick: manualSaveGame
             },
             {
                 id: 'btn-load',
-                title: 'Load Game',
+                title: t('chess.loadGame', 'Load Game'),
                 iconHtml: '<i class="fa-solid fa-folder-open"></i>',
                 onClick: loadSavedGame
             },
             {
                 id: 'btn-stats',
-                title: 'Statistics',
+                title: t('chess.statistics', 'Statistics'),
                 iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -1318,7 +1414,7 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
             },
             {
                 id: 'btn-help',
-                title: 'Help',
+                title: t('chess.help', 'Help'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -1326,6 +1422,19 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
                 }
             }
         ]
+    });
+    syncTopbarButtonsI18n();
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncTopbarButtonsI18n();
+        renderMaterialAndStrips();
+        renderPuzzleDescription();
+        updateStatus();
+        promoGrid.querySelectorAll('[data-promo-key]').forEach(el => {
+            el.textContent = t(el.getAttribute('data-promo-key'), el.getAttribute('data-promo-en'));
+        });
     });
 }
 

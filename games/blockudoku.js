@@ -18,6 +18,25 @@
     const sfxIcon = document.getElementById('sfxIcon');
     const sfxLabel = document.getElementById('sfxLabel');
     const newGameBtn = document.getElementById('newGameBtn');
+    const headerActions = document.getElementById('headerActions');
+
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
+    function fmtNum(n) {
+        if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+            return window.CGI18n.formatNumber(n);
+        }
+        return String(n);
+    }
+
+    if (headerActions && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function' && !headerActions.querySelector('.cg-lang-switcher')) {
+        headerActions.insertBefore(window.CGI18n.createSwitcher({ compact: true, variant: 'topbar' }), headerActions.firstChild);
+    }
 
     const gameOverOverlay = document.getElementById('gameOverOverlay');
     const gameOverBadge = document.getElementById('gameOverBadge');
@@ -212,7 +231,7 @@
         sfxBtn.classList.toggle('muted', !sfxEnabled);
         sfxBtn.setAttribute('aria-pressed', String(!sfxEnabled));
         sfxIcon.className = sfxEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-        sfxLabel.textContent = sfxEnabled ? 'SFX' : 'Mute';
+        sfxLabel.textContent = sfxEnabled ? i18nT('arcade.sfx', 'SFX') : i18nT('arcade.mute', 'Mute');
     }
 
     if (sfxBtn) {
@@ -271,7 +290,7 @@
     let pulseTime = 0;
     let needsDraw = true;
 
-    highScoreEl.textContent = highScore;
+    highScoreEl.textContent = fmtNum(highScore);
     syncSfxUI();
 
     // --- HiDPI Canvas Sizing ---
@@ -431,13 +450,13 @@
 
     function updateScore(added) {
         score += added;
-        scoreEl.textContent = score;
+        scoreEl.textContent = fmtNum(score);
         if (score > highScore) {
             const wasFirstRecord = !brokeRecordThisRun && highScore > 0;
             highScore = score;
             brokeRecordThisRun = true;
             safeSetStorage('blockudoku_highscore', highScore);
-            highScoreEl.textContent = highScore;
+            highScoreEl.textContent = fmtNum(highScore);
             if (bestPanel) {
                 bestPanel.classList.remove('new-record');
                 void bestPanel.offsetWidth;
@@ -597,7 +616,7 @@
             fx.popup(`+${totalPoints}`, clampedX, clampedY, mainColor, totalClears > 1 ? 1.15 : 1);
 
             if (totalClears > 1) {
-                fx.popup(`COMBO x${totalClears}!`, clampedX, clampedY - 26, '#c084fc', 1.05);
+                fx.popup(i18nT('blockudoku.comboPopup', 'COMBO x{n}!', { n: totalClears }), clampedX, clampedY - 26, '#c084fc', 1.05);
                 fx.shake(Math.min(7.5, 2.5 + totalClears * 1.4));
             } else if (cleared.subs.length > 0) {
                 fx.shake(2.4);
@@ -605,7 +624,7 @@
 
             if (streak >= 2) {
                 const offset = totalClears > 1 ? -50 : -26;
-                fx.popup(`STREAK x${streak}!`, clampedX, clampedY + offset, '#fb923c', 0.95);
+                fx.popup(i18nT('blockudoku.streakPopup', 'STREAK x{n}!', { n: streak }), clampedX, clampedY + offset, '#fb923c', 0.95);
             }
         }
     }
@@ -621,6 +640,21 @@
         drawAllPieces();
     }
 
+    function syncGameOverUI() {
+        finalScoreEl.textContent = fmtNum(score);
+        if (finalBestEl) finalBestEl.textContent = fmtNum(highScore);
+        if (finalClearsEl) finalClearsEl.textContent = fmtNum(clearsCount);
+        if (gameOverBadge) {
+            if (brokeRecordThisRun && score > 0) {
+                gameOverBadge.textContent = i18nT('arcade.newHighScore', 'New High Score!');
+                gameOverBadge.classList.add('best-run');
+            } else {
+                gameOverBadge.textContent = i18nT('blockudoku.noMoves', 'No Moves Left');
+                gameOverBadge.classList.remove('best-run');
+            }
+        }
+    }
+
     function checkGameOver() {
         if (!canAnyPiecePlace()) {
             isGameOver = true;
@@ -630,21 +664,10 @@
                 highScore = score;
                 brokeRecordThisRun = true;
                 safeSetStorage('blockudoku_highscore', highScore);
-                highScoreEl.textContent = highScore;
+                highScoreEl.textContent = fmtNum(highScore);
             }
 
-            finalScoreEl.textContent = score;
-            if (finalBestEl) finalBestEl.textContent = highScore;
-            if (finalClearsEl) finalClearsEl.textContent = clearsCount;
-            if (gameOverBadge) {
-                if (brokeRecordThisRun && score > 0) {
-                    gameOverBadge.textContent = 'New High Score!';
-                    gameOverBadge.classList.add('best-run');
-                } else {
-                    gameOverBadge.textContent = 'No Moves Left';
-                    gameOverBadge.classList.remove('best-run');
-                }
-            }
+            syncGameOverUI();
             gameOverOverlay.classList.add('visible');
         }
     }
@@ -1415,6 +1438,14 @@
     }
 
     // --- Init ---
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncSfxUI();
+            scoreEl.textContent = fmtNum(score);
+            highScoreEl.textContent = fmtNum(highScore);
+            if (isGameOver) syncGameOverUI();
+        });
+    }
     spawnPieces();
     resizeCanvas();
     requestAnimationFrame(animate);

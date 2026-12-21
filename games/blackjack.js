@@ -28,6 +28,20 @@ const PALETTES = {
     grain: ['#365c47', '#2a4a38', '#1c3427']
 };
 
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    return fallback !== undefined ? fallback : key;
+}
+
+function fmtNum(n) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return Number(n).toLocaleString();
+}
+
 let deck = [];
 let playerHand = [];
 let dealerHand = [];
@@ -36,8 +50,16 @@ let bestBankroll = readNumber(STORAGE.best, Math.max(1000, bankroll));
 let bet = Math.min(100, Math.max(MIN_BET, bankroll));
 let active = false;
 let dealing = false;
-let result = 'Choose your wager and deal.';
+let resultState = { key: 'blackjack.msg.choose', fallback: 'Choose your wager and deal.', params: null };
 let dealerRevealed = false;
+
+function setResult(key, fallback, params) {
+    resultState = { key, fallback, params: params || null };
+}
+
+function getResultText() {
+    return i18nT(resultState.key, resultState.fallback, resultState.params);
+}
 let cssWidth = 0;
 let cssHeight = 0;
 let animationFrame = 0;
@@ -168,9 +190,9 @@ function updateBest() {
         writeNumber(STORAGE.best, bestBankroll);
     }
     writeNumber(STORAGE.bankroll, bankroll);
-    document.getElementById('hud-chips').textContent = bankroll.toLocaleString();
-    document.getElementById('hud-best').textContent = bestBankroll.toLocaleString();
-    document.getElementById('bet-value').textContent = bet.toLocaleString();
+    document.getElementById('hud-chips').textContent = fmtNum(bankroll);
+    document.getElementById('hud-best').textContent = fmtNum(bestBankroll);
+    document.getElementById('bet-value').textContent = fmtNum(bet);
     updateButtons();
 }
 
@@ -179,7 +201,11 @@ function updateButtons() {
     document.getElementById('bet-down').disabled = active || dealing || bet <= MIN_BET;
     document.getElementById('bet-up').disabled = active || dealing || bet >= bankroll;
     document.getElementById('deal-btn').disabled = !canBet;
-    document.getElementById('deal-btn').textContent = active ? 'Hand In Play' : playerHand.length ? 'Next Hand' : 'Deal Hand';
+    document.getElementById('deal-btn').textContent = active
+        ? i18nT('blackjack.handInPlay', 'Hand In Play')
+        : playerHand.length
+            ? i18nT('blackjack.nextHand', 'Next Hand')
+            : i18nT('blackjack.dealHand', 'Deal Hand');
     document.getElementById('hit-btn').disabled = !active || dealing;
     document.getElementById('stand-btn').disabled = !active || dealing;
     document.getElementById('double-btn').disabled = !active || dealing || playerHand.length !== 2 || bankroll < bet;
@@ -198,7 +224,7 @@ async function startRound() {
     active = true;
     dealing = true;
     dealerRevealed = false;
-    result = 'Dealing…';
+    setResult('blackjack.msg.dealing', 'Dealing…');
     dealCard(playerHand, 0, true);
     dealCard(dealerHand, 260, true);
     dealCard(playerHand, 520, true);
@@ -207,15 +233,15 @@ async function startRound() {
     draw();
     await wait(780 + DEAL_MS + FLIP_MS + 150);
     dealing = false;
-    result = 'Your turn — hit or stand.';
+    setResult('blackjack.msg.yourTurn', 'Your turn — hit or stand.');
     if (isBlackjack(playerHand) || isBlackjack(dealerHand)) {
         if (isBlackjack(playerHand) && isBlackjack(dealerHand)) {
-            finishRound('push', 'Both have blackjack — push.');
+            finishRound('push', 'blackjack.msg.bothBj', 'Both have blackjack — push.');
         } else if (isBlackjack(playerHand)) {
             bankroll += bet * 2.5;
-            finishRound('win', 'Blackjack! Paid 3:2.');
+            finishRound('win', 'blackjack.msg.playerBj', 'Blackjack! Paid 3:2.');
         } else {
-            finishRound('loss', 'Dealer blackjack.');
+            finishRound('loss', 'blackjack.msg.dealerBj', 'Dealer blackjack.');
         }
         return;
     }
@@ -234,11 +260,11 @@ async function playerHit() {
     const total = handValue(playerHand);
     if (total > 21) {
         revealDealer();
-        finishRound('loss', `Bust — ${total}.`);
+        finishRound('loss', 'blackjack.msg.bust', 'Bust — {total}.', { total });
     } else if (total === 21) {
         stand();
     } else {
-        result = `${total} — hit or stand.`;
+        setResult('blackjack.msg.hitOrStand', '{total} — hit or stand.', { total });
         updateButtons();
         draw();
     }
@@ -248,16 +274,16 @@ async function stand() {
     if (!active || dealing) return;
     dealing = true;
     updateButtons();
-    result = 'Dealer\'s turn…';
+    setResult('blackjack.msg.dealerTurn', 'Dealer\'s turn…');
     deckShiftTarget = 1;
     draw();
     await wait(600);
     revealDealer();
-    result = 'Dealer reveals the hidden card…';
+    setResult('blackjack.msg.dealerReveals', 'Dealer reveals the hidden card…');
     draw();
     await wait(FLIP_MS + 650);
     while (handValue(dealerHand) < 17) {
-        result = 'Dealer draws…';
+        setResult('blackjack.msg.dealerDraws', 'Dealer draws…');
         dealCard(dealerHand, 0, true);
         draw();
         await wait(DEAL_MS + FLIP_MS + 160 + 550);
@@ -268,12 +294,16 @@ async function stand() {
     const dealerTotal = handValue(dealerHand);
     if (dealerTotal > 21 || playerTotal > dealerTotal) {
         bankroll += bet * 2;
-        finishRound('win', dealerTotal > 21 ? `Dealer busts with ${dealerTotal} — you win!` : `You win, ${playerTotal} to ${dealerTotal}.`);
+        if (dealerTotal > 21) {
+            finishRound('win', 'blackjack.msg.dealerBust', 'Dealer busts with {dealerTotal} — you win!', { dealerTotal });
+        } else {
+            finishRound('win', 'blackjack.msg.youWin', 'You win, {playerTotal} to {dealerTotal}.', { playerTotal, dealerTotal });
+        }
     } else if (playerTotal === dealerTotal) {
         bankroll += bet;
-        finishRound('push', `Push — both have ${playerTotal}.`);
+        finishRound('push', 'blackjack.msg.push', 'Push — both have {total}.', { total: playerTotal });
     } else {
-        finishRound('loss', `Dealer wins, ${dealerTotal} to ${playerTotal}.`);
+        finishRound('loss', 'blackjack.msg.dealerWins', 'Dealer wins, {dealerTotal} to {playerTotal}.', { dealerTotal, playerTotal });
     }
 }
 
@@ -289,16 +319,17 @@ async function doubleDown() {
     dealing = false;
     if (handValue(playerHand) > 21) {
         revealDealer();
-        finishRound('loss', `Doubled and bust — ${handValue(playerHand)}.`);
+        const total = handValue(playerHand);
+        finishRound('loss', 'blackjack.msg.doubleBust', 'Doubled and bust — {total}.', { total });
     } else {
         await stand();
     }
 }
 
-function finishRound(outcome, message) {
+function finishRound(outcome, msgKey, msgFallback, params) {
     revealDealer();
     active = false;
-    result = message;
+    setResult(msgKey, msgFallback, params);
     const key = outcome === 'win' ? STORAGE.wins : outcome === 'loss' ? STORAGE.losses : STORAGE.pushes;
     writeNumber(key, readNumber(key, 0) + 1);
     updateBest();
@@ -480,10 +511,11 @@ function draw() {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const maxTextW = Math.max(120, width - inset * 2 - 24);
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.font = `700 ${Math.max(12, Math.min(16, width * 0.022))}px Inter, sans-serif`;
-    ctx.fillText('DEALER', centerX, dealerY - 26);
-    ctx.fillText('YOU', centerX, playerY - 26);
+    ctx.fillText(i18nT('blackjack.dealerLabel', 'DEALER'), centerX, dealerY - 26, maxTextW);
+    ctx.fillText(i18nT('blackjack.youLabel', 'YOU'), centerX, playerY - 26, maxTextW);
 
     if (dealerHand.length) {
         drawHand(dealerHand, centerX, dealerY, cardWidth, cardHeight, active && !dealerRevealed);
@@ -510,11 +542,11 @@ function draw() {
     const messageY = Math.min(playerY - 48, (dealerY + cardHeight + playerY) / 2);
     ctx.fillStyle = theme.accent || '#e4572e';
     ctx.font = `700 ${Math.max(14, Math.min(21, width * 0.03))}px Inter, sans-serif`;
-    ctx.fillText(result, centerX, messageY);
+    ctx.fillText(getResultText(), centerX, messageY, maxTextW);
 
     ctx.fillStyle = 'rgba(255,255,255,0.36)';
     ctx.font = `600 10px "JetBrains Mono", monospace`;
-    ctx.fillText('BLACKJACK  ·  PLAY CHIPS ONLY', centerX, height - (compact ? 68 : 74));
+    ctx.fillText(i18nT('blackjack.footerNote', 'BLACKJACK  ·  PLAY CHIPS ONLY'), centerX, height - (compact ? 68 : 74), maxTextW);
 
     if (hasCardMotion && !animationFrame) {
         animationFrame = window.requestAnimationFrame(() => {
@@ -558,7 +590,7 @@ document.getElementById('reset-btn').addEventListener('click', () => {
     if (active || bankroll >= MIN_BET) return;
     bankroll = 1000;
     bet = 100;
-    result = 'Chips reset — good luck!';
+    setResult('blackjack.msg.chipsReset', 'Chips reset — good luck!');
     updateBest();
     draw();
 });
@@ -590,7 +622,23 @@ if (window.CG) {
             onClick: openHelp
         }]
     });
+    const bjHelpBtn = document.getElementById('blackjack-help-btn');
+    if (bjHelpBtn) {
+        bjHelpBtn.setAttribute('data-i18n-title', 'arcade.howToPlay');
+        bjHelpBtn.setAttribute('data-i18n-aria', 'arcade.howToPlay');
+        bjHelpBtn.setAttribute('data-am-label-i18n', 'mobile.howToPlay');
+        if (window.CGI18n && typeof window.CGI18n.applyDOM === 'function') {
+            window.CGI18n.applyDOM(bjHelpBtn);
+        }
+    }
     CG.onThemeChange(draw);
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        updateBest();
+        draw();
+    });
 }
 
 window.addEventListener('resize', resize);

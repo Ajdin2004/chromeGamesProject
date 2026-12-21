@@ -10,6 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -476,32 +479,32 @@
     </div>
 
     <div class="cg-hud-tl" id="hud-tl">
-        <div class="cg-hud-pill" title="Your Chip Stack">
-            <span>Chips</span>
+        <div class="cg-hud-pill" title="Your Chip Stack" data-i18n-title="poker.hud.chipsTitle">
+            <span data-i18n="poker.hud.chips">Chips</span>
             <strong id="hud-chips">1000</strong>
         </div>
-        <div class="cg-hud-pill" title="Personal Best Stack" data-mobile-drawer="Table Format">
-            <span>Best</span>
+        <div class="cg-hud-pill" title="Personal Best Stack" data-i18n-title="poker.hud.bestTitle" data-mobile-drawer="Table Format" data-mobile-drawer-i18n="mobile.section.tableFormat">
+            <span data-i18n="poker.hud.best">Best</span>
             <strong id="hud-best">1000</strong>
         </div>
-        <div class="cg-hud-pill" title="Blinds & Current Pot">
-            <span>Blinds</span>
+        <div class="cg-hud-pill" title="Blinds &amp; Current Pot" data-i18n-title="poker.hud.blindsPotTitle">
+            <span data-i18n="poker.hud.blinds">Blinds</span>
             <strong id="hud-blinds">10/20</strong>
-            <span>· Pot</span>
+            <span data-i18n="poker.hud.potSep">· Pot</span>
             <strong id="hud-pot">0</strong>
         </div>
-        <div class="cg-seg-pill" role="group" aria-label="Table Format" data-mobile-drawer="Table Format">
-            <button type="button" class="cg-seg-btn active" id="mode-cash-btn">Cash</button>
-            <button type="button" class="cg-seg-btn" id="mode-tourney-btn">Sit-n-Go</button>
+        <div class="cg-seg-pill" role="group" aria-label="Table Format" data-i18n-aria="poker.aria.tableFormat" data-mobile-drawer="Table Format" data-mobile-drawer-i18n="mobile.section.tableFormat">
+            <button type="button" class="cg-seg-btn active" id="mode-cash-btn" data-i18n="poker.mode.cash">Cash</button>
+            <button type="button" class="cg-seg-btn" id="mode-tourney-btn" data-i18n="poker.mode.tourney">Sit-n-Go</button>
         </div>
-        <button type="button" class="cg-pill-btn" id="rebuy-hud-btn" title="Rebuy +1000 Chips" hidden style="height:36px;">
-            <i class="fa-solid fa-coins"></i><span>Rebuy</span>
+        <button type="button" class="cg-pill-btn" id="rebuy-hud-btn" title="Rebuy +1000 Chips" data-i18n-title="poker.hud.rebuyTitle" hidden style="height:36px;">
+            <i class="fa-solid fa-coins"></i><span data-i18n="poker.hud.rebuy">Rebuy</span>
         </button>
     </div>
 
     <div class="cg-topbar-actions" id="topbar-actions"></div>
 
-    <section class="controls" id="poker-controls" aria-label="Poker controls">
+    <section class="controls" id="poker-controls" aria-label="Poker controls" data-i18n-aria="poker.aria.controls">
         <div class="raise-panel">
             <span class="hand-badge" id="hand-strength-badge">Ready</span>
             <div class="slider-wrap">
@@ -509,18 +512,18 @@
                 <strong id="raise-value">—</strong>
             </div>
             <div class="preset-group">
-                <button type="button" class="preset-btn" id="bet-half-btn" disabled>½ Pot</button>
-                <button type="button" class="preset-btn" id="bet-pot-btn" disabled>Pot</button>
+                <button type="button" class="preset-btn" id="bet-half-btn" disabled data-i18n="poker.btn.halfPot">½ Pot</button>
+                <button type="button" class="preset-btn" id="bet-pot-btn" disabled data-i18n="poker.btn.pot">Pot</button>
             </div>
         </div>
 
         <div class="action-row">
-            <button type="button" class="btn primary" id="new-game">New Hand</button>
-            <button type="button" class="btn" id="fold-btn" disabled>Fold</button>
-            <button type="button" class="btn" id="check-btn" disabled>Check</button>
+            <button type="button" class="btn primary" id="new-game" data-i18n="poker.btn.newHand">New Hand</button>
+            <button type="button" class="btn" id="fold-btn" disabled data-i18n="poker.btn.fold">Fold</button>
+            <button type="button" class="btn" id="check-btn" disabled data-i18n="poker.btn.check">Check</button>
             <button type="button" class="btn" id="call-btn" disabled>Call</button>
             <button type="button" class="btn" id="raise-slider-btn" disabled>Raise</button>
-            <button type="button" class="btn" id="raise-all-btn" disabled>All-In</button>
+            <button type="button" class="btn" id="raise-all-btn" disabled data-i18n="poker.btn.allIn">All-In</button>
         </div>
     </section>
 
@@ -531,7 +534,7 @@
             <p class="cg-card-sub" id="result-desc">You won the pot!</p>
             <div class="cg-btn-row">
                 <button type="button" class="cg-btn-primary" id="result-new-game">Next Hand</button>
-                <button type="button" class="cg-btn-ghost" id="result-rebuy-btn" hidden>Rebuy 1,000</button>
+                <button type="button" class="cg-btn-ghost" id="result-rebuy-btn" hidden data-i18n="poker.btn.rebuy1000">Rebuy 1,000</button>
             </div>
         </div>
     </div>
@@ -539,21 +542,21 @@
     <!-- Hand Rankings Help Overlay -->
     <div id="help-overlay" class="cg-overlay" aria-hidden="true">
         <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> Texas Hold'em Rankings</div>
-            <p class="cg-card-sub">Best 5-card hand from your 2 hole cards + 5 community cards. Switch between <strong>Cash</strong> (fixed 10/20 blinds + rebuy) and <strong>Sit-n-Go</strong> (blinds double up every 4 hands).</p>
+            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> <span data-i18n="poker.help.title">Texas Hold'em Rankings</span></div>
+            <p class="cg-card-sub" data-i18n-html="poker.help.sub">Best 5-card hand from your 2 hole cards + 5 community cards. Switch between <strong>Cash</strong> (fixed 10/20 blinds + rebuy) and <strong>Sit-n-Go</strong> (blinds double up every 4 hands).</p>
             <div class="rank-grid">
-                <div class="rank-row"><strong>1. Royal Flush</strong><span>A-K-Q-J-10 suited</span></div>
-                <div class="rank-row"><strong>2. Straight Flush</strong><span>5 consecutive suited</span></div>
-                <div class="rank-row"><strong>3. Four of a Kind</strong><span>4 equal ranks</span></div>
-                <div class="rank-row"><strong>4. Full House</strong><span>Three + Pair</span></div>
-                <div class="rank-row"><strong>5. Flush</strong><span>Any 5 same suit</span></div>
-                <div class="rank-row"><strong>6. Straight</strong><span>5 consecutive ranks</span></div>
-                <div class="rank-row"><strong>7. Three of a Kind</strong><span>3 equal ranks</span></div>
-                <div class="rank-row"><strong>8. Two Pair</strong><span>2 distinct pairs</span></div>
-                <div class="rank-row"><strong>9. One Pair</strong><span>2 equal ranks</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.1.name">1. Royal Flush</strong><span data-i18n="poker.rank.1.desc">A-K-Q-J-10 suited</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.2.name">2. Straight Flush</strong><span data-i18n="poker.rank.2.desc">5 consecutive suited</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.3.name">3. Four of a Kind</strong><span data-i18n="poker.rank.3.desc">4 equal ranks</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.4.name">4. Full House</strong><span data-i18n="poker.rank.4.desc">Three + Pair</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.5.name">5. Flush</strong><span data-i18n="poker.rank.5.desc">Any 5 same suit</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.6.name">6. Straight</strong><span data-i18n="poker.rank.6.desc">5 consecutive ranks</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.7.name">7. Three of a Kind</strong><span data-i18n="poker.rank.7.desc">3 equal ranks</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.8.name">8. Two Pair</strong><span data-i18n="poker.rank.8.desc">2 distinct pairs</span></div>
+                <div class="rank-row"><strong data-i18n="poker.rank.9.name">9. One Pair</strong><span data-i18n="poker.rank.9.desc">2 equal ranks</span></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="help-close-btn">Back to Table</button>
+                <button type="button" class="cg-btn-primary" id="help-close-btn" data-i18n="poker.help.backToTable">Back to Table</button>
             </div>
         </div>
     </div>
@@ -561,8 +564,8 @@
     <!-- Hand History Drawer -->
     <aside class="history-panel" id="history-panel" aria-hidden="true">
         <div class="history-head">
-            <strong>Hand History</strong>
-            <button type="button" class="cg-icon-btn" id="history-close" aria-label="Close history">
+            <strong data-i18n="poker.history.title">Hand History</strong>
+            <button type="button" class="cg-icon-btn" id="history-close" aria-label="Close history" data-i18n-aria="poker.history.close">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>

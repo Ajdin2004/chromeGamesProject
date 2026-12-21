@@ -53,6 +53,71 @@ function playSfx(name, opts) {
     if (window.CG) window.CG.sfx(name, opts);
 }
 
+// ----- I18N & SPEED CONVERSION HELPERS -----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    let out = fallback !== undefined ? String(fallback) : String(key);
+    if (params && typeof params === 'object') {
+        out = out.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    }
+    return out;
+}
+
+function isBs() {
+    return Boolean(window.CGI18n && typeof window.CGI18n.getLang === 'function' && window.CGI18n.getLang() === 'bs');
+}
+
+function fmtNum(n, opts) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n, opts);
+    }
+    const num = Number(n);
+    return Number.isFinite(num) ? (opts ? num.toLocaleString('en-US', opts) : num.toLocaleString('en-US')) : String(n);
+}
+
+function displaySpeedVal(mph) {
+    return Math.round(isBs() ? mph * 1.60934 : mph);
+}
+
+function speedUnit() {
+    return isBs() ? 'km/h' : 'MPH';
+}
+
+function formatSpeed(mph) {
+    return `${displaySpeedVal(mph)} ${speedUnit()}`;
+}
+
+function formatDist(meters, decimals = 2) {
+    const km = meters / 1000;
+    return `${fmtNum(km, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} km`;
+}
+
+function getZoneShort(z) {
+    return t(`highway.zone.${z.id}.short`, z.short);
+}
+
+function getZoneName(z) {
+    return t(`highway.zone.${z.id}.name`, z.name);
+}
+
+function getCarName(v) {
+    return t(`highway.car.${v.id}`, v.name);
+}
+
+function getUpgradeName(cat, u) {
+    return t(`highway.upg.${cat}.${u.level}`, u.name);
+}
+
+function getPickupIcon(p) {
+    return t(`highway.pickup.${p.type}.icon`, p.icon);
+}
+
+function getPickupLabel(p) {
+    return t(`highway.pickup.${p.type}.label`, p.label);
+}
+
 // ----- STORAGE HELPERS (Preserving highway_highscore & garage keys) -----
 function safeGetStorage(key, fallback = null) {
     try { return localStorage.getItem(key); } catch (e) { return fallback; }
@@ -452,10 +517,10 @@ function saveData() {
     safeSetStorage('highway_gearbox_level', gearboxLevel);
     safeSetStorage('highway_rev_level', revLimitLevel);
     safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
-    if (currencySpan) currencySpan.textContent = String(currency);
-    if (shopCurrencySpan) shopCurrencySpan.textContent = String(currency);
+    if (currencySpan) currencySpan.textContent = fmtNum(currency);
+    if (shopCurrencySpan) shopCurrencySpan.textContent = fmtNum(currency);
     const menuCoins = document.getElementById('menuCoins');
-    if (menuCoins) menuCoins.textContent = String(currency);
+    if (menuCoins) menuCoins.textContent = fmtNum(currency);
 }
 
 function checkAchievements() {
@@ -465,7 +530,11 @@ function checkAchievements() {
             ach.unlocked = true;
             if (!unlockedAchievements.includes(key)) unlockedAchievements.push(key);
             changed = true;
-            if (window.CG) window.CG.toast(`${ach.name}: ${ach.desc}`, 'fa-trophy');
+            if (window.CG) {
+                const aName = t(`highway.ach.${key}.name`, ach.name);
+                const aDesc = t(`highway.ach.${key}.desc`, ach.desc);
+                window.CG.toast(`${aName}: ${aDesc}`, 'fa-trophy');
+            }
         }
     }
     if (changed) safeSetStorage('highway_achievements', JSON.stringify(unlockedAchievements));
@@ -749,9 +818,17 @@ function getBlendedZoneColors() {
 
 // ----- HUD & OVERLAY MANAGEMENT -----
 function syncModeUI() {
-    if (trafficModeLabel) trafficModeLabel.textContent = twoWayMode ? '2-Way 1.5x' : '1-Way';
+    if (trafficModeLabel) {
+        trafficModeLabel.textContent = twoWayMode
+            ? t('highway.hud.twoWayMult', '2-Way 1.5x')
+            : t('highway.hud.oneWay', '1-Way');
+    }
     const menuModeLabel = document.getElementById('menuModeLabel');
-    if (menuModeLabel) menuModeLabel.textContent = twoWayMode ? 'Mode: 2-Way' : 'Mode: 1-Way';
+    if (menuModeLabel) {
+        menuModeLabel.textContent = twoWayMode
+            ? t('highway.menu.modeTwoWay', 'Mode: 2-Way')
+            : t('highway.menu.modeOneWay', 'Mode: 1-Way');
+    }
     const btn1 = document.getElementById('startModeOneWay');
     const btn2 = document.getElementById('startModeTwoWay');
     if (btn1) btn1.classList.toggle('active', !twoWayMode);
@@ -763,18 +840,19 @@ function syncSoundMenuUI() {
     const icon = document.getElementById('menuSoundIcon');
     const lbl = document.getElementById('menuSoundLabel');
     if (icon) icon.className = muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-    if (lbl) lbl.textContent = muted ? 'Sound Off' : 'Sound On';
+    if (lbl) lbl.textContent = muted ? t('highway.menu.soundOff', 'Sound Off') : t('highway.menu.soundOn', 'Sound On');
 }
 
 function updateHUD() {
-    if (scoreSpan) scoreSpan.textContent = Math.floor(score).toLocaleString();
-    if (highSpan) highSpan.textContent = Math.floor(highScore).toLocaleString();
-    if (currencySpan) currencySpan.textContent = String(currency);
+    if (scoreSpan) scoreSpan.textContent = fmtNum(Math.floor(score));
+    if (highSpan) highSpan.textContent = fmtNum(Math.floor(highScore));
+    if (currencySpan) currencySpan.textContent = fmtNum(currency);
 
     const z = getActiveZone();
-    if (zonePill) zonePill.textContent = stageLap > 1 ? `${z.short} L${stageLap}` : z.short;
+    const zShort = getZoneShort(z);
+    if (zonePill) zonePill.textContent = stageLap > 1 ? t('highway.hud.zoneLap', '{zone} L{lap}', { zone: zShort, lap: stageLap }) : zShort;
     const menuZone = document.getElementById('menuZone');
-    if (menuZone) menuZone.textContent = z.name;
+    if (menuZone) menuZone.textContent = getZoneName(z);
 
     if (streakPill && streakSpan) {
         if (comboCount >= 1 && comboTimer > 0) {
@@ -837,7 +915,9 @@ function openMobileMenu(open) {
         pauseOverlay.classList.remove('open');
         const resumeLbl = document.getElementById('menuResumeLabel');
         if (resumeLbl) {
-            resumeLbl.textContent = gameState === STATE_PLAYING ? 'Resume Race' : 'Start Race';
+            resumeLbl.textContent = gameState === STATE_PLAYING
+                ? t('highway.menu.resumeRace', 'Resume Race')
+                : t('highway.menu.startRace', 'Start Race');
         }
         syncSoundMenuUI();
         syncModeUI();
@@ -892,7 +972,7 @@ function resetGame() {
     prevStageIdx = 0;
     stageBlend = 1;
     stageLap = 1;
-    stageBanner = { title: 'STAGE 1', subtitle: ZONES[0].name, timer: 2.3, maxTimer: 2.3, accent: ZONES[0].railAccent };
+    stageBanner = { stageNum: 1, lap: 1, zoneIdx: 0, bonus: 0, timer: 2.3, maxTimer: 2.3, accent: ZONES[0].railAccent };
     lightningAlpha = 0;
 
     camZoom = 1.0;
@@ -1098,6 +1178,36 @@ function triggerHonk() {
 }
 
 // ----- CRASH & SHIELD DEFLECTION -----
+function renderGameOverSummary() {
+    const z = getActiveZone();
+    const goScore = document.getElementById('goScore');
+    const goBest = document.getElementById('goBest');
+    const goNearMiss = document.getElementById('goNearMiss');
+    const goTopSpeed = document.getElementById('goTopSpeed');
+    const goDistance = document.getElementById('goDistance');
+    const goCoins = document.getElementById('goCoins');
+    const crashSub = document.getElementById('crashSubtext');
+    const bestBadge = document.getElementById('newBestBadge');
+
+    if (goScore) goScore.textContent = fmtNum(Math.floor(score));
+    if (goBest) goBest.textContent = fmtNum(Math.floor(highScore));
+    if (goNearMiss) {
+        goNearMiss.textContent = t('highway.go.nearMissVal', '{count} (Max {max})', {
+            count: fmtNum(runNearMisses),
+            max: runBestCombo > 0 ? `${runBestCombo + 1}x` : '1x'
+        });
+    }
+    if (goTopSpeed) goTopSpeed.textContent = formatSpeed(runTopSpeed);
+    if (goDistance) goDistance.textContent = formatDist(distanceM, 2);
+    if (goCoins) goCoins.textContent = `+${fmtNum(runCoinsEarned)}`;
+    if (crashSub) {
+        crashSub.textContent = stageLap > 1
+            ? t('highway.go.subLap', 'Stage {stage} · {zone} (Lap {lap})', { stage: currentStageIdx + 1, zone: getZoneName(z), lap: stageLap })
+            : t('highway.go.sub', 'Stage {stage} · {zone}', { stage: currentStageIdx + 1, zone: getZoneName(z) });
+    }
+    if (bestBadge) bestBadge.style.display = runBeatHighScore ? 'inline-flex' : 'none';
+}
+
 function triggerCrash() {
     Sound.crash();
     if (motionOn()) shakeMag = 16;
@@ -1109,26 +1219,7 @@ function triggerCrash() {
     checkAchievements();
     saveData();
 
-    // Populate Game Over Summary
-    const z = getActiveZone();
-    const goScore = document.getElementById('goScore');
-    const goBest = document.getElementById('goBest');
-    const goNearMiss = document.getElementById('goNearMiss');
-    const goTopSpeed = document.getElementById('goTopSpeed');
-    const goDistance = document.getElementById('goDistance');
-    const goCoins = document.getElementById('goCoins');
-    const crashSub = document.getElementById('crashSubtext');
-    const bestBadge = document.getElementById('newBestBadge');
-
-    if (goScore) goScore.textContent = Math.floor(score).toLocaleString();
-    if (goBest) goBest.textContent = Math.floor(highScore).toLocaleString();
-    if (goNearMiss) goNearMiss.textContent = `${runNearMisses} (Max ${runBestCombo > 0 ? (runBestCombo + 1) + 'x' : '1x'})`;
-    if (goTopSpeed) goTopSpeed.textContent = `${Math.round(runTopSpeed)} MPH`;
-    if (goDistance) goDistance.textContent = `${(distanceM / 1000).toFixed(2)} km`;
-    if (goCoins) goCoins.textContent = `+${runCoinsEarned}`;
-    if (crashSub) crashSub.textContent = `Stage ${currentStageIdx + 1} · ${z.name}${stageLap > 1 ? ` (Lap ${stageLap})` : ''}`;
-    if (bestBadge) bestBadge.style.display = runBeatHighScore ? 'inline-flex' : 'none';
-
+    renderGameOverSummary();
     gameOverOverlay.classList.add('open');
     updateHUD();
 }
@@ -1226,7 +1317,7 @@ function update(dt) {
             const bonus = Math.round(110 * (twoWayMode ? 1.5 : 1) * (doubleScoreTimer > 0 ? 2 : 1));
             score += bonus;
             Sound.slingshot();
-            addPopup(player.x, player.y - 46, `SLINGSHOT +${bonus}`, '#38bdf8', 1.05);
+            addPopup(player.x, player.y - 46, t('highway.popup.slingshot', 'SLINGSHOT +{bonus}', { bonus: fmtNum(bonus) }), '#38bdf8', 1.05);
             spawnSparks(player.x, player.y + 20, 10, '#38bdf8', '#ffffff', 160);
         }
         slipstreamCharge = Math.max(0, slipstreamCharge - dt * 2.8);
@@ -1382,8 +1473,10 @@ function update(dt) {
         score += stageBonus;
         Sound.stageUp();
         stageBanner = {
-            title: stageLap > 1 ? `LAP ${stageLap} · STAGE ${currentStageIdx + 1}` : `STAGE ${currentStageIdx + 1}`,
-            subtitle: `${z.name}  +${stageBonus}`,
+            stageNum: currentStageIdx + 1,
+            lap: stageLap,
+            zoneIdx: currentStageIdx % ZONES.length,
+            bonus: stageBonus,
             timer: 2.8,
             maxTimer: 2.8,
             accent: z.railAccent
@@ -1466,7 +1559,7 @@ function update(dt) {
         if (Math.hypot(player.x - p.x, player.y - p.y) < p.r + PLAYER_W * 0.55) {
             Sound.powerup();
             spawnSparks(p.x, p.y, 18, p.color, '#ffffff', 220);
-            addPopup(player.x, player.y - 44, p.label, p.color, 1.1);
+            addPopup(player.x, player.y - 44, getPickupLabel(p), p.color, 1.1);
             if (p.type === 'shield') activeShield = true;
             else if (p.type === 'nitro') {
                 nitro = Math.min(100, nitro + 55);
@@ -1600,7 +1693,7 @@ function update(dt) {
                 car.vx = dx >= 0 ? -280 : 280;
                 car.spin = dx >= 0 ? -7 : 7;
                 spawnSparks(player.x, player.y, 28, '#38bdf8', '#ffffff', 300);
-                addPopup(player.x, player.y - 45, 'SHIELD SAVED!', '#38bdf8', 1.15);
+                addPopup(player.x, player.y - 45, t('highway.popup.shieldSaved', 'SHIELD SAVED!'), '#38bdf8', 1.15);
                 continue;
             } else {
                 triggerCrash();
@@ -1636,8 +1729,10 @@ function update(dt) {
                 spawnSparks(sparkX, player.y, isRazor ? 16 : 10, '#facc15', '#38bdf8', 220);
 
                 const label = car.oncoming
-                    ? `ONCOMING x${mult} +${bonus}`
-                    : (isRazor ? `RAZOR CLOSE! x${mult} +${bonus}` : `NEAR MISS x${mult} +${bonus}`);
+                    ? t('highway.popup.oncoming', 'ONCOMING x{mult} +{bonus}', { mult, bonus: fmtNum(bonus) })
+                    : (isRazor
+                        ? t('highway.popup.razor', 'RAZOR CLOSE! x{mult} +{bonus}', { mult, bonus: fmtNum(bonus) })
+                        : t('highway.popup.nearMiss', 'NEAR MISS x{mult} +{bonus}', { mult, bonus: fmtNum(bonus) }));
                 addPopup(player.x, player.y - 36, label, isRazor ? '#facc15' : '#38bdf8', isRazor ? 1.12 : 1.0);
             }
         }
@@ -2252,7 +2347,7 @@ function drawCoinsAndPickups() {
         ctx.font = '800 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.icon, 0, 0.5);
+        ctx.fillText(getPickupIcon(p), 0, 0.5, p.r * 1.65);
         ctx.restore();
     }
 
@@ -2311,9 +2406,11 @@ function drawCockpitHUD() {
 
     // Active tactical buff badges
     const buffs = [];
-    if (activeShield) buffs.push({ text: 'SHIELD', color: '#38bdf8' });
-    if (doubleScoreTimer > 0) buffs.push({ text: `2X ${Math.ceil(doubleScoreTimer)}s`, color: '#22c55e' });
-    if (magnetTimer > 0) buffs.push({ text: `MAG ${Math.ceil(magnetTimer)}s`, color: '#a855f7' });
+    if (activeShield) buffs.push({ text: t('highway.hud.buffShield', 'SHIELD'), color: '#38bdf8' });
+    if (doubleScoreTimer > 0) buffs.push({ text: t('highway.hud.buffDouble', '2X {sec}s', { sec: Math.ceil(doubleScoreTimer) }), color: '#22c55e' });
+    if (magnetTimer > 0) buffs.push({ text: t('highway.hud.buffMagnet', 'MAG {sec}s', { sec: Math.ceil(magnetTimer) }), color: '#a855f7' });
+
+    const gearPrefix = t('highway.hud.gearPrefix', 'G');
 
     if (compactTopDash) {
         // Slim zero-overlap cockpit bar tucked right below top HUD pills on portrait phones
@@ -2334,10 +2431,10 @@ function drawCockpitHUD() {
         ctx.textAlign = 'left';
         ctx.fillStyle = nitroActive ? '#fdba74' : '#f8fafc';
         ctx.font = '800 14px "JetBrains Mono", monospace';
-        ctx.fillText(`${Math.round(speedMph)} MPH`, dashX + 10, dashY + 15);
+        ctx.fillText(formatSpeed(speedMph), dashX + 10, dashY + 15, 88);
         ctx.fillStyle = '#94a3b8';
         ctx.font = '700 9px "JetBrains Mono", monospace';
-        ctx.fillText(`G${currentGear} · ${(distanceM / 1000).toFixed(1)}km`, dashX + 10, dashY + 27);
+        ctx.fillText(`${gearPrefix}${currentGear} · ${formatDist(distanceM, 1)}`, dashX + 10, dashY + 27, 88);
 
         // Nitro bar right side
         const barX = dashX + 104;
@@ -2368,7 +2465,7 @@ function drawCockpitHUD() {
 
         ctx.fillStyle = nitroActive ? '#fef08a' : '#38bdf8';
         ctx.font = '800 8px "JetBrains Mono", monospace';
-        ctx.fillText(nitroActive ? 'NITRO OVERDRIVE' : 'NITRO', barX, barY - 3);
+        ctx.fillText(nitroActive ? t('highway.hud.nitroOverdrive', 'NITRO OVERDRIVE') : t('highway.hud.nitro', 'NITRO'), barX, barY - 3, barW);
 
         // Active buff pills directly below slim dash
         if (buffs.length) {
@@ -2384,7 +2481,7 @@ function drawCockpitHUD() {
                 ctx.fillStyle = b.color;
                 ctx.font = '800 8.5px "JetBrains Mono", monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(b.text, bx + 32, dashY + dashH + 16);
+                ctx.fillText(b.text, bx + 32, dashY + dashH + 16, 56);
                 bx += 70;
             }
         }
@@ -2392,10 +2489,10 @@ function drawCockpitHUD() {
 
     // Stage Transition Banner (top of road)
     if (stageBanner) {
-        const t = stageBanner.timer;
-        const alpha = t > stageBanner.maxTimer - 0.35
-            ? (stageBanner.maxTimer - t) / 0.35
-            : (t < 0.45 ? t / 0.45 : 1);
+        const tRem = stageBanner.timer;
+        const alpha = tRem > stageBanner.maxTimer - 0.35
+            ? (stageBanner.maxTimer - tRem) / 0.35
+            : (tRem < 0.45 ? tRem / 0.45 : 1);
         ctx.save();
         ctx.globalAlpha = clamp(alpha, 0, 1);
         const by = compactTopDash ? (buffs.length ? 118 : 98) : 58;
@@ -2407,13 +2504,21 @@ function drawCockpitHUD() {
         ctx.fill();
         ctx.stroke();
 
+        const bz = ZONES[stageBanner.zoneIdx % ZONES.length] || ZONES[0];
+        const bTitle = stageBanner.lap > 1
+            ? t('highway.stage.lapTitle', 'LAP {lap} · STAGE {stage}', { lap: stageBanner.lap, stage: stageBanner.stageNum })
+            : t('highway.stage.title', 'STAGE {stage}', { stage: stageBanner.stageNum });
+        const bSub = stageBanner.bonus > 0
+            ? t('highway.stage.bonusSub', '{zone}  +{bonus}', { zone: getZoneName(bz), bonus: fmtNum(stageBanner.bonus) })
+            : getZoneName(bz);
+
         ctx.textAlign = 'center';
         ctx.fillStyle = stageBanner.accent;
         ctx.font = '800 10px "JetBrains Mono", monospace';
-        ctx.fillText(stageBanner.title, ROAD_W / 2, by + 17);
+        ctx.fillText(bTitle, ROAD_W / 2, by + 17, ROAD_W - 104);
         ctx.fillStyle = '#f8fafc';
         ctx.font = '800 13px Inter, sans-serif';
-        ctx.fillText(stageBanner.subtitle, ROAD_W / 2, by + 36);
+        ctx.fillText(bSub, ROAD_W / 2, by + 36, ROAD_W - 104);
         ctx.restore();
     }
 
@@ -2436,7 +2541,7 @@ function drawCockpitHUD() {
         ctx.fillStyle = '#fef08a';
         ctx.font = '800 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`COMBO x${mult}`, ROAD_W / 2, cy + 12);
+        ctx.fillText(t('highway.hud.comboBanner', 'COMBO x{mult}', { mult }), ROAD_W / 2, cy + 12, bw - 12);
     }
 
     // Slipstream indicator pill near player
@@ -2455,7 +2560,7 @@ function drawCockpitHUD() {
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('SLIPSTREAM', sx + sw / 2, sy + 10);
+        ctx.fillText(t('highway.hud.slipstream', 'SLIPSTREAM'), sx + sw / 2, sy + 10, sw - 8);
     }
 
     if (!compactTopDash) {
@@ -2478,7 +2583,7 @@ function drawCockpitHUD() {
                 ctx.fillStyle = b.color;
                 ctx.font = '800 9px "JetBrains Mono", monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(b.text, bx + 33, dashY - 10);
+                ctx.fillText(b.text, bx + 33, dashY - 10, 58);
                 bx += 72;
             }
         }
@@ -2496,16 +2601,16 @@ function drawCockpitHUD() {
         ctx.textAlign = 'left';
         ctx.fillStyle = nitroActive ? '#fdba74' : '#f8fafc';
         ctx.font = '800 22px "JetBrains Mono", monospace';
-        ctx.fillText(String(Math.round(speedMph)).padStart(3, ' '), dashX + 12, dashY + 26);
+        ctx.fillText(String(displaySpeedVal(speedMph)).padStart(3, ' '), dashX + 12, dashY + 26, 64);
         ctx.fillStyle = '#94a3b8';
         ctx.font = '700 9px "JetBrains Mono", monospace';
-        ctx.fillText(`MPH · G${currentGear}`, dashX + 14, dashY + 42);
+        ctx.fillText(`${speedUnit()} · ${gearPrefix}${currentGear}`, dashX + 14, dashY + 42, 66);
 
         // Distance readout
         ctx.textAlign = 'right';
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillText(`${(distanceM / 1000).toFixed(2)} km`, dashX + dashW - 12, dashY + 17);
+        ctx.fillText(formatDist(distanceM, 2), dashX + dashW - 12, dashY + 17, 74);
 
         // Nitro Bar
         const barX = dashX + 82;
@@ -2537,7 +2642,10 @@ function drawCockpitHUD() {
         ctx.textAlign = 'left';
         ctx.fillStyle = nitroActive ? '#fef08a' : '#38bdf8';
         ctx.font = '800 9px "JetBrains Mono", monospace';
-        ctx.fillText(nitroActive ? 'OVERDRIVE!' : 'NITRO [SHIFT/SPACE]', barX, barY - 5);
+        ctx.fillText(
+            nitroActive ? t('highway.hud.overdrive', 'OVERDRIVE!') : t('highway.hud.nitroKeys', 'NITRO [SHIFT/SPACE]'),
+            barX, barY - 5, barW
+        );
     }
 
     ctx.restore();
@@ -2617,9 +2725,9 @@ function render() {
         ctx.textAlign = 'center';
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
         ctx.lineWidth = 3.5;
-        ctx.strokeText(f.text, f.x, f.y);
+        ctx.strokeText(f.text, f.x, f.y, ROAD_W - 36);
         ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y);
+        ctx.fillText(f.text, f.x, f.y, ROAD_W - 36);
         ctx.restore();
     }
 
@@ -2778,7 +2886,13 @@ function setTrafficMode(isTwoWay) {
     twoWayMode = Boolean(isTwoWay);
     playSfx('click');
     syncModeUI();
-    if (window.CG) window.CG.toast(twoWayMode ? '2-Way Rush: Oncoming Traffic · 1.5x Score!' : '1-Way Highway Mode');
+    if (window.CG) {
+        window.CG.toast(
+            twoWayMode
+                ? t('highway.toast.twoWay', '2-Way Rush: Oncoming Traffic · 1.5x Score!')
+                : t('highway.toast.oneWay', '1-Way Highway Mode')
+        );
+    }
     if (gameState === STATE_PLAYING) resetGame();
 }
 
@@ -2830,7 +2944,7 @@ document.getElementById('menuHelpBtn')?.addEventListener('click', () => {
 function renderShop() {
     upgradeList.innerHTML = '';
 
-    const createUpgradeCard = (icon, currentLevel, upgradeArray, onBuy) => {
+    const createUpgradeCard = (icon, cat, currentLevel, upgradeArray, onBuy) => {
         const next = upgradeArray.find(u => u.level === currentLevel + 1);
         const curr = upgradeArray.find(u => u.level === currentLevel) || upgradeArray[0];
         const card = document.createElement('div');
@@ -2839,13 +2953,13 @@ function renderShop() {
             <div class="info">
                 <div class="icon-box"><i class="${icon}"></i></div>
                 <div>
-                    <div class="name">${curr.name}</div>
-                    <div class="price">Level ${currentLevel} / ${upgradeArray.length}</div>
+                    <div class="name">${getUpgradeName(cat, curr)}</div>
+                    <div class="price">${t('highway.shop.levelOf', 'Level {cur} / {max}', { cur: currentLevel, max: upgradeArray.length })}</div>
                 </div>
             </div>
             <div>
-                ${next ? `<button type="button" class="buy-btn buy-upg-btn"><i class="fa-solid fa-coins"></i> ${next.price}</button>` :
-                         `<button type="button" class="buy-btn maxed">MAX</button>`}
+                ${next ? `<button type="button" class="buy-btn buy-upg-btn"><i class="fa-solid fa-coins"></i> ${fmtNum(next.price)}</button>` :
+                         `<button type="button" class="buy-btn maxed">${t('highway.shop.max', 'MAX')}</button>`}
             </div>
         `;
         const btn = card.querySelector('.buy-upg-btn');
@@ -2853,21 +2967,23 @@ function renderShop() {
         return card;
     };
 
-    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gauge-high', engineLevel, ENGINE_UPGRADES, (next) => {
+    const notEnoughMsg = () => t('highway.shop.notEnoughCoins', 'Not enough coins!');
+
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gauge-high', 'engine', engineLevel, ENGINE_UPGRADES, (next) => {
         if (currency >= next.price) { currency -= next.price; engineLevel++; saveData(); renderShop(); Sound.coin(); }
-        else if (window.CG) window.CG.toast('Not enough coins!');
+        else if (window.CG) window.CG.toast(notEnoughMsg());
     }));
-    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gear', gearboxLevel, GEARBOX_UPGRADES, (next) => {
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-gear', 'gearbox', gearboxLevel, GEARBOX_UPGRADES, (next) => {
         if (currency >= next.price) { currency -= next.price; gearboxLevel++; saveData(); renderShop(); Sound.coin(); }
-        else if (window.CG) window.CG.toast('Not enough coins!');
+        else if (window.CG) window.CG.toast(notEnoughMsg());
     }));
-    upgradeList.appendChild(createUpgradeCard('fa-solid fa-dharmachakra', revLimitLevel, REV_UPGRADES, (next) => {
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-dharmachakra', 'handling', revLimitLevel, REV_UPGRADES, (next) => {
         if (currency >= next.price) { currency -= next.price; revLimitLevel++; saveData(); renderShop(); Sound.coin(); }
-        else if (window.CG) window.CG.toast('Not enough coins!');
+        else if (window.CG) window.CG.toast(notEnoughMsg());
     }));
-    upgradeList.appendChild(createUpgradeCard('fa-solid fa-fire-flame-curved', nitroUpgradeLevel, NITRO_UPGRADES, (next) => {
+    upgradeList.appendChild(createUpgradeCard('fa-solid fa-fire-flame-curved', 'nitro', nitroUpgradeLevel, NITRO_UPGRADES, (next) => {
         if (currency >= next.price) { currency -= next.price; nitroUpgradeLevel++; saveData(); renderShop(); Sound.coin(); }
-        else if (window.CG) window.CG.toast('Not enough coins!');
+        else if (window.CG) window.CG.toast(notEnoughMsg());
     }));
 
     shopList.innerHTML = '';
@@ -2880,14 +2996,14 @@ function renderShop() {
             <div class="info">
                 <div class="color-dot" style="background:${v.color}"></div>
                 <div>
-                    <div class="name">${v.name}</div>
-                    <div class="price">${v.price === 0 ? 'Free' : `<i class="fa-solid fa-coins"></i> ${v.price}`}</div>
+                    <div class="name">${getCarName(v)}</div>
+                    <div class="price">${v.price === 0 ? t('highway.shop.free', 'Free') : `<i class="fa-solid fa-coins"></i> ${fmtNum(v.price)}`}</div>
                 </div>
             </div>
             <div>
-                ${equipped ? '<button type="button" class="buy-btn equipped">Equipped</button>' :
-                 owned ? `<button type="button" class="buy-btn owned" data-id="${v.id}">Equip</button>` :
-                 `<button type="button" class="buy-btn" data-id="${v.id}" data-price="${v.price}">Buy</button>`}
+                ${equipped ? `<button type="button" class="buy-btn equipped">${t('highway.shop.equipped', 'Equipped')}</button>` :
+                 owned ? `<button type="button" class="buy-btn owned" data-id="${v.id}">${t('highway.shop.equip', 'Equip')}</button>` :
+                 `<button type="button" class="buy-btn" data-id="${v.id}" data-price="${v.price}">${t('highway.shop.buy', 'Buy')}</button>`}
             </div>
         `;
         shopList.appendChild(div);
@@ -2913,24 +3029,24 @@ function renderShop() {
                 Sound.coin();
                 checkAchievements();
             } else if (window.CG) {
-                window.CG.toast('Not enough coins!');
+                window.CG.toast(notEnoughMsg());
             }
         });
     });
 
     achList.innerHTML = '';
-    Object.values(ACHIEVEMENTS).forEach(ach => {
+    Object.entries(ACHIEVEMENTS).forEach(([key, ach]) => {
         const card = document.createElement('div');
         card.className = 'ach-card' + (ach.unlocked ? ' unlocked' : '');
         card.innerHTML = `
             <div class="info">
                 <div class="icon-box"><i class="fa-solid ${ach.unlocked ? 'fa-trophy' : 'fa-lock'}"></i></div>
                 <div>
-                    <div class="name">${ach.name}</div>
-                    <div class="price">${ach.desc}</div>
+                    <div class="name">${t(`highway.ach.${key}.name`, ach.name)}</div>
+                    <div class="price">${t(`highway.ach.${key}.desc`, ach.desc)}</div>
                 </div>
             </div>
-            <span class="buy-btn ${ach.unlocked ? 'owned' : 'maxed'}">${ach.unlocked ? 'Unlocked' : 'Locked'}</span>
+            <span class="buy-btn ${ach.unlocked ? 'owned' : 'maxed'}">${ach.unlocked ? t('highway.shop.unlocked', 'Unlocked') : t('highway.shop.locked', 'Locked')}</span>
         `;
         achList.appendChild(card);
     });
@@ -3039,25 +3155,52 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ----- MOUNT DESKTOP TOPBAR ACTIONS & SHELL LISTENERS -----
+function syncLocalizedUI() {
+    syncModeUI();
+    syncSoundMenuUI();
+    const resumeLbl = document.getElementById('menuResumeLabel');
+    if (resumeLbl) {
+        resumeLbl.textContent = gameState === STATE_PLAYING
+            ? t('highway.menu.resumeRace', 'Resume Race')
+            : t('highway.menu.startRace', 'Start Race');
+    }
+    const topbarMap = [
+        ['shopToggle', 'highway.topbar.garage', 'Garage & Achievements'],
+        ['pauseBtn', 'highway.topbar.pause', 'Pause (P)'],
+        ['helpBtn', 'highway.topbar.help', 'Controls & Guide']
+    ];
+    topbarMap.forEach(([id, key, fb]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fb);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+    });
+    saveData();
+    updateHUD();
+    if (shopOverlay.classList.contains('open')) renderShop();
+    if (gameOverOverlay.classList.contains('open')) renderGameOverSummary();
+}
+
 if (window.CG) {
     CG.mountActions({
         hubHref: '../index.html',
         extraButtons: [
             {
                 id: 'shopToggle',
-                title: 'Garage & Achievements',
+                title: t('highway.topbar.garage', 'Garage & Achievements'),
                 iconHtml: '<i class="fa-solid fa-car"></i>',
                 onClick: () => openGarage(!shopOverlay.classList.contains('open'))
             },
             {
                 id: 'pauseBtn',
-                title: 'Pause (P)',
+                title: t('highway.topbar.pause', 'Pause (P)'),
                 iconHtml: '<i class="fa-solid fa-pause"></i>',
                 onClick: () => setPaused(!paused, true)
             },
             {
                 id: 'helpBtn',
-                title: 'Controls & Guide',
+                title: t('highway.topbar.help', 'Controls & Guide'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => {
                     if (helpOverlay.classList.contains('open')) {
@@ -3088,13 +3231,18 @@ if (window.CG) {
     }
 }
 
+if (window.CGI18n) {
+    const langHost = document.getElementById('menuLangHost');
+    if (langHost && typeof window.CGI18n.createSwitcher === 'function' && !langHost.querySelector('.cg-lang-switcher')) {
+        langHost.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'inline' }));
+    }
+    window.CGI18n.onLangChange(syncLocalizedUI);
+}
+
 // ----- INIT -----
 window.addEventListener('resize', resizeCanvas);
 initAmbientPools();
 resizeCanvas();
 unlockedAchievements.forEach(key => { if (ACHIEVEMENTS[key]) ACHIEVEMENTS[key].unlocked = true; });
-syncModeUI();
-syncSoundMenuUI();
-saveData();
-updateHUD();
+syncLocalizedUI();
 requestAnimationFrame(gameLoop);

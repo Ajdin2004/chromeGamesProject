@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Wordle | Chromium Games</title>
+    <title data-i18n="wl.pageTitle">Wordle | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/wordle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -568,48 +571,49 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="cg-seg" role="group" aria-label="Word Length">
-            <button id="length-4" type="button" class="cg-seg-btn">4L</button>
-            <button id="length-5" type="button" class="cg-seg-btn active">5L</button>
-            <button id="length-6" type="button" class="cg-seg-btn">6L</button>
-            <button id="length-7" type="button" class="cg-seg-btn">7L</button>
+        <div class="cg-seg" role="group" aria-label="Word Length" data-i18n-aria="wl.lengthAria">
+            <button id="length-4" type="button" class="cg-seg-btn" data-i18n="wl.len4">4L</button>
+            <button id="length-5" type="button" class="cg-seg-btn active" data-i18n="wl.len5">5L</button>
+            <button id="length-6" type="button" class="cg-seg-btn" data-i18n="wl.len6">6L</button>
+            <button id="length-7" type="button" class="cg-seg-btn" data-i18n="wl.len7">7L</button>
         </div>
-        <div class="cg-seg" role="group" aria-label="Game Mode">
-            <button id="mode-daily" type="button" class="cg-seg-btn active">Daily</button>
-            <button id="mode-endless" type="button" class="cg-seg-btn">Endless</button>
+        <div class="cg-seg" role="group" aria-label="Game Mode" data-i18n-aria="wl.modeAria">
+            <button id="mode-daily" type="button" class="cg-seg-btn active" data-i18n="wl.mode.daily">Daily</button>
+            <button id="mode-endless" type="button" class="cg-seg-btn" data-i18n="wl.mode.endless">Endless</button>
         </div>
-        <button id="hard-toggle" type="button" class="cg-pill-btn" title="Hard Mode: revealed hints must be reused" aria-pressed="false">
+        <button id="hard-toggle" type="button" class="cg-pill-btn" title="Hard Mode: revealed hints must be reused" data-i18n-title="wl.hardTitle" aria-pressed="false">
             <i class="fa-solid fa-fire"></i>
-            <span id="hard-label">Hard: Off</span>
+            <span id="hard-label" data-i18n="wl.hardOff">Hard: Off</span>
         </button>
-        <div class="cg-hud-pill" title="Current Streak">
-            <span>Streak</span>
+        <div class="cg-hud-pill" title="Current Streak" data-i18n-title="wl.streakTitle">
+            <span data-i18n="wl.streak">Streak</span>
             <strong id="hud-streak">0</strong>
         </div>
     </div>
 
     <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
     <div class="cg-topbar-actions">
-        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles"><i class="fa-regular fa-image"></i></button>
-        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result"><i class="fa-solid fa-share-nodes"></i></button>
-        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles" data-i18n-title="wl.toggleTiles" data-i18n-aria="wl.toggleTiles"><i class="fa-regular fa-image"></i></button>
+        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result" data-i18n-title="wl.shareResult" data-i18n-aria="wl.shareResult"><i class="fa-solid fa-share-nodes"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="atelier.stats" data-i18n-aria="atelier.stats"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="wl.helpTitle" data-i18n-aria="wl.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <div id="toast" class="wordle-toast" role="status" aria-live="polite"></div>
 
     <!-- Centered Zero-Scroll Wordle Arena -->
     <main class="wordle-workspace">
+        <div id="en-badge-slot" style="display:flex; justify-content:center; width:100%; flex-shrink:0;"></div>
         <div id="endless-banner" class="endless-bar">
-            <span id="endless-status">Endless Practice</span>
-            <button id="next-word-btn" type="button" class="endless-next-btn"><i class="fa-solid fa-forward"></i> Next Word</button>
+            <span id="endless-status" data-i18n="wl.endlessPractice">Endless Practice</span>
+            <button id="next-word-btn" type="button" class="endless-next-btn"><i class="fa-solid fa-forward"></i> <span data-i18n="wl.nextWord">Next Word</span></button>
         </div>
 
         <div class="board-stage">
-            <div id="board" class="board-container" aria-label="Wordle board"></div>
+            <div id="board" class="board-container" aria-label="Wordle board" data-i18n-aria="wl.boardAria"></div>
         </div>
 
-        <div id="keyboard" class="keyboard" aria-label="On-screen keyboard">
+        <div id="keyboard" class="keyboard" aria-label="On-screen keyboard" data-i18n-aria="wl.keyboardAria">
             <div class="key-row">
                 <button type="button" class="key" data-key="Q">Q</button>
                 <button type="button" class="key" data-key="W">W</button>
@@ -634,7 +638,7 @@
                 <button type="button" class="key" data-key="L">L</button>
             </div>
             <div class="key-row">
-                <button type="button" class="key wide" data-key="ENTER">ENTER</button>
+                <button type="button" class="key wide" data-key="ENTER" data-i18n="wl.enterKey">ENTER</button>
                 <button type="button" class="key" data-key="Z">Z</button>
                 <button type="button" class="key" data-key="X">X</button>
                 <button type="button" class="key" data-key="C">C</button>
@@ -642,53 +646,53 @@
                 <button type="button" class="key" data-key="B">B</button>
                 <button type="button" class="key" data-key="N">N</button>
                 <button type="button" class="key" data-key="M">M</button>
-                <button type="button" class="key wide" data-key="BACKSPACE" aria-label="Backspace" title="Backspace"><i class="fa-solid fa-delete-left"></i></button>
+                <button type="button" class="key wide" data-key="BACKSPACE" aria-label="Backspace" title="Backspace" data-i18n-aria="wl.backspace" data-i18n-title="wl.backspace"><i class="fa-solid fa-delete-left"></i></button>
             </div>
         </div>
     </main>
 
     <!-- Stats Modal -->
-    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics" data-i18n-aria="wl.statsTitle">
         <div class="cg-card modal-card">
-            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">Statistics</div>
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="wl.close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="wl.statsTitle">Statistics</div>
             <div class="stats-grid">
-                <div class="stat"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Played</span></div>
-                <div class="stat"><span class="stat-num" id="stat-win-pct">0</span><span class="stat-label">Win %</span></div>
-                <div class="stat"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Streak</span></div>
-                <div class="stat"><span class="stat-num" id="stat-max-streak">0</span><span class="stat-label">Max</span></div>
+                <div class="stat"><span class="stat-num" id="stat-played">0</span><span class="stat-label" data-i18n="wl.statPlayed">Played</span></div>
+                <div class="stat"><span class="stat-num" id="stat-win-pct">0</span><span class="stat-label" data-i18n="wl.statWinPct">Win %</span></div>
+                <div class="stat"><span class="stat-num" id="stat-streak">0</span><span class="stat-label" data-i18n="wl.statStreak">Streak</span></div>
+                <div class="stat"><span class="stat-num" id="stat-max-streak">0</span><span class="stat-label" data-i18n="wl.statMax">Max</span></div>
             </div>
-            <div class="dist-heading">Guess Distribution</div>
+            <div class="dist-heading" data-i18n="wl.guessDist">Guess Distribution</div>
             <div id="guess-dist" class="guess-distribution"></div>
-            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> Share Emoji Grid</button>
+            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="wl.shareEmoji">Share Emoji Grid</span></button>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play" data-i18n-aria="wl.helpTitle">
         <div class="cg-card modal-card">
-            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">How to Play</div>
+            <button id="help-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="wl.close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="wl.helpTitle">How to Play</div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p id="help-objective">Guess the <strong>selected 4-, 5-, 6-, or 7-letter word</strong> in <strong>6 attempts</strong> or less.</p>
-                <h3>Colors</h3>
+                <h3 data-i18n="wl.helpH1">Objective</h3>
+                <p id="help-objective" data-i18n-html="wl.helpObjDefault">Guess the <strong>selected 4-, 5-, 6-, or 7-letter word</strong> in <strong>6 attempts</strong> or less.</p>
+                <h3 data-i18n="wl.helpH2">Colors</h3>
                 <div class="color-demo">
-                    <span class="demo-correct">Correct spot</span>
-                    <span class="demo-partial">Wrong spot</span>
-                    <span class="demo-wrong">Not in word</span>
+                    <span class="demo-correct" data-i18n="wl.colorCorrect">Correct spot</span>
+                    <span class="demo-partial" data-i18n="wl.colorPartial">Wrong spot</span>
+                    <span class="demo-wrong" data-i18n="wl.colorWrong">Not in word</span>
                 </div>
-                <h3>Modes</h3>
+                <h3 data-i18n="wl.helpH3">Modes</h3>
                 <ul>
-                    <li><strong>Daily:</strong> One shared word per day; saves progress and daily streak.</li>
-                    <li><strong>Endless:</strong> Unlimited practice words without affecting your Daily streak.</li>
-                    <li><strong>Hard Mode:</strong> Revealed green &amp; yellow hints must be used in later guesses.</li>
+                    <li data-i18n-html="wl.helpDaily"><strong>Daily:</strong> One shared word per day; saves progress and daily streak.</li>
+                    <li data-i18n-html="wl.helpEndless"><strong>Endless:</strong> Unlimited practice words without affecting your Daily streak.</li>
+                    <li data-i18n-html="wl.helpHard"><strong>Hard Mode:</strong> Revealed green &amp; yellow hints must be used in later guesses.</li>
                 </ul>
                 <div class="help-shortcuts">
-                    <p><kbd>Enter</kbd> Submit &nbsp; <kbd>Backspace</kbd> Undo &nbsp; Type or tap keys</p>
+                    <p data-i18n-html="wl.helpShortcuts"><kbd>Enter</kbd> Submit &nbsp; <kbd>Backspace</kbd> Undo &nbsp; Type or tap keys</p>
                 </div>
             </div>
-            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;" data-i18n="wl.gotIt">Got It</button>
         </div>
     </div>
 

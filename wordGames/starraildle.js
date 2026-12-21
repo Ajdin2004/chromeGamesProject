@@ -264,11 +264,41 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
+const GAME_ID = 'starraildle';
+const I18N = window.DleI18n;
+let dataLoaded = false;
+let lastToastState = { type: 'key', key: 'fandom.starraildle.loadingToast', fallback: 'Loading character data...', params: null };
+
+function setToast(key, fallback, params) {
+    lastToastState = { type: 'key', key, fallback, params: params || null };
+    if (toastEl) toastEl.textContent = I18N.t(key, fallback, params);
+}
+
+function setToastGuessesLeft(n) {
+    lastToastState = { type: 'guessesLeft', n };
+    if (toastEl) toastEl.textContent = I18N.guessesLeft(n);
+}
+
+function refreshToast() {
+    if (!toastEl || !lastToastState) return;
+    if (lastToastState.type === 'guessesLeft') {
+        toastEl.textContent = I18N.guessesLeft(lastToastState.n);
+    } else if (lastToastState.type === 'key') {
+        toastEl.textContent = I18N.t(lastToastState.key, lastToastState.fallback, lastToastState.params);
+    }
+}
+
 function buildShareText(won) {
     const lines = [];
-    const header = gameMode === 'endless'
-        ? `Starraildle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Starraildle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    const header = I18N.formatShareHeader({
+        gameName: 'Starraildle',
+        mode: gameMode,
+        dateStr: TODAY_DATE_STR,
+        round: endlessRound,
+        guesses: guessesHistory.length,
+        maxGuesses: MAX_GUESSES,
+        won
+    });
     lines.push(header);
     lines.push('');
     lines.push(...getEmojiGridRows());
@@ -295,11 +325,11 @@ async function shareResults(btn, won) {
         document.body.removeChild(textarea);
     }
     btn.classList.add('copied');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    btn.innerHTML = I18N.shareBtnHtml(true);
+    if (window.CG) window.CG.toast(I18N.t('fandom.toast.copied', 'Share grid copied to clipboard!'));
     setTimeout(() => {
         btn.classList.remove('copied');
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+        btn.innerHTML = I18N.shareBtnHtml(false);
     }, 2000);
 }
 
@@ -421,9 +451,9 @@ window.AtelierMedia.initMusic({
     audio: bgMusic,
     baseScale: 0.14,
     fallbackScale: 0.08,
-    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery character!"; },
-    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
-    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
+    onPlaying: () => { setToast('fandom.starraildle.dailyPrompt', "Guess today's mystery character!"); },
+    onBlocked: () => { setToast('fandom.toast.audioBlocked', 'Click anywhere on the page to enable audio.'); },
+    onError: () => { setToast('fandom.toast.musicError', 'Background music failed to load.'); }
 });
 
 // --- Stats Modal ---
@@ -463,16 +493,16 @@ function setGameMode(mode) {
         btnEndlessMode.classList.remove('active');
         endlessCounterEl.classList.remove('visible');
         if (countdownBar) countdownBar.style.display = 'flex';
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Guess today's mystery character!";
+        inputEl.placeholder = I18N.t('fandom.starraildle.placeholder', 'Enter character name...');
+        setToast('fandom.starraildle.dailyPrompt', "Guess today's mystery character!");
         resetToDaily();
     } else {
         btnEndlessMode.classList.add('active');
         btnDailyMode.classList.remove('active');
         endlessCounterEl.classList.add('visible');
         if (countdownBar) countdownBar.style.display = 'none';
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Endless mode! Guess the mystery character!";
+        inputEl.placeholder = I18N.t('fandom.starraildle.placeholder', 'Enter character name...');
+        setToast('fandom.starraildle.endlessPrompt', 'Endless mode! Guess the mystery character!');
         startEndlessRound();
     }
 }
@@ -504,7 +534,7 @@ function startEndlessRound() {
     resetBoard();
     TARGET_CHARACTER = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery character!`;
+    setToast('fandom.starraildle.endlessRound', 'Endless Round {round}! Guess the mystery character!', { round: endlessRound });
 }
 
 function resetToDaily() {
@@ -514,7 +544,7 @@ function resetToDaily() {
     TARGET_CHARACTER = CHARACTERS[seed % CHARACTERS.length];
     restoreProgress();
     if (!gameOver) {
-        toastEl.textContent = "Guess today's mystery character!";
+        setToast('fandom.starraildle.dailyPrompt', "Guess today's mystery character!");
     }
 }
 
@@ -562,8 +592,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 function normalizeName(name) {
-    if (!name) return '';
-    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return I18N.normalizeName(name);
 }
 
 // --- Attribute Filter Chips for Autocomplete ---
@@ -608,9 +637,10 @@ function buildFilterChips() {
         return btn;
     };
 
-    filterChipsEl.appendChild(makeChip('All', 'all', ''));
-    paths.forEach(p => filterChipsEl.appendChild(makeChip(p, 'path', p)));
-    elements.forEach(el => filterChipsEl.appendChild(makeChip(el, 'element', el)));
+    filterChipsEl.appendChild(makeChip(I18N.t('fandom.btn.all', 'All'), 'all', ''));
+    paths.forEach(p => filterChipsEl.appendChild(makeChip(I18N.tAttr(GAME_ID, 'path', p), 'path', p)));
+    elements.forEach(el => filterChipsEl.appendChild(makeChip(I18N.tAttr(GAME_ID, 'element', el), 'element', el)));
+    syncFilterChipsUI();
 }
 
 async function fetchCharactersData() {
@@ -644,15 +674,16 @@ async function fetchCharactersData() {
         const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
         TARGET_CHARACTER = CHARACTERS[seed % CHARACTERS.length];
 
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Guess today's mystery character!";
+        dataLoaded = true;
+        inputEl.placeholder = I18N.t('fandom.starraildle.placeholder', 'Enter character name...');
+        setToast('fandom.starraildle.dailyPrompt', "Guess today's mystery character!");
         updateStatsDisplay();
         updateCountdown();
         setInterval(updateCountdown, 1000);
         restoreProgress();
     } catch (err) {
         console.error('Failed to load characters from:', CHARACTERS_URL, err);
-        toastEl.textContent = "Error loading character data. Serve over HTTP/S to play.";
+        setToast('fandom.toast.loadError', 'Error loading character data. Serve over HTTP/S to play.');
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -686,7 +717,7 @@ function getVersionDirection(guessVersion, targetVersion) {
 
 // --- Autocomplete ---
 function handleAutocomplete() {
-    const val = inputEl.value.toLowerCase().trim();
+    const val = I18N.fold(inputEl.value.trim());
     suggestionsEl.innerHTML = '';
 
     if ((!val && !activeFilter) || CHARACTERS.length === 0) {
@@ -698,7 +729,7 @@ function handleAutocomplete() {
     currentMatches = CHARACTERS.filter(r => {
         if (guessesHistory.includes(r.name)) return false;
         if (activeFilter && r[activeFilter.type] !== activeFilter.val) return false;
-        if (val && !r.name.toLowerCase().startsWith(val)) return false;
+        if (val && !I18N.fold(r.name).startsWith(val)) return false;
         return true;
     })
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -728,7 +759,7 @@ function handleAutocomplete() {
 
             const meta = document.createElement('span');
             meta.className = 'suggestion-meta';
-            meta.textContent = `${r.path} · ${r.element}`;
+            meta.textContent = `${I18N.tAttr(GAME_ID, 'path', r.path)} · ${I18N.tAttr(GAME_ID, 'element', r.element)}`;
             div.appendChild(meta);
 
             if (idx === 0) {
@@ -834,7 +865,7 @@ function updateTraitHelper() {
         { key: 'faction', label: 'Faction' }
     ];
     const confirmed = new Map();
-    const eliminated = new Set();
+    const eliminated = new Map();
     let minVer = null;
     let maxVer = null;
 
@@ -843,8 +874,8 @@ function updateTraitHelper() {
         if (!c) return;
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(c[key], TARGET_CHARACTER[key]);
-            if (st === 'correct') confirmed.set(key, `${label}: ${c[key]}`);
-            else if (st === 'wrong') eliminated.add(c[key]);
+            if (st === 'correct') confirmed.set(key, `${I18N.tLabel(key, label)}: ${I18N.tAttr(GAME_ID, key, c[key])}`);
+            else if (st === 'wrong') eliminated.set(`${key}:${c[key]}`, { key, val: c[key] });
         });
         const dir = getVersionDirection(c.releaseVersion, TARGET_CHARACTER.releaseVersion);
         const vNum = parseVersion(c.releaseVersion);
@@ -869,13 +900,13 @@ function updateTraitHelper() {
         chip.className = 'trait-chip range';
         const lo = minVer ? `>${minVer.str}` : '';
         const hi = maxVer ? `<${maxVer.str}` : '';
-        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
+        chip.textContent = `${I18N.tLabel('releaseVersion', 'Ver')} ${[lo, hi].filter(Boolean).join(' & ')}`;
         traitHelperEl.appendChild(chip);
     }
-    Array.from(eliminated).slice(0, 8).forEach((val) => {
+    Array.from(eliminated.values()).slice(0, 8).forEach(({ key, val }) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip eliminated';
-        chip.textContent = val;
+        chip.textContent = I18N.tAttr(GAME_ID, key, val);
         traitHelperEl.appendChild(chip);
     });
     traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
@@ -895,9 +926,9 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
-        c1.innerHTML = `<i class="fa-solid fa-route"></i> <strong>${TARGET_CHARACTER.path}</strong> · ${TARGET_CHARACTER.rarity}`;
+        c1.innerHTML = `<i class="fa-solid fa-route"></i> <strong>${I18N.tAttr(GAME_ID, 'path', TARGET_CHARACTER.path)}</strong> · ${I18N.tAttr(GAME_ID, 'rarity', TARGET_CHARACTER.rarity)}`;
     } else {
-        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Path (${3 - n} left)`;
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.col.path', 'Path')} (${I18N.clueLeft(3 - n)})`;
     }
     hintBox.appendChild(c1);
 
@@ -905,9 +936,10 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
     if (n >= 5) {
         const firstLetter = TARGET_CHARACTER.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>v${TARGET_CHARACTER.releaseVersion}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
+        const verDisp = TARGET_CHARACTER.releaseVersion === 'Unknown' ? I18N.tAttr(GAME_ID, 'releaseVersion', 'Unknown') : `v${TARGET_CHARACTER.releaseVersion}`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${verDisp}</strong> · ${I18N.t('fandom.clue.startsWith', "Starts '<strong>{letter}</strong>'", { letter: firstLetter })} (${I18N.charsCount(TARGET_CHARACTER.name.length)})`;
     } else {
-        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Version &amp; Initial (${5 - n} left)`;
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.versionInitial', 'Version & Initial')} (${I18N.clueLeft(5 - n)})`;
     }
     hintBox.appendChild(c2);
 
@@ -917,16 +949,16 @@ function checkHintState() {
         if (TARGET_CHARACTER.image) {
             const img = document.createElement('img');
             img.src = TARGET_CHARACTER.image;
-            img.alt = 'Character silhouette';
+            img.alt = I18N.t('fandom.clue.silhouette', 'Silhouette');
             img.className = 'clue-silhouette';
             img.onerror = () => { img.style.display = 'none'; };
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Faction:</strong> ${TARGET_CHARACTER.faction}`;
+        span.innerHTML = `<strong>${I18N.t('fandom.col.faction', 'Faction')}:</strong> ${I18N.tAttr(GAME_ID, 'faction', TARGET_CHARACTER.faction)}`;
         c3.appendChild(span);
     } else {
-        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Faction &amp; Silhouette (${7 - n} left)`;
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.factionSilhouette', 'Faction & Silhouette')} (${I18N.clueLeft(7 - n)})`;
     }
     hintBox.appendChild(c3);
 
@@ -939,27 +971,28 @@ function submitGuess() {
 
     const val = inputEl.value.trim();
     if (!val) {
-        toastEl.textContent = 'Please enter a character name.';
+        setToast('fandom.starraildle.enterPrompt', 'Please enter a character name.');
         triggerShake();
         return;
     }
 
+    const foldedVal = I18N.fold(val);
     let guessedCharacter = CHARACTERS.find(c => normalizeName(c.name) === normalizeName(val));
-    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => c.name.toLowerCase() === val.toLowerCase());
-    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => c.name.toLowerCase().startsWith(val.toLowerCase()) || c.name.toLowerCase().includes(val.toLowerCase()));
+    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => I18N.fold(c.name) === foldedVal);
+    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(c => I18N.fold(c.name).startsWith(foldedVal) || I18N.fold(c.name).includes(foldedVal));
     if (!guessedCharacter && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedCharacter = currentMatches[idx];
     }
 
     if (!guessedCharacter) {
-        toastEl.textContent = "Character not found!";
+        setToast('fandom.starraildle.notFound', 'Character not found!');
         triggerShake();
         return;
     }
 
     if (guessesHistory.includes(guessedCharacter.name)) {
-        toastEl.textContent = "Already Guessed!";
+        setToast('fandom.toast.alreadyGuessed', 'Already Guessed!');
         triggerShake();
         return;
     }
@@ -977,7 +1010,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = true;
         Sound.win();
-        toastEl.textContent = `Splendid! Starraildle Solved!`;
+        setToast('fandom.starraildle.solved', 'Splendid! Starraildle Solved!');
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -994,7 +1027,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = false;
         Sound.lose();
-        toastEl.textContent = `Game Over! Character was: ${TARGET_CHARACTER.name}`;
+        setToast('fandom.starraildle.gameOver', 'Game Over! Character was: {name}', { name: TARGET_CHARACTER.name });
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -1008,7 +1041,7 @@ function submitGuess() {
         updateTraitHelper();
         triggerGameOverModal(TARGET_CHARACTER);
     } else {
-        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        setToastGuessesLeft(MAX_GUESSES - guessesHistory.length);
         checkHintState();
         updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
@@ -1049,7 +1082,7 @@ function renderRowUI(character, shouldAnimate = false) {
         const status = compareAttribute(f.val, TARGET_CHARACTER[f.key]);
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
-        box.setAttribute('data-label', f.label || f.key);
+        box.setAttribute('data-label', I18N.tLabel(f.key, f.label));
         if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
@@ -1061,7 +1094,7 @@ function renderRowUI(character, shouldAnimate = false) {
         box.appendChild(icon);
 
         const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
+        valueSpan.textContent = I18N.tAttr(GAME_ID, f.key, f.val);
         box.appendChild(valueSpan);
 
         if (f.key === 'releaseVersion') {
@@ -1069,12 +1102,12 @@ function renderRowUI(character, shouldAnimate = false) {
             if (direction === 'higher') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
-                dirIcon.title = `Target released in a newer version`;
+                dirIcon.title = I18N.t('fandom.dir.newerVersion', 'Target released in a newer version');
                 box.appendChild(dirIcon);
             } else if (direction === 'lower') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
-                dirIcon.title = `Target released in an older version`;
+                dirIcon.title = I18N.t('fandom.dir.olderVersion', 'Target released in an older version');
                 box.appendChild(dirIcon);
             }
         }
@@ -1089,18 +1122,22 @@ function renderRowUI(character, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
+function populateVictoryFields(character) {
+    if (!character) return;
+    winAvatar.src = character.image || '';
+    winName.textContent = character.name || I18N.t('fandom.col.character', 'Character');
+    winElement.textContent = I18N.tAttr(GAME_ID, 'element', character.element || 'Unknown');
+    winPath.textContent = I18N.tAttr(GAME_ID, 'path', character.path || 'Unknown');
+    winRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', character.rarity || 'Unknown');
+    winVersion.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', character.version || 'Unknown');
+    winFaction.textContent = I18N.tAttr(GAME_ID, 'faction', character.faction || 'Unknown');
+    winGender.textContent = I18N.tAttr(GAME_ID, 'gender', character.gender || 'Unknown');
+}
+
 function triggerVictoryModal(character) {
     if (!character) return;
 
-    winAvatar.src = character.image || '';
-    winName.textContent = character.name || 'Character';
-    winElement.textContent = character.element || 'Unknown';
-    winPath.textContent = character.path || 'Unknown';
-    winRarity.textContent = character.rarity || 'Unknown';
-    winVersion.textContent = character.version || 'Unknown';
-    winFaction.textContent = character.faction || 'Unknown';
-    winGender.textContent = character.gender || 'Unknown';
-
+    populateVictoryFields(character);
     renderEmojiGridPreview(winEmojiGrid);
 
     const stats = getStats();
@@ -1110,18 +1147,22 @@ function triggerVictoryModal(character) {
     runConfetti();
 }
 
+function populateGameOverFields(character) {
+    if (!character) return;
+    loseAvatar.src = character.image || '';
+    loseName.textContent = character.name || I18N.t('fandom.col.character', 'Character');
+    loseElement.textContent = I18N.tAttr(GAME_ID, 'element', character.element || 'Unknown');
+    losePath.textContent = I18N.tAttr(GAME_ID, 'path', character.path || 'Unknown');
+    loseRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', character.rarity || 'Unknown');
+    loseVersion.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', character.version || 'Unknown');
+    loseFaction.textContent = I18N.tAttr(GAME_ID, 'faction', character.faction || 'Unknown');
+    loseGender.textContent = I18N.tAttr(GAME_ID, 'gender', character.gender || 'Unknown');
+}
+
 function triggerGameOverModal(character) {
     if (!character) return;
 
-    loseAvatar.src = character.image || '';
-    loseName.textContent = character.name || 'Character';
-    loseElement.textContent = character.element || 'Unknown';
-    losePath.textContent = character.path || 'Unknown';
-    loseRarity.textContent = character.rarity || 'Unknown';
-    loseVersion.textContent = character.version || 'Unknown';
-    loseFaction.textContent = character.faction || 'Unknown';
-    loseGender.textContent = character.gender || 'Unknown';
-
+    populateGameOverFields(character);
     renderEmojiGridPreview(loseEmojiGrid);
 
     showModal(gameoverModal);
@@ -1150,9 +1191,9 @@ function restoreProgress() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Starraildle Solved!`;
+            setToast('fandom.starraildle.dailySolved', 'Daily Starraildle Solved!');
         } else {
-            toastEl.textContent = `Mystery Character was: ${TARGET_CHARACTER.name}`;
+            setToast('fandom.starraildle.mysteryWas', 'Mystery Character was: {name}', { name: TARGET_CHARACTER.name });
         }
     }
 }
@@ -1165,6 +1206,28 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
+
+I18N.onLangChange(() => {
+    if (dataLoaded) {
+        inputEl.placeholder = I18N.t('fandom.starraildle.placeholder', 'Enter character name...');
+        buildFilterChips();
+    }
+    if (TARGET_CHARACTER) {
+        guessesContainer.innerHTML = '';
+        guessesHistory.forEach(characterName => {
+            const character = CHARACTERS.find(c => c.name === characterName);
+            if (character) renderRowUI(character, false);
+        });
+        updateTraitHelper();
+        checkHintState();
+        populateVictoryFields(TARGET_CHARACTER);
+        populateGameOverFields(TARGET_CHARACTER);
+    }
+    if (suggestionsEl.style.display === 'block') handleAutocomplete();
+    if (!btnShare.classList.contains('copied')) btnShare.innerHTML = I18N.shareBtnHtml(false);
+    if (!btnShareLose.classList.contains('copied')) btnShareLose.innerHTML = I18N.shareBtnHtml(false);
+    refreshToast();
+});
 
 // Start Game
 fetchCharactersData();

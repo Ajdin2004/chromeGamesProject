@@ -4,6 +4,28 @@
    ============================================================================ */
 'use strict';
 
+// ---- i18n Helpers ----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback !== undefined ? fallback : key;
+    return String(fallback !== undefined ? fallback : key).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+}
+
+function formatMovesCount(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} move',
+            enOther: '{n} moves',
+            one: '{n} potez',
+            few: '{n} poteza',
+            other: '{n} poteza'
+        });
+    }
+    return n === 1 ? `${n} move` : `${n} moves`;
+}
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -986,7 +1008,11 @@ function findBestHint() {
         const wCard = waste[waste.length - 1];
         const fIdx = findFoundationFor(wCard);
         if (fIdx !== -1) {
-            return { fromCard: wCard, toSlot: { type: 'foundation', index: fIdx }, text: `Move ${wCard.rank}${SUIT_SYMBOLS[wCard.suit]} to foundation` };
+            return {
+                fromCard: wCard,
+                toSlot: { type: 'foundation', index: fIdx },
+                text: t('solitaire.hintFoundation', 'Move {card} to foundation', { card: `${wCard.rank}${SUIT_SYMBOLS[wCard.suit]}` })
+            };
         }
     }
     for (let i = 0; i < 7; i++) {
@@ -995,7 +1021,11 @@ function findBestHint() {
         const top = col[col.length - 1];
         const fIdx = findFoundationFor(top);
         if (fIdx !== -1) {
-            return { fromCard: top, toSlot: { type: 'foundation', index: fIdx }, text: `Move ${top.rank}${SUIT_SYMBOLS[top.suit]} to foundation` };
+            return {
+                fromCard: top,
+                toSlot: { type: 'foundation', index: fIdx },
+                text: t('solitaire.hintFoundation', 'Move {card} to foundation', { card: `${top.rank}${SUIT_SYMBOLS[top.suit]}` })
+            };
         }
     }
 
@@ -1010,7 +1040,11 @@ function findBestHint() {
             if (!canDropOnTableau(mover, dest)) continue;
             // Avoid moving a King from an already-empty base to another empty slot
             if (mover.rank === 'K' && firstUpIdx === 0 && tableau[dest].length === 0) continue;
-            return { fromCard: mover, toSlot: { type: 'tableau', index: dest }, text: `Move ${mover.rank}${SUIT_SYMBOLS[mover.suit]} to column ${dest + 1}` };
+            return {
+                fromCard: mover,
+                toSlot: { type: 'tableau', index: dest },
+                text: t('solitaire.hintTableau', 'Move {card} to column {col}', { card: `${mover.rank}${SUIT_SYMBOLS[mover.suit]}`, col: dest + 1 })
+            };
         }
     }
 
@@ -1019,7 +1053,11 @@ function findBestHint() {
         const wCard = waste[waste.length - 1];
         for (let dest = 0; dest < 7; dest++) {
             if (canDropOnTableau(wCard, dest)) {
-                return { fromCard: wCard, toSlot: { type: 'tableau', index: dest }, text: `Play ${wCard.rank}${SUIT_SYMBOLS[wCard.suit]} to column ${dest + 1}` };
+                return {
+                    fromCard: wCard,
+                    toSlot: { type: 'tableau', index: dest },
+                    text: t('solitaire.hintWaste', 'Play {card} to column {col}', { card: `${wCard.rank}${SUIT_SYMBOLS[wCard.suit]}`, col: dest + 1 })
+                };
             }
         }
     }
@@ -1027,7 +1065,13 @@ function findBestHint() {
     // 4. Stock draw or recycle
     const maxPasses = vegasMode ? (drawCount === 1 ? 1 : 3) : Infinity;
     if (stock.length > 0 || (waste.length > 0 && stockPasses + 1 < maxPasses)) {
-        return { fromCard: null, toSlot: { type: 'stock' }, text: stock.length > 0 ? 'Draw from stock' : 'Recycle waste pile' };
+        return {
+            fromCard: null,
+            toSlot: { type: 'stock' },
+            text: stock.length > 0
+                ? t('solitaire.hintDrawStock', 'Draw from stock')
+                : t('solitaire.hintRecycle', 'Recycle waste pile')
+        };
     }
 
     return null;
@@ -1038,7 +1082,7 @@ function triggerHint() {
     const hint = findBestHint();
     if (!hint) {
         sfx('hit');
-        notify('No legal moves found — try Undo or New Game', 'fa-circle-exclamation');
+        notify(t('solitaire.hintNone', 'No legal moves found — try Undo or New Game'), 'fa-circle-exclamation');
         return;
     }
     activeHint = {
@@ -1217,6 +1261,17 @@ function updateAndDrawConfetti(w, h) {
     if (!stillActive) confetti = [];
 }
 
+function renderWinSummary() {
+    const summary = document.getElementById('win-summary');
+    if (!summary) return;
+    const drawLabel = drawCount === 3 ? t('solitaire.draw3', 'Draw 3') : t('solitaire.draw1', 'Draw 1');
+    const modeLabel = vegasMode ? `${drawLabel} · ${t('solitaire.vegas', 'Vegas')}` : drawLabel;
+    summary.textContent = t('solitaire.winSummary', 'Completed in {moves} ({mode}).', {
+        moves: formatMovesCount(moves),
+        mode: modeLabel
+    });
+}
+
 function showWinOverlay() {
     const overlay = document.getElementById('win-overlay');
     if (!overlay) return;
@@ -1224,14 +1279,13 @@ function showWinOverlay() {
     const wt = document.getElementById('win-time');
     const wm = document.getElementById('win-moves');
     const wb = document.getElementById('win-best-time');
-    const summary = document.getElementById('win-summary');
 
     if (ws) ws.textContent = formatScore(score);
     if (wt) wt.textContent = formatTime(elapsedSeconds);
     if (wm) wm.textContent = String(moves);
     const bestT = readInt(STATS_KEYS.bestTime, 0);
     if (wb) wb.textContent = bestT > 0 ? formatTime(bestT) : formatTime(elapsedSeconds);
-    if (summary) summary.textContent = `Completed in ${moves} moves (${drawCount === 3 ? 'Draw 3' : 'Draw 1'}${vegasMode ? ' · Vegas' : ''}).`;
+    renderWinSummary();
 
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
@@ -1268,7 +1322,7 @@ function drawFromStock(silent = false) {
         const maxPasses = vegasMode ? (drawCount === 1 ? 1 : 3) : Infinity;
         if (stockPasses + 1 >= maxPasses) {
             sfx('hit');
-            notify('No stock passes left in Vegas mode', 'fa-ban');
+            notify(t('solitaire.vegasNoPasses', 'No stock passes left in Vegas mode'), 'fa-ban');
             return;
         }
         while (waste.length > 0) {
@@ -1498,7 +1552,7 @@ document.getElementById('draw1-btn').addEventListener('click', () => {
     if (drawCount === 1) return;
     drawCount = 1;
     sfx('click');
-    notify('Draw 1 mode', 'fa-layer-group');
+    notify(t('solitaire.draw1Toast', 'Draw 1 mode'), 'fa-layer-group');
     initGame();
 });
 
@@ -1506,14 +1560,16 @@ document.getElementById('draw3-btn').addEventListener('click', () => {
     if (drawCount === 3) return;
     drawCount = 3;
     sfx('click');
-    notify('Draw 3 mode', 'fa-layer-group');
+    notify(t('solitaire.draw3Toast', 'Draw 3 mode'), 'fa-layer-group');
     initGame();
 });
 
 document.getElementById('vegas-btn').addEventListener('click', () => {
     vegasMode = !vegasMode;
     sfx('click');
-    notify(vegasMode ? 'Vegas Scoring ON (-$52 buy-in)' : 'Standard Scoring ON', 'fa-coins');
+    notify(vegasMode
+        ? t('solitaire.vegasOnToast', 'Vegas Scoring ON (-$52 buy-in)')
+        : t('solitaire.standardOnToast', 'Standard Scoring ON'), 'fa-coins');
     initGame();
 });
 
@@ -1528,7 +1584,7 @@ document.getElementById('stats-reset-btn').addEventListener('click', () => {
     Object.values(STATS_KEYS).forEach(k => writeVal(k, 0));
     refreshStatsModal();
     sfx('click');
-    notify('Solitaire stats reset');
+    notify(t('solitaire.statsReset', 'Solitaire stats reset'));
 });
 document.getElementById('help-close-btn').addEventListener('click', () => closeModal('help-overlay'));
 
@@ -1567,6 +1623,21 @@ window.addEventListener('keydown', e => {
     }
 });
 
+function syncTopbarButtonsI18n() {
+    const map = [
+        ['sol-stats-btn', 'solitaire.statsBtn', 'Stats'],
+        ['sol-help-btn', 'solitaire.helpBtn', 'How to Play']
+    ];
+    map.forEach(([id, key, fallback]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fallback);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+        el.setAttribute('data-am-label-i18n', key);
+    });
+}
+
 // ---- CG Shell Mount & Theme Subscription ----
 if (window.CG) {
     CG.mountActions({
@@ -1574,7 +1645,7 @@ if (window.CG) {
         extraButtons: [
             {
                 id: 'sol-stats-btn',
-                title: 'Stats',
+                title: t('solitaire.statsBtn', 'Stats'),
                 iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
                 onClick: () => {
                     refreshStatsModal();
@@ -1583,17 +1654,27 @@ if (window.CG) {
             },
             {
                 id: 'sol-help-btn',
-                title: 'How to Play',
+                title: t('solitaire.helpBtn', 'How to Play'),
                 iconHtml: '<i class="fa-regular fa-circle-question"></i>',
                 onClick: () => openModal('help-overlay')
             }
         ]
     });
+    syncTopbarButtonsI18n();
 
     CG.onThemeChange(() => {
         feltPatternCanvas = null;
         computeLayout();
         generateCardCache();
+        requestRender();
+    });
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncTopbarButtonsI18n();
+        if (gameWon) renderWinSummary();
+        computeLayout();
         requestRender();
     });
 }

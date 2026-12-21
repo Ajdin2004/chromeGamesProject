@@ -10,15 +10,33 @@
    ============================================================ */
 (function () {
     var KEY = 'atelier_wallpaper';
+    var wallpaperEnabled = false;
 
-    function apply(on) {
-        document.body.classList.toggle('wallpaper-on', on);
+    function t(key, fallback) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
+    function syncWallpaperTitle() {
         var btn = document.getElementById('btn-wallpaper');
         if (!btn) return;
-        btn.classList.toggle('active', on);
-        btn.title = on ? 'Hide wallpaper' : 'Show wallpaper';
+        btn.title = wallpaperEnabled
+            ? t('atelier.wallpaperHide', 'Hide wallpaper')
+            : t('atelier.wallpaperShow', 'Show wallpaper');
+        btn.setAttribute('aria-label', btn.title);
+    }
+
+    function apply(on) {
+        wallpaperEnabled = Boolean(on);
+        document.body.classList.toggle('wallpaper-on', wallpaperEnabled);
+        var btn = document.getElementById('btn-wallpaper');
+        if (!btn) return;
+        btn.classList.toggle('active', wallpaperEnabled);
+        syncWallpaperTitle();
         var icon = btn.querySelector('i');
-        if (icon) icon.className = on ? 'fa-solid fa-image' : 'fa-regular fa-image';
+        if (icon) icon.className = wallpaperEnabled ? 'fa-solid fa-image' : 'fa-regular fa-image';
     }
 
     function getWallpaperUrl() {
@@ -43,7 +61,10 @@
 
     function hasVisibleTextLabel(el) {
         if (!el) return false;
-        if (el.classList.contains('cg-hub-btn') || el.classList.contains('back-btn') || el.classList.contains('back-link')) {
+        if (el.classList.contains('cg-hub-btn') ||
+            el.classList.contains('back-btn') ||
+            el.classList.contains('back-link') ||
+            el.classList.contains('cg-lang-switcher')) {
             return true;
         }
         var clone = el.cloneNode(true);
@@ -55,26 +76,34 @@
     }
 
     function getLabelForAction(el) {
-        if (!el) return 'Option';
-        var id = el.id || '';
-        if (id === 'btn-wallpaper') return 'Wallpaper';
-        if (id === 'btn-music') return 'Music';
-        if (id === 'btn_sound') return 'Sound';
-        if (id === 'btn-stats' || id === 'stats-btn' || id === 'btn_stats') return 'Stats';
-        if (id === 'btn-help' || id === 'help-btn' || id === 'btn_help') return 'Help';
-        if (id === 'share-btn') return 'Share';
-        if (id === 'btn-settings') return 'Settings';
-        if (id === 'btn-rotate') return 'Rotate';
-        if (el.classList.contains('cg-mute-btn')) {
-            return (window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted()) ? 'Muted' : 'Sound';
+        if (!el) return t('atelier.option', 'Option');
+        var explicitKey = el.getAttribute('data-menu-label-i18n');
+        if (explicitKey) {
+            return t(explicitKey, el.getAttribute('data-menu-label') || t('atelier.option', 'Option'));
         }
-        if (el.classList.contains('cg-theme-btn')) return 'Theme';
-        var raw = el.getAttribute('aria-label') || el.getAttribute('title') || 'Option';
-        return raw.length > 16 ? raw.split(/[\s(:-]/)[0] : raw;
+        var id = el.id || '';
+        if (id === 'btn-wallpaper') return t('atelier.wallpaper', 'Wallpaper');
+        if (id === 'btn-music') return t('atelier.music', 'Music');
+        if (id === 'btn_sound') return t('atelier.sound', 'Sound');
+        if (id === 'btn-stats' || id === 'stats-btn' || id === 'btn_stats') return t('atelier.stats', 'Stats');
+        if (id === 'btn-help' || id === 'help-btn' || id === 'btn_help') return t('atelier.help', 'Help');
+        if (id === 'share-btn') return t('atelier.share', 'Share');
+        if (id === 'btn-settings') return t('atelier.settings', 'Settings');
+        if (id === 'btn-rotate') return t('atelier.rotate', 'Rotate');
+        if (el.classList.contains('cg-mute-btn')) {
+            return (window.CG && typeof window.CG.isMuted === 'function' && window.CG.isMuted())
+                ? t('atelier.muted', 'Muted')
+                : t('atelier.sound', 'Sound');
+        }
+        if (el.classList.contains('cg-theme-btn')) return t('atelier.theme', 'Theme');
+        var raw = el.getAttribute('aria-label') || el.getAttribute('title') || t('atelier.option', 'Option');
+        raw = raw.replace(/\s*\([A-Za-z0-9/?]+\)\s*$/, '').trim();
+        return raw || t('atelier.option', 'Option');
     }
 
     function isAutoCloseAction(el) {
         if (!el) return false;
+        if (el.classList.contains('cg-lang-btn') || (el.closest && el.closest('.cg-lang-switcher'))) return false;
         if (el.tagName === 'A') return true;
         if (el.classList.contains('cg-theme-btn') || el.classList.contains('cg-hub-btn')) return true;
         var id = el.id || '';
@@ -172,6 +201,13 @@
                 node.parentNode.insertBefore(anchor, node);
                 if (slot === 'action' && !hasVisibleTextLabel(node)) {
                     node.setAttribute('data-menu-label', getLabelForAction(node));
+                    node.dataset.atelierAutoLabel = '1';
+                }
+                if (node.classList && node.classList.contains('cg-music-control')) {
+                    var musicBtn = node.querySelector('.cg-icon-btn');
+                    if (musicBtn) {
+                        musicBtn.setAttribute('data-menu-label', t('atelier.music', 'Music'));
+                    }
                 }
                 tracked.push({ el: node, anchor: anchor, slot: slot });
             }
@@ -185,8 +221,9 @@
         if (window.CG && typeof window.CG.onMuteChange === 'function') {
             window.CG.onMuteChange(function (muted) {
                 var muteBtns = document.querySelectorAll('.cg-mute-btn');
+                var label = muted ? t('atelier.muted', 'Muted') : t('atelier.sound', 'Sound');
                 for (var m = 0; m < muteBtns.length; m++) {
-                    muteBtns[m].setAttribute('data-menu-label', muted ? 'Muted' : 'Sound');
+                    muteBtns[m].setAttribute('data-menu-label', label);
                 }
             });
         }
@@ -196,7 +233,7 @@
         burgerBtn.type = 'button';
         burgerBtn.id = 'atelier-burger-btn';
         burgerBtn.className = 'atelier-burger-btn';
-        burgerBtn.setAttribute('aria-label', 'Open game menu');
+        burgerBtn.setAttribute('aria-label', t('atelier.openMenu', 'Open game menu'));
         burgerBtn.setAttribute('aria-expanded', 'false');
         burgerBtn.setAttribute('aria-controls', 'atelier-mobile-drawer');
         burgerBtn.innerHTML = '<span class="atelier-burger-lines" aria-hidden="true"><span></span><span></span><span></span></span>';
@@ -214,17 +251,17 @@
         drawer.id = 'atelier-mobile-drawer';
         drawer.className = 'atelier-mobile-drawer';
         drawer.setAttribute('role', 'dialog');
-        drawer.setAttribute('aria-label', 'Game Menu');
+        drawer.setAttribute('aria-label', t('atelier.gameMenu', 'Game Menu'));
 
         var head = document.createElement('div');
         head.className = 'atelier-drawer-head';
         var title = document.createElement('div');
         title.className = 'atelier-drawer-title';
-        title.textContent = 'Menu';
+        title.textContent = t('atelier.menu', 'Menu');
         var closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'atelier-drawer-close';
-        closeBtn.setAttribute('aria-label', 'Close menu');
+        closeBtn.setAttribute('aria-label', t('atelier.closeMenuShort', 'Close menu'));
         closeBtn.textContent = '\u00D7';
         head.appendChild(title);
         head.appendChild(closeBtn);
@@ -240,7 +277,7 @@
         modeSec.hidden = modeItems.length === 0;
         var modeLbl = document.createElement('div');
         modeLbl.className = 'atelier-drawer-label';
-        modeLbl.textContent = 'Mode & Options';
+        modeLbl.textContent = t('atelier.modeAndOptions', 'Mode & Options');
         var modeBox = document.createElement('div');
         modeBox.className = 'atelier-drawer-modes';
         modeSec.appendChild(modeLbl);
@@ -252,7 +289,7 @@
         actSec.hidden = actionItems.length === 0;
         var actLbl = document.createElement('div');
         actLbl.className = 'atelier-drawer-label';
-        actLbl.textContent = 'Controls';
+        actLbl.textContent = t('atelier.controls', 'Controls');
         var actBox = document.createElement('div');
         actBox.className = 'atelier-drawer-actions';
         actSec.appendChild(actLbl);
@@ -263,6 +300,34 @@
 
         var isOpen = false;
         var isMobile = false;
+
+        function syncMenuI18n() {
+            burgerBtn.setAttribute('aria-label', isOpen ? t('atelier.closeMenu', 'Close game menu') : t('atelier.openMenu', 'Open game menu'));
+            drawer.setAttribute('aria-label', t('atelier.gameMenu', 'Game Menu'));
+            title.textContent = t('atelier.menu', 'Menu');
+            closeBtn.setAttribute('aria-label', t('atelier.closeMenuShort', 'Close menu'));
+            modeLbl.textContent = t('atelier.modeAndOptions', 'Mode & Options');
+            actLbl.textContent = t('atelier.controls', 'Controls');
+
+            for (var tIdx = 0; tIdx < tracked.length; tIdx++) {
+                var rec = tracked[tIdx];
+                if (!rec || !rec.el) continue;
+                if (rec.slot === 'action' && (rec.el.dataset.atelierAutoLabel === '1' || rec.el.hasAttribute('data-menu-label-i18n'))) {
+                    rec.el.setAttribute('data-menu-label', getLabelForAction(rec.el));
+                }
+                if (rec.el.classList && rec.el.classList.contains('cg-music-control')) {
+                    var mb = rec.el.querySelector('.cg-icon-btn');
+                    if (mb) mb.setAttribute('data-menu-label', t('atelier.music', 'Music'));
+                }
+            }
+        }
+
+        if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+            window.CGI18n.onLangChange(function () {
+                syncWallpaperTitle();
+                syncMenuI18n();
+            });
+        }
 
         function setOpen(next) {
             isOpen = Boolean(next);
@@ -276,7 +341,7 @@
             backdrop.classList.toggle('open', isOpen);
             document.body.classList.toggle('atelier-menu-open', isOpen);
             burgerBtn.setAttribute('aria-expanded', String(isOpen));
-            burgerBtn.setAttribute('aria-label', isOpen ? 'Close game menu' : 'Open game menu');
+            burgerBtn.setAttribute('aria-label', isOpen ? t('atelier.closeMenu', 'Close game menu') : t('atelier.openMenu', 'Open game menu'));
             if (isOpen) {
                 var themePop = document.getElementById('cg-theme-popover');
                 if (themePop && themePop.classList.contains('open')) {

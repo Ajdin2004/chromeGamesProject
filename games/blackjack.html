@@ -10,6 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -140,41 +143,41 @@
 </head>
 <body data-cg-no-stars>
     <div id="game-container">
-        <canvas id="gameCanvas" aria-label="Blackjack table"></canvas>
+        <canvas id="gameCanvas" aria-label="Blackjack table" data-i18n-aria="blackjack.tableAria"></canvas>
     </div>
 
     <div class="cg-hud-tl" id="hud-tl">
-        <div class="cg-hud-pill" title="Your play-chip balance"><span>Chips</span><strong id="hud-chips">1,000</strong></div>
-        <div class="cg-hud-pill" title="Best balance"><span>Best</span><strong id="hud-best">1,000</strong></div>
+        <div class="cg-hud-pill" title="Your play-chip balance" data-i18n-title="blackjack.chipsTitle"><span data-i18n="blackjack.chips">Chips</span><strong id="hud-chips">1,000</strong></div>
+        <div class="cg-hud-pill" title="Best balance" data-i18n-title="blackjack.bestTitle"><span data-i18n="arcade.best">Best</span><strong id="hud-best">1,000</strong></div>
     </div>
     <div class="cg-topbar-actions" id="topbar-actions"></div>
 
-    <section class="controls" aria-label="Blackjack controls">
+    <section class="controls" aria-label="Blackjack controls" data-i18n-aria="blackjack.controlsAria">
         <div class="bet-row">
-            <button type="button" class="btn" id="bet-down" aria-label="Decrease bet">− Bet</button>
-            <div class="bet-display">Wager <strong id="bet-value">25</strong></div>
-            <button type="button" class="btn" id="bet-up" aria-label="Increase bet">+ Bet</button>
-            <button type="button" class="btn primary" id="deal-btn">Deal Hand</button>
-            <button type="button" class="btn" id="reset-btn" hidden>Reset Chips</button>
+            <button type="button" class="btn" id="bet-down" aria-label="Decrease bet" data-i18n="blackjack.betDown" data-i18n-aria="blackjack.betDownAria">− Bet</button>
+            <div class="bet-display"><span data-i18n="blackjack.wager">Wager</span> <strong id="bet-value">25</strong></div>
+            <button type="button" class="btn" id="bet-up" aria-label="Increase bet" data-i18n="blackjack.betUp" data-i18n-aria="blackjack.betUpAria">+ Bet</button>
+            <button type="button" class="btn primary" id="deal-btn" data-i18n="blackjack.dealHand">Deal Hand</button>
+            <button type="button" class="btn" id="reset-btn" hidden data-i18n="blackjack.resetChips">Reset Chips</button>
         </div>
         <div class="action-row">
-            <button type="button" class="btn" id="hit-btn" disabled>Hit</button>
-            <button type="button" class="btn" id="stand-btn" disabled>Stand</button>
-            <button type="button" class="btn" id="double-btn" disabled>Double</button>
+            <button type="button" class="btn" id="hit-btn" disabled data-i18n="blackjack.hit">Hit</button>
+            <button type="button" class="btn" id="stand-btn" disabled data-i18n="blackjack.stand">Stand</button>
+            <button type="button" class="btn" id="double-btn" disabled data-i18n="blackjack.double">Double</button>
         </div>
     </section>
 
     <div id="help-overlay" class="cg-overlay" aria-hidden="true">
         <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> How to Play Blackjack</div>
-            <p class="cg-card-sub">Try to beat the dealer without going over 21. These are play chips only; no real money is involved.</p>
+            <div class="cg-card-title" data-i18n-html="blackjack.helpTitle"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> How to Play Blackjack</div>
+            <p class="cg-card-sub" data-i18n="blackjack.helpSub">Try to beat the dealer without going over 21. These are play chips only; no real money is involved.</p>
             <div class="cg-help-list">
-                <div><strong>Card values:</strong> Number cards count as shown, face cards are 10, and Aces count as 1 or 11.</div>
-                <div><strong>Hit:</strong> Take another card. <strong>Stand:</strong> Keep your hand and let the dealer play.</div>
-                <div><strong>Double:</strong> Double your wager, take exactly one more card, then stand. Available on your first two cards.</div>
-                <div><strong>Blackjack:</strong> An Ace and a 10-value card on the deal pays 3:2. The dealer stands on all 17s.</div>
+                <div data-i18n-html="blackjack.helpRule1"><strong>Card values:</strong> Number cards count as shown, face cards are 10, and Aces count as 1 or 11.</div>
+                <div data-i18n-html="blackjack.helpRule2"><strong>Hit:</strong> Take another card. <strong>Stand:</strong> Keep your hand and let the dealer play.</div>
+                <div data-i18n-html="blackjack.helpRule3"><strong>Double:</strong> Double your wager, take exactly one more card, then stand. Available on your first two cards.</div>
+                <div data-i18n-html="blackjack.helpRule4"><strong>Blackjack:</strong> An Ace and a 10-value card on the deal pays 3:2. The dealer stands on all 17s.</div>
             </div>
-            <div class="cg-btn-row"><button type="button" class="cg-btn-primary" id="help-close-btn">Back to Table</button></div>
+            <div class="cg-btn-row"><button type="button" class="cg-btn-primary" id="help-close-btn" data-i18n="blackjack.backToTable">Back to Table</button></div>
         </div>
     </div>
 

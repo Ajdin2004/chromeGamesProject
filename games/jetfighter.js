@@ -10,6 +10,63 @@ const motionOn = () => !theme || theme.motion === 'on';
 const isMuted = () => (window.CG ? window.CG.isMuted() : false);
 const playSfx = (name, opts) => { if (window.CG) window.CG.sfx(name, opts); };
 
+// ----- I18N HELPERS -----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    let out = fallback !== undefined ? String(fallback) : String(key);
+    if (params && typeof params === 'object') {
+        out = out.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    }
+    return out;
+}
+
+function isBs() {
+    return Boolean(window.CGI18n && typeof window.CGI18n.getLang === 'function' && window.CGI18n.getLang() === 'bs');
+}
+
+function fmtNum(n) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return String(n);
+}
+
+function pluralBasesAcc(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} BASE',
+            enOther: '{n} BASES',
+            one: t('jetfighter.baseAcc.one', '{n} BASE'),
+            few: t('jetfighter.baseAcc.few', '{n} BASES'),
+            other: t('jetfighter.baseAcc.other', '{n} BASES')
+        });
+    }
+    return `${n} ${n === 1 ? 'BASE' : 'BASES'}`;
+}
+
+function pluralBasesNom(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} BASE',
+            enOther: '{n} BASES',
+            one: t('jetfighter.baseNom.one', '{n} BASE'),
+            few: t('jetfighter.baseNom.few', '{n} BASES'),
+            other: t('jetfighter.baseNom.other', '{n} BASES')
+        });
+    }
+    return `${n} ${n === 1 ? 'BASE' : 'BASES'}`;
+}
+
+function getAirframeRole(key, s) {
+    return t(`jetfighter.role.${key}`, s.role);
+}
+
+function getBadgeLabel(b) {
+    return t(`jetfighter.badge.${b.id}`, b.label);
+}
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('gameWrapper');
@@ -156,6 +213,7 @@ let explosions = [], decals = [];
 let mapCoast = [], mapRiver = [], mapRoads = [], mapIslands = [];
 let minimapCanvas = null;
 let waveMission = '';
+let bannerSpec = null;
 let keys = {}, frame = 0, spawnTimer = 0, waveTimer = 0, banner = '', bannerTimer = 0, shake = 0, lastLock = null, warningTick = 0, radarTick = 0, radarSpike = false;
 
 // Missile regen: slow at first, every destroyed enemy base shortens the cycle
@@ -376,14 +434,50 @@ function safeLocation(min = 1000, landOnly = false) {
 }
 
 function getWaveConfig(w) {
-    if (w === 1) return { title: 'AIR PATROL', bases: 0, fighters: 3, aces: 0, obj: 'INTERCEPT 3 ENEMY FIGHTERS' };
-    if (w === 2) return { title: 'FIRST OUTPOST', bases: 1, fighters: 3, aces: 0, obj: 'DESTROY 1 ENEMY BASE & ESCORTS' };
-    if (w === 3) return { title: 'FORWARD ASSAULT', bases: 2, fighters: 4, aces: 0, obj: 'DESTROY 2 ENEMY BASES' };
-    if (w === 4) return { title: 'ACE INTERCEPT', bases: 2, fighters: 4, aces: 1, obj: 'DESTROY 2 BASES & ACE LEADER' };
+    if (w === 1) return { key: '1', title: 'AIR PATROL', bases: 0, fighters: 3, aces: 0, obj: 'INTERCEPT 3 ENEMY FIGHTERS' };
+    if (w === 2) return { key: '2', title: 'FIRST OUTPOST', bases: 1, fighters: 3, aces: 0, obj: 'DESTROY 1 ENEMY BASE & ESCORTS' };
+    if (w === 3) return { key: '3', title: 'FORWARD ASSAULT', bases: 2, fighters: 4, aces: 0, obj: 'DESTROY 2 ENEMY BASES' };
+    if (w === 4) return { key: '4', title: 'ACE INTERCEPT', bases: 2, fighters: 4, aces: 1, obj: 'DESTROY 2 BASES & ACE LEADER' };
     const bCount = Math.min(6, Math.floor((w + 1) / 2));
     const fCount = Math.min(8, 2 + Math.floor(w * 0.75));
     const aCount = Math.min(3, Math.floor((w - 2) / 2));
-    return { title: `THEATER ESCALATION`, bases: bCount, fighters: fCount, aces: aCount, obj: `DESTROY ${bCount} BASES & ESCORTS` };
+    return { key: 'escalate', title: 'THEATER ESCALATION', bases: bCount, fighters: fCount, aces: aCount, obj: `DESTROY ${bCount} BASES & ESCORTS` };
+}
+
+function getLocalizedWaveText(cfg) {
+    if (cfg.key === 'escalate') {
+        const basesStr = pluralBasesAcc(cfg.bases);
+        return {
+            title: t('jetfighter.wave.escalate.title', cfg.title),
+            obj: t('jetfighter.wave.escalate.obj', 'DESTROY {bases} & ESCORTS', { bases: basesStr })
+        };
+    }
+    return {
+        title: t(`jetfighter.wave.${cfg.key}.title`, cfg.title),
+        obj: t(`jetfighter.wave.${cfg.key}.obj`, cfg.obj)
+    };
+}
+
+function getActiveBannerText() {
+    if (!bannerSpec) return banner;
+    if (bannerSpec.type === 'wave') {
+        const loc = getLocalizedWaveText(bannerSpec.cfg);
+        return t('jetfighter.banner.wave', 'WAVE {wave}: {title} — {obj}', {
+            wave: bannerSpec.wave,
+            title: loc.title,
+            obj: loc.obj
+        });
+    }
+    if (bannerSpec.type === 'resupplied') {
+        return t('jetfighter.banner.resupplied', 'RESUPPLIED');
+    }
+    if (bannerSpec.type === 'waveClear') {
+        return t('jetfighter.banner.waveClear', 'WAVE {wave} CLEAR  +{bonus}', {
+            wave: bannerSpec.wave,
+            bonus: fmtNum(bannerSpec.bonus)
+        });
+    }
+    return banner;
 }
 
 function spawnBase() {
@@ -437,7 +531,8 @@ function beginWave(first = false) {
 
     spawnTimer = Math.max(160, 420 - wave * 18);
     waveMission = cfg.obj;
-    banner = `WAVE ${wave}: ${cfg.title} — ${cfg.obj}`;
+    bannerSpec = { type: 'wave', wave, cfg };
+    banner = getActiveBannerText();
     bannerTimer = 210; waveTimer = 0;
 }
 
@@ -467,7 +562,13 @@ function damage(o, n, weapon = 'cannon') {
         score += Math.round(pts); kills++;
         floatTexts.push({ x: o.x, y: o.y, text: `+${Math.round(pts)}`, life: 60, color: o.ace ? '#ff9f43' : '#67e8f9' });
         if (combo >= 2) {
-            const medal = combo >= 8 ? 'GODLIKE' : combo >= 5 ? 'ACE STREAK' : combo >= 3 ? 'TRIPLE KILL' : 'DOUBLE KILL';
+            const medal = combo >= 8
+                ? t('jetfighter.float.godlike', 'GODLIKE')
+                : combo >= 5
+                    ? t('jetfighter.float.aceStreak', 'ACE STREAK')
+                    : combo >= 3
+                        ? t('jetfighter.float.tripleKill', 'TRIPLE KILL')
+                        : t('jetfighter.float.doubleKill', 'DOUBLE KILL');
             floatTexts.push({ x: o.x, y: o.y + 18, text: `${combo}x ${medal}`, life: 54, color: '#facc15' });
             playSfx('combo', { step: Math.max(0, combo - 2) });
         }
@@ -480,7 +581,7 @@ function damage(o, n, weapon = 'cannon') {
         if (motionOn()) shake = Math.max(shake, 14);
         crates.push({ x: o.x, y: o.y, r: 16, life: 1800 });
         floatTexts.push({ x: o.x, y: o.y, text: `+500`, life: 75, color: '#fbbf24' });
-        floatTexts.push({ x: o.x, y: o.y + 26, text: `MSL REGEN ${(missileRegenInterval() / 60).toFixed(1)}s`, life: 75, color: '#67e8f9' });
+        floatTexts.push({ x: o.x, y: o.y + 26, text: t('jetfighter.float.mslRegen', 'MSL REGEN {sec}s', { sec: (missileRegenInterval() / 60).toFixed(1) }), life: 75, color: '#67e8f9' });
         playSfx('score');
     }
     saveBest();
@@ -595,7 +696,7 @@ function deployFlares(a) {
         }
     });
     if (a === player) {
-        floatTexts.push({ x: player.x, y: player.y - 26, text: 'FLARES OUT', life: 36, color: '#fef08a' });
+        floatTexts.push({ x: player.x, y: player.y - 26, text: t('jetfighter.float.flaresOut', 'FLARES OUT'), life: 36, color: '#fef08a' });
     }
 }
 
@@ -818,8 +919,8 @@ function updateWorld() {
             player.missiles = Math.min(s.missiles, player.missiles + 3);
             player.flares = Math.min(s.flares, player.flares + 4);
             player.hp = Math.min(player.maxHp, player.hp + 45);
-            c.life = 0; Sound.pickup(); banner = 'RESUPPLIED'; bannerTimer = 90;
-            floatTexts.push({ x: player.x, y: player.y, text: `ARMED`, life: 60, color: '#34d399' });
+            c.life = 0; Sound.pickup(); bannerSpec = { type: 'resupplied' }; banner = getActiveBannerText(); bannerTimer = 90;
+            floatTexts.push({ x: player.x, y: player.y, text: t('jetfighter.float.armed', 'ARMED'), life: 60, color: '#34d399' });
         }
     });
     crates = crates.filter(c => c.life > 0);
@@ -844,7 +945,8 @@ function updateWorld() {
     if (player.hp <= 0) { state = 'gameover'; saveBest(); Sound.boom(.55); }
     
     if (!bases.length && !enemies.length && !waveTimer) {
-        score += 300 * wave; saveBest(); waveTimer = 180; banner = `WAVE ${wave} CLEAR  +${300 * wave}`; bannerTimer = 180; Sound.wave();
+        const waveBonus = 300 * wave;
+        score += waveBonus; saveBest(); waveTimer = 180; bannerSpec = { type: 'waveClear', wave, bonus: waveBonus }; banner = getActiveBannerText(); bannerTimer = 180; Sound.wave();
     }
     
     if (waveTimer > 0 && !--waveTimer) { wave++; beginWave(); }
@@ -1436,7 +1538,7 @@ function drawFriendlyAirfield() {
     ctx.strokeStyle = '#f1f5d8'; ctx.lineWidth = 3; ctx.setLineDash([18, 16]);
     ctx.beginPath(); ctx.moveTo(-165, 0); ctx.lineTo(165, 0); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#2563eb'; ctx.fillRect(-130, 50, 90, 55); ctx.fillRect(10, 50, 95, 55);
-    ctx.fillStyle = '#dbeafe'; ctx.font = '800 16px Outfit'; ctx.textAlign = 'center'; ctx.fillText('FRIENDLY AIRFIELD  •  REPAIR & REARM', 0, 130);
+    ctx.fillStyle = '#dbeafe'; ctx.font = '800 16px Outfit, Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t('jetfighter.world.friendlyAirfield', 'FRIENDLY AIRFIELD  •  REPAIR & REARM'), 0, 130, 360);
     ctx.restore();
 }
 
@@ -1515,7 +1617,7 @@ function drawObjects() {
         ctx.globalAlpha = 1;
     });
     
-    enemies.filter(visible).forEach(e => { drawJet(e, e.ace ? 1.12 : 1); drawBar(e.x - 22, e.y - (e.ace ? 39 : 34), 44, 4, e.hp / e.maxHp, e.ace ? '#f59e0b' : '#ef4444'); if(e.ace){ctx.fillStyle='#fbbf24';ctx.font='800 10px Outfit';ctx.textAlign='center';ctx.fillText('ACE',e.x,e.y-47);}});
+    enemies.filter(visible).forEach(e => { drawJet(e, e.ace ? 1.12 : 1); drawBar(e.x - 22, e.y - (e.ace ? 39 : 34), 44, 4, e.hp / e.maxHp, e.ace ? '#f59e0b' : '#ef4444'); if(e.ace){ctx.fillStyle='#fbbf24';ctx.font='800 10px Outfit, Inter, sans-serif';ctx.textAlign='center';ctx.fillText(t('jetfighter.world.aceTag', 'ACE'),e.x,e.y-47);}});
     drawJet(player);
     
     // explosion fireballs + shockwave rings (drawn over everything for impact)
@@ -1541,7 +1643,8 @@ function drawObjects() {
     floatTexts.filter(visible).forEach(t => {
         ctx.fillStyle = t.color;
         ctx.globalAlpha = clamp(t.life / 30, 0, 1);
-        ctx.font = '800 22px Outfit';
+        ctx.font = '800 22px Outfit, Inter, sans-serif';
+        ctx.textAlign = 'center';
         ctx.fillText(t.text, t.x, t.y - (60 - t.life) * 0.7);
         ctx.globalAlpha = 1;
     });
@@ -1579,9 +1682,9 @@ function drawEdgePointer(worldObj, color, label) {
     ctx.restore();
 
     ctx.fillStyle = color;
-    ctx.font = '800 10px Outfit';
+    ctx.font = '800 10px Outfit, Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${label} ${km}`, ex - cos * 22, ey - sin * 18);
+    ctx.fillText(`${label} ${km}`, ex - cos * 22, ey - sin * 18, 72);
 }
 
 function drawHUD() {
@@ -1610,22 +1713,26 @@ function drawHUD() {
     const topPanelY = compact ? 56 : 62;
     const topPanelW = compact ? Math.min(182, Math.max(146, Math.floor(W * 0.46))) : 258;
     const topPanelH = compact ? (shortLandscape ? 92 : 104) : 124;
-    const barX = compact ? 54 : 74;
-    const barW = compact ? Math.max(76, topPanelW - 56) : 180;
+    const barX = compact ? (isBs() ? 66 : 54) : 74;
+    const barW = compact ? Math.max(66, topPanelW - (barX - 12) - 10) : 180;
     panel(12, topPanelY, topPanelW, topPanelH);
     ctx.fillStyle = hudInk; ctx.font = compact ? '800 12px Inter, sans-serif' : '800 14px Inter, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(s.name, 22, topPanelY + 16);
-    ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillText('HULL', 22, topPanelY + 37);
+    ctx.fillText(s.name, 22, topPanelY + 16, topPanelW - 20);
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(t('jetfighter.hud.hull', 'HULL'), 22, topPanelY + 37, barX - 24);
 
     const hp = player.hp / player.maxHp, hue = hp * 120;
     drawBar(barX, topPanelY + 32, barW, 9, hp, `hsl(${hue} 85% 48%)`);
-    ctx.fillStyle = hudInk; ctx.fillText('AB', 22, topPanelY + 57);
+    ctx.fillStyle = hudInk; ctx.fillText(t('jetfighter.hud.fuel', 'AB'), 22, topPanelY + 57, barX - 24);
     drawBar(barX, topPanelY + 52, barW, 7, player.boost / 100, ui.afterburner ? '#fb923c' : theme.accent);
     ctx.fillStyle = hudMuted;
-    ctx.fillText(`THR ${Math.round(player.throttle * 100)}%  ${Math.round(player.speed * 115)} KTS`, 22, topPanelY + (shortLandscape ? 75 : 78));
+    ctx.fillText(
+        t('jetfighter.hud.thrSpeed', 'THR {thr}%  {kts} KTS', { thr: Math.round(player.throttle * 100), kts: Math.round(player.speed * 115) }),
+        22, topPanelY + (shortLandscape ? 75 : 78), topPanelW - 20
+    );
     if (ui.rtbActive) {
         ctx.fillStyle = '#22c55e'; ctx.font = '800 10px "JetBrains Mono", monospace';
-        ctx.fillText('● RTB: REPAIR & REARM', 22, topPanelY + (shortLandscape ? 88 : 95));
+        ctx.fillText(t('jetfighter.hud.rtb', '● RTB: REPAIR & REARM'), 22, topPanelY + (shortLandscape ? 88 : 95), topPanelW - 20);
     }
 
     const weapW = compact ? Math.min(206, Math.max(168, W - 24)) : 270;
@@ -1635,8 +1742,8 @@ function drawHUD() {
     const weapY = weapCentered ? (H - weapH - 10) : (touchDevice ? (compact ? H - 182 : H - 100) : (H - (compact ? 78 : 86)));
     panel(weapX, weapY, weapW, weapH);
     ctx.fillStyle = hudInk; ctx.font = compact ? '700 11px "JetBrains Mono", monospace' : '700 13px "JetBrains Mono", monospace';
-    ctx.fillText(`MSL ${player.missiles}/${s.missiles} ${'◆'.repeat(player.missiles)}`, weapX + 10, weapY + 18);
-    ctx.fillText(`FLR ${player.flares}/${s.flares} • Q`, weapX + 10, weapY + 44);
+    ctx.fillText(`${t('jetfighter.hud.msl', 'MSL')} ${player.missiles}/${s.missiles} ${'◆'.repeat(player.missiles)}`, weapX + 10, weapY + 18, weapW - 20);
+    ctx.fillText(`${t('jetfighter.hud.flr', 'FLR')} ${player.flares}/${s.flares} • Q`, weapX + 10, weapY + 44, weapW - 20);
     const regenInterval = missileRegenInterval();
     const reloading = player.missiles < s.missiles;
     const regenPct = reloading ? clamp(player.missileRegen / regenInterval, 0, 1) : 1;
@@ -1645,7 +1752,7 @@ function drawHUD() {
     ctx.fillStyle = theme.isLight ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.15)'; ctx.fillRect(weapX + 10, regenY, regenBarW, 4);
     ctx.fillStyle = reloading ? theme.accent : '#22c55e'; ctx.fillRect(weapX + 10, regenY, regenBarW * regenPct, 4);
     ctx.fillStyle = hudMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillText(reloading ? `${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : 'FULL', weapX + 18 + regenBarW, regenY + 2);
+    ctx.fillText(reloading ? `${Math.ceil((regenInterval - player.missileRegen) / 60)}s` : t('jetfighter.hud.full', 'FULL'), weapX + 18 + regenBarW, regenY + 2, Math.max(24, weapW - regenBarW - 24));
 
     // Top-left compact score pill on canvas above telemetry on desktop, or top-center
     const scoreX = compact ? 12 : W / 2;
@@ -1654,27 +1761,27 @@ function drawHUD() {
     if (compact) {
         panel(12, 12, 186, 40);
         ctx.fillStyle = hudInk; ctx.font = '800 12px "JetBrains Mono", monospace';
-        ctx.fillText(`SCR ${score}  HI ${highScore}`, 20, 24);
+        ctx.fillText(t('jetfighter.hud.compactScore', 'SCR {score}  HI {best}', { score: fmtNum(score), best: fmtNum(highScore) }), 20, 24, 170);
         ctx.fillStyle = hudMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillText(`W${wave} • ${enemies.length} AIR • ${bases.length} BASE`, 20, 41);
+        ctx.fillText(t('jetfighter.hud.compactWave', 'W{wave} • {air} AIR • {bases}', { wave, air: enemies.length, bases: pluralBasesNom(bases.length) }), 20, 41, 170);
     } else {
         ctx.fillStyle = '#fff'; ctx.font = '800 16px "JetBrains Mono", monospace';
-        ctx.fillText(`SCORE ${score}   BEST ${highScore}`, scoreX, 24);
+        ctx.fillText(t('jetfighter.hud.desktopScore', 'SCORE {score}   BEST {best}', { score: fmtNum(score), best: fmtNum(highScore) }), scoreX, 24);
         ctx.fillStyle = '#cfe8f0'; ctx.font = '700 13px "JetBrains Mono", monospace';
-        ctx.fillText(`WAVE ${wave}   ENEMIES ${enemies.length}   BASES ${bases.length}`, scoreX, 46);
+        ctx.fillText(t('jetfighter.hud.desktopWave', 'WAVE {wave}   ENEMIES {air}   BASES {bases}', { wave, air: enemies.length, bases: bases.length }), scoreX, 46);
     }
     if (combo >= 2) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#facc15'; ctx.font = '800 13px "JetBrains Mono", monospace';
-        ctx.fillText(`${combo}x COMBO`, W / 2, compact ? 74 : 66);
+        ctx.fillText(t('jetfighter.hud.combo', '{combo}x COMBO', { combo }), W / 2, compact ? 74 : 66);
     }
 
     // Off-screen tactical directional indicators
-    bases.forEach(b => drawEdgePointer(b, '#ef4444', 'BASE'));
+    bases.forEach(b => drawEdgePointer(b, '#ef4444', t('jetfighter.edge.base', 'BASE')));
     enemies.slice().sort((a, b) => dist(a, player) - dist(b, player)).slice(0, 3)
-        .forEach(e => drawEdgePointer(e, e.ace ? '#fbbf24' : '#fb923c', e.ace ? 'ACE' : 'BOGEY'));
+        .forEach(e => drawEdgePointer(e, e.ace ? '#fbbf24' : '#fb923c', e.ace ? t('jetfighter.edge.ace', 'ACE') : t('jetfighter.edge.bogey', 'BOGEY')));
     if (player.hp < player.maxHp * .65 || player.missiles === 0) {
-        drawEdgePointer(friendlyAirfield, '#34d399', 'HOME');
+        drawEdgePointer(friendlyAirfield, '#34d399', t('jetfighter.edge.home', 'HOME'));
     }
 
     drawMinimap();
@@ -1716,13 +1823,13 @@ function drawHUD() {
         ctx.strokeRect(sx - 25, sy - 25, 50, 50);
         ctx.fillStyle = ready ? '#facc15' : '#94a3b8'; ctx.font = '800 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(ready ? 'LOCK [E]' : 'RELOADING', sx, sy - 35);
+        ctx.fillText(ready ? t('jetfighter.hud.lockReady', 'LOCK [E]') : t('jetfighter.hud.reloading', 'RELOADING'), sx, sy - 35);
     }
 
     if (inbound.length) {
         ctx.textAlign = 'center';
         ctx.fillStyle = frame % 24 < 12 ? '#ef4444' : '#fff'; ctx.font = compact ? '800 15px "JetBrains Mono", monospace' : '800 20px "JetBrains Mono", monospace';
-        ctx.fillText('⚠ MISSILE INBOUND [Q] FLARES ⚠', W / 2, compact ? 182 : 84);
+        ctx.fillText(t('jetfighter.hud.missileWarn', '⚠ MISSILE INBOUND [Q] FLARES ⚠'), W / 2, compact ? 182 : 84, W - 24);
         const m = inbound.sort((a, b) => dist(a, player) - dist(b, player))[0];
         const a = Math.atan2(m.y - player.y, m.x - player.x);
         ctx.save(); ctx.translate(W / 2 + Math.cos(a) * Math.min(W, H) * .32, H / 2 + Math.sin(a) * Math.min(W, H) * .32); ctx.rotate(a);
@@ -1730,15 +1837,16 @@ function drawHUD() {
     } else if (radarSpike) {
         ctx.textAlign = 'center';
         ctx.fillStyle = frame % 24 < 12 ? '#f59e0b' : '#fff'; ctx.font = '800 14px "JetBrains Mono", monospace';
-        ctx.fillText('⚠ ENEMY ON YOUR SIX', W / 2, compact ? 182 : 84);
+        ctx.fillText(t('jetfighter.hud.sixWarn', '⚠ ENEMY ON YOUR SIX'), W / 2, compact ? 182 : 84, W - 24);
     }
 
     if (bannerTimer) {
+        const bannerText = getActiveBannerText();
         ctx.textAlign = 'center';
         ctx.globalAlpha = Math.min(1, bannerTimer / 30);
-        const bw = Math.min(W - 28, Math.max(280, banner.length * 12));
+        const bw = Math.min(W - 28, Math.max(280, bannerText.length * 12));
         panel(W / 2 - bw / 2, H * .22 - 28, bw, 56);
-        ctx.fillStyle = hudInk; ctx.font = compact ? '800 14px Inter, sans-serif' : '800 19px Inter, sans-serif'; ctx.fillText(banner, W / 2, H * .22);
+        ctx.fillStyle = hudInk; ctx.font = compact ? '800 14px Inter, sans-serif' : '800 19px Inter, sans-serif'; ctx.fillText(bannerText, W / 2, H * .22, bw - 20);
         ctx.globalAlpha = 1;
     }
 
@@ -1768,16 +1876,16 @@ function drawMinimap() {
     ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ui.radarSweep) * (mw - 10) * .45, ry + Math.sin(ui.radarSweep) * (mh - 10) * .45); ctx.stroke();
     ctx.fillStyle = '#67e8f9'; ctx.beginPath(); ctx.arc(px(player.x), py(player.y), 4, 0, TAU); ctx.fill(); ctx.restore();
     ctx.fillStyle = theme.ink; ctx.font = '800 9px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
-    ctx.fillText('RADAR', x + 10, y + 14);
+    ctx.fillText(t('jetfighter.hud.radar', 'RADAR'), x + 10, y + 14);
 }
 
 function touchBtnLayout() {
     const stickX = Math.min(84, W * 0.2);
     const stickY = H - 78;
-    const gun = { label: 'GUN', x: W - 56, y: H - 64, r: 34 };
-    const msl = { label: 'MSL', x: W - 132, y: H - 104, r: 28 };
-    const flr = { label: 'FLR', x: W - 132, y: H - 44, r: 26 };
-    const ab  = { label: 'AB',  x: W - 56, y: H - 134, r: 26 };
+    const gun = { id: 'gun', label: t('jetfighter.touch.gun', 'GUN'), x: W - 56, y: H - 64, r: 34 };
+    const msl = { id: 'msl', label: t('jetfighter.touch.msl', 'MSL'), x: W - 132, y: H - 104, r: 28 };
+    const flr = { id: 'flr', label: t('jetfighter.touch.flr', 'FLR'), x: W - 132, y: H - 44, r: 26 };
+    const ab  = { id: 'ab',  label: t('jetfighter.touch.ab', 'AB'),   x: W - 56, y: H - 134, r: 26 };
     return { stickX, stickY, buttons: [gun, msl, flr, ab] };
 }
 
@@ -1789,13 +1897,14 @@ function drawTouch() {
     ctx.beginPath(); ctx.arc(lay.stickX + clamp(touch.dx, -32, 32), lay.stickY + clamp(touch.dy, -32, 32), 18, 0, TAU); ctx.fill();
 
     lay.buttons.forEach(b => {
-        ctx.strokeStyle = b.label === 'AB' ? '#f59e0b' : theme.accent;
+        const isAb = b.id === 'ab';
+        ctx.strokeStyle = isAb ? '#f59e0b' : theme.accent;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.stroke();
-        ctx.fillStyle = b.label === 'AB' ? 'rgba(251,191,36,.28)' : 'rgba(15,23,42,.62)';
+        ctx.fillStyle = isAb ? 'rgba(251,191,36,.28)' : 'rgba(15,23,42,.62)';
         ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = '800 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
-        ctx.fillText(b.label, b.x, b.y);
+        ctx.fillText(b.label, b.x, b.y, b.r * 1.7);
     });
 }
 
@@ -1839,7 +1948,7 @@ function drawSelect() {
     ctx.fillText('JET FIGHTER', W / 2, W < 540 ? 64 : 80);
     ctx.font = '700 12px "JetBrains Mono", monospace';
     ctx.fillStyle = theme.inkMuted;
-    ctx.fillText(`SELECT AIRFRAME  •  BEST ${highScore}  •  COMBO ${bestCombo}x`, W / 2, W < 540 ? 94 : 114);
+    ctx.fillText(t('jetfighter.select.sub', 'SELECT AIRFRAME  •  BEST {best}  •  COMBO {combo}x', { best: fmtNum(highScore), combo: bestCombo }), W / 2, W < 540 ? 94 : 114, W - 24);
 
     const lay = selectLayout();
 
@@ -1848,6 +1957,7 @@ function drawSelect() {
         const y = lay.stacked ? lay.y + i * (lay.cardH + lay.gap) : lay.y;
         const w = lay.cardW;
         const h = lay.cardH;
+        const roleLabel = getAirframeRole(k, s);
 
         panel(x, y, w, h);
         if (k === selected) {
@@ -1870,15 +1980,15 @@ function drawSelect() {
             ctx.textAlign = 'left';
             ctx.fillStyle = theme.ink;
             ctx.font = '800 14px Inter, sans-serif';
-            ctx.fillText(`${i + 1}. ${s.name}`, tx, y + 22);
+            ctx.fillText(`${i + 1}. ${s.name}`, tx, y + 22, bw);
             ctx.fillStyle = s.color;
             ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.fillText(`${s.role} • ${s.missiles} MSL`, tx, y + 38);
+            ctx.fillText(t('jetfighter.select.roleMsl', '{role} • {msl} MSL', { role: roleLabel, msl: s.missiles }), tx, y + 38, bw);
 
             ctx.fillStyle = theme.inkMuted; ctx.font = '700 9px "JetBrains Mono", monospace';
-            ctx.fillText('SPD', tx, y + 58); drawStatBar(tx + 34, y + 55, bw - 34, s.speed / 9.5, s.color);
-            ctx.fillText('AGI', tx, y + 74); drawStatBar(tx + 34, y + 71, bw - 34, s.turn / 0.1, s.color);
-            ctx.fillText('HUL', tx, y + 90); drawStatBar(tx + 34, y + 87, bw - 34, s.hp / 160, s.color);
+            ctx.fillText(t('jetfighter.select.spd', 'SPD'), tx, y + 58, 30); drawStatBar(tx + 34, y + 55, bw - 34, s.speed / 9.5, s.color);
+            ctx.fillText(t('jetfighter.select.agi', 'AGI'), tx, y + 74, 30); drawStatBar(tx + 34, y + 71, bw - 34, s.turn / 0.1, s.color);
+            ctx.fillText(t('jetfighter.select.hul', 'HUL'), tx, y + 90, 30); drawStatBar(tx + 34, y + 87, bw - 34, s.hp / 160, s.color);
         } else {
             const previewJet = {
                 type: k, x: x + w / 2, y: y + (lay.compact ? 64 : 88),
@@ -1890,54 +2000,61 @@ function drawSelect() {
 
             ctx.textAlign = 'center';
             ctx.fillStyle = theme.ink; ctx.font = '800 17px Inter, sans-serif';
-            ctx.fillText(`${i + 1}  ${s.name}`, x + w / 2, y + (lay.compact ? 130 : 162));
+            ctx.fillText(`${i + 1}  ${s.name}`, x + w / 2, y + (lay.compact ? 130 : 162), w - 20);
             ctx.fillStyle = s.color; ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.fillText(s.role, x + w / 2, y + (lay.compact ? 148 : 182));
+            ctx.fillText(roleLabel, x + w / 2, y + (lay.compact ? 148 : 182), w - 20);
 
             const bx = x + 20;
             const bw = w - 40;
             ctx.textAlign = 'left';
             ctx.fillStyle = theme.inkMuted; ctx.font = '700 10px "JetBrains Mono", monospace';
             const barBaseY = y + (lay.compact ? 168 : 206);
-            ctx.fillText(`SPD ${Math.round(s.speed * 115)}`, bx, barBaseY);
+            ctx.fillText(`${t('jetfighter.select.spd', 'SPD')} ${Math.round(s.speed * 115)}`, bx, barBaseY, bw);
             drawStatBar(bx, barBaseY + 12, bw, s.speed / 9.5, s.color);
-            ctx.fillText(`AGI ${Math.round(s.turn * 1600)}`, bx, barBaseY + 28);
+            ctx.fillText(`${t('jetfighter.select.agi', 'AGI')} ${Math.round(s.turn * 1600)}`, bx, barBaseY + 28, bw);
             drawStatBar(bx, barBaseY + 40, bw, s.turn / 0.1, s.color);
-            ctx.fillText(`HULL ${s.hp} • ${s.missiles} MSL`, bx, barBaseY + 56);
+            ctx.fillText(t('jetfighter.select.hullMsl', 'HULL {hp} • {msl} MSL', { hp: s.hp, msl: s.missiles }), bx, barBaseY + 56, bw);
             drawStatBar(bx, barBaseY + 68, bw, s.hp / 160, s.color);
         }
     });
 
     // Unlocked Ace Badges row
     const badgeY = lay.stacked ? (lay.y + 3 * (lay.cardH + lay.gap) + 18) : (lay.y + lay.cardH + 26);
-    const unlockedList = ACE_BADGES.filter(b => b.check(badgeProgress)).map(b => `★ ${b.label}`);
+    const unlockedList = ACE_BADGES.filter(b => b.check(badgeProgress)).map(b => `★ ${getBadgeLabel(b)}`);
     ctx.textAlign = 'center';
     ctx.font = '700 11px "JetBrains Mono", monospace';
     ctx.fillStyle = unlockedList.length ? theme.accent : theme.inkMuted;
-    ctx.fillText(unlockedList.length ? unlockedList.join('   ') : 'BADGES: SCORE KILLS & DESTROY BASES TO UNLOCK', W / 2, badgeY);
+    ctx.fillText(
+        unlockedList.length ? unlockedList.join('   ') : t('jetfighter.badge.empty', 'BADGES: SCORE KILLS & DESTROY BASES TO UNLOCK'),
+        W / 2, badgeY, W - 28
+    );
 
     ctx.fillStyle = theme.ink;
     ctx.font = '800 14px Inter, sans-serif';
-    ctx.fillText('PRESS SPACE / ENTER OR TAP AIRFRAME TO DEPLOY', W / 2, H - 46);
+    ctx.fillText(t('jetfighter.select.deploy', 'PRESS SPACE / ENTER OR TAP AIRFRAME TO DEPLOY'), W / 2, H - 46, W - 28);
     ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.fillStyle = theme.inkMuted;
-    ctx.fillText('WASD Fly • Space Gun • E Missile • Q Flare • Shift AB • P Pause', W / 2, H - 22);
+    ctx.fillText(t('jetfighter.select.controls', 'WASD Fly • Space Gun • E Missile • Q Flare • Shift AB • P Pause'), W / 2, H - 22, W - 28);
 }
 
 function drawGameOver() {
     ctx.fillStyle = 'rgba(2,8,12,.76)'; ctx.fillRect(0, 0, W, H);
     const pw = Math.min(420, W - 28);
+    const maxTxt = pw - 28;
     panel(W / 2 - pw / 2, H / 2 - 165, pw, 330);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444'; ctx.font = '700 30px "Inknut Antiqua", Georgia, serif'; ctx.fillText('AIRCRAFT LOST', W / 2, H / 2 - 108);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444'; ctx.font = '700 30px "Inknut Antiqua", Georgia, serif';
+    ctx.fillText(t('jetfighter.go.title', 'AIRCRAFT LOST'), W / 2, H / 2 - 108, maxTxt);
 
-    ctx.fillStyle = theme.ink; ctx.font = '800 22px "JetBrains Mono", monospace'; ctx.fillText(`SCORE  ${score}`, W / 2, H / 2 - 52);
+    ctx.fillStyle = theme.ink; ctx.font = '800 22px "JetBrains Mono", monospace';
+    ctx.fillText(t('jetfighter.go.score', 'SCORE  {score}', { score: fmtNum(score) }), W / 2, H / 2 - 52, maxTxt);
     ctx.font = '600 15px Inter, sans-serif';
-    ctx.fillText(`WAVE REACHED  ${wave}`, W / 2, H / 2 - 8);
-    ctx.fillText(`KILLS  ${kills}  •  BASES  ${basesDestroyed}  •  BEST COMBO  ${bestCombo}x`, W / 2, H / 2 + 26);
-    ctx.fillText(`TRAVEL  ${Math.round(distanceTravelled / 60)} KM`, W / 2, H / 2 + 60);
-    ctx.fillText(`BEST SCORE  ${highScore}`, W / 2, H / 2 + 94);
+    ctx.fillText(t('jetfighter.go.wave', 'WAVE REACHED  {wave}', { wave }), W / 2, H / 2 - 8, maxTxt);
+    ctx.fillText(t('jetfighter.go.stats', 'KILLS  {kills}  •  BASES  {bases}  •  BEST COMBO  {combo}x', { kills, bases: basesDestroyed, combo: bestCombo }), W / 2, H / 2 + 26, maxTxt);
+    ctx.fillText(t('jetfighter.go.travel', 'TRAVEL  {km} KM', { km: fmtNum(Math.round(distanceTravelled / 60)) }), W / 2, H / 2 + 60, maxTxt);
+    ctx.fillText(t('jetfighter.go.best', 'BEST SCORE  {best}', { best: fmtNum(highScore) }), W / 2, H / 2 + 94, maxTxt);
 
-    ctx.fillStyle = theme.accent; ctx.font = '800 14px Inter, sans-serif'; ctx.fillText('SPACE / TAP TO RETURN TO HANGAR', W / 2, H / 2 + 136);
+    ctx.fillStyle = theme.accent; ctx.font = '800 14px Inter, sans-serif';
+    ctx.fillText(t('jetfighter.go.return', 'SPACE / TAP TO RETURN TO HANGAR'), W / 2, H / 2 + 136, maxTxt);
 }
 
 function draw() {
@@ -2041,19 +2158,35 @@ document.getElementById('helpDoneBtn')?.addEventListener('click', () => document
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing' && !paused) setPaused(true); });
 addEventListener('blur', () => { if (state === 'playing' && !paused) setPaused(true); });
 
+function syncTopbarI18n() {
+    const specs = [
+        ['pauseBtn', 'jetfighter.topbar.pause', 'Pause (P)', 'jetfighter.topbar.pauseShort', 'Pause'],
+        ['helpBtn', 'jetfighter.topbar.help', 'Flight Manual & Controls', 'jetfighter.topbar.helpShort', 'Controls']
+    ];
+    specs.forEach(([id, titleKey, titleFb, shortKey, shortFb]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(titleKey, titleFb);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+        el.setAttribute('data-am-label-i18n', shortKey);
+        el.dataset.amLabel = t(shortKey, shortFb);
+    });
+}
+
 if (window.CG) {
     CG.mountActions({
         hubHref: '../index.html',
         extraButtons: [
             {
                 id: 'pauseBtn',
-                title: 'Pause (P)',
+                title: t('jetfighter.topbar.pause', 'Pause (P)'),
                 iconHtml: '<i class="fa-solid fa-pause"></i>',
                 onClick: () => setPaused(!paused)
             },
             {
                 id: 'helpBtn',
-                title: 'Flight Manual & Controls',
+                title: t('jetfighter.topbar.help', 'Flight Manual & Controls'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => {
                     const ov = document.getElementById('helpOverlay');
@@ -2065,5 +2198,13 @@ if (window.CG) {
             }
         ]
     });
+    syncTopbarI18n();
     CG.onThemeChange((nextTheme) => { theme = nextTheme; });
+}
+
+if (window.CGI18n) {
+    window.CGI18n.onLangChange(() => {
+        syncTopbarI18n();
+        if (bannerSpec) banner = getActiveBannerText();
+    });
 }

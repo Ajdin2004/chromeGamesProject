@@ -263,11 +263,41 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
+const GAME_ID = 'genshindle';
+const I18N = window.DleI18n;
+let dataLoaded = false;
+let lastToastState = { type: 'key', key: 'fandom.genshindle.loadingToast', fallback: 'Loading character data...', params: null };
+
+function setToast(key, fallback, params) {
+    lastToastState = { type: 'key', key, fallback, params: params || null };
+    if (toastEl) toastEl.textContent = I18N.t(key, fallback, params);
+}
+
+function setToastGuessesLeft(n) {
+    lastToastState = { type: 'guessesLeft', n };
+    if (toastEl) toastEl.textContent = I18N.guessesLeft(n);
+}
+
+function refreshToast() {
+    if (!toastEl || !lastToastState) return;
+    if (lastToastState.type === 'guessesLeft') {
+        toastEl.textContent = I18N.guessesLeft(lastToastState.n);
+    } else if (lastToastState.type === 'key') {
+        toastEl.textContent = I18N.t(lastToastState.key, lastToastState.fallback, lastToastState.params);
+    }
+}
+
 function buildShareText(won) {
     const lines = [];
-    const header = gameMode === 'endless'
-        ? `Genshindle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Genshindle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    const header = I18N.formatShareHeader({
+        gameName: 'Genshindle',
+        mode: gameMode,
+        dateStr: TODAY_DATE_STR,
+        round: endlessRound,
+        guesses: guessesHistory.length,
+        maxGuesses: MAX_GUESSES,
+        won
+    });
     lines.push(header);
     lines.push('');
     lines.push(...getEmojiGridRows());
@@ -294,11 +324,11 @@ async function shareResults(btn, won) {
         document.body.removeChild(textarea);
     }
     btn.classList.add('copied');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    btn.innerHTML = I18N.shareBtnHtml(true);
+    if (window.CG) window.CG.toast(I18N.t('fandom.toast.copied', 'Share grid copied to clipboard!'));
     setTimeout(() => {
         btn.classList.remove('copied');
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+        btn.innerHTML = I18N.shareBtnHtml(false);
     }, 2000);
 }
 
@@ -420,9 +450,9 @@ window.AtelierMedia.initMusic({
     audio: bgMusic,
     baseScale: 0.14,
     fallbackScale: 0.08,
-    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery character!"; },
-    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
-    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
+    onPlaying: () => { setToast('fandom.genshindle.dailyPrompt', "Guess today's mystery character!"); },
+    onBlocked: () => { setToast('fandom.toast.audioBlocked', 'Click anywhere on the page to enable audio.'); },
+    onError: () => { setToast('fandom.toast.musicError', 'Background music failed to load.'); }
 });
 
 // --- Stats Modal ---
@@ -462,16 +492,16 @@ function setGameMode(mode) {
         btnEndlessMode.classList.remove('active');
         endlessCounterEl.classList.remove('visible');
         if (countdownBar) countdownBar.style.display = 'flex';
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Guess today's mystery character!";
+        inputEl.placeholder = I18N.t('fandom.genshindle.placeholder', 'Enter character name...');
+        setToast('fandom.genshindle.dailyPrompt', "Guess today's mystery character!");
         resetToDaily();
     } else {
         btnEndlessMode.classList.add('active');
         btnDailyMode.classList.remove('active');
         endlessCounterEl.classList.add('visible');
         if (countdownBar) countdownBar.style.display = 'none';
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Endless mode! Guess the mystery character!";
+        inputEl.placeholder = I18N.t('fandom.genshindle.placeholder', 'Enter character name...');
+        setToast('fandom.genshindle.endlessPrompt', 'Endless mode! Guess the mystery character!');
         startEndlessRound();
     }
 }
@@ -501,7 +531,7 @@ function startEndlessRound() {
     resetBoard();
     TARGET_CHARACTER = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery character!`;
+    setToast('fandom.genshindle.endlessRound', 'Endless Round {round}! Guess the mystery character!', { round: endlessRound });
 }
 
 function resetToDaily() {
@@ -511,7 +541,7 @@ function resetToDaily() {
     TARGET_CHARACTER = CHARACTERS[seed % CHARACTERS.length];
     restoreProgress();
     if (!gameOver) {
-        toastEl.textContent = "Guess today's mystery character!";
+        setToast('fandom.genshindle.dailyPrompt', "Guess today's mystery character!");
     }
 }
 
@@ -559,8 +589,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 function normalizeName(name) {
-    if (!name) return '';
-    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return I18N.normalizeName(name);
 }
 
 async function fetchCharactersData() {
@@ -592,15 +621,16 @@ async function fetchCharactersData() {
         const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
         TARGET_CHARACTER = CHARACTERS[seed % CHARACTERS.length];
 
-        inputEl.placeholder = "Enter character name...";
-        toastEl.textContent = "Guess today's mystery character!";
+        dataLoaded = true;
+        inputEl.placeholder = I18N.t('fandom.genshindle.placeholder', 'Enter character name...');
+        setToast('fandom.genshindle.dailyPrompt', "Guess today's mystery character!");
         updateStatsDisplay();
         updateCountdown();
         setInterval(updateCountdown, 1000);
         restoreProgress();
     } catch (err) {
         console.error('Failed to load characters from:', CHARACTERS_URL, err);
-        toastEl.textContent = "Error loading character data. Serve over HTTP/S to play.";
+        setToast('fandom.toast.loadError', 'Error loading character data. Serve over HTTP/S to play.');
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -634,7 +664,7 @@ function getVersionDirection(guessVersion, targetVersion) {
 
 // --- Autocomplete ---
 function handleAutocomplete() {
-    const val = inputEl.value.toLowerCase().trim();
+    const val = I18N.fold(inputEl.value.trim());
     suggestionsEl.innerHTML = '';
 
     if (!val || CHARACTERS.length === 0) {
@@ -644,7 +674,7 @@ function handleAutocomplete() {
     }
 
     currentMatches = CHARACTERS.filter(r =>
-        r.name.toLowerCase().startsWith(val) && !guessesHistory.includes(r.name)
+        I18N.fold(r.name).startsWith(val) && !guessesHistory.includes(r.name)
     )
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 8);
@@ -777,7 +807,7 @@ function updateTraitHelper() {
         { key: 'region', label: 'Region' }
     ];
     const confirmed = new Map();
-    const eliminated = new Set();
+    const eliminated = new Map();
     let minVer = null;
     let maxVer = null;
 
@@ -786,8 +816,8 @@ function updateTraitHelper() {
         if (!c) return;
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(c[key], TARGET_CHARACTER[key]);
-            if (st === 'correct') confirmed.set(key, `${label}: ${c[key]}`);
-            else if (st === 'wrong') eliminated.add(c[key]);
+            if (st === 'correct') confirmed.set(key, `${I18N.tLabel(key, label)}: ${I18N.tAttr(GAME_ID, key, c[key])}`);
+            else if (st === 'wrong') eliminated.set(`${key}:${c[key]}`, { key, val: c[key] });
         });
         const dir = getVersionDirection(c.releaseVersion, TARGET_CHARACTER.releaseVersion);
         const vNum = parseVersion(c.releaseVersion);
@@ -812,13 +842,13 @@ function updateTraitHelper() {
         chip.className = 'trait-chip range';
         const lo = minVer ? `>${minVer.str}` : '';
         const hi = maxVer ? `<${maxVer.str}` : '';
-        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
+        chip.textContent = `${I18N.tLabel('releaseVersion', 'Ver')} ${[lo, hi].filter(Boolean).join(' & ')}`;
         traitHelperEl.appendChild(chip);
     }
-    Array.from(eliminated).slice(0, 8).forEach((val) => {
+    Array.from(eliminated.values()).slice(0, 8).forEach(({ key, val }) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip eliminated';
-        chip.textContent = val;
+        chip.textContent = I18N.tAttr(GAME_ID, key, val);
         traitHelperEl.appendChild(chip);
     });
     traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
@@ -839,11 +869,11 @@ function checkHintState() {
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
         const rolePart = TARGET_CHARACTER.role && TARGET_CHARACTER.role !== 'Unknown'
-            ? `Role: <strong>${TARGET_CHARACTER.role}</strong>`
-            : `<strong>${TARGET_CHARACTER.rarity}</strong> ${TARGET_CHARACTER.weapon}`;
-        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> ${rolePart} · ${TARGET_CHARACTER.name.length} chars`;
+            ? `${I18N.t('fandom.col.role', 'Role')}: <strong>${I18N.tAttr(GAME_ID, 'role', TARGET_CHARACTER.role)}</strong>`
+            : `<strong>${I18N.tAttr(GAME_ID, 'rarity', TARGET_CHARACTER.rarity)}</strong> ${I18N.tAttr(GAME_ID, 'weapon', TARGET_CHARACTER.weapon)}`;
+        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> ${rolePart} · ${I18N.charsCount(TARGET_CHARACTER.name.length)}`;
     } else {
-        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Profile (${3 - n} left)`;
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.profile', 'Profile')} (${I18N.clueLeft(3 - n)})`;
     }
     hintBox.appendChild(c1);
 
@@ -851,9 +881,10 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
     if (n >= 5) {
         const firstLetter = TARGET_CHARACTER.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>v${TARGET_CHARACTER.releaseVersion}</strong> · Starts '<strong>${firstLetter}</strong>'`;
+        const verDisp = TARGET_CHARACTER.releaseVersion === 'Unknown' ? I18N.tAttr(GAME_ID, 'releaseVersion', 'Unknown') : `v${TARGET_CHARACTER.releaseVersion}`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${verDisp}</strong> · ${I18N.t('fandom.clue.startsWith', "Starts '<strong>{letter}</strong>'", { letter: firstLetter })}`;
     } else {
-        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Version &amp; Initial (${5 - n} left)`;
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.versionInitial', 'Version & Initial')} (${I18N.clueLeft(5 - n)})`;
     }
     hintBox.appendChild(c2);
 
@@ -863,16 +894,16 @@ function checkHintState() {
         if (TARGET_CHARACTER.image) {
             const img = document.createElement('img');
             img.src = TARGET_CHARACTER.image;
-            img.alt = 'Character silhouette';
+            img.alt = I18N.t('fandom.clue.silhouette', 'Silhouette');
             img.className = 'clue-silhouette';
             img.onerror = () => { img.style.display = 'none'; };
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Region:</strong> ${TARGET_CHARACTER.region}`;
+        span.innerHTML = `<strong>${I18N.t('fandom.col.region', 'Region')}:</strong> ${I18N.tAttr(GAME_ID, 'region', TARGET_CHARACTER.region)}`;
         c3.appendChild(span);
     } else {
-        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Silhouette (${7 - n} left)`;
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.silhouette', 'Silhouette')} (${I18N.clueLeft(7 - n)})`;
     }
     hintBox.appendChild(c3);
 
@@ -885,27 +916,28 @@ function submitGuess() {
 
     const val = inputEl.value.trim();
     if (!val) {
-        toastEl.textContent = 'Please enter a character name.';
+        setToast('fandom.genshindle.enterPrompt', 'Please enter a character name.');
         triggerShake();
         return;
     }
 
+    const foldedVal = I18N.fold(val);
     let guessedCharacter = CHARACTERS.find(r => normalizeName(r.name) === normalizeName(val));
-    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(r => r.name.toLowerCase() === val.toLowerCase());
-    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(r => r.name.toLowerCase().startsWith(val.toLowerCase()) || r.name.toLowerCase().includes(val.toLowerCase()));
+    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(r => I18N.fold(r.name) === foldedVal);
+    if (!guessedCharacter) guessedCharacter = CHARACTERS.find(r => I18N.fold(r.name).startsWith(foldedVal) || I18N.fold(r.name).includes(foldedVal));
     if (!guessedCharacter && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedCharacter = currentMatches[idx];
     }
 
     if (!guessedCharacter) {
-        toastEl.textContent = "Character not found!";
+        setToast('fandom.genshindle.notFound', 'Character not found!');
         triggerShake();
         return;
     }
 
     if (guessesHistory.includes(guessedCharacter.name)) {
-        toastEl.textContent = "Already Guessed!";
+        setToast('fandom.toast.alreadyGuessed', 'Already Guessed!');
         triggerShake();
         return;
     }
@@ -923,7 +955,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = true;
         Sound.win();
-        toastEl.textContent = `Splendid! Genshindle Solved!`;
+        setToast('fandom.genshindle.solved', 'Splendid! Genshindle Solved!');
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -940,7 +972,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = false;
         Sound.lose();
-        toastEl.textContent = `Game Over! Character was: ${TARGET_CHARACTER.name}`;
+        setToast('fandom.genshindle.gameOver', 'Game Over! Character was: {name}', { name: TARGET_CHARACTER.name });
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -954,7 +986,7 @@ function submitGuess() {
         updateTraitHelper();
         triggerGameOverModal(TARGET_CHARACTER);
     } else {
-        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        setToastGuessesLeft(MAX_GUESSES - guessesHistory.length);
         checkHintState();
         updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
@@ -995,7 +1027,7 @@ function renderRowUI(character, shouldAnimate = false) {
         const status = compareAttribute(f.val, TARGET_CHARACTER[f.key]);
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
-        box.setAttribute('data-label', f.label || f.key);
+        box.setAttribute('data-label', I18N.tLabel(f.key, f.label));
         if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
@@ -1012,13 +1044,13 @@ function renderRowUI(character, shouldAnimate = false) {
             dot.className = 'el-dot';
             dot.setAttribute('data-el', String(f.val).toLowerCase());
             const valueSpan = document.createElement('span');
-            valueSpan.textContent = f.val;
+            valueSpan.textContent = I18N.tAttr(GAME_ID, f.key, f.val);
             badge.appendChild(dot);
             badge.appendChild(valueSpan);
             box.appendChild(badge);
         } else {
             const valueSpan = document.createElement('span');
-            valueSpan.textContent = f.val;
+            valueSpan.textContent = I18N.tAttr(GAME_ID, f.key, f.val);
             box.appendChild(valueSpan);
         }
 
@@ -1027,12 +1059,12 @@ function renderRowUI(character, shouldAnimate = false) {
             if (direction === 'higher') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
-                dirIcon.title = `Target released in a newer version`;
+                dirIcon.title = I18N.t('fandom.dir.newerVersion', 'Target released in a newer version');
                 box.appendChild(dirIcon);
             } else if (direction === 'lower') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
-                dirIcon.title = `Target released in an older version`;
+                dirIcon.title = I18N.t('fandom.dir.olderVersion', 'Target released in an older version');
                 box.appendChild(dirIcon);
             }
         }
@@ -1047,18 +1079,22 @@ function renderRowUI(character, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
+function populateVictoryFields(character) {
+    if (!character) return;
+    winAvatar.src = character.image || '';
+    winName.textContent = character.name || I18N.t('fandom.col.character', 'Character');
+    winElement.textContent = I18N.tAttr(GAME_ID, 'element', character.element || 'Unknown');
+    winWeapon.textContent = I18N.tAttr(GAME_ID, 'weapon', character.weapon || 'Unknown');
+    winRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', character.rarity || 'Unknown');
+    winRole.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', character.releaseVersion || 'Unknown');
+    winFaction.textContent = I18N.tAttr(GAME_ID, 'region', character.region || 'Unknown');
+    winGender.textContent = I18N.tAttr(GAME_ID, 'gender', character.gender || 'Unknown');
+}
+
 function triggerVictoryModal(character) {
     if (!character) return;
 
-    winAvatar.src = character.image || '';
-    winName.textContent = character.name || 'Character';
-    winElement.textContent = character.element || 'Unknown';
-    winWeapon.textContent = character.weapon || 'Unknown';
-    winRarity.textContent = character.rarity || 'Unknown';
-    winRole.textContent = character.releaseVersion || 'Unknown';
-    winFaction.textContent = character.region || 'Unknown';
-    winGender.textContent = character.gender || 'Unknown';
-
+    populateVictoryFields(character);
     renderEmojiGridPreview(winEmojiGrid);
 
     const stats = getStats();
@@ -1068,18 +1104,22 @@ function triggerVictoryModal(character) {
     runConfetti();
 }
 
+function populateGameOverFields(character) {
+    if (!character) return;
+    loseAvatar.src = character.image || '';
+    loseName.textContent = character.name || I18N.t('fandom.col.character', 'Character');
+    loseElement.textContent = I18N.tAttr(GAME_ID, 'element', character.element || 'Unknown');
+    loseWeapon.textContent = I18N.tAttr(GAME_ID, 'weapon', character.weapon || 'Unknown');
+    loseRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', character.rarity || 'Unknown');
+    loseRole.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', character.releaseVersion || 'Unknown');
+    loseFaction.textContent = I18N.tAttr(GAME_ID, 'region', character.region || 'Unknown');
+    loseGender.textContent = I18N.tAttr(GAME_ID, 'gender', character.gender || 'Unknown');
+}
+
 function triggerGameOverModal(character) {
     if (!character) return;
 
-    loseAvatar.src = character.image || '';
-    loseName.textContent = character.name || 'Character';
-    loseElement.textContent = character.element || 'Unknown';
-    loseWeapon.textContent = character.weapon || 'Unknown';
-    loseRarity.textContent = character.rarity || 'Unknown';
-    loseRole.textContent = character.releaseVersion || 'Unknown';
-    loseFaction.textContent = character.region || 'Unknown';
-    loseGender.textContent = character.gender || 'Unknown';
-
+    populateGameOverFields(character);
     renderEmojiGridPreview(loseEmojiGrid);
 
     showModal(gameoverModal);
@@ -1108,9 +1148,9 @@ function restoreProgress() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Genshindle Solved!`;
+            setToast('fandom.genshindle.dailySolved', 'Daily Genshindle Solved!');
         } else {
-            toastEl.textContent = `Mystery Character was: ${TARGET_CHARACTER.name}`;
+            setToast('fandom.genshindle.mysteryWas', 'Mystery Character was: {name}', { name: TARGET_CHARACTER.name });
         }
     }
 }
@@ -1123,6 +1163,26 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
+
+I18N.onLangChange(() => {
+    if (dataLoaded) {
+        inputEl.placeholder = I18N.t('fandom.genshindle.placeholder', 'Enter character name...');
+    }
+    if (TARGET_CHARACTER) {
+        guessesContainer.innerHTML = '';
+        guessesHistory.forEach(characterName => {
+            const character = CHARACTERS.find(r => r.name === characterName);
+            if (character) renderRowUI(character, false);
+        });
+        updateTraitHelper();
+        checkHintState();
+        populateVictoryFields(TARGET_CHARACTER);
+        populateGameOverFields(TARGET_CHARACTER);
+    }
+    if (!btnShare.classList.contains('copied')) btnShare.innerHTML = I18N.shareBtnHtml(false);
+    if (!btnShareLose.classList.contains('copied')) btnShareLose.innerHTML = I18N.shareBtnHtml(false);
+    refreshToast();
+});
 
 // Start Game
 fetchCharactersData();

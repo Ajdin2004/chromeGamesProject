@@ -149,6 +149,41 @@ function showToast(msg, icon) {
 }
 
 // ---------------------------------------------------------------------------
+// i18n Helpers (Node-safe)
+// ---------------------------------------------------------------------------
+function t(key, fallback, params) {
+    if (typeof window !== 'undefined' && window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    let str = fallback !== undefined ? String(fallback) : String(key);
+    if (params && typeof params === 'object') {
+        str = str.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    }
+    return str;
+}
+
+function fmtNum(n) {
+    if (typeof window !== 'undefined' && window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return String(n);
+}
+
+function formatChips(n) {
+    const formatted = fmtNum(n);
+    if (typeof window !== 'undefined' && window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} chip',
+            enOther: '{n} chips',
+            one: t('poker.chips.one', '{n} chip'),
+            few: t('poker.chips.few', '{n} chips'),
+            other: t('poker.chips.other', '{n} chips')
+        }, { n: formatted });
+    }
+    return `${formatted} ${Math.abs(Number(n)) === 1 ? 'chip' : 'chips'}`;
+}
+
+// ---------------------------------------------------------------------------
 // Cards & Deck
 // ---------------------------------------------------------------------------
 const SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
@@ -347,25 +382,41 @@ function evaluateCards(cards) {
 const RANK_LABEL = { 14: 'A', 13: 'K', 12: 'Q', 11: 'J', 10: '10', 9: '9', 8: '8', 7: '7', 6: '6', 5: '5', 4: '4', 3: '3', 2: '2' };
 const RANK_PLURAL = { 14: 'Aces', 13: 'Kings', 12: 'Queens', 11: 'Jacks', 10: 'Tens', 9: 'Nines', 8: 'Eights', 7: 'Sevens', 6: 'Sixes', 5: 'Fives', 4: 'Fours', 3: 'Threes', 2: 'Twos' };
 
+function rankGenitivePlural(rankVal) {
+    const en = RANK_PLURAL[rankVal] || String(rankVal);
+    return t(`poker.rankGen.${rankVal}`, en);
+}
+
+function rankNominativePlural(rankVal) {
+    const en = RANK_PLURAL[rankVal] || String(rankVal);
+    return t(`poker.rankNom.${rankVal}`, en);
+}
+
 function handLabel(ev) {
-    if (!ev) return 'High Card';
+    if (!ev) return t('poker.hand.highCardGeneric', 'High Card');
     switch (ev.rank) {
-        case 9: return 'Royal Flush';
-        case 8: return `Straight Flush, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
-        case 7: return `Four of a Kind, ${RANK_PLURAL[ev.tiebreakers[0]]}`;
-        case 6: return `Full House, ${RANK_PLURAL[ev.tiebreakers[0]]} full of ${RANK_PLURAL[ev.tiebreakers[1]]}`;
-        case 5: return `Flush, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
-        case 4: return `Straight, ${RANK_LABEL[ev.tiebreakers[0]]} high`;
-        case 3: return `Three of a Kind, ${RANK_PLURAL[ev.tiebreakers[0]]}`;
-        case 2: return `Two Pair, ${RANK_PLURAL[ev.tiebreakers[0]]} & ${RANK_PLURAL[ev.tiebreakers[1]]}`;
-        case 1: return `Pair of ${RANK_PLURAL[ev.tiebreakers[0]]}`;
-        default: return `High Card, ${RANK_LABEL[ev.tiebreakers[0]]}`;
+        case 9: return t('poker.hand.royalFlush', 'Royal Flush');
+        case 8: return t('poker.hand.straightFlush', 'Straight Flush, {rank} high', { rank: RANK_LABEL[ev.tiebreakers[0]] });
+        case 7: return t('poker.hand.fourOfAKind', 'Four of a Kind, {rankGen}', { rankGen: rankGenitivePlural(ev.tiebreakers[0]) });
+        case 6: return t('poker.hand.fullHouse', 'Full House, {rankNom} full of {rankGen}', {
+            rankNom: rankNominativePlural(ev.tiebreakers[0]),
+            rankGen: rankGenitivePlural(ev.tiebreakers[1])
+        });
+        case 5: return t('poker.hand.flush', 'Flush, {rank} high', { rank: RANK_LABEL[ev.tiebreakers[0]] });
+        case 4: return t('poker.hand.straight', 'Straight, {rank} high', { rank: RANK_LABEL[ev.tiebreakers[0]] });
+        case 3: return t('poker.hand.threeOfAKind', 'Three of a Kind, {rankGen}', { rankGen: rankGenitivePlural(ev.tiebreakers[0]) });
+        case 2: return t('poker.hand.twoPair', 'Two Pair, {r1} & {r2}', {
+            r1: rankNominativePlural(ev.tiebreakers[0]),
+            r2: rankNominativePlural(ev.tiebreakers[1])
+        });
+        case 1: return t('poker.hand.onePair', 'Pair of {rankGen}', { rankGen: rankGenitivePlural(ev.tiebreakers[0]) });
+        default: return t('poker.hand.highCard', 'High Card, {rank}', { rank: RANK_LABEL[ev.tiebreakers[0]] });
     }
 }
 
 function getLiveHandSummary() {
-    if (!seats[0] || seats[0].hand.length < 2) return { text: 'Waiting…', tier: 'neutral' };
-    if (seats[0].folded) return { text: 'Folded', tier: 'neutral' };
+    if (!seats[0] || seats[0].hand.length < 2) return { text: t('poker.badge.waiting', 'Waiting…'), tier: 'neutral' };
+    if (seats[0].folded) return { text: t('poker.badge.folded', 'Folded'), tier: 'neutral' };
 
     const hole = seats[0].hand;
     if (community.length === 0) {
@@ -376,20 +427,45 @@ function getLiveHandSummary() {
         const suited = hole[0].suit === hole[1].suit;
         if (v1 === v2) {
             return {
-                text: `Pocket ${RANK_PLURAL[v1]}`,
+                text: t('poker.badge.pocket', 'Pocket {rankGen}', { rankGen: rankGenitivePlural(v1) }),
                 tier: hi >= 10 ? 'strong' : 'draw'
             };
         }
         if (hi >= 12 && lo >= 10) {
-            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}${suited ? 's' : ''} · Strong`, tier: 'strong' };
+            return {
+                text: t('poker.badge.strong', '{hi}-{lo}{suited} · Strong', {
+                    hi: RANK_LABEL[hi],
+                    lo: RANK_LABEL[lo],
+                    suited: suited ? 's' : ''
+                }),
+                tier: 'strong'
+            };
         }
         if (suited && Math.abs(v1 - v2) <= 2) {
-            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}s · Suited Conn.`, tier: 'draw' };
+            return {
+                text: t('poker.badge.suitedConn', '{hi}-{lo}s · Suited Conn.', {
+                    hi: RANK_LABEL[hi],
+                    lo: RANK_LABEL[lo]
+                }),
+                tier: 'draw'
+            };
         }
         if (suited) {
-            return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]}s · Suited`, tier: 'neutral' };
+            return {
+                text: t('poker.badge.suited', '{hi}-{lo}s · Suited', {
+                    hi: RANK_LABEL[hi],
+                    lo: RANK_LABEL[lo]
+                }),
+                tier: 'neutral'
+            };
         }
-        return { text: `${RANK_LABEL[hi]}-${RANK_LABEL[lo]} High`, tier: 'neutral' };
+        return {
+            text: t('poker.badge.highCards', '{hi}-{lo} High', {
+                hi: RANK_LABEL[hi],
+                lo: RANK_LABEL[lo]
+            }),
+            tier: 'neutral'
+        };
     }
 
     const all = [...hole, ...community];
@@ -415,10 +491,10 @@ function getLiveHandSummary() {
         }
 
         if (hasFlushDraw && ev.rank < 4) {
-            label += ' · Flush Draw';
+            label += t('poker.badge.flushDraw', ' · Flush Draw');
             if (tier === 'neutral') tier = 'draw';
         } else if (hasStraightDraw && ev.rank < 4) {
-            label += ' · Straight Draw';
+            label += t('poker.badge.straightDraw', ' · Straight Draw');
             if (tier === 'neutral') tier = 'draw';
         }
     }
@@ -593,10 +669,51 @@ function layout() {
 // Game state
 // ---------------------------------------------------------------------------
 const AI_PERSONALITIES = {
-    Sage: { raiseAgg: 0.35, bluffFreq: 0.15, foldTight: 0.6 },
-    Viper: { raiseAgg: 0.75, bluffFreq: 0.4, foldTight: 0.15 },
-    Ace: { raiseAgg: 0.5, bluffFreq: 0.22, foldTight: 0.4 }
+    sage: {
+        id: 'sage',
+        defaultName: 'Sage',
+        defaultStyle: 'Tight',
+        defaultTagline: 'Waits patiently for strong hands',
+        raiseAgg: 0.35,
+        bluffFreq: 0.15,
+        foldTight: 0.6
+    },
+    viper: {
+        id: 'viper',
+        defaultName: 'Viper',
+        defaultStyle: 'Aggressive',
+        defaultTagline: 'Applies pressure and bluffs often',
+        raiseAgg: 0.75,
+        bluffFreq: 0.4,
+        foldTight: 0.15
+    },
+    ace: {
+        id: 'ace',
+        defaultName: 'Ace',
+        defaultStyle: 'Balanced',
+        defaultTagline: 'Adapts cleanly to every street',
+        raiseAgg: 0.5,
+        bluffFreq: 0.22,
+        foldTight: 0.4
+    }
 };
+
+function getAIPersonalityMeta(id) {
+    const p = AI_PERSONALITIES[id] || AI_PERSONALITIES.ace;
+    return {
+        id: p.id,
+        name: t(`poker.ai.${p.id}.name`, p.defaultName),
+        style: t(`poker.ai.${p.id}.style`, p.defaultStyle),
+        tagline: t(`poker.ai.${p.id}.tagline`, p.defaultTagline)
+    };
+}
+
+function seatDisplayName(seatOrIdx) {
+    const s = typeof seatOrIdx === 'number' ? seats[seatOrIdx] : seatOrIdx;
+    if (!s) return '';
+    if (s.isPlayer) return t('poker.seat.you', 'You');
+    return getAIPersonalityMeta(s.id).name;
+}
 
 const BLIND_LEVELS = [
     [10, 20],
@@ -622,7 +739,7 @@ let tableFormat = 'cash'; // 'cash' | 'tourney'
 let tourneyHands = 0;
 let handNumber = 0;
 let mode = 'idle'; // idle | dealing | betting | street | showdown | payout | gameover
-let phaseLabel = '';
+let phaseKey = 'idle'; // idle | preflop | tourneyPreflop | flop | turn | river | showdown
 let playerTurn = false;
 let pendingAIPlayer = -1;
 let aiThinkUntil = 0;
@@ -642,11 +759,31 @@ let confetti = [];
 let floatingChips = [];
 let lastNow = typeof performance !== 'undefined' ? performance.now() : 0;
 let resultShown = false;
+let lastResultWonAmount = 0;
 let gameOverMsg = '';
 let handHistory = [];
 
-function makeSeat(name, isPlayer, personality) {
-    return { name, isPlayer, personality, chips: 1000, bet: 0, totalBet: 0, folded: false, hand: [] };
+function makeSeat(id, name, isPlayer, personality) {
+    return { id, name, isPlayer, personality, chips: 1000, bet: 0, totalBet: 0, folded: false, hand: [] };
+}
+
+function getPhaseDisplayLabel() {
+    switch (phaseKey) {
+        case 'tourneyPreflop':
+            return t('poker.phase.tourneyPreflop', 'Sit-n-Go · {sb}/{bb}', { sb: fmtNum(smallBlind), bb: fmtNum(bigBlind) });
+        case 'preflop':
+            return t('poker.phase.preflop', 'Preflop');
+        case 'flop':
+            return t('poker.phase.flop', 'Flop');
+        case 'turn':
+            return t('poker.phase.turn', 'Turn');
+        case 'river':
+            return t('poker.phase.river', 'River');
+        case 'showdown':
+            return t('poker.phase.showdown', 'Showdown');
+        default:
+            return "TEXAS HOLD'EM";
+    }
 }
 function playerSeat() { return seats[0]; }
 function activeActors() { return seats.map((s, i) => i).filter(i => !seats[i].folded && seats[i].chips > 0); }
@@ -694,10 +831,10 @@ function updateTopHUD() {
     const tourBtn = document.getElementById('mode-tourney-btn');
     const rebuyHud = document.getElementById('rebuy-hud-btn');
 
-    if (cEl) cEl.textContent = String(playerSeat().chips);
-    if (bEl) bEl.textContent = String(Math.max(getBestChips(), playerSeat().chips));
-    if (blEl) blEl.textContent = `${smallBlind}/${bigBlind}`;
-    if (pEl) pEl.textContent = String(pot);
+    if (cEl) cEl.textContent = fmtNum(playerSeat().chips);
+    if (bEl) bEl.textContent = fmtNum(Math.max(getBestChips(), playerSeat().chips));
+    if (blEl) blEl.textContent = `${fmtNum(smallBlind)}/${fmtNum(bigBlind)}`;
+    if (pEl) pEl.textContent = fmtNum(pot);
     if (cashBtn) cashBtn.classList.toggle('active', tableFormat === 'cash');
     if (tourBtn) tourBtn.classList.toggle('active', tableFormat === 'tourney');
     if (rebuyHud) {
@@ -716,7 +853,7 @@ function updateBlindsForFormat() {
         smallBlind = BLIND_LEVELS[lvl][0];
         bigBlind = BLIND_LEVELS[lvl][1];
         if (bigBlind > prevBB && tourneyHands > 0) {
-            showToast(`Blinds up! ${smallBlind}/${bigBlind}`, 'fa-arrow-trend-up');
+            showToast(t('poker.toast.blindsUp', 'Blinds up! {sb}/{bb}', { sb: fmtNum(smallBlind), bb: fmtNum(bigBlind) }), 'fa-arrow-trend-up');
         }
     }
 }
@@ -726,7 +863,7 @@ function performRebuy() {
     saveChips();
     hideOverlay();
     playSfx('powerup');
-    showToast('Rebuy +1,000 chips', 'fa-coins');
+    showToast(t('poker.toast.rebuy', 'Rebuy +{chips}', { chips: formatChips(1000) }), 'fa-coins');
     updateTopHUD();
     newHand();
 }
@@ -772,7 +909,7 @@ function newHand() {
         bigBlind = 20;
     }
 
-    phaseLabel = tableFormat === 'tourney' ? `Sit-n-Go · ${smallBlind}/${bigBlind}` : 'Preflop';
+    phaseKey = tableFormat === 'tourney' ? 'tourneyPreflop' : 'preflop';
     dealHoleCards();
     mode = 'dealing';
     dealingT = 0;
@@ -804,7 +941,7 @@ function dealHoleCards() {
         }
     }
     dealDurTotal = delay;
-    logAction(`Hand #${handNumber} — dealing…`);
+    logAction({ kind: 'dealing', handNumber });
 }
 
 function seatCardPos(seatIdx, cardIdx) {
@@ -884,19 +1021,19 @@ function endBettingRound() {
     seats.forEach(s => { s.bet = 0; });
     currentBet = 0;
     if (community.length === 0) {
-        burnAndStreet(3, 'Flop');
+        burnAndStreet(3, 'flop');
     } else if (community.length === 3) {
-        burnAndStreet(1, 'Turn');
+        burnAndStreet(1, 'turn');
     } else if (community.length === 4) {
-        burnAndStreet(1, 'River');
+        burnAndStreet(1, 'river');
     } else {
         startShowdown();
     }
 }
 
-function burnAndStreet(count, label) {
+function burnAndStreet(count, streetKey) {
     mode = 'street';
-    phaseLabel = label;
+    phaseKey = streetKey;
     deck.pop();
     playSfx('card');
     const L = layout();
@@ -922,14 +1059,14 @@ function burnAndStreet(count, label) {
     streetUntil = performance.now() + count * 200 + 420;
     afterStreet = () => {
         mode = 'betting';
-        logAction(`${label} dealt`);
+        logAction({ kind: 'streetDealt', streetKey });
         startBettingRound((dealerPos + 1) % 4);
     };
 }
 
 function startShowdown() {
     mode = 'showdown';
-    phaseLabel = 'Showdown';
+    phaseKey = 'showdown';
     playSfx('open');
     let base = performance.now() + 300;
     seats.forEach((s, i) => {
@@ -938,7 +1075,7 @@ function startShowdown() {
         }
     });
     showdownUntil = base + 3 * 240 + 450;
-    logAction('Showdown!');
+    logAction({ kind: 'showdown' });
 }
 
 function computeWinnerAndAward() {
@@ -1012,8 +1149,7 @@ function payoutSidePots() {
     pot = 0;
 }
 
-function awardPot(seatIdx, reason) {
-    const name = seatIdx === 0 ? 'You' : seats[seatIdx].name;
+function awardPot(seatIdx, reasonKey) {
     const amount = pot;
     const playerBefore = playerSeat().chips;
     pot = 0;
@@ -1021,7 +1157,7 @@ function awardPot(seatIdx, reason) {
     winningKeys = [];
     winningEval = null;
     bestSeatIdx = seatIdx;
-    logAction(`${name} wins ${amount}! (${reason})`);
+    logAction({ kind: 'winsPot', seatId: seats[seatIdx].id, isPlayer: seatIdx === 0, amount, reasonKey });
     if (getTheme().motion === 'on') {
         spawnPayoutChips(seatIdx);
     }
@@ -1041,7 +1177,7 @@ function awardPot(seatIdx, reason) {
     updateTopHUD();
 }
 
-function showResultOverlay(wonAmount) {
+function showResultOverlay(wonAmount, silent = false) {
     const overlay = document.getElementById('result-overlay');
     const titleEl = document.getElementById('result-title');
     const descEl = document.getElementById('result-desc');
@@ -1050,46 +1186,69 @@ function showResultOverlay(wonAmount) {
     if (!overlay || !titleEl || !descEl || !btn) return;
 
     resultShown = true;
+    lastResultWonAmount = wonAmount;
 
-    if (gameOverMsg === 'win' || gameOverMsg === 'cleared') {
-        playSfx('win');
-    } else if (gameOverMsg === 'lose' || gameOverMsg === 'busted') {
-        playSfx('fail');
+    if (!silent) {
+        if (gameOverMsg === 'win' || gameOverMsg === 'cleared') {
+            playSfx('win');
+        } else if (gameOverMsg === 'lose' || gameOverMsg === 'busted') {
+            playSfx('fail');
+        }
     }
 
     if (rebuyBtn) rebuyBtn.hidden = true;
 
+    const setTitleWithIcon = (iconHtml, text) => {
+        titleEl.innerHTML = iconHtml + ' ';
+        titleEl.appendChild(document.createTextNode(text));
+    };
+
     if (gameOverMsg === 'win') {
-        if (getTheme().motion === 'on') launchConfetti();
-        titleEl.innerHTML = `<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> You Win!`;
+        if (!silent && getTheme().motion === 'on') launchConfetti();
+        setTitleWithIcon('<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i>', t('poker.result.youWin', 'You Win!'));
         descEl.textContent = winningEval
-            ? `You take ${wonAmount} chips with ${handLabel(winningEval)}!`
-            : `You take the pot (${wonAmount} chips)!`;
-        btn.textContent = 'Next Hand';
+            ? t('poker.result.winWithHand', 'You take {chips} with {hand}!', {
+                chips: formatChips(wonAmount),
+                hand: handLabel(winningEval)
+            })
+            : t('poker.result.winPot', 'You take the pot ({chips})!', {
+                chips: formatChips(wonAmount)
+            });
+        btn.textContent = t('poker.btn.nextHand', 'Next Hand');
     } else if (gameOverMsg === 'lose') {
-        titleEl.innerHTML = `<i class="fa-solid fa-robot" style="color:var(--wrong-red);"></i> ${seats[bestSeatIdx].name} Wins`;
+        const winnerName = seatDisplayName(bestSeatIdx);
+        setTitleWithIcon('<i class="fa-solid fa-robot" style="color:var(--wrong-red);"></i>', t('poker.result.aiWins', '{name} Wins', { name: winnerName }));
         descEl.textContent = winningEval
-            ? `${seats[bestSeatIdx].name} takes the pot with ${handLabel(winningEval)}.`
-            : `${seats[bestSeatIdx].name} takes the pot.`;
-        btn.textContent = 'Next Hand';
+            ? t('poker.result.aiTakesWithHand', '{name} takes the pot with {hand}.', {
+                name: winnerName,
+                hand: handLabel(winningEval)
+            })
+            : t('poker.result.aiTakesPot', '{name} takes the pot.', { name: winnerName });
+        btn.textContent = t('poker.btn.nextHand', 'Next Hand');
     } else if (gameOverMsg === 'busted') {
-        titleEl.innerHTML = `<i class="fa-solid fa-skull" style="color:var(--wrong-red);"></i> Out of Chips`;
+        setTitleWithIcon('<i class="fa-solid fa-skull" style="color:var(--wrong-red);"></i>', t('poker.result.outOfChips', 'Out of Chips'));
         if (tableFormat === 'cash') {
-            descEl.textContent = `Your stack hit 0. Rebuy 1,000 chips to keep playing!`;
-            btn.textContent = 'Rebuy 1,000';
+            descEl.textContent = t('poker.result.bustedCash', 'Your stack hit 0. Rebuy {chips} to keep playing!', {
+                chips: formatChips(1000)
+            });
+            btn.textContent = t('poker.btn.rebuy1000', 'Rebuy 1,000');
         } else {
-            descEl.textContent = `Eliminated from the Sit-n-Go. Start a fresh tournament!`;
-            btn.textContent = 'New Tournament';
+            descEl.textContent = t('poker.result.bustedTourney', 'Eliminated from the Sit-n-Go. Start a fresh tournament!');
+            btn.textContent = t('poker.btn.newTournament', 'New Tournament');
         }
     } else if (gameOverMsg === 'cleared') {
-        if (getTheme().motion === 'on') launchConfetti();
-        titleEl.innerHTML = `<i class="fa-solid fa-crown" style="color:var(--star-color);"></i> Champion!`;
-        descEl.textContent = `All opponents eliminated! Bankroll: ${playerSeat().chips} chips.`;
-        btn.textContent = 'New Tournament';
+        if (!silent && getTheme().motion === 'on') launchConfetti();
+        setTitleWithIcon('<i class="fa-solid fa-crown" style="color:var(--star-color);"></i>', t('poker.result.champion', 'Champion!'));
+        descEl.textContent = t('poker.result.clearedDesc', 'All opponents eliminated! Bankroll: {chips}.', {
+            chips: formatChips(playerSeat().chips)
+        });
+        btn.textContent = t('poker.btn.newTournament', 'New Tournament');
     } else {
-        titleEl.innerHTML = `<i class="fa-solid fa-handshake" style="color:var(--accent);"></i> Hand Complete`;
-        descEl.textContent = `Bankroll: ${playerSeat().chips} chips.`;
-        btn.textContent = 'Next Hand';
+        setTitleWithIcon('<i class="fa-solid fa-handshake" style="color:var(--accent);"></i>', t('poker.result.handComplete', 'Hand Complete'));
+        descEl.textContent = t('poker.result.bankroll', 'Bankroll: {chips}.', {
+            chips: formatChips(playerSeat().chips)
+        });
+        btn.textContent = t('poker.btn.nextHand', 'Next Hand');
     }
 
     overlay.classList.add('active');
@@ -1112,7 +1271,7 @@ function playerFoldAct() {
     if (!playerTurn || mode !== 'betting') return;
     seats[0].folded = true;
     playSfx('card');
-    logAction('You fold.');
+    logAction({ kind: 'youFold' });
     playerTurn = false;
     updateHandStrengthBadge();
     advanceAfterAction();
@@ -1122,7 +1281,7 @@ function playerCheckAct() {
     if (!playerTurn || mode !== 'betting') return;
     if (seats[0].bet < currentBet) return;
     playSfx('click');
-    logAction('You check.');
+    logAction({ kind: 'youCheck' });
     playerTurn = false;
     advanceAfterAction();
 }
@@ -1136,7 +1295,7 @@ function playerCallAct() {
     p.totalBet += toCall;
     pot += toCall;
     playSfx('pop');
-    logAction(`You call ${toCall}.`);
+    logAction({ kind: 'youCall', amount: toCall });
     playerTurn = false;
     advanceAfterAction();
 }
@@ -1160,7 +1319,7 @@ function playerRaiseTo(raiseTo) {
     } else {
         playSfx('combo', { step: Math.min(6, Math.max(1, Math.floor(capped / Math.max(1, bigBlind * 2)))) });
     }
-    logAction(`You raise to ${capped}.`);
+    logAction({ kind: 'youRaise', amount: capped });
     playerTurn = false;
     rebuildAfterRaise(0);
     advanceAfterAction();
@@ -1185,7 +1344,7 @@ function aiAct(idx) {
         pendingAIPlayer = -1;
         return;
     }
-    const pers = AI_PERSONALITIES[ai.name] || AI_PERSONALITIES.Ace;
+    const pers = ai.personality || AI_PERSONALITIES[ai.id] || AI_PERSONALITIES.ace;
     const toCall = Math.min(currentBet - ai.bet, ai.chips);
     const rand = Math.random();
 
@@ -1215,7 +1374,7 @@ function decideAI(idx, strength01, toCall, pers, rand) {
             const bet = betSizeAI(ai);
             applyAIBet(idx, bet);
         } else {
-            logAction(`${ai.name} checks.`);
+            logAction({ kind: 'aiCheck', seatId: ai.id });
             pendingAIPlayer = -1;
             advanceAfterAction();
         }
@@ -1233,7 +1392,7 @@ function decideAI(idx, strength01, toCall, pers, rand) {
             ai.totalBet += callAmount;
             pot += callAmount;
             playSfx('pop');
-            logAction(`${ai.name} calls ${callAmount}.`);
+            logAction({ kind: 'aiCall', seatId: ai.id, amount: callAmount });
             pendingAIPlayer = -1;
             advanceAfterAction();
         }
@@ -1247,12 +1406,12 @@ function decideAI(idx, strength01, toCall, pers, rand) {
         ai.totalBet += callAmount;
         pot += callAmount;
         playSfx('pop');
-        logAction(`${ai.name} calls ${callAmount}.`);
+        logAction({ kind: 'aiCall', seatId: ai.id, amount: callAmount });
         pendingAIPlayer = -1;
         advanceAfterAction();
     } else if (rand < pers.foldTight) {
         ai.folded = true;
-        logAction(`${ai.name} folds.`);
+        logAction({ kind: 'aiFold', seatId: ai.id });
         pendingAIPlayer = -1;
         advanceAfterAction();
     } else {
@@ -1262,7 +1421,7 @@ function decideAI(idx, strength01, toCall, pers, rand) {
         ai.totalBet += callAmount;
         pot += callAmount;
         playSfx('pop');
-        logAction(`${ai.name} calls ${callAmount}.`);
+        logAction({ kind: 'aiCall', seatId: ai.id, amount: callAmount });
         pendingAIPlayer = -1;
         advanceAfterAction();
     }
@@ -1292,7 +1451,7 @@ function applyAIBet(idx, raiseTo) {
         ai.totalBet += toCall;
         pot += toCall;
         playSfx('pop');
-        logAction(`${ai.name} calls ${toCall}.`);
+        logAction({ kind: 'aiCall', seatId: ai.id, amount: toCall });
         pendingAIPlayer = -1;
         advanceAfterAction();
         return;
@@ -1304,7 +1463,7 @@ function applyAIBet(idx, raiseTo) {
     pot += amount;
     currentBet = capped;
     playSfx('combo', { step: 1 });
-    logAction(`${ai.name} raises to ${capped}.`);
+    logAction({ kind: 'aiRaise', seatId: ai.id, amount: capped });
     pendingAIPlayer = -1;
     rebuildAfterRaise(idx);
     advanceAfterAction();
@@ -1313,8 +1472,67 @@ function applyAIBet(idx, raiseTo) {
 // ---------------------------------------------------------------------------
 // Animation / update loop
 // ---------------------------------------------------------------------------
-function logAction(text) {
-    actionFeed.push({ text, t: lastNow });
+function formatActionEntry(entry) {
+    if (!entry) return '';
+    if (typeof entry === 'string') return entry;
+    const seatName = (id, isPlayer) => (isPlayer || id === 'player')
+        ? t('poker.seat.you', 'You')
+        : getAIPersonalityMeta(id).name;
+
+    switch (entry.kind) {
+        case 'dealing':
+            return t('poker.log.dealing', 'Hand #{num} — dealing…', { num: fmtNum(entry.handNumber) });
+        case 'blinds':
+            return t('poker.log.blinds', 'Blinds: {sbName} {sb} / {bbName} {bb}', {
+                sbName: seatName(entry.sbId, entry.sbIsPlayer),
+                sb: fmtNum(entry.sb),
+                bbName: seatName(entry.bbId, entry.bbIsPlayer),
+                bb: fmtNum(entry.bb)
+            });
+        case 'streetDealt': {
+            const st = entry.streetKey === 'flop'
+                ? t('poker.phase.flop', 'Flop')
+                : entry.streetKey === 'turn'
+                    ? t('poker.phase.turn', 'Turn')
+                    : t('poker.phase.river', 'River');
+            return t('poker.log.streetDealt', '{street} dealt', { street: st });
+        }
+        case 'showdown':
+            return t('poker.log.showdown', 'Showdown!');
+        case 'winsPot': {
+            const name = seatName(entry.seatId, entry.isPlayer);
+            const reason = entry.reasonKey === 'everyone folded'
+                ? t('poker.log.everyoneFolded', 'everyone folded')
+                : entry.reasonKey;
+            return t('poker.log.winsPot', '{name} wins {amount}! ({reason})', {
+                name,
+                amount: fmtNum(entry.amount),
+                reason
+            });
+        }
+        case 'youFold':
+            return t('poker.log.youFold', 'You fold.');
+        case 'youCheck':
+            return t('poker.log.youCheck', 'You check.');
+        case 'youCall':
+            return t('poker.log.youCall', 'You call {amount}.', { amount: fmtNum(entry.amount) });
+        case 'youRaise':
+            return t('poker.log.youRaise', 'You raise to {amount}.', { amount: fmtNum(entry.amount) });
+        case 'aiCheck':
+            return t('poker.log.aiCheck', '{name} checks.', { name: seatName(entry.seatId, false) });
+        case 'aiCall':
+            return t('poker.log.aiCall', '{name} calls {amount}.', { name: seatName(entry.seatId, false), amount: fmtNum(entry.amount) });
+        case 'aiFold':
+            return t('poker.log.aiFold', '{name} folds.', { name: seatName(entry.seatId, false) });
+        case 'aiRaise':
+            return t('poker.log.aiRaise', '{name} raises to {amount}.', { name: seatName(entry.seatId, false), amount: fmtNum(entry.amount) });
+        default:
+            return entry.text || '';
+    }
+}
+
+function logAction(spec) {
+    actionFeed.push({ spec, t: lastNow });
     if (actionFeed.length > 4) actionFeed.shift();
 }
 
@@ -1348,7 +1566,15 @@ function update(now) {
             postBlind(sb, smallBlind);
             postBlind(bb, bigBlind);
             currentBet = bigBlind;
-            logAction(`Blinds: ${seats[sb].name} ${smallBlind} / ${seats[bb].name} ${bigBlind}`);
+            logAction({
+                kind: 'blinds',
+                sbId: seats[sb].id,
+                sbIsPlayer: seats[sb].isPlayer,
+                sb: smallBlind,
+                bbId: seats[bb].id,
+                bbIsPlayer: seats[bb].isPlayer,
+                bb: bigBlind
+            });
             updateTopHUD();
             startBettingRound((bb + 1) % 4);
         }
@@ -1484,12 +1710,12 @@ function roundedPanel(x, y, w, h, r, fill, stroke = null, lineWidth = 1) {
     }
 }
 
-function fitText(text, maxWidth, startSize, minSize = 9, weight = 700) {
+function fitText(text, maxWidth, startSize, minSize = 9, weight = 700, family = 'Inter, sans-serif') {
     let size = startSize;
     while (size > minSize) {
-        ctx.font = `${weight} ${size}px Inter, sans-serif`;
+        ctx.font = `${weight} ${size}px ${family}`;
         if (ctx.measureText(text).width <= maxWidth) return size;
-        size -= 1;
+        size -= 0.5;
     }
     return minSize;
 }
@@ -1536,16 +1762,22 @@ function drawTable(L) {
     ctx.ellipse(w / 2, tableCy, tableRx * 0.90, tableRy * 0.88, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Phase pill centered near top of play area
-    const phase = phaseLabel ? phaseLabel.toUpperCase() : "TEXAS HOLD'EM";
-    const phaseW = Math.min(200, w * (portrait ? 0.44 : 0.28));
+    // Phase pill centered near top of play area (measured width so longer Bosnian labels never clip)
+    const phase = getPhaseDisplayLabel().toUpperCase();
+    const maxPhaseW = Math.max(160, w - 32);
+    const basePhaseW = Math.min(200, w * (portrait ? 0.44 : 0.28));
+    const phaseFontStart = Math.max(10, Math.min(11.5, w * 0.015));
+    const phaseFont = fitText(phase, maxPhaseW - 26, phaseFontStart, 8.5, 800, 'JetBrains Mono, monospace');
+    ctx.font = `800 ${phaseFont}px JetBrains Mono, monospace`;
+    const measuredPhaseW = Math.ceil(ctx.measureText(phase).width) + 26;
+    const phaseW = Math.min(maxPhaseW, Math.max(basePhaseW, measuredPhaseW));
     const phaseX = w / 2 - phaseW / 2;
     const phaseY = playTop + 2;
 
     roundedPanel(phaseX, phaseY, phaseW, 24, 12, pal.panelBg, pal.panelBorder);
     ctx.fillStyle = pal.textMain;
     ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.max(10, Math.min(11.5, w * 0.015))}px JetBrains Mono, monospace`;
+    ctx.font = `800 ${phaseFont}px JetBrains Mono, monospace`;
     ctx.fillText(phase, phaseX + phaseW / 2, phaseY + 16);
 
     // Subtle corner suit marks
@@ -1558,7 +1790,13 @@ function drawTable(L) {
 function drawPot(L) {
     const pal = getTablePalette();
     const theme = getTheme();
-    const w = Math.min(176, L.w * 0.34);
+    const potText = t('poker.table.pot', 'POT {amount}', { amount: fmtNum(Math.round(displayPot)) });
+    const baseW = Math.min(176, L.w * 0.34);
+    const maxW = Math.max(baseW, Math.min(220, L.w * 0.44));
+    const potFontStart = Math.max(12, Math.min(16, L.w * 0.021));
+    const potFont = fitText(potText, maxW - 24, potFontStart, 10, 800, 'JetBrains Mono, monospace');
+    ctx.font = `800 ${potFont}px JetBrains Mono, monospace`;
+    const w = Math.min(maxW, Math.max(baseW, Math.ceil(ctx.measureText(potText).width) + 26));
     const h = 38;
     const x = L.pot.x - w / 2;
     const y = L.pot.y - h / 2;
@@ -1566,8 +1804,8 @@ function drawPot(L) {
     roundedPanel(x, y, w, h, 19, pal.panelBg, theme.accent, 1.5);
     ctx.fillStyle = pal.potText;
     ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.max(12, Math.min(16, L.w * 0.021))}px JetBrains Mono, monospace`;
-    ctx.fillText(`POT ${Math.round(displayPot)}`, L.pot.x, y + 25);
+    ctx.font = `800 ${potFont}px JetBrains Mono, monospace`;
+    ctx.fillText(potText, L.pot.x, y + 25);
 }
 
 function drawCommunity(L, now) {
@@ -1628,27 +1866,40 @@ function drawSeat(idx, L) {
     ctx.textAlign = 'center';
 
     if (acting) {
+        const turnText = isPlayer
+            ? t('poker.seat.yourTurn', 'YOUR TURN')
+            : t('poker.seat.thinking', 'THINKING…');
+        const turnFont = fitText(turnText, infoWidth + 14, Math.max(9, Math.min(11, L.w * 0.014)), 8, 800, 'JetBrains Mono, monospace');
         ctx.fillStyle = theme.accent;
-        ctx.font = `800 ${Math.max(9, Math.min(11, L.w * 0.014))}px JetBrains Mono, monospace`;
-        ctx.fillText(isPlayer ? 'YOUR TURN' : 'THINKING…', panelCenterX, panelY - 6);
+        ctx.font = `800 ${turnFont}px JetBrains Mono, monospace`;
+        ctx.fillText(turnText, panelCenterX, panelY - 6);
     }
 
+    const displayName = seatDisplayName(s);
     const nameMax = infoWidth - 16;
-    const nameSize = fitText(s.name, nameMax, isPlayer ? 14 : 12, 9, 800);
+    const nameSize = fitText(displayName, nameMax, isPlayer ? 14 : 12, 9, 800);
     ctx.fillStyle = s.folded ? pal.textMuted : (isPlayer ? theme.accent : pal.textMain);
     ctx.font = `800 ${nameSize}px Inter, sans-serif`;
-    ctx.fillText(s.name, panelCenterX, panelY + 18);
+    ctx.fillText(displayName, panelCenterX, panelY + 18);
 
+    const chipsText = formatChips(s.chips);
+    const chipsFont = fitText(chipsText, infoWidth - 14, Math.max(10, Math.min(11.5, infoWidth * 0.075)), 8.5, 700, 'JetBrains Mono, monospace');
     ctx.fillStyle = pal.potText;
-    ctx.font = `700 ${Math.max(10, Math.min(11.5, infoWidth * 0.075))}px JetBrains Mono, monospace`;
-    ctx.fillText(`${s.chips} chips`, panelCenterX, panelY + 34);
+    ctx.font = `700 ${chipsFont}px JetBrains Mono, monospace`;
+    ctx.fillText(chipsText, panelCenterX, panelY + 34);
 
     if (s.bet > 0 && !s.folded) {
-        const badgeW = Math.min(82, infoWidth * 0.52);
+        const betText = t('poker.seat.bet', 'Bet {amount}', { amount: fmtNum(s.bet) });
+        const maxBadgeW = infoWidth - 12;
+        const baseBadgeW = Math.min(82, infoWidth * 0.52);
+        const badgeFont = fitText(betText, maxBadgeW - 14, 10, 8, 800, 'JetBrains Mono, monospace');
+        ctx.font = `800 ${badgeFont}px JetBrains Mono, monospace`;
+        const measuredBadgeW = Math.ceil(ctx.measureText(betText).width) + 16;
+        const badgeW = Math.min(maxBadgeW, Math.max(baseBadgeW, measuredBadgeW));
         roundedPanel(panelCenterX - badgeW / 2, panelY + 38, badgeW, 16, 8, theme.accentSoft, theme.accent, 1);
         ctx.fillStyle = pal.textMain;
-        ctx.font = `800 ${Math.max(8.5, Math.min(10, badgeW * 0.13))}px JetBrains Mono, monospace`;
-        ctx.fillText(`Bet ${s.bet}`, panelCenterX, panelY + 50);
+        ctx.font = `800 ${badgeFont}px JetBrains Mono, monospace`;
+        ctx.fillText(betText, panelCenterX, panelY + 50);
     }
 
     s.hand.forEach(card => {
@@ -1699,12 +1950,13 @@ function drawActionFeed(L, now) {
     shown.forEach((item, i) => {
         const age = now - item.t;
         const alpha = age > 2600 ? Math.max(0, 1 - (age - 2600) / 900) : 1;
+        const text = formatActionEntry(item.spec);
         ctx.globalAlpha = alpha;
-        const size = fitText(item.text, maxWidth, 11, 8.5, 600);
+        const size = fitText(text, maxWidth, 11, 8.5, 600);
         ctx.font = `600 ${size}px Inter, sans-serif`;
         ctx.textAlign = 'left';
         ctx.fillStyle = pal.textMain;
-        ctx.fillText(item.text, feedX, feedY + i * 17);
+        ctx.fillText(text, feedX, feedY + i * 17);
     });
     ctx.globalAlpha = 1;
 }
@@ -1797,7 +2049,7 @@ function updateRaiseSlider() {
 
     if (!canRaise) {
         value.textContent = '—';
-        raiseBtn.textContent = 'Raise';
+        raiseBtn.textContent = t('poker.btn.raise', 'Raise');
         return;
     }
 
@@ -1810,8 +2062,10 @@ function updateRaiseSlider() {
         slider.value = String(current);
     }
 
-    value.textContent = `to ${current}`;
-    raiseBtn.textContent = current >= bounds.max ? 'All-In' : `Raise ${current}`;
+    value.textContent = t('poker.slider.to', 'to {amount}', { amount: fmtNum(current) });
+    raiseBtn.textContent = current >= bounds.max
+        ? t('poker.btn.allIn', 'All-In')
+        : t('poker.btn.raiseAmount', 'Raise {amount}', { amount: fmtNum(current) });
 }
 
 function setPresetRaise(mult) {
@@ -1833,6 +2087,7 @@ function commitSliderRaise() {
 }
 
 function recordCompletedHand(result, wonAmount) {
+    // Keep canonical 'Win' | 'Loss' | 'Push' in history records; translate at render time
     handHistory.unshift({
         number: handNumber,
         result,
@@ -1840,10 +2095,16 @@ function recordCompletedHand(result, wonAmount) {
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         hand: seats[0].hand.map(c => `${c.rank}${SUIT_ICONS[c.suit]}`),
         board: community.map(c => `${c.rank}${SUIT_ICONS[c.suit]}`),
-        actions: actionFeed.map(x => x.text).slice(-5)
+        actions: actionFeed.map(x => x.spec).slice(-5)
     });
     handHistory = handHistory.slice(0, 30);
     renderHandHistory();
+}
+
+function translateHistoryResult(canonicalResult) {
+    if (canonicalResult === 'Win') return t('poker.history.win', 'Win');
+    if (canonicalResult === 'Loss') return t('poker.history.loss', 'Loss');
+    return t('poker.history.push', 'Push');
 }
 
 function renderHandHistory() {
@@ -1851,22 +2112,26 @@ function renderHandHistory() {
     if (!list) return;
 
     if (!handHistory.length) {
-        list.innerHTML = '<div class="history-item"><small>No completed hands yet.</small></div>';
+        list.innerHTML = `<div class="history-item"><small>${t('poker.history.empty', 'No completed hands yet.')}</small></div>`;
         return;
     }
 
     list.innerHTML = handHistory.map(h => {
         const cls = h.result === 'Win' ? 'win' : h.result === 'Loss' ? 'loss' : 'push';
-        const signed = h.amount > 0 ? `+${h.amount}` : `${h.amount}`;
+        const resLabel = translateHistoryResult(h.result);
+        const signed = h.amount > 0 ? `+${fmtNum(h.amount)}` : `${fmtNum(h.amount)}`;
+        const handTitle = t('poker.history.handNum', 'Hand #{num}', { num: fmtNum(h.number) });
+        const boardText = t('poker.history.board', 'Board: {cards}', { cards: h.board.join(' ') || '—' });
+        const actionsText = (h.actions || []).map(a => formatActionEntry(a)).join(' · ');
         return `
             <div class="history-item">
                 <div class="history-line">
-                    <strong>Hand #${h.number}</strong>
-                    <strong class="history-result ${cls}">${h.result} ${signed}</strong>
+                    <strong>${handTitle}</strong>
+                    <strong class="history-result ${cls}">${resLabel} ${signed}</strong>
                 </div>
                 <small>${h.time} · ${h.hand.join(' ') || '—'}</small>
-                <small>Board: ${h.board.join(' ') || '—'}</small>
-                <div class="history-actions">${h.actions.join(' · ')}</div>
+                <small>${boardText}</small>
+                <div class="history-actions">${actionsText}</div>
             </div>
         `;
     }).join('');
@@ -1902,8 +2167,10 @@ function updateButtons() {
     check.disabled = !canAct || seats[0].bet < currentBet;
     call.disabled = !canAct || seats[0].bet >= currentBet;
     call.textContent = seats[0].bet >= currentBet
-        ? 'Call'
-        : `Call ${Math.min(currentBet - seats[0].bet, seats[0].chips)}`;
+        ? t('poker.btn.call', 'Call')
+        : t('poker.btn.callAmount', 'Call {amount}', {
+            amount: fmtNum(Math.min(currentBet - seats[0].bet, seats[0].chips))
+        });
 
     if (allInBtn) allInBtn.disabled = !canAct || seats[0].chips <= 0;
     if (newGame) newGame.disabled = (mode === 'dealing' || mode === 'betting' || mode === 'street');
@@ -1915,7 +2182,7 @@ function updateButtons() {
 
 function updateOverlay() {
     const btn = document.getElementById('result-new-game');
-    if (btn) btn.textContent = 'Next Hand';
+    if (btn) btn.textContent = t('poker.btn.nextHand', 'Next Hand');
 }
 
 function openModal(id) {
@@ -1945,7 +2212,7 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
                 extraButtons: [
                     {
                         id: 'hand-history-btn',
-                        title: 'Hand History',
+                        title: t('poker.action.history', 'Hand History'),
                         iconHtml: '<i class="fa-solid fa-clock-rotate-left"></i>',
                         onClick: () => {
                             const panel = document.getElementById('history-panel');
@@ -1959,12 +2226,42 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
                     },
                     {
                         id: 'poker-help-btn',
-                        title: 'Hand Rankings & Rules',
+                        title: t('poker.action.help', 'Hand Rankings & Rules'),
                         iconHtml: '<i class="fa-regular fa-circle-question"></i>',
                         onClick: () => openModal('help-overlay')
                     }
                 ]
             });
+
+            const syncTopbarActionI18n = () => {
+                const histBtn = document.getElementById('hand-history-btn');
+                if (histBtn) {
+                    const txt = t('poker.action.history', 'Hand History');
+                    histBtn.title = txt;
+                    histBtn.setAttribute('aria-label', txt);
+                    histBtn.setAttribute('data-am-label-i18n', 'mobile.history');
+                }
+                const helpBtn = document.getElementById('poker-help-btn');
+                if (helpBtn) {
+                    const txt = t('poker.action.help', 'Hand Rankings & Rules');
+                    helpBtn.title = txt;
+                    helpBtn.setAttribute('aria-label', txt);
+                    helpBtn.setAttribute('data-am-label-i18n', 'mobile.rules');
+                }
+            };
+            syncTopbarActionI18n();
+
+            if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+                window.CGI18n.onLangChange(() => {
+                    syncTopbarActionI18n();
+                    updateTopHUD();
+                    updateButtons();
+                    updateRaiseSlider();
+                    updateHandStrengthBadge();
+                    renderHandHistory();
+                    if (resultShown) showResultOverlay(lastResultWonAmount, true);
+                });
+            }
 
             CG.onThemeChange(() => {
                 computeLayout();
@@ -2008,7 +2305,7 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
             if (tableFormat === 'cash') return;
             tableFormat = 'cash';
             playSfx('click');
-            showToast('Cash Table · Blinds 10/20', 'fa-coins');
+            showToast(t('poker.toast.cashMode', 'Cash Table · Blinds 10/20'), 'fa-coins');
             updateTopHUD();
         });
 
@@ -2019,7 +2316,7 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
             seats.forEach(s => s.chips = 1000);
             saveChips();
             playSfx('click');
-            showToast('Sit-n-Go · Blinds escalate every 4 hands', 'fa-trophy');
+            showToast(t('poker.toast.tourneyMode', 'Sit-n-Go · Blinds escalate every 4 hands'), 'fa-trophy');
             mode = 'idle';
             newHand();
         });
@@ -2063,10 +2360,10 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
         }
 
         seats = [
-            makeSeat('You', true, null),
-            makeSeat('Sage', false, AI_PERSONALITIES.Sage),
-            makeSeat('Viper', false, AI_PERSONALITIES.Viper),
-            makeSeat('Ace', false, AI_PERSONALITIES.Ace)
+            makeSeat('player', 'You', true, null),
+            makeSeat('sage', 'Sage', false, AI_PERSONALITIES.sage),
+            makeSeat('viper', 'Viper', false, AI_PERSONALITIES.viper),
+            makeSeat('ace', 'Ace', false, AI_PERSONALITIES.ace)
         ];
         playerSeat().chips = loadChips();
         if (playerSeat().chips <= 0) {

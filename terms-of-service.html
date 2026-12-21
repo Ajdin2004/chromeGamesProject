@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terms of Service | Chromium Games</title>
-    <meta name="description" content="Terms of Service for Chromium Games — the rules and conditions for using this free browser games portal.">
+    <title data-i18n="legal.terms.metaTitle">Terms of Service | Chromium Games</title>
+    <meta name="description" content="Terms of Service for Chromium Games — the rules and conditions for using this free browser games portal." data-i18n-attr="content:legal.terms.metaDesc">
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
+    <script src="shared/cg-i18n.js"></script>
+    <script src="shared/locales/shell.bs.js"></script>
+    <script src="shared/locales/legal.bs.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -36,6 +39,15 @@
 
         .legal-container { max-width: 860px; margin: 0 auto; }
 
+        .legal-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
         .back-link {
             display: inline-flex;
             align-items: center;
@@ -43,11 +55,26 @@
             color: var(--accent-cyan);
             text-decoration: none;
             font-weight: 600;
-            margin-bottom: 1.5rem;
             transition: transform 0.2s ease;
         }
 
         .back-link:hover { transform: translateX(-4px); }
+
+        .legal-topbar .cg-lang-switcher {
+            background: rgba(22, 27, 46, 0.85);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            box-shadow: none;
+            height: 36px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn {
+            color: var(--text-muted);
+            border-radius: 7px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn.active {
+            background: var(--accent-cyan);
+            color: #060607;
+        }
 
         .legal-card {
             background: var(--card-bg);
@@ -106,68 +133,71 @@
 </head>
 <body>
     <div class="legal-container">
-        <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Chromium Games</a>
+        <div class="legal-topbar">
+            <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="legal.back">Back to Chromium Games</span></a>
+            <div id="legal-lang-slot"></div>
+        </div>
 
         <main class="legal-card">
-            <h1><i class="fa-solid fa-file-contract"></i> Terms of Service</h1>
-            <p class="last-updated">Last updated: August 22, 2026</p>
+            <h1><i class="fa-solid fa-file-contract"></i> <span data-i18n="legal.terms.h1">Terms of Service</span></h1>
+            <p class="last-updated" data-i18n="legal.lastUpdated">Last updated: August 22, 2026</p>
 
-            <h2><i class="fa-solid fa-circle-info"></i> 1. Acceptance of Terms</h2>
-            <p>
+            <h2><i class="fa-solid fa-circle-info"></i> <span data-i18n="legal.terms.s1.h">1. Acceptance of Terms</span></h2>
+            <p data-i18n-html="legal.terms.s1.p">
                 By accessing or using Chromium Games (the "Site"), you agree to be bound by these Terms of
                 Service ("Terms") and our <a href="privacy-policy.html">Privacy Policy</a>. If you do not agree
                 with any part of these Terms, please discontinue use of the Site.
             </p>
 
-            <h2><i class="fa-solid fa-gamepad"></i> 2. Description of Service</h2>
-            <p>
+            <h2><i class="fa-solid fa-gamepad"></i> <span data-i18n="legal.terms.s2.h">2. Description of Service</span></h2>
+            <p data-i18n="legal.terms.s2.p">
                 Chromium Games is a free, ad-free collection of browser-based games provided for personal,
                 non-commercial entertainment. No account or registration is required. The Site is hosted on
                 Netlify and runs entirely in your web browser.
             </p>
 
-            <h2><i class="fa-solid fa-user-check"></i> 3. Acceptable Use</h2>
-            <p>You agree NOT to:</p>
+            <h2><i class="fa-solid fa-user-check"></i> <span data-i18n="legal.terms.s3.h">3. Acceptable Use</span></h2>
+            <p data-i18n="legal.terms.s3.p">You agree NOT to:</p>
             <ul>
-                <li>Use the Site for any unlawful purpose or in violation of applicable laws;</li>
-                <li>Attempt to gain unauthorized access to the Site's hosting infrastructure, serverless functions, or source repositories;</li>
-                <li>Scrape, overload, or otherwise abuse the Site or its backend functions (e.g. automated mass requests to the Tunetile music lookup function);</li>
-                <li>Distribute malware or attempt to inject malicious code through any input field on the Site;</li>
-                <li>Misrepresent the Site as your own work or remove attribution when redistributing content where permitted.</li>
+                <li data-i18n="legal.terms.s3.li1">Use the Site for any unlawful purpose or in violation of applicable laws;</li>
+                <li data-i18n="legal.terms.s3.li2">Attempt to gain unauthorized access to the Site's hosting infrastructure, serverless functions, or source repositories;</li>
+                <li data-i18n="legal.terms.s3.li3">Scrape, overload, or otherwise abuse the Site or its backend functions (e.g. automated mass requests to the Tunetile music lookup function);</li>
+                <li data-i18n="legal.terms.s3.li4">Distribute malware or attempt to inject malicious code through any input field on the Site;</li>
+                <li data-i18n="legal.terms.s3.li5">Misrepresent the Site as your own work or remove attribution when redistributing content where permitted.</li>
             </ul>
 
-            <h2><i class="fa-solid fa-coins"></i> 4. Virtual Items & No Gambling</h2>
-            <p>
+            <h2><i class="fa-solid fa-coins"></i> <span data-i18n="legal.terms.s4.h">4. Virtual Items &amp; No Gambling</span></h2>
+            <p data-i18n-html="legal.terms.s4.p">
                 Games such as Texas Hold'em use <strong>virtual chips only</strong>. There is no real-money
                 wagering, no purchases, no prizes, and no possibility of winning anything of monetary value.
                 The Site does not constitute gambling under any applicable law.
             </p>
 
-            <h2><i class="fa-solid fa-triangle-exclamation"></i> 5. Availability & Changes</h2>
-            <p>
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="legal.terms.s5.h">5. Availability &amp; Changes</span></h2>
+            <p data-i18n="legal.terms.s5.p">
                 The Site is provided under active development and may change, be interrupted, or be discontinued
                 at any time without notice. We reserve the right to modify, add, or remove games and features,
                 and to update these Terms at any time. Updated Terms will be posted on this page with a revised
                 "Last updated" date; continued use after changes constitutes acceptance.
             </p>
 
-            <h2><i class="fa-solid fa-scale-balanced"></i> 6. Intellectual Property</h2>
-            <p>
+            <h2><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="legal.terms.s6.h">6. Intellectual Property</span></h2>
+            <p data-i18n-html="legal.terms.s6.p">
                 The Site's original code, design, and text are made publicly available via its GitHub repository.
                 Game titles, characters, artwork, audio, and trademarks referenced by fan-made games belong to
                 their respective owners — see our <a href="disclaimer.html">Disclaimer</a> for details.
             </p>
 
-            <h2><i class="fa-solid fa-ban"></i> 7. Disclaimer of Warranties</h2>
-            <p>
+            <h2><i class="fa-solid fa-ban"></i> <span data-i18n="legal.terms.s7.h">7. Disclaimer of Warranties</span></h2>
+            <p data-i18n="legal.terms.s7.p">
                 THE SITE AND ALL GAMES ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OF ANY KIND,
                 EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR
                 PURPOSE, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE SITE WILL BE UNINTERRUPTED, ERROR-FREE,
                 OR FREE OF HARMFUL COMPONENTS.
             </p>
 
-            <h2><i class="fa-solid fa-shield-halved"></i> 8. Limitation of Liability</h2>
-            <p>
+            <h2><i class="fa-solid fa-shield-halved"></i> <span data-i18n="legal.terms.s8.h">8. Limitation of Liability</span></h2>
+            <p data-i18n="legal.terms.s8.p">
                 To the maximum extent permitted by law, the operator of Chromium Games shall not be liable for
                 any indirect, incidental, special, consequential, or punitive damages, or any loss of data,
                 profits, or goodwill arising from your use of (or inability to use) the Site. Nothing in these
@@ -175,20 +205,29 @@
                 consumer rights in the EU/EEA.
             </p>
 
-            <h2><i class="fa-solid fa-gavel"></i> 9. Governing Law</h2>
-            <p>
+            <h2><i class="fa-solid fa-gavel"></i> <span data-i18n="legal.terms.s9.h">9. Governing Law</span></h2>
+            <p data-i18n="legal.terms.s9.p">
                 These Terms are governed by the laws applicable to the operator's place of residence. Mandatory
                 consumer protection provisions of your country of residence within the EU/EEA remain unaffected.
             </p>
 
-            <h2><i class="fa-solid fa-envelope"></i> 10. Contact</h2>
-            <p>
+            <h2><i class="fa-solid fa-envelope"></i> <span data-i18n="legal.terms.s10.h">10. Contact</span></h2>
+            <p data-i18n-html="legal.terms.s10.p">
                 Questions about these Terms can be sent to
                 <a href="mailto:ajdin.hasic56@gmail.com">ajdin.hasic56@gmail.com</a>.
             </p>
         </main>
 
-        <p class="footer-note">Chromium Games · <a href="privacy-policy.html" style="color:var(--accent-cyan);">Privacy Policy</a> · <a href="disclaimer.html" style="color:var(--accent-cyan);">Disclaimer</a></p>
+        <p class="footer-note">Chromium Games · <a href="privacy-policy.html" style="color:var(--accent-cyan);" data-i18n="legal.link.privacy">Privacy Policy</a> · <a href="disclaimer.html" style="color:var(--accent-cyan);" data-i18n="legal.link.disclaimer">Disclaimer</a></p>
     </div>
+
+    <script>
+        (function () {
+            var slot = document.getElementById('legal-lang-slot');
+            if (slot && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function') {
+                slot.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'inline' }));
+            }
+        })();
+    </script>
 </body>
 </html>

@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/snake.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -225,19 +228,19 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></span>
             <span>·</span>
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
             <span class="hud-combo-badge" id="comboBadge">x2</span>
         </div>
-        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-mobile-drawer="Game Settings">
-            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="easy">Easy</button>
-            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="medium">Med</button>
-            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Hard</button>
+        <div class="cg-hud-pill compact-seg" id="difficultyGroup" role="group" aria-label="Difficulty" data-i18n-aria="arcade.difficulty" data-mobile-drawer="Game Settings" data-mobile-drawer-i18n="mobile.section.gameSettings">
+            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="easy" data-i18n="arcade.easy">Easy</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="medium" data-i18n="arcade.med">Med</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard" data-i18n="arcade.hard">Hard</button>
         </div>
-        <div class="cg-hud-pill compact-seg" role="group" aria-label="Wall Mode" data-mobile-drawer="Game Settings">
-            <button type="button" class="cg-mini-seg-btn active" id="wallModeBtn" data-portal="0">Walls</button>
-            <button type="button" class="cg-mini-seg-btn" id="portalModeBtn" data-portal="1">Portal</button>
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Wall Mode" data-i18n-aria="snake.wallModeAria" data-mobile-drawer="Game Settings" data-mobile-drawer-i18n="mobile.section.gameSettings">
+            <button type="button" class="cg-mini-seg-btn active" id="wallModeBtn" data-portal="0" data-i18n="snake.walls">Walls</button>
+            <button type="button" class="cg-mini-seg-btn" id="portalModeBtn" data-portal="1" data-i18n="snake.portal">Portal</button>
         </div>
     </div>
 
@@ -247,43 +250,43 @@
         </div>
     </main>
 
-    <div class="cg-touch-pad snake-dpad" id="snakeDpad" aria-label="Directional Controls">
-        <button type="button" class="dpad-up" data-dir="up" aria-label="Move Up">▲</button>
-        <button type="button" class="dpad-left" data-dir="left" aria-label="Move Left">◄</button>
-        <button type="button" class="dpad-down" data-dir="down" aria-label="Move Down">▼</button>
-        <button type="button" class="dpad-right" data-dir="right" aria-label="Move Right">►</button>
+    <div class="cg-touch-pad snake-dpad" id="snakeDpad" aria-label="Directional Controls" data-i18n-aria="arcade.dirControls">
+        <button type="button" class="dpad-up" data-dir="up" aria-label="Move Up" data-i18n-aria="arcade.moveUp">▲</button>
+        <button type="button" class="dpad-left" data-dir="left" aria-label="Move Left" data-i18n-aria="arcade.moveLeft">◄</button>
+        <button type="button" class="dpad-down" data-dir="down" aria-label="Move Down" data-i18n-aria="arcade.moveDown">▼</button>
+        <button type="button" class="dpad-right" data-dir="right" aria-label="Move Right" data-i18n-aria="arcade.moveRight">►</button>
     </div>
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Game Paused</div>
-            <div class="cg-card-sub" id="pauseSubtitle">Take a breather, then jump right back in.</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="arcade.gamePaused">Game Paused</div>
+            <div class="cg-card-sub" id="pauseSubtitle" data-i18n="snake.pauseSub">Take a breather, then jump right back in.</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
-                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Fruits Eaten</span><strong id="pauseFruits">0</strong></div>
-                <div class="cg-stat-box"><span>Max Combo</span><strong id="pauseCombo">x1</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.best">Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="snake.fruitsEaten">Fruits Eaten</span><strong id="pauseFruits">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="snake.maxCombo">Max Combo</span><strong id="pauseCombo">x1</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
-                <button type="button" class="cg-btn-ghost" id="toggleDpadBtn">D-Pad</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="arcade.restart">Restart</button>
+                <button type="button" class="cg-btn-ghost" id="toggleDpadBtn" data-i18n="arcade.dpad">D-Pad</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">How to Play Snake</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="snake.helpTitle">How to Play Snake</div>
             <div class="cg-help-list">
-                <div><strong>Move:</strong> Arrow keys, WASD, swipe anywhere on the board, or use the touch D-Pad.</div>
-                <div><strong>Walls vs Portal:</strong> Classic <em>Walls</em> ends the run at borders. <em>Portal</em> wraps you cleanly across opposite edges.</div>
-                <div><strong>Speed Combo:</strong> Eat another fruit before the combo bar runs out to build up to a <strong>x5</strong> multiplier.</div>
-                <div><strong>Golden Fruit:</strong> Periodically appears for a limited time — grab it for +5× combo bonus points!</div>
-                <div><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>Space</strong> to start or restart.</div>
+                <div data-i18n-html="snake.helpMove"><strong>Move:</strong> Arrow keys, WASD, swipe anywhere on the board, or use the touch D-Pad.</div>
+                <div data-i18n-html="snake.helpWalls"><strong>Walls vs Portal:</strong> Classic <em>Walls</em> ends the run at borders. <em>Portal</em> wraps you cleanly across opposite edges.</div>
+                <div data-i18n-html="snake.helpCombo"><strong>Speed Combo:</strong> Eat another fruit before the combo bar runs out to build up to a <strong>x5</strong> multiplier.</div>
+                <div data-i18n-html="snake.helpGold"><strong>Golden Fruit:</strong> Periodically appears for a limited time — grab it for +5× combo bonus points!</div>
+                <div data-i18n-html="snake.helpShortcuts"><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>Space</strong> to start or restart.</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

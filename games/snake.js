@@ -18,6 +18,13 @@
     const wallModeBtn = document.getElementById('wallModeBtn');
     const portalModeBtn = document.getElementById('portalModeBtn');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     const LOGICAL_SIZE = 480;
     let dprScale = 1;
 
@@ -131,7 +138,9 @@
         wrapper.classList.toggle('portal-active', portalMode);
         if (window.CG) {
             window.CG.sfx('click');
-            window.CG.toast(portalMode ? 'Portal Walls: Edge Wrap On' : 'Classic Walls: Borders Solid');
+            window.CG.toast(portalMode
+                ? i18nT('snake.toastPortal', 'Portal Walls: Edge Wrap On')
+                : i18nT('snake.toastWalls', 'Classic Walls: Borders Solid'));
         }
     }
     wallModeBtn.addEventListener('click', () => setPortalMode(false));
@@ -257,6 +266,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-i18n-aria', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.howToPlay');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -426,7 +447,7 @@
             goldenSpawnCooldown = 9000 + Math.random() * 5000;
             if (window.CG) window.CG.sfx('powerup');
             spawnParticles(head.x, head.y, pal.golden, 20);
-            spawnPopup(head.x, head.y, `+${pts} GOLD!`, pal.golden);
+            spawnPopup(head.x, head.y, i18nT('snake.goldPopup', '+{pts} GOLD!', { pts }), pal.golden);
             if (theme.motion === 'on') gridPulse = 1;
             recordHighScore();
         } else if (eatenIdx !== -1) {
@@ -682,26 +703,33 @@
         // Target indicator while playing
         if (gameState === STATE_PLAYING) {
             const target = DIFFICULTIES[currentDifficulty].targetFruits;
+            const modeLbl = portalMode ? i18nT('snake.portalCaps', 'PORTAL') : i18nT('snake.wallsCaps', 'WALLS');
             ctx.textAlign = 'left';
             ctx.font = '700 13px "JetBrains Mono", monospace';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText(`Fruits ${fruitsEaten}/${target} · ${portalMode ? 'PORTAL' : 'WALLS'}`, 12, 22);
+            ctx.fillText(
+                i18nT('snake.hudFruits', 'Fruits {eaten}/{target} · {mode}', { eaten: fruitsEaten, target, mode: modeLbl }),
+                12,
+                22,
+                LOGICAL_SIZE - 24
+            );
         }
 
         // Start & Game Over Overlays on canvas
+        const maxFullW = LOGICAL_SIZE - 32;
         if (gameState === STATE_START) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 42px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('SNAKE', LOGICAL_SIZE / 2, 195);
+            ctx.fillText('SNAKE', LOGICAL_SIZE / 2, 195, maxFullW);
             ctx.font = '600 16px Inter, sans-serif';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText('Press Arrow / WASD or Tap to Start', LOGICAL_SIZE / 2, 248);
+            ctx.fillText(i18nT('snake.startPrompt', 'Press Arrow / WASD or Tap to Start'), LOGICAL_SIZE / 2, 248, maxFullW);
             ctx.font = '600 13px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.accent;
-            ctx.fillText('Eat fast for x5 Combo · Grab Golden Fruit', LOGICAL_SIZE / 2, 282);
+            ctx.fillText(i18nT('snake.startSub', 'Eat fast for x5 Combo · Grab Golden Fruit'), LOGICAL_SIZE / 2, 282, maxFullW);
         } else if (gameState === STATE_GAMEOVER) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
@@ -714,21 +742,22 @@
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = 312;
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.danger;
             ctx.font = '700 30px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('GAME OVER', LOGICAL_SIZE / 2, 186);
+            ctx.fillText(i18nT('arcade.gameOverCaps', 'GAME OVER'), LOGICAL_SIZE / 2, 186, maxCardW);
 
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 18px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_SIZE / 2, 232);
+            ctx.fillText(i18nT('arcade.scoreBest', 'Score: {score}   Best: {best}', { score, best: highScore }), LOGICAL_SIZE / 2, 232, maxCardW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 14px Inter, sans-serif';
-            ctx.fillText(`Fruits: ${fruitsEaten} · Max Combo: x${maxCombo}`, LOGICAL_SIZE / 2, 264);
+            ctx.fillText(i18nT('snake.gameOverSub', 'Fruits: {fruits} · Max Combo: x{combo}', { fruits: fruitsEaten, combo: maxCombo }), LOGICAL_SIZE / 2, 264, maxCardW);
 
             ctx.fillStyle = theme.accent;
             ctx.font = '700 14px Inter, sans-serif';
-            ctx.fillText('Press Space / Key or Tap to Restart', LOGICAL_SIZE / 2, 314);
+            ctx.fillText(i18nT('snake.restartPrompt', 'Press Space / Key or Tap to Restart'), LOGICAL_SIZE / 2, 314, maxCardW);
         }
 
         ctx.restore();
@@ -869,6 +898,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { updateHud(); });
+    }
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
     resizeCanvas();

@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/spaceinvaders.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -204,18 +207,18 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></span>
             <span>·</span>
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
             <span class="combo-pill" id="comboBadge">x2</span>
         </div>
         <div class="cg-hud-pill">
-            <span>Wave <strong id="waveDisplay">1</strong></span>
+            <span><span data-i18n="arcade.wave">Wave</span> <strong id="waveDisplay">1</strong></span>
             <span>·</span>
             <span id="livesDisplay">❤️❤️❤️</span>
         </div>
-        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Weapon Controls">
-            <button type="button" class="cg-mini-seg-btn active" id="autoFireBtn" title="Toggle Touch Auto-Fire">Auto-Fire</button>
+        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Weapon Controls" data-mobile-drawer-i18n="mobile.section.weaponControls">
+            <button type="button" class="cg-mini-seg-btn active" id="autoFireBtn" title="Toggle Touch Auto-Fire" data-i18n="invaders.autoFire" data-i18n-title="invaders.autoFireTitle">Auto-Fire</button>
         </div>
         <div class="cg-hud-pill powerup-pill" id="powerupPill">
             <span id="powerupText">SHIELD</span>
@@ -229,46 +232,46 @@
     </main>
 
     <div class="cg-touch-pad si-fire-btn" id="manualFirePad">
-        <button type="button" id="manualFireBtn">FIRE</button>
+        <button type="button" id="manualFireBtn" data-i18n="arcade.fire">FIRE</button>
     </div>
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Defense Paused</div>
-            <div class="cg-card-sub">Stand by for next alien salvo.</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="invaders.pauseTitle">Defense Paused</div>
+            <div class="cg-card-sub" data-i18n="invaders.pauseSub">Stand by for next alien salvo.</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
-                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Wave</span><strong id="pauseWave">1</strong></div>
-                <div class="cg-stat-box"><span>Lives</span><strong id="pauseLives">3</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.best">Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.wave">Wave</span><strong id="pauseWave">1</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.lives">Lives</span><strong id="pauseLives">3</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="arcade.restart">Restart</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">Space Invaders Briefing</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="invaders.helpTitle">Space Invaders Briefing</div>
             <div class="cg-help-list">
-                <div><strong>Move &amp; Shoot:</strong> Use <strong>← / →</strong> or <strong>A / D</strong> to strafe and <strong>Space</strong> to fire. On touch screens, drag to move (auto-fires when Auto-Fire is active).</div>
-                <div><strong>Power-Ups:</strong> <strong>TRIPLE</strong> (3-way cannon), <strong>SHIELD</strong> (absorbs 1 hit), and <strong>EMP</strong> (zaps random invaders).</div>
-                <div><strong>Boss Waves &amp; Bunkers:</strong> Every 5th wave deploys an Armored Mothership Boss! Bunkers repair partially between waves.</div>
+                <div data-i18n-html="invaders.helpMove"><strong>Move &amp; Shoot:</strong> Use <strong>← / →</strong> or <strong>A / D</strong> to strafe and <strong>Space</strong> to fire. On touch screens, drag to move (auto-fires when Auto-Fire is active).</div>
+                <div data-i18n-html="invaders.helpPowerups"><strong>Power-Ups:</strong> <strong>TRIPLE</strong> (3-way cannon), <strong>SHIELD</strong> (absorbs 1 hit), and <strong>EMP</strong> (zaps random invaders).</div>
+                <div data-i18n-html="invaders.helpBoss"><strong>Boss Waves &amp; Bunkers:</strong> Every 5th wave deploys an Armored Mothership Boss! Bunkers repair partially between waves.</div>
             </div>
-            <table class="cg-table" aria-label="Scoring table">
+            <table class="cg-table" aria-label="Scoring table" data-i18n-aria="invaders.tableAria">
                 <thead>
-                    <tr><th>Target</th><th>Base Score</th><th>Notes</th></tr>
+                    <tr><th data-i18n="invaders.thTarget">Target</th><th data-i18n="invaders.thBaseScore">Base Score</th><th data-i18n="invaders.thNotes">Notes</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Squid / Crab / Heavy</td><td>40 / 30 / 10</td><td>× Combo (up to x4)</td></tr>
-                    <tr><td>Mystery UFO</td><td>150 × Combo</td><td>Flies across top row</td></tr>
-                    <tr><td>Mothership Boss</td><td>500+</td><td>Every 5th wave</td></tr>
+                    <tr><td data-i18n="invaders.targetSquid">Squid / Crab / Heavy</td><td>40 / 30 / 10</td><td data-i18n="invaders.notesCombo">× Combo (up to x4)</td></tr>
+                    <tr><td data-i18n="invaders.targetUfo">Mystery UFO</td><td>150 × Combo</td><td data-i18n="invaders.notesUfo">Flies across top row</td></tr>
+                    <tr><td data-i18n="invaders.targetBoss">Mothership Boss</td><td>500+</td><td data-i18n="invaders.notesBoss">Every 5th wave</td></tr>
                 </tbody>
             </table>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

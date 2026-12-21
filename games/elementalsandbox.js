@@ -12,34 +12,34 @@
     const BACKGROUNDS = new Set(['meadow', 'ocean', 'desert', 'aurora']);
     const TICK_MS = 60;
     const MATERIALS = [
-        { id: 'sand', name: 'Sand', color: '#e8c477', type: 'powder', icon: 'fa-mound', starter: true },
-        { id: 'water', name: 'Water', color: '#55aee8', type: 'liquid', icon: 'fa-droplet', starter: true },
-        { id: 'stone', name: 'Stone', color: '#8b98a1', type: 'solid', icon: 'fa-cube', starter: true },
-        { id: 'soil', name: 'Soil', color: '#806044', type: 'powder', icon: 'fa-mountain-sun', starter: true },
-        { id: 'seed', name: 'Seed', color: '#aed06e', type: 'powder', icon: 'fa-seedling', starter: true },
-        { id: 'fire', name: 'Fire', color: '#ff7044', type: 'gas', icon: 'fa-fire', starter: true },
-        { id: 'iron', name: 'Iron', color: '#aeb8c1', type: 'solid', icon: 'fa-cubes-stacked', starter: true },
-        { id: 'snow', name: 'Snow', color: '#e1f1f1', type: 'powder', icon: 'fa-snowflake', starter: true },
-        { id: 'oil', name: 'Oil', color: '#b88a42', type: 'liquid', icon: 'fa-oil-well', starter: true },
-        { id: 'acid', name: 'Acid', color: '#b2d64b', type: 'liquid', icon: 'fa-flask', starter: true },
-        { id: 'grass', name: 'Grass', color: '#62a94f', type: 'solid', icon: 'fa-seedling', starter: true },
-        { id: 'mud', name: 'Mud', color: '#98734f', type: 'powder', icon: 'fa-water', unlock: 'Let water soak into soil.' },
-        { id: 'wood', name: 'Wood', color: '#9b6845', type: 'solid', icon: 'fa-tree', unlock: 'Grow a seed in mud.' },
-        { id: 'leaves', name: 'Leaves', color: '#5ab26a', type: 'solid', icon: 'fa-leaf', unlock: 'Grow a tree tall enough to branch.' },
-        { id: 'flower', name: 'Wildflower', color: '#f1a4c7', type: 'solid', icon: 'fa-spa', unlock: 'Let moist grass bloom in daylight.' },
-        { id: 'steam', name: 'Steam', color: '#b8e3df', type: 'gas', icon: 'fa-cloud', unlock: 'Evaporate water beside fire or lava.' },
-        { id: 'ice', name: 'Ice', color: '#9eddf2', type: 'solid', icon: 'fa-icicles', unlock: 'Freeze water beside snow.' },
-        { id: 'steel', name: 'Steel', color: '#d3e2e8', type: 'solid', icon: 'fa-shield-halved', unlock: 'Keep iron beside fire until it tempers.' },
-        { id: 'glass', name: 'Glass', color: '#93e4e6', type: 'solid', icon: 'fa-gem', unlock: 'Melt sand beside fire.' },
-        { id: 'brick', name: 'Brick', color: '#ba7359', type: 'solid', icon: 'fa-cubes', unlock: 'Bake mud beside fire.' },
-        { id: 'lava', name: 'Lava', color: '#f05a32', type: 'liquid', icon: 'fa-volcano', unlock: 'Heat stone beside fire.' },
-        { id: 'obsidian', name: 'Obsidian', color: '#59476f', type: 'solid', icon: 'fa-gem', unlock: 'Cool lava with water.' },
-        { id: 'ash', name: 'Ash', color: '#87827d', type: 'powder', icon: 'fa-cloud', unlock: 'Let fire consume wood or leaves.' },
-        { id: 'charcoal', name: 'Charcoal', color: '#413d3b', type: 'powder', icon: 'fa-fire-flame-curved', unlock: 'Heat wood near a flame.' },
-        { id: 'smoke', name: 'Smoke', color: '#7d858a', type: 'gas', icon: 'fa-smog', unlock: 'Let a fire consume charcoal or leaves.' },
-        { id: 'moss', name: 'Moss', color: '#77965a', type: 'solid', icon: 'fa-leaf', unlock: 'Keep stone wet long enough for moss to grow.' },
-        { id: 'rust', name: 'Rust', color: '#ad573b', type: 'powder', icon: 'fa-gears', unlock: 'Corrode iron with acid.' },
-        { id: 'dust', name: 'Dust', color: '#a5977f', type: 'powder', icon: 'fa-wind', unlock: 'Dissolve stone with acid.' }
+        { id: 'sand', name: 'Sand', desc: 'Fine grains that pile and melt into glass beside fire.', color: '#e8c477', type: 'powder', icon: 'fa-mound', starter: true },
+        { id: 'water', name: 'Water', desc: 'Flows freely, nourishes plants, and cools molten rock.', color: '#55aee8', type: 'liquid', icon: 'fa-droplet', starter: true },
+        { id: 'stone', name: 'Stone', desc: 'Sturdy solid rock that grows moss when kept wet.', color: '#8b98a1', type: 'solid', icon: 'fa-cube', starter: true },
+        { id: 'soil', name: 'Soil', desc: 'Fertile earth that turns to mud when soaked with water.', color: '#806044', type: 'powder', icon: 'fa-mountain-sun', starter: true },
+        { id: 'seed', name: 'Seed', desc: 'Sprouts into a tall tree when planted on mud in daylight.', color: '#aed06e', type: 'powder', icon: 'fa-seedling', starter: true },
+        { id: 'fire', name: 'Fire', desc: 'Hot rising flames that melt, temper, and ignite materials.', color: '#ff7044', type: 'gas', icon: 'fa-fire', starter: true },
+        { id: 'iron', name: 'Iron', desc: 'Heavy metal that tempers into steel or rusts in acid.', color: '#aeb8c1', type: 'solid', icon: 'fa-cubes-stacked', starter: true },
+        { id: 'snow', name: 'Snow', desc: 'Cold powder that freezes water into ice and melts near fire.', color: '#e1f1f1', type: 'powder', icon: 'fa-snowflake', starter: true },
+        { id: 'oil', name: 'Oil', desc: 'Light flammable liquid that floats on top of water.', color: '#b88a42', type: 'liquid', icon: 'fa-oil-well', starter: true },
+        { id: 'acid', name: 'Acid', desc: 'Corrosive liquid that eats through iron and stone.', color: '#b2d64b', type: 'liquid', icon: 'fa-flask', starter: true },
+        { id: 'grass', name: 'Grass', desc: 'Spreads across damp earth and blooms in sunlight.', color: '#62a94f', type: 'solid', icon: 'fa-seedling', starter: true },
+        { id: 'mud', name: 'Mud', desc: 'Wet soil ideal for seeds, or bakes into brick beside fire.', color: '#98734f', type: 'powder', icon: 'fa-water', unlock: 'Let water soak into soil.' },
+        { id: 'wood', name: 'Wood', desc: 'Timber grown from seeds; heats into charcoal near flames.', color: '#9b6845', type: 'solid', icon: 'fa-tree', unlock: 'Grow a seed in mud.' },
+        { id: 'leaves', name: 'Leaves', desc: 'Foliage sprouting from branches that burns easily.', color: '#5ab26a', type: 'solid', icon: 'fa-leaf', unlock: 'Grow a tree tall enough to branch.' },
+        { id: 'flower', name: 'Wildflower', desc: 'Delicate blossom that sprouts on thriving sunlit grass.', color: '#f1a4c7', type: 'solid', icon: 'fa-spa', unlock: 'Let moist grass bloom in daylight.' },
+        { id: 'steam', name: 'Steam', desc: 'Rising mist formed when water meets intense heat.', color: '#b8e3df', type: 'gas', icon: 'fa-cloud', unlock: 'Evaporate water beside fire or lava.' },
+        { id: 'ice', name: 'Ice', desc: 'Frozen solid water that melts back into liquid near fire.', color: '#9eddf2', type: 'solid', icon: 'fa-icicles', unlock: 'Freeze water beside snow.' },
+        { id: 'steel', name: 'Steel', desc: 'Tempered alloy forged by heating iron beside fire.', color: '#d3e2e8', type: 'solid', icon: 'fa-shield-halved', unlock: 'Keep iron beside fire until it tempers.' },
+        { id: 'glass', name: 'Glass', desc: 'Clear solid formed when sand melts beside fire.', color: '#93e4e6', type: 'solid', icon: 'fa-gem', unlock: 'Melt sand beside fire.' },
+        { id: 'brick', name: 'Brick', desc: 'Hardened clay block baked from mud beside fire.', color: '#ba7359', type: 'solid', icon: 'fa-cubes', unlock: 'Bake mud beside fire.' },
+        { id: 'lava', name: 'Lava', desc: 'Dense molten rock that hardens into obsidian in water.', color: '#f05a32', type: 'liquid', icon: 'fa-volcano', unlock: 'Heat stone beside fire.' },
+        { id: 'obsidian', name: 'Obsidian', desc: 'Dark volcanic glass formed when water cools lava.', color: '#59476f', type: 'solid', icon: 'fa-gem', unlock: 'Cool lava with water.' },
+        { id: 'ash', name: 'Ash', desc: 'Fine grey residue left behind after flames burn out.', color: '#87827d', type: 'powder', icon: 'fa-cloud', unlock: 'Let fire consume wood or leaves.' },
+        { id: 'charcoal', name: 'Charcoal', desc: 'Charred fuel made from heated wood that burns fiercely.', color: '#413d3b', type: 'powder', icon: 'fa-fire-flame-curved', unlock: 'Heat wood near a flame.' },
+        { id: 'smoke', name: 'Smoke', desc: 'Drifting dark vapor rising from burning fuel.', color: '#7d858a', type: 'gas', icon: 'fa-smog', unlock: 'Let a fire consume charcoal or leaves.' },
+        { id: 'moss', name: 'Moss', desc: 'Soft greenery that slowly creeps over damp stone.', color: '#77965a', type: 'solid', icon: 'fa-leaf', unlock: 'Keep stone wet long enough for moss to grow.' },
+        { id: 'rust', name: 'Rust', desc: 'Crumbly oxide formed when acid corrodes iron.', color: '#ad573b', type: 'powder', icon: 'fa-gears', unlock: 'Corrode iron with acid.' },
+        { id: 'dust', name: 'Dust', desc: 'Fine powder left when acid dissolves stone.', color: '#a5977f', type: 'powder', icon: 'fa-wind', unlock: 'Dissolve stone with acid.' }
     ];
     const ACHIEVEMENTS = [
         { id: 'first-discovery', name: 'Curious Mind', description: 'Discover your first new material.', icon: 'fa-lightbulb' },
@@ -125,6 +125,56 @@
     let stars = [];
     let clouds = [];
     let lastDisplayedMinute = -1;
+    let lastDaylightState = null;
+    let lastStatusSpec = { kind: 'initial' };
+
+    function t(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        let str = fallback !== undefined ? String(fallback) : String(key);
+        if (params && typeof params === 'object') {
+            str = str.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+        }
+        return str;
+    }
+
+    function fmtNum(n) {
+        if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+            return window.CGI18n.formatNumber(n);
+        }
+        return Number(n).toLocaleString();
+    }
+
+    function materialName(material) {
+        return t(`elementalsandbox.mat.${material.id}.name`, material.name);
+    }
+
+    function materialDesc(material) {
+        return t(`elementalsandbox.mat.${material.id}.desc`, material.desc || '');
+    }
+
+    function materialUnlock(material) {
+        return t(`elementalsandbox.unlock.${material.id}`, material.unlock || '');
+    }
+
+    function materialCategory(type) {
+        const defaults = { powder: 'Powder', liquid: 'Liquid', solid: 'Solid', gas: 'Gas' };
+        return t(`elementalsandbox.category.${type}`, defaults[type] || type);
+    }
+
+    function achievementName(achievement) {
+        return t(`elementalsandbox.ach.${achievement.id}.name`, achievement.name);
+    }
+
+    function achievementDesc(achievement) {
+        return t(`elementalsandbox.ach.${achievement.id}.desc`, achievement.description);
+    }
+
+    function sceneName(sceneId) {
+        const defaults = { meadow: 'Meadow', ocean: 'Ocean', desert: 'Desert', aurora: 'Aurora' };
+        return t(`elementalsandbox.scene.${sceneId}`, defaults[sceneId] || sceneId);
+    }
 
     function parseColor(hex) {
         return [
@@ -314,12 +364,16 @@
         skyContext.globalAlpha = 1;
 
         const totalMinutes = Math.floor(phase * 24 * 60) % (24 * 60);
+        const isDay = daylight >= 0.35;
         if (totalMinutes !== lastDisplayedMinute) {
             lastDisplayedMinute = totalMinutes;
+            lastDaylightState = isDay;
             worldTimeLabel.textContent = `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
-            timeIcon.classList.toggle('fa-sun', daylight >= 0.35);
-            timeIcon.classList.toggle('fa-moon', daylight < 0.35);
-            timeIcon.title = daylight >= 0.35 ? 'Daytime' : 'Nighttime';
+            timeIcon.classList.toggle('fa-sun', isDay);
+            timeIcon.classList.toggle('fa-moon', !isDay);
+            timeIcon.title = isDay
+                ? t('elementalsandbox.daytime', 'Daytime')
+                : t('elementalsandbox.nighttime', 'Nighttime');
         }
     }
 
@@ -346,7 +400,7 @@
             }
         } catch (error) {
             console.warn('Could not load sandbox discoveries:', error);
-            setStatus('Saved discoveries could not be loaded in this browser.');
+            setStatusState({ kind: 'loadDiscoveriesErr' });
         }
     }
 
@@ -364,8 +418,58 @@
         }
     }
 
-    function setStatus(message) {
-        statusMessage.textContent = message;
+    function renderStatusText(spec) {
+        if (!spec) return '';
+        switch (spec.kind) {
+            case 'initial':
+                return t('elementalsandbox.status.initial', 'Start with soil and water. Plant a seed in the mud.');
+            case 'loadDiscoveriesErr':
+                return t('elementalsandbox.status.loadDiscoveriesErr', 'Saved discoveries could not be loaded in this browser.');
+            case 'loadBackgroundErr':
+                return t('elementalsandbox.status.loadBackgroundErr', 'Saved background could not be loaded in this browser.');
+            case 'backgroundUnavailable':
+                return t('elementalsandbox.status.backgroundUnavailable', 'That background is unavailable.');
+            case 'sceneSelected':
+                return t('elementalsandbox.status.sceneSelected', '{scene} scene selected.', {
+                    scene: sceneName(spec.sceneId)
+                });
+            case 'backgroundStorageErr':
+                return t('elementalsandbox.status.backgroundStorageErr', 'Background changed, but browser storage is unavailable.');
+            case 'eraserSelected':
+                return t('elementalsandbox.status.eraserSelected', 'Eraser selected. Draw over anything to remove it.');
+            case 'materialSelected': {
+                const mat = MATERIALS.find(item => item.id === spec.materialId);
+                const name = mat ? materialName(mat) : spec.materialId;
+                return t('elementalsandbox.status.materialSelected', '{name} selected. Drag across the world to draw.', { name });
+            }
+            case 'achievementStorageErr': {
+                const ach = ACHIEVEMENTS.find(item => item.id === spec.achievementId);
+                const name = ach ? achievementName(ach) : spec.achievementId;
+                return t('elementalsandbox.status.achievementStorageErr', 'Achievement unlocked: {name}. Browser storage is unavailable.', { name });
+            }
+            case 'discovered': {
+                const mat = MATERIALS.find(item => item.id === spec.materialId);
+                const name = mat ? materialName(mat) : spec.materialId;
+                return spec.saved
+                    ? t('elementalsandbox.status.discovered', 'New material discovered: {name}. It is now in your palette.', { name })
+                    : t('elementalsandbox.status.discoveredUnsaved', 'New material discovered: {name}, but browser storage is unavailable.', { name });
+            }
+            case 'clearWorld':
+                return t('elementalsandbox.status.clearWorld', 'Fresh canvas. Your field journal is safe.');
+            case 'paused':
+                return t('elementalsandbox.status.paused', 'Simulation paused. Your world is waiting.');
+            case 'running':
+                return t('elementalsandbox.status.running', 'Simulation running at {speed}× speed.', { speed: spec.speed });
+            case 'speedSet':
+                return t('elementalsandbox.status.speedSet', 'Simulation speed set to {speed}×.', { speed: spec.speed });
+            default:
+                return '';
+        }
+    }
+
+    function setStatusState(spec) {
+        lastStatusSpec = spec;
+        statusMessage.textContent = renderStatusText(spec);
     }
 
     function loadBackground() {
@@ -377,49 +481,61 @@
             }
         } catch (error) {
             console.warn('Could not load sandbox background:', error);
-            setStatus('Saved background could not be loaded in this browser.');
+            setStatusState({ kind: 'loadBackgroundErr' });
         }
     }
 
     function changeBackground() {
         const background = backgroundSelect.value;
         if (!BACKGROUNDS.has(background)) {
-            setStatus('That background is unavailable.');
+            setStatusState({ kind: 'backgroundUnavailable' });
             return;
         }
         document.body.dataset.background = background;
         try {
             localStorage.setItem(BACKGROUND_KEY, background);
-            setStatus(`${backgroundSelect.selectedOptions[0].textContent} scene selected.`);
+            setStatusState({ kind: 'sceneSelected', sceneId: background });
         } catch (error) {
             console.warn('Could not save sandbox background:', error);
-            setStatus('Background changed, but browser storage is unavailable.');
+            setStatusState({ kind: 'backgroundStorageErr' });
         }
     }
 
     function renderPalette() {
         palette.replaceChildren();
+        const eraserLabel = t('elementalsandbox.eraser', 'Eraser');
         const eraser = document.createElement('button');
         eraser.type = 'button';
         eraser.dataset.material = 'eraser';
         eraser.className = `material-btn${selectedMaterial === 'eraser' ? ' selected' : ''}`;
         eraser.setAttribute('aria-pressed', String(selectedMaterial === 'eraser'));
-        eraser.setAttribute('aria-label', 'Eraser');
-        eraser.innerHTML = '<i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Eraser</span>';
+        eraser.setAttribute('aria-label', eraserLabel);
+        eraser.title = t('elementalsandbox.eraserTitle', 'Eraser — Remove placed materials.');
+        eraser.innerHTML = `<i class="fa-solid fa-eraser" aria-hidden="true"></i><span></span>`;
+        eraser.querySelector('span').textContent = eraserLabel;
         eraser.addEventListener('click', () => selectMaterial('eraser'));
         palette.append(eraser);
 
         for (const material of MATERIALS) {
             const button = document.createElement('button');
             const isUnlocked = unlocked.has(material.id);
+            const name = materialName(material);
+            const cat = materialCategory(material.type);
+            const desc = materialDesc(material);
+            const hint = materialUnlock(material);
             button.type = 'button';
             button.dataset.material = material.id;
             button.className = `material-btn${selectedMaterial === material.id ? ' selected' : ''}`;
             button.disabled = !isUnlocked;
             button.setAttribute('aria-pressed', String(selectedMaterial === material.id));
-            button.setAttribute('aria-label', isUnlocked ? material.name : `${material.name} locked. ${material.unlock}`);
-            button.title = isUnlocked ? material.name : material.unlock;
-            button.innerHTML = `<span class="swatch" style="background:${material.color}"></span><span>${material.name}</span>${isUnlocked ? '' : '<i class="fa-solid fa-lock locked-icon" aria-hidden="true"></i>'}`;
+            button.setAttribute('aria-label', isUnlocked
+                ? `${name} (${cat})`
+                : t('elementalsandbox.lockedAria', '{name} locked. {hint}', { name, hint }));
+            button.title = isUnlocked
+                ? `${name} (${cat}) — ${desc}`
+                : hint;
+            button.innerHTML = `<span class="swatch" style="background:${material.color}"></span><span class="mat-name"></span>${isUnlocked ? '' : '<i class="fa-solid fa-lock locked-icon" aria-hidden="true"></i>'}`;
+            button.querySelector('.mat-name').textContent = name;
             button.addEventListener('click', () => selectMaterial(material.id));
             palette.append(button);
         }
@@ -428,18 +544,26 @@
     function selectMaterial(id) {
         selectedMaterial = id;
         renderPalette();
-        const material = MATERIALS.find(item => item.id === id);
-        setStatus(id === 'eraser'
-            ? 'Eraser selected. Draw over anything to remove it.'
-            : `${material.name} selected. Drag across the world to draw.`);
+        if (id === 'eraser') {
+            setStatusState({ kind: 'eraserSelected' });
+        } else {
+            setStatusState({ kind: 'materialSelected', materialId: id });
+        }
     }
 
     function renderDiscoveries() {
         const found = DISCOVERABLE.filter(material => unlocked.has(material.id));
-        const rank = found.length < 3 ? 'Curious beginner' : found.length < 7 ? 'Elemental tinkerer' : 'Master alchemist';
+        const rank = found.length < 3
+            ? t('elementalsandbox.rank.beginner', 'Curious beginner')
+            : found.length < 7
+                ? t('elementalsandbox.rank.tinkerer', 'Elemental tinkerer')
+                : t('elementalsandbox.rank.master', 'Master alchemist');
         document.getElementById('rank-name').textContent = rank;
-        document.getElementById('discovery-count').textContent = `${found.length} / ${DISCOVERABLE.length} found`;
-        document.getElementById('discovery-badge').textContent = String(found.length);
+        document.getElementById('discovery-count').textContent = t('elementalsandbox.discoveryCount', '{found} / {total} found', {
+            found: fmtNum(found.length),
+            total: fmtNum(DISCOVERABLE.length)
+        });
+        document.getElementById('discovery-badge').textContent = fmtNum(found.length);
         document.getElementById('progress-fill').style.width = `${(found.length / DISCOVERABLE.length) * 100}%`;
         progressTrack.setAttribute('aria-valuemax', String(DISCOVERABLE.length));
         progressTrack.setAttribute('aria-valuenow', String(found.length));
@@ -450,14 +574,21 @@
             const row = document.createElement('div');
             const isFound = unlocked.has(material.id);
             row.className = `discovery${isFound ? ' found' : ''}`;
-            row.innerHTML = `<i class="fa-solid ${isFound ? 'fa-check' : 'fa-lock'}" aria-hidden="true"></i><span>${isFound ? `Discovered: ${material.name}` : material.unlock}</span>`;
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${isFound ? 'fa-check' : 'fa-lock'}`;
+            icon.setAttribute('aria-hidden', 'true');
+            const span = document.createElement('span');
+            span.textContent = isFound
+                ? t('elementalsandbox.discoveredItem', 'Discovered: {name}', { name: materialName(material) })
+                : materialUnlock(material);
+            row.append(icon, span);
             list.append(row);
         }
     }
 
     function renderAchievements() {
         const earned = ACHIEVEMENTS.filter(achievement => earnedAchievements.has(achievement.id));
-        document.getElementById('achievement-count').textContent = `${earned.length} / ${ACHIEVEMENTS.length}`;
+        document.getElementById('achievement-count').textContent = `${fmtNum(earned.length)} / ${fmtNum(ACHIEVEMENTS.length)}`;
         achievementList.replaceChildren();
         for (const achievement of ACHIEVEMENTS) {
             const isEarned = earnedAchievements.has(achievement.id);
@@ -467,9 +598,11 @@
             const copy = document.createElement('span');
             copy.className = 'achievement-copy';
             const name = document.createElement('strong');
-            name.textContent = isEarned ? achievement.name : '???';
+            name.textContent = isEarned ? achievementName(achievement) : '???';
             const description = document.createElement('span');
-            description.textContent = isEarned ? achievement.description : 'Keep experimenting to unlock this.';
+            description.textContent = isEarned
+                ? achievementDesc(achievement)
+                : t('elementalsandbox.ach.lockedHint', 'Keep experimenting to unlock this.');
             copy.append(name, description);
             row.append(copy);
             achievementList.append(row);
@@ -485,12 +618,13 @@
         toast.innerHTML = `<span class="achievement-toast-icon"><i class="fa-solid ${achievement.icon}" aria-hidden="true"></i></span>`;
         const copy = document.createElement('span');
         copy.className = 'achievement-toast-copy';
-        copy.innerHTML = '<span>Achievement unlocked</span>';
+        const heading = document.createElement('span');
+        heading.textContent = t('elementalsandbox.ach.unlockedTitle', 'Achievement unlocked');
         const name = document.createElement('strong');
-        name.textContent = achievement.name;
+        name.textContent = achievementName(achievement);
         const description = document.createElement('small');
-        description.textContent = achievement.description;
-        copy.append(name, description);
+        description.textContent = achievementDesc(achievement);
+        copy.append(heading, name, description);
         toast.append(copy);
         achievementStack.replaceChildren(toast);
         requestAnimationFrame(() => toast.classList.add('visible'));
@@ -509,7 +643,7 @@
         const achievement = ACHIEVEMENTS.find(item => item.id === id);
         if (!achievement) return;
         earnedAchievements.add(id);
-        if (!saveProgress()) setStatus(`Achievement unlocked: ${achievement.name}. Browser storage is unavailable.`);
+        if (!saveProgress()) setStatusState({ kind: 'achievementStorageErr', achievementId: id });
         renderAchievements();
         achievementQueue.push(achievement);
         showNextAchievement();
@@ -523,9 +657,7 @@
         const saved = saveProgress();
         renderPalette();
         renderDiscoveries();
-        setStatus(saved
-            ? `New material discovered: ${material.name}. It is now in your palette.`
-            : `New material discovered: ${material.name}, but browser storage is unavailable.`);
+        setStatusState({ kind: 'discovered', materialId: id, saved });
         if (DISCOVERABLE.filter(item => unlocked.has(item.id)).length === 1) awardAchievement('first-discovery');
         if (id === 'wood') awardAchievement('first-tree');
         if (id === 'leaves') awardAchievement('leafy-canopy');
@@ -550,7 +682,7 @@
         processed.fill(0);
         renderWorld();
         updateParticleCount();
-        setStatus('Fresh canvas. Your field journal is safe.');
+        setStatusState({ kind: 'clearWorld' });
     }
 
     function indexOf(x, y) {
@@ -1093,7 +1225,7 @@
     function updateParticleCount() {
         let count = 0;
         for (const code of grid) if (code !== AIR) count++;
-        document.getElementById('particle-count').textContent = count.toLocaleString();
+        document.getElementById('particle-count').textContent = fmtNum(count);
     }
 
     function canvasPoint(event) {
@@ -1233,21 +1365,31 @@
     canvas.addEventListener('pointercancel', stopPainting);
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
+    function syncPauseButton() {
+        pauseButton.setAttribute('aria-pressed', String(paused));
+        pauseButton.setAttribute('aria-label', paused
+            ? t('elementalsandbox.aria.resume', 'Resume simulation')
+            : t('elementalsandbox.aria.pause', 'Pause simulation'));
+        const label = paused
+            ? t('elementalsandbox.resume', 'Resume')
+            : t('elementalsandbox.pause', 'Pause');
+        pauseButton.innerHTML = `<i class="fa-solid fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i><span class="tool-label"></span>`;
+        pauseButton.querySelector('.tool-label').textContent = label;
+    }
+
     pauseButton.addEventListener('click', () => {
         paused = !paused;
-        pauseButton.setAttribute('aria-pressed', String(paused));
-        pauseButton.setAttribute('aria-label', paused ? 'Resume simulation' : 'Pause simulation');
-        pauseButton.innerHTML = `<i class="fa-solid fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i><span class="tool-label">${paused ? 'Resume' : 'Pause'}</span>`;
-        setStatus(paused ? 'Simulation paused. Your world is waiting.' : `Simulation running at ${speedSelect.value}× speed.`);
+        syncPauseButton();
+        setStatusState(paused ? { kind: 'paused' } : { kind: 'running', speed: speedSelect.value });
         lastFrameTime = 0;
     });
     document.getElementById('clear-button').addEventListener('click', clearWorld);
     brushInput.addEventListener('input', () => {
         brushSize = Number(brushInput.value);
-        brushValue.textContent = String(brushSize);
+        brushValue.textContent = fmtNum(brushSize);
     });
     speedSelect.addEventListener('change', () => {
-        setStatus(`Simulation speed set to ${speedSelect.value}×.`);
+        setStatusState({ kind: 'speedSet', speed: speedSelect.value });
         accumulator = 0;
     });
     backgroundSelect.addEventListener('change', changeBackground);
@@ -1261,8 +1403,17 @@
     });
     window.addEventListener('resize', resizeWorld);
 
+    // Mount header language switcher (standalone page without cg-shell.js)
+    let langSwitcherEl = null;
+    const topActionsEl = document.getElementById('sandbox-top-actions');
+    if (topActionsEl && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function') {
+        langSwitcherEl = window.CGI18n.createSwitcher({ variant: 'topbar', compact: true });
+        topActionsEl.appendChild(langSwitcherEl);
+    }
+
     // Responsive mobile burger menu drawer (reparents live DOM controls on <= 780px / <= 500px height)
     let closeSandboxDrawer = null;
+    let syncMenuBtnAria = null;
     (function setupMobileSandboxDrawer() {
         const menuBtn = document.getElementById('sandbox-menu-btn');
         const backdrop = document.getElementById('sandbox-drawer-backdrop');
@@ -1291,7 +1442,8 @@
             { el: bgWrap, host: slidersHost },
             { el: timeChip, host: statsHost },
             { el: particleChip, host: statsHost },
-            { el: progressBtn, host: journalHost }
+            { el: progressBtn, host: journalHost },
+            { el: langSwitcherEl, host: journalHost }
         ].filter(item => item.el);
 
         let movedRecords = [];
@@ -1302,12 +1454,19 @@
             drawer.classList.toggle('open', isOpen);
             backdrop.classList.toggle('open', isOpen);
             menuBtn.setAttribute('aria-expanded', String(isOpen));
-            menuBtn.setAttribute('aria-label', isOpen ? 'Close sandbox menu' : 'Open sandbox menu');
+            menuBtn.setAttribute('aria-label', isOpen
+                ? t('elementalsandbox.drawer.closeMenu', 'Close sandbox menu')
+                : t('elementalsandbox.drawer.openMenu', 'Open sandbox menu'));
             menuBtn.innerHTML = isOpen
                 ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i>'
                 : '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
         }
         closeSandboxDrawer = () => setOpen(false);
+        syncMenuBtnAria = () => {
+            menuBtn.setAttribute('aria-label', isOpen
+                ? t('elementalsandbox.drawer.closeMenu', 'Close sandbox menu')
+                : t('elementalsandbox.drawer.openMenu', 'Open sandbox menu'));
+        };
 
         function syncDrawerPlacement() {
             const mobile = mobileMQ ? mobileMQ.matches : (window.innerWidth <= 780 || window.innerHeight <= 500);
@@ -1357,13 +1516,34 @@
             else if (typeof mobileMQ.addListener === 'function') mobileMQ.addListener(syncDrawerPlacement);
         }
         syncDrawerPlacement();
+        syncMenuBtnAria();
     })();
+
+    function syncLocaleUI() {
+        syncPauseButton();
+        if (typeof syncMenuBtnAria === 'function') syncMenuBtnAria();
+        brushValue.textContent = fmtNum(brushSize);
+        renderPalette();
+        renderDiscoveries();
+        renderAchievements();
+        updateParticleCount();
+        statusMessage.textContent = renderStatusText(lastStatusSpec);
+        if (lastDaylightState !== null) {
+            timeIcon.title = lastDaylightState
+                ? t('elementalsandbox.daytime', 'Daytime')
+                : t('elementalsandbox.nighttime', 'Nighttime');
+        }
+    }
+
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncLocaleUI();
+        });
+    }
 
     loadDiscoveries();
     loadBackground();
-    renderPalette();
-    renderDiscoveries();
-    renderAchievements();
+    syncLocaleUI();
     resizeWorld();
     requestAnimationFrame(frame);
 })();

@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Neon Darts · 501 &amp; Practice</title>
+    <title data-i18n="darts.pageTitle">Neon Darts · 501 &amp; Practice</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/darts.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -224,89 +227,89 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill"><span id="remainingLabel">501</span> <strong id="remaining">501</strong></div>
-        <div class="cg-hud-pill">Darts <strong id="darts-used">0</strong></div>
-        <div class="cg-hud-pill">Best <strong id="best">—</strong></div>
-        <div class="cg-hud-pill">Visit <span class="dart-pips" id="pips"></span></div>
+        <div class="cg-hud-pill"><span data-i18n="darts.hudDarts">Darts</span> <strong id="darts-used">0</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="darts.hudBest">Best</span> <strong id="best">—</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="darts.hudVisit">Visit</span> <span class="dart-pips" id="pips"></span></div>
     </div>
 
     <div class="cg-hud-bl">
-        <div class="cg-hud-pill" id="checkoutPill" style="display:none;">Out <strong id="checkoutGuide">—</strong></div>
-        <div class="cg-hud-pill">Last <strong id="last-throw">—</strong></div>
+        <div class="cg-hud-pill" id="checkoutPill" style="display:none;"><span data-i18n="darts.hudOut">Out</span> <strong id="checkoutGuide">—</strong></div>
+        <div class="cg-hud-pill"><span data-i18n="darts.hudLast">Last</span> <strong id="last-throw">—</strong></div>
         <div class="cg-hud-pill" id="visit-log">Visit 1</div>
     </div>
 
     <div class="stage">
         <div class="board-wrapper">
-            <canvas id="board" aria-label="Dartboard"></canvas>
+            <canvas id="board" aria-label="Dartboard" data-i18n-aria="darts.boardAria"></canvas>
         </div>
     </div>
 
     <!-- Start / Mode Select Overlay -->
-    <div class="cg-overlay open" id="start-overlay" role="dialog" aria-modal="true" aria-label="Darts Mode Setup">
+    <div class="cg-overlay open" id="start-overlay" role="dialog" aria-modal="true" aria-label="Darts Mode Setup" data-i18n-aria="darts.modeSetupAria">
         <div class="cg-card">
             <div class="cg-card-title"><i class="fa-solid fa-bullseye" style="color:var(--accent);"></i> Neon Darts</div>
-            <div class="cg-card-sub">
+            <div class="cg-card-sub" data-i18n-html="darts.startSubHtml">
                 Tap or press <strong>Space</strong> to lock horizontal aim, then again to lock vertical aim. Faster sweeps scatter wider.
             </div>
             <div class="mode-seg" id="modeSelector">
-                <button type="button" class="mode-btn active" data-mode="501">501<small>Ranked</small></button>
-                <button type="button" class="mode-btn" data-mode="301">301<small>Sprint</small></button>
-                <button type="button" class="mode-btn" data-mode="clock">Clock<small>1–20 + Bull</small></button>
+                <button type="button" class="mode-btn active" data-mode="501">501<small data-i18n="darts.mode501Sub">Ranked</small></button>
+                <button type="button" class="mode-btn" data-mode="301">301<small data-i18n="darts.mode301Sub">Sprint</small></button>
+                <button type="button" class="mode-btn" data-mode="clock"><span data-i18n="darts.modeClock">Clock</span><small data-i18n="darts.modeClockSub">1–20 + Bull</small></button>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="btn-start" style="flex:1;"><i class="fa-solid fa-play"></i> Throw First Dart</button>
+                <button type="button" class="cg-btn-primary" id="btn-start" style="flex:1;"><i class="fa-solid fa-play"></i> <span data-i18n="darts.throwFirst">Throw First Dart</span></button>
             </div>
         </div>
     </div>
 
     <!-- Win Overlay -->
-    <div class="cg-overlay" id="win-overlay" role="dialog" aria-modal="true" aria-label="Game Shot">
+    <div class="cg-overlay" id="win-overlay" role="dialog" aria-modal="true" aria-label="Game Shot" data-i18n-aria="darts.gameShotAria">
         <div class="cg-card" style="text-align:center;">
-            <div class="cg-card-title" style="color:var(--accent);"><i class="fa-solid fa-trophy"></i> Game Shot!</div>
+            <div class="cg-card-title" style="color:var(--accent);"><i class="fa-solid fa-trophy"></i> <span data-i18n="darts.gameShot">Game Shot!</span></div>
             <div class="big-stat" id="win-darts">0</div>
             <div class="cg-card-sub" id="win-subtitle">Darts To Finish</div>
             <div class="cg-card-sub" id="win-detail" style="color:var(--ink); font-weight:700;"></div>
             <div class="cg-btn-row" style="justify-content:center;">
-                <button type="button" class="cg-btn-primary" id="btn-again" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
-                <button type="button" class="cg-btn-ghost" id="btn-mode-menu">Change Mode</button>
+                <button type="button" class="cg-btn-primary" id="btn-again" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="darts.playAgain">Play Again</span></button>
+                <button type="button" class="cg-btn-ghost" id="btn-mode-menu" data-i18n="darts.changeMode">Change Mode</button>
             </div>
         </div>
     </div>
 
     <!-- Session Stats Overlay -->
-    <div class="cg-overlay" id="statsOverlay" role="dialog" aria-modal="true" aria-label="Session Statistics">
+    <div class="cg-overlay" id="statsOverlay" role="dialog" aria-modal="true" aria-label="Session Statistics" data-i18n-aria="darts.sessionStatsAria">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title">Session Stats</div>
-                <button type="button" id="closeStatsBtn" class="cg-popover-close" aria-label="Close Stats">&times;</button>
+                <div class="cg-card-title" data-i18n="darts.sessionStats">Session Stats</div>
+                <button type="button" id="closeStatsBtn" class="cg-popover-close" aria-label="Close Stats" data-i18n-aria="darts.closeStats">&times;</button>
             </div>
             <div class="stats-grid">
-                <div class="stat-box"><div class="lbl">3-Dart Avg</div><div class="val" id="statAvg">0.0</div></div>
-                <div class="stat-box"><div class="lbl">501 Best</div><div class="val" id="statBest501">—</div></div>
-                <div class="stat-box"><div class="lbl">180s Hit</div><div class="val" id="stat180">0</div></div>
-                <div class="stat-box"><div class="lbl">100+ Visits</div><div class="val" id="stat100">0</div></div>
-                <div class="stat-box"><div class="lbl">High Visit</div><div class="val" id="statHighVisit">0</div></div>
-                <div class="stat-box"><div class="lbl">Legs Won</div><div class="val" id="statLegs">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.statAvg">3-Dart Avg</div><div class="val" id="statAvg">0.0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.statBest501">501 Best</div><div class="val" id="statBest501">—</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.stat180">180s Hit</div><div class="val" id="stat180">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.stat100">100+ Visits</div><div class="val" id="stat100">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.statHighVisit">High Visit</div><div class="val" id="statHighVisit">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="darts.statLegs">Legs Won</div><div class="val" id="statLegs">0</div></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" id="statsDoneBtn" class="cg-btn-primary" style="flex:1;">Back to Oche</button>
+                <button type="button" id="statsDoneBtn" class="cg-btn-primary" style="flex:1;" data-i18n="darts.backToOche">Back to Oche</button>
             </div>
         </div>
     </div>
 
     <!-- Help Overlay -->
-    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Darts Rules">
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Darts Rules" data-i18n-aria="darts.rulesAria">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title">Rules &amp; Controls</div>
-                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help">&times;</button>
+                <div class="cg-card-title" data-i18n="darts.rulesTitle">Rules &amp; Controls</div>
+                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help" data-i18n-aria="darts.closeHelp">&times;</button>
             </div>
-            <div class="help-row"><span>Lock Horizontal / Vertical</span><span class="help-key">Tap / Click / Space</span></div>
-            <div class="help-row"><span>501 / 301 Finish</span><span class="help-key">Exact 0 (1 = Bust)</span></div>
-            <div class="help-row"><span>Around the Clock</span><span class="help-key">Hit 1→20 then Bull</span></div>
-            <div class="help-row"><span>Checkout Guide</span><span class="help-key">Shown at ≤ 170</span></div>
+            <div class="help-row"><span data-i18n="darts.helpAimLbl">Lock Horizontal / Vertical</span><span class="help-key" data-i18n="darts.helpAimKey">Tap / Click / Space</span></div>
+            <div class="help-row"><span data-i18n="darts.helpFinishLbl">501 / 301 Finish</span><span class="help-key" data-i18n="darts.helpFinishKey">Exact 0 (1 = Bust)</span></div>
+            <div class="help-row"><span data-i18n="darts.helpClockLbl">Around the Clock</span><span class="help-key" data-i18n="darts.helpClockKey">Hit 1→20 then Bull</span></div>
+            <div class="help-row"><span data-i18n="darts.helpOutLbl">Checkout Guide</span><span class="help-key" data-i18n="darts.helpOutKey">Shown at ≤ 170</span></div>
             <div class="cg-btn-row">
-                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;">Got it</button>
+                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;" data-i18n="darts.gotIt">Got it</button>
             </div>
         </div>
     </div>

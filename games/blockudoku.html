@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/blockudoku.svg">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <style>
         :root {
             --bg-deep: #070b14;
@@ -136,6 +139,28 @@
             display: flex;
             align-items: center;
             gap: 0.4rem;
+        }
+
+        .header-actions .cg-lang-switcher {
+            height: 32px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(30, 41, 59, 0.72);
+            box-shadow: none;
+            padding: 2px;
+        }
+
+        .header-actions .cg-lang-switcher .cg-lang-btn {
+            min-width: 26px;
+            padding: 0 5px;
+            border-radius: 7px;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions .cg-lang-switcher .cg-lang-btn.active {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+            color: #070b14;
         }
 
         .icon-btn {
@@ -522,9 +547,9 @@
 <body>
     <div class="app-shell">
         <header class="header-bar">
-            <a href="../index.html" class="back-btn" aria-label="Back to Chromium Games Hub">
+            <a href="../index.html" class="back-btn" aria-label="Back to Chromium Games Hub" data-i18n-aria="arcade.backToHubAria">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Hub</span>
+                <span data-i18n="arcade.hub">Hub</span>
             </a>
 
             <div class="brand-title">
@@ -532,29 +557,29 @@
                 <span>Blockudoku</span>
             </div>
 
-            <div class="header-actions">
-                <button type="button" class="icon-btn" id="sfxBtn" aria-label="Toggle sound effects" title="Toggle SFX">
+            <div class="header-actions" id="headerActions">
+                <button type="button" class="icon-btn" id="sfxBtn" aria-label="Toggle sound effects" title="Toggle SFX" data-i18n-aria="arcade.toggleSfxAria" data-i18n-title="arcade.toggleSfxTitle">
                     <i class="fa-solid fa-volume-high" id="sfxIcon"></i>
-                    <span class="btn-label" id="sfxLabel">SFX</span>
+                    <span class="btn-label" id="sfxLabel" data-i18n="arcade.sfx">SFX</span>
                 </button>
-                <button type="button" class="icon-btn" id="newGameBtn" aria-label="Start new game" title="New Game">
+                <button type="button" class="icon-btn" id="newGameBtn" aria-label="Start new game" title="New Game" data-i18n-aria="blockudoku.newGameAria" data-i18n-title="arcade.newGame">
                     <i class="fa-solid fa-rotate-right"></i>
-                    <span class="btn-label">New</span>
+                    <span class="btn-label" data-i18n="arcade.newShort">New</span>
                 </button>
             </div>
         </header>
 
-        <section class="top-panels" aria-label="Scoreboard">
+        <section class="top-panels" aria-label="Scoreboard" data-i18n-aria="blockudoku.scoreboardAria">
             <div class="panel">
-                <h3>Score</h3>
+                <h3 data-i18n="arcade.score">Score</h3>
                 <div id="score" class="panel-val">0</div>
             </div>
             <div class="panel" id="bestPanel">
-                <h3>Best</h3>
+                <h3 data-i18n="arcade.best">Best</h3>
                 <div id="highScore" class="panel-val high">0</div>
             </div>
             <div class="panel streak-panel" id="streakPanel">
-                <h3>Streak</h3>
+                <h3 data-i18n="arcade.streak">Streak</h3>
                 <div class="streak-val">
                     <i class="fa-solid fa-fire"></i>
                     <span id="streakValue">0</span>
@@ -564,40 +589,40 @@
 
         <main class="board-stage" id="boardStage">
             <div class="game-wrapper" id="wrapper">
-                <canvas id="gameCanvas" aria-label="Blockudoku 9 by 9 game board"></canvas>
+                <canvas id="gameCanvas" aria-label="Blockudoku 9 by 9 game board" data-i18n-aria="blockudoku.boardAria"></canvas>
 
                 <div class="game-over-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
-                    <div class="go-badge" id="gameOverBadge">No Moves Left</div>
-                    <h2 id="gameOverTitle">GAME OVER</h2>
+                    <div class="go-badge" id="gameOverBadge" data-i18n="blockudoku.noMoves">No Moves Left</div>
+                    <h2 id="gameOverTitle" data-i18n="arcade.gameOverCaps">GAME OVER</h2>
                     <div class="go-stats">
                         <div class="go-stat">
-                            <div class="go-stat-label">Score</div>
+                            <div class="go-stat-label" data-i18n="arcade.score">Score</div>
                             <div class="go-stat-value" id="finalScore">0</div>
                         </div>
                         <div class="go-stat">
-                            <div class="go-stat-label">Best</div>
+                            <div class="go-stat-label" data-i18n="arcade.best">Best</div>
                             <div class="go-stat-value best" id="finalBest">0</div>
                         </div>
                         <div class="go-stat">
-                            <div class="go-stat-label">Clears</div>
+                            <div class="go-stat-label" data-i18n="blockudoku.clears">Clears</div>
                             <div class="go-stat-value clears" id="finalClears">0</div>
                         </div>
                     </div>
                     <button type="button" class="restart-btn" id="restartBtn">
                         <i class="fa-solid fa-rotate-right"></i>
-                        <span>Play Again</span>
+                        <span data-i18n="arcade.playAgain">Play Again</span>
                     </button>
                 </div>
             </div>
         </main>
 
-        <section class="pieces-row" id="piecesRow" aria-label="Available pieces">
+        <section class="pieces-row" id="piecesRow" aria-label="Available pieces" data-i18n-aria="blockudoku.piecesAria">
             <div class="piece-slot" data-slot="0"><canvas class="pieceCanvas" id="pieceCanvas0"></canvas></div>
             <div class="piece-slot" data-slot="1"><canvas class="pieceCanvas" id="pieceCanvas1"></canvas></div>
             <div class="piece-slot" data-slot="2"><canvas class="pieceCanvas" id="pieceCanvas2"></canvas></div>
         </section>
 
-        <p class="instructions">
+        <p class="instructions" data-i18n-html="blockudoku.instructions">
             <strong>Drag &amp; Drop</strong> or <strong>Tap</strong> a piece then tap grid &bull; Clear <strong>rows</strong>, <strong>cols</strong> &amp; <strong>3&times;3</strong>
         </p>
     </div>

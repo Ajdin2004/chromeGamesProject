@@ -20,6 +20,25 @@
     const pauseBtn = document.getElementById('pauseBtn');
     const sfxBtn = document.getElementById('sfxBtn');
     const restartBtnHeader = document.getElementById('restartBtnHeader');
+    const headerActions = document.getElementById('headerActions');
+
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
+    function fmtNum(n) {
+        if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+            return window.CGI18n.formatNumber(n);
+        }
+        return Number(n).toLocaleString();
+    }
+
+    if (headerActions && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function' && !headerActions.querySelector('.cg-lang-switcher')) {
+        headerActions.insertBefore(window.CGI18n.createSwitcher({ compact: true, variant: 'topbar' }), headerActions.firstChild);
+    }
 
     const pauseOverlay = document.getElementById('pauseOverlay');
     const resumeBtn = document.getElementById('resumeBtn');
@@ -350,21 +369,21 @@
     function syncComboBadge() {
         comboBadgeEl.classList.remove('is-hot', 'is-b2b');
         if (combo >= 1 && b2bActive) {
-            comboBadgeEl.textContent = `B2B · ${combo + 1}x`;
+            comboBadgeEl.textContent = i18nT('blockpuzzler.b2bComboBadge', 'B2B · {n}x', { n: combo + 1 });
             comboBadgeEl.classList.add('is-b2b');
         } else if (combo >= 1) {
-            comboBadgeEl.textContent = `COMBO x${combo + 1}`;
+            comboBadgeEl.textContent = i18nT('blockpuzzler.comboBadge', 'COMBO x{n}', { n: combo + 1 });
             comboBadgeEl.classList.add('is-hot');
         } else if (b2bActive) {
-            comboBadgeEl.textContent = 'B2B READY';
+            comboBadgeEl.textContent = i18nT('blockpuzzler.b2bReady', 'B2B READY');
             comboBadgeEl.classList.add('is-b2b');
         } else {
-            comboBadgeEl.textContent = 'READY';
+            comboBadgeEl.textContent = i18nT('blockpuzzler.ready', 'READY');
         }
     }
 
     function updateHUD() {
-        scoreEl.textContent = score.toLocaleString();
+        scoreEl.textContent = fmtNum(score);
         levelEl.textContent = level;
         linesEl.textContent = linesCleared;
 
@@ -373,15 +392,15 @@
             brokeRecordThisRun = true;
             writeStorage(HIGHSCORE_KEY, bestScore);
         }
-        bestScoreEl.textContent = bestScore.toLocaleString();
+        bestScoreEl.textContent = fmtNum(bestScore);
         bestPanelEl.classList.toggle('is-record', brokeRecordThisRun && score > 0);
         holdPanelEl.classList.toggle('is-used', !canHold && holdPiece !== null);
         syncComboBadge();
     }
 
     function showGameOverOverlay() {
-        finalScoreEl.textContent = score.toLocaleString();
-        finalBestEl.textContent = bestScore.toLocaleString();
+        finalScoreEl.textContent = fmtNum(score);
+        finalBestEl.textContent = fmtNum(bestScore);
         finalLinesEl.textContent = linesCleared;
         finalLevelEl.textContent = level;
         newRecordPill.classList.toggle('is-visible', brokeRecordThisRun && score > 0);
@@ -793,14 +812,22 @@
         Sound.clear(lineCount, combo);
 
         // Callout Popups & Shockwave
-        const labels = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'];
-        const primaryText = wasB2B ? 'B2B TETRIS!' : labels[lineCount];
+        const clearKeys = [
+            null,
+            ['blockpuzzler.clearSingle', 'SINGLE'],
+            ['blockpuzzler.clearDouble', 'DOUBLE'],
+            ['blockpuzzler.clearTriple', 'TRIPLE'],
+            ['blockpuzzler.clearTetris', 'TETRIS!']
+        ];
+        const primaryText = wasB2B
+            ? i18nT('blockpuzzler.clearB2bTetris', 'B2B TETRIS!')
+            : (clearKeys[lineCount] ? i18nT(clearKeys[lineCount][0], clearKeys[lineCount][1]) : '');
         const popupY = Math.max(blockSize * 2.5, (avgRowY + 0.5) * blockSize);
         fx.popup(primaryText, boardW * 0.5, popupY, sweepColor, lineCount === 4 ? 1.25 : 1.0);
 
         if (combo >= 1) {
             fx.popup(
-                `COMBO x${combo + 1}!`,
+                i18nT('blockpuzzler.comboPopup', 'COMBO x{n}!', { n: combo + 1 }),
                 boardW * 0.5,
                 Math.min(boardH - blockSize * 1.5, popupY + blockSize * 1.15),
                 '#22d3ee',
@@ -818,7 +845,7 @@
         if (level > prevLevel) {
             Sound.levelUp();
             fx.sweep(0, 0, boardW, boardH, '#38bdf8');
-            fx.popup(`LEVEL ${level}!`, boardW * 0.5, boardH * 0.36, '#38bdf8', 1.18);
+            fx.popup(i18nT('blockpuzzler.levelPopup', 'LEVEL {n}!', { n: level }), boardW * 0.5, boardH * 0.36, '#38bdf8', 1.18);
         }
 
         updateHUD();
@@ -1298,6 +1325,12 @@
     }
 
     // --- Boot ---
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            updateHUD();
+            if (isGameOver) showGameOverOverlay();
+        });
+    }
     syncSfxButton();
     syncPauseUI();
     resizeCanvas();

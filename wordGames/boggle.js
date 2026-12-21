@@ -5,6 +5,14 @@
    ============================================================ */
 'use strict';
 
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
 function playSfx(type, opts) {
     if (window.CG && typeof window.CG.sfx === 'function') {
         window.CG.sfx(type, opts);
@@ -96,10 +104,10 @@ async function loadDictionary() {
             .filter(w => w.length >= 3);
         WORDS = new Set(wordList);
         isDictionaryLoaded = true;
-        flashToast('Full Scrabble dictionary loaded!');
+        flashToastI18n('bg.dictLoaded', 'Full Scrabble dictionary loaded!');
     } catch (err) {
         isDictionaryLoaded = true;
-        flashToast('Offline dictionary ready.');
+        flashToastI18n('bg.dictOffline', 'Offline dictionary ready.');
     }
 }
 
@@ -148,6 +156,11 @@ let lastWordAt = 0;
 let comboCount = 0;
 let roundEnded = false;
 let activeHintWord = null;
+let lastToastSpec = null;
+
+function renderBestLabel() {
+    bestLabelEl.textContent = i18nT('bg.bestLabel', 'Best: {score}', { score: bestScore });
+}
 
 function readBoggleStats() {
     let s = null;
@@ -172,7 +185,7 @@ function saveBoggleStats() {
         localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
         localStorage.setItem(STATS_KEY, JSON.stringify(s));
     } catch (e) { /* ignore */ }
-    bestLabelEl.textContent = `Best: ${bestScore}`;
+    renderBestLabel();
 }
 
 function randLetter() {
@@ -195,7 +208,7 @@ function makeBoard(preserveTimer = false) {
     activeHintWord = null;
     updateSelection();
     if (!preserveTimer) {
-        bestLabelEl.textContent = `Best: ${bestScore}`;
+        renderBestLabel();
     }
 }
 
@@ -228,7 +241,7 @@ function rotateBoardClockwise() {
         boardStage.classList.add('rotating');
     }
     playSfx('move');
-    flashToast('Board rotated 90°!');
+    flashToastI18n('bg.rotated', 'Board rotated 90°!');
 }
 
 function startTimer() {
@@ -422,7 +435,7 @@ window.addEventListener('keydown', e => {
             updateSelection();
         } else {
             playSfx('wrong');
-            flashToast(`No board path for "${prefix}"`);
+            flashToastI18n('bg.noPath', 'No board path for "{prefix}"', { prefix });
         }
     }
 });
@@ -463,19 +476,19 @@ function submitCurrent() {
     const w = selected.map(i => grid[i]).join('').toLowerCase();
 
     if (w.length < minLen) {
-        if (w.length > 0) flashToast(`Too short (min ${minLen} letters)`);
+        if (w.length > 0) flashToastI18n('bg.tooShort', 'Too short (min {min} letters)', { min: minLen });
         playSfx('wrong');
         flashInvalid(selected);
         return;
     }
     if (found.has(w)) {
-        flashToast('Already found!');
+        flashToastI18n('bg.alreadyFound', 'Already found!');
         playSfx('wrong');
         flashInvalid(selected);
         return;
     }
     if (!WORDS.has(w)) {
-        flashToast('Not in dictionary');
+        flashToastI18n('bg.notInDict', 'Not in dictionary');
         playSfx('wrong');
         flashInvalid(selected);
         return;
@@ -503,14 +516,18 @@ function submitCurrent() {
     if (score > bestScore) {
         bestScore = score;
         try { localStorage.setItem(BEST_SCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
-        bestLabelEl.textContent = `Best: ${bestScore}`;
+        renderBestLabel();
     }
 
     scoreEl.textContent = String(score);
     addFound(w, totalPts);
     playSfx(comboCount >= 2 ? 'combo' : 'correct', comboCount >= 2 ? { step: comboCount - 2 } : undefined);
     spawnScorePop(`+${totalPts}`);
-    flashToast(bonusPts > 0 ? `+${totalPts} pts (×${mult.toFixed(1)} combo!)` : `+${totalPts} pts!`);
+    if (bonusPts > 0) {
+        flashToastI18n('bg.ptsCombo', '+{pts} pts (×{mult} combo!)', { pts: totalPts, mult: mult.toFixed(1) });
+    } else {
+        flashToastI18n('bg.ptsSimple', '+{pts} pts!', { pts: totalPts });
+    }
 }
 
 function flashInvalid(indices) {
@@ -524,7 +541,13 @@ function flashInvalid(indices) {
 }
 
 function flashToast(msg) {
+    lastToastSpec = null;
     toastEl.textContent = msg;
+}
+
+function flashToastI18n(key, fallback, params) {
+    lastToastSpec = { key, fallback, params };
+    toastEl.textContent = i18nT(key, fallback, params);
 }
 
 function addFound(w, pts) {
@@ -575,12 +598,12 @@ function findMissedWords(limit = 24) {
 function provideHint() {
     if (roundEnded || timer <= 0) return;
     if (!isDictionaryLoaded) {
-        flashToast('Dictionary loading...');
+        flashToastI18n('bg.dictLoading', 'Dictionary loading...');
         return;
     }
     const minLen = PRESET_CONFIG[currentPreset].minLen;
     if (activeHintWord && !found.has(activeHintWord.word)) {
-        flashToast(`Hint: Try "${activeHintWord.word.toUpperCase()}"`);
+        flashToastI18n('bg.hintTry', 'Hint: Try "{word}"', { word: activeHintWord.word.toUpperCase() });
         playSfx('click');
         return;
     }
@@ -592,12 +615,15 @@ function provideHint() {
             boardEl.querySelectorAll('.cell').forEach(c => c.classList.remove('hint-pulse'));
             const firstCell = boardEl.querySelector(`.cell[data-index="${path[0]}"]`);
             if (firstCell) firstCell.classList.add('hint-pulse');
-            flashToast(`Hint: ${w.length}-letter word starting at highlighted "${w[0].toUpperCase()}"`);
+            flashToastI18n('bg.hintStart', 'Hint: {len}-letter word starting at highlighted "{letter}"', {
+                len: w.length,
+                letter: w[0].toUpperCase()
+            });
             playSfx('pop');
             return;
         }
     }
-    flashToast('No hints left! Try Shuffling.');
+    flashToastI18n('bg.noHints', 'No hints left! Try Shuffling.');
 }
 
 // ---- Score Breakdown & End Round ----
@@ -619,17 +645,19 @@ function populateBreakdownModal(showMissed) {
         if (item.word.length > bestWord.length) bestWord = item.word;
     }
 
-    document.getElementById('summary-title').textContent = roundEnded ? "Time's Up! Score Breakdown" : 'Score Breakdown';
+    document.getElementById('summary-title').textContent = roundEnded
+        ? i18nT('bg.summaryTimesUp', "Time's Up! Score Breakdown")
+        : i18nT('bg.summaryTitle', 'Score Breakdown');
     document.getElementById('stat-score').textContent = String(score);
     document.getElementById('stat-best').textContent = String(Math.max(bestScore, s.bestScore || 0));
     document.getElementById('stat-words').textContent = String(found.size);
     document.getElementById('stat-played').textContent = String(s.played || 0);
 
-    document.getElementById('bd-3').textContent = `${lenBuckets[3].count} (${lenBuckets[3].pts} pts)`;
-    document.getElementById('bd-4').textContent = `${lenBuckets[4].count} (${lenBuckets[4].pts} pts)`;
-    document.getElementById('bd-5').textContent = `${lenBuckets[5].count} (${lenBuckets[5].pts} pts)`;
-    document.getElementById('bd-6').textContent = `${lenBuckets[6].count} (${lenBuckets[6].pts} pts)`;
-    document.getElementById('bd-combo').textContent = `+${comboBonusTotal} pts`;
+    document.getElementById('bd-3').textContent = i18nT('bg.bdValue', '{count} ({pts} pts)', lenBuckets[3]);
+    document.getElementById('bd-4').textContent = i18nT('bg.bdValue', '{count} ({pts} pts)', lenBuckets[4]);
+    document.getElementById('bd-5').textContent = i18nT('bg.bdValue', '{count} ({pts} pts)', lenBuckets[5]);
+    document.getElementById('bd-6').textContent = i18nT('bg.bdValue', '{count} ({pts} pts)', lenBuckets[6]);
+    document.getElementById('bd-combo').textContent = i18nT('bg.bdComboValue', '+{pts} pts', { pts: comboBonusTotal });
     document.getElementById('bd-best-word').textContent = bestWord ? bestWord.toUpperCase() : '—';
 
     const missedWrap = document.getElementById('missed-wrap');
@@ -638,7 +666,7 @@ function populateBreakdownModal(showMissed) {
         const missed = findMissedWords(24);
         missedList.innerHTML = '';
         if (missed.length === 0) {
-            missedList.innerHTML = '<span class="missed-chip">You found every word!</span>';
+            missedList.innerHTML = `<span class="missed-chip">${i18nT('bg.foundEveryWord', 'You found every word!')}</span>`;
         } else {
             missed.forEach(w => {
                 const chip = document.createElement('span');
@@ -660,7 +688,7 @@ function endGame() {
     updateSelection();
     playSfx(score > 0 ? 'win' : 'fail');
     saveBoggleStats();
-    flashToast(`Time's up! Final Score: ${score}`);
+    flashToastI18n('bg.timesUpToast', "Time's up! Final Score: {score}", { score });
     populateBreakdownModal(true);
     statsModal.classList.add('active');
 }
@@ -687,21 +715,21 @@ diffBtns.forEach(btn => {
         btn.classList.add('active');
         currentPreset = btn.dataset.diff;
         playSfx('click');
-        flashToast(`Switched to ${PRESET_CONFIG[currentPreset].label} timer`);
+        flashToastI18n('bg.switchedTimer', 'Switched to {label} timer', { label: PRESET_CONFIG[currentPreset].label });
         resetGame();
     });
 });
 
 document.getElementById('new-btn').addEventListener('click', () => {
     playSfx('click');
-    flashToast('New board ready!');
+    flashToastI18n('bg.newBoard', 'New board ready!');
     resetGame();
 });
 
 document.getElementById('modal-new-btn').addEventListener('click', () => {
     statsModal.classList.remove('active');
     playSfx('click');
-    flashToast('New board ready!');
+    flashToastI18n('bg.newBoard', 'New board ready!');
     resetGame();
 });
 
@@ -709,7 +737,7 @@ document.getElementById('shuffle-btn').addEventListener('click', () => {
     if (roundEnded) return;
     playSfx('click');
     makeBoard(true);
-    flashToast('Board reshuffled!');
+    flashToastI18n('bg.reshuffled', 'Board reshuffled!');
 });
 
 document.getElementById('rotate-btn').addEventListener('click', rotateBoardClockwise);
@@ -762,8 +790,30 @@ helpModal.addEventListener('click', e => {
     if (e.target === helpModal) helpModal.classList.remove('active');
 });
 
+// ---- i18n Badge & Language Sync ----
+if (window.CGI18n) {
+    if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+        window.CGI18n.renderEnContentBadge({
+            target: '#en-badge-slot',
+            key: 'bg.enBadge',
+            text: 'Riječi na engleskom · UI na bosanskom'
+        });
+    }
+    if (typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            renderBestLabel();
+            if (lastToastSpec) {
+                toastEl.textContent = i18nT(lastToastSpec.key, lastToastSpec.fallback, lastToastSpec.params);
+            }
+            if (statsModal.classList.contains('active')) {
+                populateBreakdownModal(roundEnded);
+            }
+        });
+    }
+}
+
 // ---- Init ----
-bestLabelEl.textContent = `Best: ${bestScore}`;
+renderBestLabel();
 makeBoard();
 startTimer();
 loadDictionary();

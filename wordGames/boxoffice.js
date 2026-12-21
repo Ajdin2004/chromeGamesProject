@@ -8,6 +8,30 @@ const ROUNDS_PER_GAME = 10;
 const STORAGE_KEY = 'imdb_rumble_stats';
 const HUB_BEST_STREAK_KEY = 'boxoffice_best_streak';
 
+// ---------------- i18n Helpers ----------------
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
+function translateGenreTag(tag) {
+    const clean = String(tag || '').trim();
+    if (!clean) return 'N/A';
+    const slug = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return i18nT(`bo.genre.${slug}`, clean);
+}
+
+function translateGenreList(genreStr, firstOnly = false) {
+    if (!genreStr) return 'N/A';
+    const parts = String(genreStr).split(',').map(s => s.trim()).filter(Boolean);
+    if (!parts.length) return 'N/A';
+    if (firstOnly) return translateGenreTag(parts[0]);
+    return parts.map(translateGenreTag).join(', ');
+}
+
 // ---------------- Sound & Motion Integration ----------------
 function isMotionOn() {
     return !window.CG || window.CG.getTheme().motion === 'on';
@@ -55,6 +79,12 @@ let currentDifficulty = 'normal';
 let dailyDate = '';
 let revealToken = 0;
 let isRevealing = false;
+let lastToastSpec = null;
+let lastResultSpec = null;
+let lastGuessClueRange = null;
+let lastGuessFeedbackSpec = null;
+let guessHistoryLog = [];
+let cluesRevealedThisRound = false;
 
 function playRevealTick(progress) {
     if (isAudioMuted()) return;
@@ -229,7 +259,8 @@ const scoreVal = document.getElementById('score-val');
 const pointsVal = document.getElementById('points-val');
 const streakVal = document.getElementById('streak-val');
 const multVal = document.getElementById('mult-val');
-const roundVal = document.getElementById('round-val');
+const roundChipEl = document.getElementById('round-chip');
+let roundVal = document.getElementById('round-val');
 const modeBtns = document.querySelectorAll('.mode-btn');
 const difficultyBtns = document.querySelectorAll('.difficulty-btn');
 const difficultySelector = document.getElementById('difficulty-selector');
@@ -269,7 +300,7 @@ function formatRating(r) {
 
 function starsHTML(rating) {
     if (rating === null || rating === undefined || isNaN(rating)) {
-        return '<span class="stars stars-empty">No rating</span>';
+        return `<span class="stars stars-empty">${i18nT('bo.noRating', 'No rating')}</span>`;
     }
     const full = Math.round(rating / 2);
     let html = '<span class="stars">';
@@ -278,6 +309,31 @@ function starsHTML(rating) {
     }
     html += `</span>`;
     return html;
+}
+
+function setToast(key, fallback, params) {
+    lastToastSpec = { key, fallback, params };
+    toastEl.textContent = i18nT(key, fallback, params);
+}
+
+function setBtnNextLabel(iconClass, key, fallback) {
+    btnNext.dataset.iconClass = iconClass;
+    btnNext.dataset.labelKey = key;
+    btnNext.dataset.labelFallback = fallback;
+    btnNext.innerHTML = `<i class="${iconClass}"></i> ${i18nT(key, fallback)}`;
+}
+
+function updateRoundChip() {
+    const shownRound = Math.min(round, ROUNDS_PER_GAME);
+    if (roundChipEl) {
+        roundChipEl.innerHTML = i18nT('bo.roundLabel', 'Round <span id="round-val">{round}</span> / {total}', {
+            round: shownRound,
+            total: ROUNDS_PER_GAME
+        });
+        roundVal = document.getElementById('round-val');
+    } else if (roundVal) {
+        roundVal.textContent = String(shownRound);
+    }
 }
 
 function getTodayStr() {
@@ -306,7 +362,7 @@ function updateHud() {
     pointsVal.textContent = String(points);
     streakVal.textContent = String(streak);
     multVal.textContent = `${getMultiplier(streak)}×`;
-    roundVal.textContent = String(Math.min(round, ROUNDS_PER_GAME));
+    updateRoundChip();
 }
 
 // ---------------- Stats ----------------
@@ -351,7 +407,7 @@ async function loadMovies() {
         init();
     } catch (err) {
         console.error('Failed to load movie data:', err);
-        toastEl.textContent = 'Failed to load movie data. Please refresh.';
+        setToast('bo.loadError', 'Failed to load movie data. Please refresh.');
     }
 }
 
@@ -365,8 +421,9 @@ function useLifeline() {
         Sound.click();
         const low = Math.max(0, Math.floor((guessMovie.rating - 1.0) * 10) / 10).toFixed(1);
         const high = Math.min(10, Math.ceil((guessMovie.rating + 1.0) * 10) / 10).toFixed(1);
+        lastGuessClueRange = { low, high };
         guessClueBanner.style.display = 'block';
-        guessClueBanner.textContent = `Clue: Rating is between ${low} and ${high}`;
+        guessClueBanner.textContent = i18nT('bo.guessClue', 'Clue: Rating is between {low} and {high}', lastGuessClueRange);
         return;
     }
 
@@ -375,22 +432,23 @@ function useLifeline() {
     btnLifeline.disabled = true;
     Sound.click();
     revealPairClues();
-    toastEl.textContent = 'Clue revealed: Year, Genre & Director unlocked!';
+    setToast('bo.clueRevealed', 'Clue revealed: Year, Genre & Director unlocked!');
 }
 
 function revealPairClues() {
     if (!currentPair) return;
+    cluesRevealedThisRound = true;
     ['a', 'b'].forEach(side => {
         const movie = side === 'a' ? currentPair.a : currentPair.b;
         const meta = document.getElementById(`meta-${side}`);
         const dir = document.getElementById(`dir-${side}`);
         if (meta) {
             meta.classList.remove('clue-locked');
-            meta.textContent = `${movie.releaseVersion || '—'} · ${(movie.genre || 'N/A').split(',')[0]}`;
+            meta.textContent = `${movie.releaseVersion || '—'} · ${translateGenreList(movie.genre, true)}`;
         }
         if (dir) {
             dir.classList.remove('clue-locked');
-            dir.textContent = movie.director ? `Dir. ${movie.director}` : '';
+            dir.textContent = movie.director ? i18nT('bo.dirPrefix', 'Dir. {director}', { director: movie.director }) : '';
         }
     });
 }
@@ -437,12 +495,12 @@ function init() {
     helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.remove('active'); });
 
     resetStatsBtn.addEventListener('click', () => {
-        if (confirm('Reset all stats?')) {
+        if (confirm(i18nT('bo.resetConfirm', 'Reset all stats?'))) {
             try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
             bestStreak = 0;
             syncHubBestStreak(0);
             renderStats();
-            toastEl.textContent = 'Stats reset!';
+            setToast('bo.resetDone', 'Stats reset!');
         }
     });
 
@@ -497,8 +555,9 @@ function startGame() {
     revealToken++;
     isRevealing = false;
     lifelineUsed = false;
+    lastResultSpec = null;
     btnLifeline.disabled = false;
-    btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
+    setBtnNextLabel('fa-solid fa-forward', 'bo.nextMatchup', 'NEXT MATCHUP');
     resultTitle.style.color = '';
 
     if (currentMode === 'daily') {
@@ -531,7 +590,7 @@ function setupDuelMode() {
 
     updateHud();
     loadNextRound();
-    toastEl.textContent = 'Which movie has the higher IMDb rating?';
+    setToast('bo.promptDuel', 'Which movie has the higher IMDb rating?');
 }
 
 function setupDaily() {
@@ -540,14 +599,16 @@ function setupDaily() {
 
     updateHud();
     loadNextRound();
-    toastEl.textContent = `Daily Challenge: ${dailyDate}`;
+    setToast('bo.promptDaily', 'Daily Challenge: {date}', { date: dailyDate });
 }
 
 function setupGuessMode() {
     pickNewGuessMovie();
     guessAttempts = 0;
+    guessHistoryLog = [];
     guessHistory.innerHTML = '';
     guessFeedback.textContent = '';
+    lastGuessFeedbackSpec = null;
     guessInput.value = '';
     guessInput.disabled = false;
     guessSubmit.disabled = false;
@@ -559,7 +620,7 @@ function setupGuessMode() {
     document.getElementById('guess-game').style.display = 'flex';
     document.getElementById('round-info').style.display = 'none';
 
-    toastEl.textContent = 'Guess the IMDb rating (0.0 - 10.0)';
+    setToast('bo.promptGuess', 'Guess the IMDb rating (0.0 - 10.0)');
 }
 
 function pickRandomMovie(exclude) {
@@ -579,8 +640,11 @@ function pickNewGuessMovie() {
     preloadMoviePoster(queuedGuessMovie);
 
     guessAttempts = 0;
+    guessHistoryLog = [];
     guessHistory.innerHTML = '';
     guessFeedback.textContent = '';
+    lastGuessFeedbackSpec = null;
+    lastGuessClueRange = null;
     guessClueBanner.style.display = 'none';
     guessClueBanner.textContent = '';
     guessInput.value = '';
@@ -599,8 +663,8 @@ function pickNewGuessMovie() {
     info.className = 'guess-movie-info';
     info.innerHTML = `
         <div class="guess-movie-title">${guessMovie.title}</div>
-        <div class="guess-movie-meta">${guessMovie.releaseVersion} · ${guessMovie.genre}</div>
-        <div class="guess-movie-meta">Directed by ${guessMovie.director}</div>
+        <div class="guess-movie-meta" id="guess-meta-genre">${guessMovie.releaseVersion} · ${translateGenreList(guessMovie.genre, false)}</div>
+        <div class="guess-movie-meta" id="guess-meta-dir">${i18nT('bo.directedBy', 'Directed by {director}', { director: guessMovie.director })}</div>
         <div class="rating-reveal-wrap" id="guess-reveal-wrap">
             <div class="rating-badge" id="guess-rating-badge"><i class="fa-solid fa-star"></i> 0.0</div>
             <div class="reveal-bar"><div class="reveal-bar-fill" id="guess-reveal-bar"></div></div>
@@ -672,12 +736,27 @@ function triggerShake(el) {
     el.classList.add('shake');
 }
 
+function setGuessFeedback(key, fallback, params, color) {
+    lastGuessFeedbackSpec = { key, fallback, params, color };
+    guessFeedback.textContent = i18nT(key, fallback, params);
+    if (color !== undefined) guessFeedback.style.color = color;
+}
+
+function renderGuessHistory() {
+    guessHistory.innerHTML = '';
+    guessHistoryLog.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'guess-history-row';
+        row.innerHTML = `<span>${i18nT('bo.guessRow', 'Guess {n}: <strong>{val}</strong>', { n: item.n, val: item.val })}</span><span>${item.icon}</span>`;
+        guessHistory.prepend(row);
+    });
+}
+
 function handleGuessSubmit() {
     if (!guessMovie) return;
     const val = parseFloat(guessInput.value);
     if (isNaN(val) || val < 0 || val > 10) {
-        guessFeedback.textContent = 'Enter a number between 0.0 and 10.0';
-        guessFeedback.style.color = 'var(--wrong-red)';
+        setGuessFeedback('bo.guessInvalid', 'Enter a number between 0.0 and 10.0', null, 'var(--wrong-red)');
         triggerShake(guessInput);
         return;
     }
@@ -686,15 +765,13 @@ function handleGuessSubmit() {
     const actual = guessMovie.rating;
     const diff = Math.abs(val - actual);
     const isCorrect = diff <= 0.5;
+    const icon = isCorrect ? '🎯' : (val < actual ? '⬆️' : '⬇️');
 
-    const row = document.createElement('div');
-    row.className = 'guess-history-row';
-    row.innerHTML = `<span>Guess ${guessAttempts}: <strong>${val.toFixed(1)}</strong></span><span>${isCorrect ? '🎯' : (val < actual ? '⬆️' : '⬇️')}</span>`;
-    guessHistory.prepend(row);
+    guessHistoryLog.push({ n: guessAttempts, val: val.toFixed(1), icon });
+    renderGuessHistory();
 
     if (isCorrect) {
-        guessFeedback.textContent = 'Locking in rating...';
-        guessFeedback.style.color = 'var(--accent)';
+        setGuessFeedback('bo.lockingRating', 'Locking in rating...', null, 'var(--accent)');
         const stats = getStats();
         stats.guessGamesPlayed++;
         stats.guessTotalGuesses += guessAttempts;
@@ -703,32 +780,37 @@ function handleGuessSubmit() {
         }
         saveStats(stats);
         animateGuessReveal(actual, true, () => {
-            guessFeedback.textContent = `Correct! ${guessMovie.title} is rated ${actual.toFixed(1)}.`;
-            guessFeedback.style.color = 'var(--correct-green)';
+            setGuessFeedback('bo.guessCorrect', 'Correct! {title} is rated {rating}.', {
+                title: guessMovie.title,
+                rating: actual.toFixed(1)
+            }, 'var(--correct-green)');
             Sound.correct();
             btnNext.style.display = 'inline-flex';
             btnNext.disabled = false;
-            btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+            setBtnNextLabel('fa-solid fa-forward', 'bo.nextMovie', 'NEXT MOVIE');
         });
     } else if (guessAttempts >= MAX_GUESS_ATTEMPTS) {
-        guessFeedback.textContent = 'Revealing final rating...';
-        guessFeedback.style.color = 'var(--accent)';
+        setGuessFeedback('bo.revealingRating', 'Revealing final rating...', null, 'var(--accent)');
         const stats = getStats();
         stats.guessGamesPlayed++;
         stats.guessTotalGuesses += guessAttempts;
         saveStats(stats);
         animateGuessReveal(actual, false, () => {
-            guessFeedback.textContent = `Out of guesses! It was ${actual.toFixed(1)}.`;
-            guessFeedback.style.color = 'var(--wrong-red)';
+            setGuessFeedback('bo.guessOut', 'Out of guesses! It was {rating}.', {
+                rating: actual.toFixed(1)
+            }, 'var(--wrong-red)');
             Sound.wrong();
             triggerShake(document.getElementById('guess-movie-card'));
             btnNext.style.display = 'inline-flex';
             btnNext.disabled = false;
-            btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MOVIE';
+            setBtnNextLabel('fa-solid fa-forward', 'bo.nextMovie', 'NEXT MOVIE');
         });
     } else {
-        guessFeedback.textContent = val < actual ? 'Too low! Try higher.' : 'Too high! Try lower.';
-        guessFeedback.style.color = 'var(--partial-yellow)';
+        if (val < actual) {
+            setGuessFeedback('bo.guessTooLow', 'Too low! Try higher.', null, 'var(--partial-yellow)');
+        } else {
+            setGuessFeedback('bo.guessTooHigh', 'Too high! Try lower.', null, 'var(--partial-yellow)');
+        }
         Sound.click();
     }
 
@@ -759,6 +841,8 @@ function loadNextRound() {
     revealToken++;
     isRevealing = false;
     answeredThisRound = false;
+    cluesRevealedThisRound = false;
+    lastResultSpec = null;
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
     btnNext.style.display = 'inline-flex';
@@ -767,6 +851,7 @@ function loadNextRound() {
     document.getElementById('round-info').style.display = 'flex';
 
     currentPair = getRoundPair(round);
+    updateRoundChip();
     renderMatchup();
     preloadNextRound();
 }
@@ -805,7 +890,7 @@ function renderMatchup() {
 
         const pickTag = document.createElement('span');
         pickTag.className = 'pick-tag';
-        pickTag.textContent = 'Your Pick';
+        pickTag.textContent = i18nT('bo.yourPick', 'Your Pick');
         card.appendChild(pickTag);
 
         attachMoviePoster(card, movie);
@@ -818,13 +903,13 @@ function renderMatchup() {
         const meta = document.createElement('div');
         meta.className = 'movie-meta clue-locked';
         meta.id = `meta-${side}`;
-        meta.textContent = 'Year & Genre hidden (H for Clue)';
+        meta.textContent = i18nT('bo.metaLocked', 'Year & Genre hidden (H for Clue)');
         card.appendChild(meta);
 
         const director = document.createElement('div');
         director.className = 'movie-director clue-locked';
         director.id = `dir-${side}`;
-        director.textContent = 'Director hidden';
+        director.textContent = i18nT('bo.dirLocked', 'Director hidden');
         card.appendChild(director);
 
         const stars = document.createElement('div');
@@ -928,10 +1013,18 @@ function handleGuess(side) {
                 saveStats(stats);
             }
 
-            resultTitle.textContent = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)`;
+            resultTitle.textContent = isTie
+                ? i18nT('bo.resultTie', 'TIE! +{gained} pts ({mult}×)', { gained, mult })
+                : i18nT('bo.resultCorrect', 'CORRECT! +{gained} pts ({mult}×)', { gained, mult });
             resultTitle.style.color = '';
             resultTitle.className = 'result-title correct-text';
-            resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatRating(picked.rating)}) vs <strong>${other.title}</strong> (${formatRating(other.rating)}).`;
+            resultDetail.innerHTML = i18nT('bo.detailWin', '<strong>{picked}</strong> ({pickedRating}) vs <strong>{other}</strong> ({otherRating}).', {
+                picked: picked.title,
+                pickedRating: formatRating(picked.rating),
+                other: other.title,
+                otherRating: formatRating(other.rating)
+            });
+            lastResultSpec = { type: 'roundWin', isTie, gained, mult, picked, other };
             Sound.correct();
         } else {
             pickedCard.classList.add('wrong');
@@ -939,10 +1032,16 @@ function handleGuess(side) {
             triggerShake(pickedCard);
             streak = 0;
             totalWrong++;
-            resultTitle.textContent = 'WRONG! Streak reset';
+            resultTitle.textContent = i18nT('bo.resultWrong', 'WRONG! Streak reset');
             resultTitle.className = 'result-title';
             resultTitle.style.color = 'var(--secondary-red)';
-            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatRating(other.rating)}) beats <strong>${picked.title}</strong> (${formatRating(picked.rating)}).`;
+            resultDetail.innerHTML = i18nT('bo.detailLose', '<strong>{other}</strong> ({otherRating}) beats <strong>{picked}</strong> ({pickedRating}).', {
+                other: other.title,
+                otherRating: formatRating(other.rating),
+                picked: picked.title,
+                pickedRating: formatRating(picked.rating)
+            });
+            lastResultSpec = { type: 'roundLose', picked, other };
             Sound.wrong();
         }
 
@@ -1009,39 +1108,73 @@ btnNext.addEventListener('click', () => {
         endGame();
         return;
     }
-    roundVal.textContent = String(round);
+    updateRoundChip();
     loadNextRound();
 });
 
+function renderResultFromSpec() {
+    if (!lastResultSpec) return;
+    if (lastResultSpec.type === 'roundWin') {
+        const { isTie, gained, mult, picked, other } = lastResultSpec;
+        resultTitle.textContent = isTie
+            ? i18nT('bo.resultTie', 'TIE! +{gained} pts ({mult}×)', { gained, mult })
+            : i18nT('bo.resultCorrect', 'CORRECT! +{gained} pts ({mult}×)', { gained, mult });
+        resultDetail.innerHTML = i18nT('bo.detailWin', '<strong>{picked}</strong> ({pickedRating}) vs <strong>{other}</strong> ({otherRating}).', {
+            picked: picked.title,
+            pickedRating: formatRating(picked.rating),
+            other: other.title,
+            otherRating: formatRating(other.rating)
+        });
+    } else if (lastResultSpec.type === 'roundLose') {
+        const { picked, other } = lastResultSpec;
+        resultTitle.textContent = i18nT('bo.resultWrong', 'WRONG! Streak reset');
+        resultDetail.innerHTML = i18nT('bo.detailLose', '<strong>{other}</strong> ({otherRating}) beats <strong>{picked}</strong> ({pickedRating}).', {
+            other: other.title,
+            otherRating: formatRating(other.rating),
+            picked: picked.title,
+            pickedRating: formatRating(picked.rating)
+        });
+    } else if (lastResultSpec.type === 'endGame') {
+        const { won, score: s, points: p, bestStreak: bs } = lastResultSpec;
+        resultTitle.textContent = won
+            ? i18nT('bo.endVictory', 'SHOWDOWN VICTORY!')
+            : i18nT('bo.endComplete', 'GAME COMPLETE!');
+        resultDetail.innerHTML = i18nT('bo.endDetail', '<div><strong>Score:</strong> {score} / {total} &nbsp;|&nbsp; <strong>Points:</strong> {points}</div><div><strong>Best Streak:</strong> {bestStreak}</div>', {
+            score: s,
+            total: ROUNDS_PER_GAME,
+            points: p,
+            bestStreak: bs
+        });
+    }
+}
+
 function endGame() {
-    resultTitle.textContent = score >= 8 ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
+    const won = score >= 8;
+    lastResultSpec = { type: 'endGame', won, score, points, bestStreak };
+    renderResultFromSpec();
     resultTitle.style.color = '';
     resultTitle.className = 'result-title overall-text';
-    resultDetail.innerHTML = `
-        <div><strong>Score:</strong> ${score} / ${ROUNDS_PER_GAME} &nbsp;|&nbsp; <strong>Points:</strong> ${points}</div>
-        <div><strong>Best Streak:</strong> ${bestStreak}</div>
-    `;
 
     const stats = getStats();
     stats.gamesPlayed++;
-    if (score >= 8) stats.wins++;
+    if (won) stats.wins++;
     stats.totalCorrect += totalCorrect;
     stats.totalWrong += totalWrong;
     stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
     if (currentMode === 'daily') {
         if (stats.lastDaily !== dailyDate) {
             stats.lastDaily = dailyDate;
-            if (score >= 8) stats.dailyStreak++;
+            if (won) stats.dailyStreak++;
             else stats.dailyStreak = 0;
         }
     }
     saveStats(stats);
 
-    btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
+    setBtnNextLabel('fa-solid fa-rotate-right', 'bo.playAgain', 'PLAY AGAIN');
     btnNext.disabled = false;
-    toastEl.textContent = 'Great job! Tap PLAY AGAIN (or press Enter) for a new run.';
+    setToast('bo.endToast', 'Great job! Tap PLAY AGAIN (or press Enter) for a new run.');
 
-    if (score >= 8) {
+    if (won) {
         Sound.win();
         runConfetti();
     }
@@ -1108,6 +1241,53 @@ function runConfetti() {
         document.body.appendChild(el);
         setTimeout(() => el.remove(), duration);
     }
+}
+
+// ---------------- Language Change Re-render ----------------
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        updateRoundChip();
+        if (btnNext.dataset.labelKey) {
+            btnNext.innerHTML = `<i class="${btnNext.dataset.iconClass}"></i> ${i18nT(btnNext.dataset.labelKey, btnNext.dataset.labelFallback)}`;
+        }
+        if (lastToastSpec) {
+            toastEl.textContent = i18nT(lastToastSpec.key, lastToastSpec.fallback, lastToastSpec.params);
+        }
+        document.querySelectorAll('.pick-tag').forEach(el => {
+            el.textContent = i18nT('bo.yourPick', 'Your Pick');
+        });
+        if (currentPair) {
+            if (cluesRevealedThisRound) {
+                revealPairClues();
+            } else {
+                ['a', 'b'].forEach(side => {
+                    const meta = document.getElementById(`meta-${side}`);
+                    const dir = document.getElementById(`dir-${side}`);
+                    if (meta && meta.classList.contains('clue-locked')) {
+                        meta.textContent = i18nT('bo.metaLocked', 'Year & Genre hidden (H for Clue)');
+                    }
+                    if (dir && dir.classList.contains('clue-locked')) {
+                        dir.textContent = i18nT('bo.dirLocked', 'Director hidden');
+                    }
+                });
+            }
+        }
+        if (currentMode === 'guess' && guessMovie) {
+            const gMeta = document.getElementById('guess-meta-genre');
+            const gDir = document.getElementById('guess-meta-dir');
+            if (gMeta) gMeta.textContent = `${guessMovie.releaseVersion} · ${translateGenreList(guessMovie.genre, false)}`;
+            if (gDir) gDir.textContent = i18nT('bo.directedBy', 'Directed by {director}', { director: guessMovie.director });
+            if (lastGuessClueRange) {
+                guessClueBanner.textContent = i18nT('bo.guessClue', 'Clue: Rating is between {low} and {high}', lastGuessClueRange);
+            }
+            if (lastGuessFeedbackSpec) {
+                guessFeedback.textContent = i18nT(lastGuessFeedbackSpec.key, lastGuessFeedbackSpec.fallback, lastGuessFeedbackSpec.params);
+            }
+            renderGuessHistory();
+        }
+        renderResultFromSpec();
+        if (statsModal.classList.contains('active')) renderStats();
+    });
 }
 
 // ---------------- Start ----------------

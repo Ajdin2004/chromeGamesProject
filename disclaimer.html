@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Disclaimer | Chromium Games</title>
-    <meta name="description" content="Disclaimer for Chromium Games — trademark, fan-content, gambling, and no-warranty notices.">
+    <title data-i18n="legal.disclaimer.metaTitle">Disclaimer | Chromium Games</title>
+    <meta name="description" content="Disclaimer for Chromium Games — trademark, fan-content, gambling, and no-warranty notices." data-i18n-attr="content:legal.disclaimer.metaDesc">
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
+    <script src="shared/cg-i18n.js"></script>
+    <script src="shared/locales/shell.bs.js"></script>
+    <script src="shared/locales/legal.bs.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -36,6 +39,15 @@
 
         .legal-container { max-width: 860px; margin: 0 auto; }
 
+        .legal-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
         .back-link {
             display: inline-flex;
             align-items: center;
@@ -43,11 +55,26 @@
             color: var(--accent-cyan);
             text-decoration: none;
             font-weight: 600;
-            margin-bottom: 1.5rem;
             transition: transform 0.2s ease;
         }
 
         .back-link:hover { transform: translateX(-4px); }
+
+        .legal-topbar .cg-lang-switcher {
+            background: rgba(22, 27, 46, 0.85);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            box-shadow: none;
+            height: 36px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn {
+            color: var(--text-muted);
+            border-radius: 7px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn.active {
+            background: var(--accent-cyan);
+            color: #060607;
+        }
 
         .legal-card {
             background: var(--card-bg);
@@ -99,14 +126,17 @@
 </head>
 <body>
     <div class="legal-container">
-        <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Chromium Games</a>
+        <div class="legal-topbar">
+            <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="legal.back">Back to Chromium Games</span></a>
+            <div id="legal-lang-slot"></div>
+        </div>
 
         <main class="legal-card">
-            <h1><i class="fa-solid fa-circle-exclamation"></i> Disclaimer</h1>
-            <p class="last-updated">Last updated: August 22, 2026</p>
+            <h1><i class="fa-solid fa-circle-exclamation"></i> <span data-i18n="legal.disclaimer.h1">Disclaimer</span></h1>
+            <p class="last-updated" data-i18n="legal.lastUpdated">Last updated: August 22, 2026</p>
 
-            <h2><i class="fa-solid fa-copyright"></i> 1. Trademarks & Fan Content</h2>
-            <p>
+            <h2><i class="fa-solid fa-copyright"></i> <span data-i18n="legal.disclaimer.s1.h">1. Trademarks &amp; Fan Content</span></h2>
+            <p data-i18n-html="legal.disclaimer.s1.p1">
                 Chromium Games is an unofficial fan project. Several games on this Site are inspired by or
                 reference well-known games, characters, and franchises. All related trademarks, copyrights,
                 names, characters, artwork, and audio are the property of their respective owners. Chromium
@@ -114,62 +144,71 @@
                 of the following companies (among others):
             </p>
             <ul>
-                <li><strong>Riot Games, Inc.</strong> — League of Legends (referenced by "Daily Loldle")</li>
-                <li><strong>COGNOSPHERE PTE. LTD. / HoYoverse (miHoYo)</strong> — Honkai: Star Rail ("Daily Starraildle"), Zenless Zone Zero ("Daily Zenlessdle")</li>
-                <li><strong>KURO GAMES / Kuro Technology (HK)</strong> — Wuthering Waves ("Daily Wutherdle")</li>
-                <li><strong>Google LLC</strong> — Chrome Dino ("Chrome Dino" runner)</li>
-                <li><strong>Bandai Namco Entertainment Inc.</strong> — Pac-Man ("Pac-Man" maze game)</li>
-                <li><strong>Taito Corporation</strong> — Space Invaders ("Space Invaders")</li>
-                <li><strong>Atari, Inc.</strong> — Asteroids ("Asteroids")</li>
-                <li><strong>.GEARS / Dong Nguyen</strong> — Flappy Bird ("Flappy Bird Clone")</li>
-                <li><strong>The Tetris Company, LLC</strong> — Tetris-style mechanics ("Block Puzzler")</li>
-                <li><strong>Hasbro, Inc.</strong> — Boggle-style word grid ("Grid Word Finder"), Monopoly-related trademarks</li>
-                <li><strong>Zynga Inc.</strong> — Words With Friends-style word games</li>
-                <li><strong>The New York Times Company</strong> — Wordle-style daily word guessing format</li>
-                <li><strong>Internet Movie Database (IMDb)</strong>, owned by Amazon — movie ratings referenced by "IMDB Showdown"</li>
+                <li data-i18n-html="legal.disclaimer.s1.li1"><strong>Riot Games, Inc.</strong> — League of Legends (referenced by "Daily Loldle")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li2"><strong>COGNOSPHERE PTE. LTD. / HoYoverse (miHoYo)</strong> — Honkai: Star Rail ("Daily Starraildle"), Zenless Zone Zero ("Daily Zenlessdle")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li3"><strong>KURO GAMES / Kuro Technology (HK)</strong> — Wuthering Waves ("Daily Wutherdle")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li4"><strong>Google LLC</strong> — Chrome Dino ("Chrome Dino" runner)</li>
+                <li data-i18n-html="legal.disclaimer.s1.li5"><strong>Bandai Namco Entertainment Inc.</strong> — Pac-Man ("Pac-Man" maze game)</li>
+                <li data-i18n-html="legal.disclaimer.s1.li6"><strong>Taito Corporation</strong> — Space Invaders ("Space Invaders")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li7"><strong>Atari, Inc.</strong> — Asteroids ("Asteroids")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li8"><strong>.GEARS / Dong Nguyen</strong> — Flappy Bird ("Flappy Bird Clone")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li9"><strong>The Tetris Company, LLC</strong> — Tetris-style mechanics ("Block Puzzler")</li>
+                <li data-i18n-html="legal.disclaimer.s1.li10"><strong>Hasbro, Inc.</strong> — Boggle-style word grid ("Grid Word Finder"), Monopoly-related trademarks</li>
+                <li data-i18n-html="legal.disclaimer.s1.li11"><strong>Zynga Inc.</strong> — Words With Friends-style word games</li>
+                <li data-i18n-html="legal.disclaimer.s1.li12"><strong>The New York Times Company</strong> — Wordle-style daily word guessing format</li>
+                <li data-i18n-html="legal.disclaimer.s1.li13"><strong>Internet Movie Database (IMDb)</strong>, owned by Amazon — movie ratings referenced by "IMDB Showdown"</li>
             </ul>
-            <p>
+            <p data-i18n-html="legal.disclaimer.s1.p2">
                 All fan-made guessing games are created for entertainment and educational purposes only.
                 Rights holders who object to any reference may contact us at
                 <a href="mailto:ajdin.hasic56@gmail.com">ajdin.hasic56@gmail.com</a> and we will address the concern promptly.
             </p>
 
-            <h2><i class="fa-solid fa-coins"></i> 2. No Gambling</h2>
-            <p>
+            <h2><i class="fa-solid fa-coins"></i> <span data-i18n="legal.disclaimer.s2.h">2. No Gambling</span></h2>
+            <p data-i18n-html="legal.disclaimer.s2.p">
                 The Texas Hold'em poker game on this Site uses <strong>virtual chips with no monetary value</strong>.
                 There is no real-money betting, no deposits, no purchases, no cash-out, and no prizes of any kind.
                 Nothing on this Site constitutes gambling, betting, or lottery services under EU or national law,
                 and no element of the Site offers any chance of monetary gain.
             </p>
 
-            <h2><i class="fa-solid fa-music"></i> 3. Third-Party Content & Audio</h2>
-            <p>
+            <h2><i class="fa-solid fa-music"></i> <span data-i18n="legal.disclaimer.s3.h">3. Third-Party Content &amp; Audio</span></h2>
+            <p data-i18n="legal.disclaimer.s3.p">
                 Short music previews used by Songless are retrieved from Apple's iTunes Search API and remain the
                 property of their respective rights holders. Movie data shown in IMDB Showdown is sourced from
                 publicly available information. Flags and country data are public-domain geographic facts.
             </p>
 
-            <h2><i class="fa-solid fa-triangle-exclamation"></i> 4. No Warranty — "As Is"</h2>
-            <p>
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="legal.disclaimer.s4.h">4. No Warranty — "As Is"</span></h2>
+            <p data-i18n="legal.disclaimer.s4.p">
                 All games and features are provided "as is" and "as available", without warranty of any kind.
                 We make no guarantees regarding accuracy of trivia data (e.g. sales figures, ratings), game
                 availability, or fitness for any particular purpose. Your use of the Site is at your own risk.
             </p>
 
-            <h2><i class="fa-solid fa-link-slash"></i> 5. External Links</h2>
-            <p>
+            <h2><i class="fa-solid fa-link-slash"></i> <span data-i18n="legal.disclaimer.s5.h">5. External Links</span></h2>
+            <p data-i18n="legal.disclaimer.s5.p">
                 The Site links to external websites (e.g. GitHub). We are not responsible for the content,
                 policies, or practices of third-party sites.
             </p>
 
-            <h2><i class="fa-solid fa-envelope"></i> 6. Contact</h2>
-            <p>
+            <h2><i class="fa-solid fa-envelope"></i> <span data-i18n="legal.disclaimer.s6.h">6. Contact</span></h2>
+            <p data-i18n-html="legal.disclaimer.s6.p">
                 For questions about this Disclaimer:
                 <a href="mailto:ajdin.hasic56@gmail.com">ajdin.hasic56@gmail.com</a>.
             </p>
         </main>
 
-        <p class="footer-note">Chromium Games · <a href="privacy-policy.html" style="color:var(--accent-cyan);">Privacy Policy</a> · <a href="terms-of-service.html" style="color:var(--accent-cyan);">Terms of Service</a></p>
+        <p class="footer-note">Chromium Games · <a href="privacy-policy.html" style="color:var(--accent-cyan);" data-i18n="legal.link.privacy">Privacy Policy</a> · <a href="terms-of-service.html" style="color:var(--accent-cyan);" data-i18n="legal.link.terms">Terms of Service</a></p>
     </div>
+
+    <script>
+        (function () {
+            var slot = document.getElementById('legal-lang-slot');
+            if (slot && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function') {
+                slot.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'inline' }));
+            }
+        })();
+    </script>
 </body>
 </html>

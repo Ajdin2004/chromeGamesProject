@@ -23,6 +23,13 @@
     const pauseStreakEl = document.getElementById('pauseStreak');
     const orientWarning = document.getElementById('orientation-warning');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     const VIRTUAL_W = 800;
     const VIRTUAL_H = 500;
     let dprScaleX = 1;
@@ -146,20 +153,30 @@
     let paused = false;
     let helpOpen = false;
     let isGameOver = false;
-    let winnerText = '';
+    let winnerKey = '';
     const keys = {};
+
+    function getWinnerText() {
+        if (winnerKey === 'p1') return i18nT('pong.winner.p1', 'Player 1 Wins!');
+        if (winnerKey === 'ai') return i18nT('pong.winner.ai', 'AI Wins!');
+        if (winnerKey === 'p2') return i18nT('pong.winner.p2', 'Player 2 Wins!');
+        return '';
+    }
 
     // ----- HUD & TOPBAR -----
     function syncHud() {
         highSpan.textContent = pongHighScore;
         streakSpan.textContent = aiWinStreak;
         if (rallyCount >= 2 && !isGameOver) {
-            rallyBadge.textContent = `Rally x${rallyCount}`;
+            rallyBadge.textContent = i18nT('pong.rallyBadge', 'Rally x{n}', { n: rallyCount });
             rallyBadge.classList.add('show');
         } else {
             rallyBadge.classList.remove('show');
         }
-        pauseModeLabel.textContent = gameMode === 'ai' ? `1P vs AI (${currentAiDifficulty})` : '2 Players Local';
+        const diffLbl = i18nT(`pong.diffName.${currentAiDifficulty}`, currentAiDifficulty);
+        pauseModeLabel.textContent = gameMode === 'ai'
+            ? i18nT('pong.mode1p', '1P vs AI ({diff})', { diff: diffLbl })
+            : i18nT('pong.mode2p', '2 Players Local');
         pauseScoreEl.textContent = `${player1.score} - ${player2.score}`;
         pauseBestEl.textContent = pongHighScore;
         pauseRallyEl.textContent = bestRally;
@@ -227,6 +244,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-i18n-aria', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.howToPlay');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -307,6 +336,7 @@
     function resetGame() {
         paused = false;
         isGameOver = false;
+        winnerKey = '';
         player1.score = 0;
         player2.score = 0;
         player1.h = BASE_PADDLE_H;
@@ -329,7 +359,7 @@
     function applyOrb(orb, ball) {
         if (window.CG) window.CG.sfx('powerup');
         emitSparks(orb.x, orb.y, orb.color, 16);
-        addPopup(orb.x, orb.y - 16, orb.label, orb.color);
+        addPopup(orb.x, orb.y - 16, i18nT(`pong.orb.${orb.type}`, orb.label), orb.color);
         if (orb.type === 'big') {
             const p = ball.lastHitter === 2 ? player2 : player1;
             p.h = 136;
@@ -351,7 +381,7 @@
 
     function checkWinner() {
         if (player1.score >= WINNING_SCORE) {
-            winnerText = 'Player 1 Wins!';
+            winnerKey = 'p1';
             isGameOver = true;
             if (gameMode === 'ai') {
                 aiWinStreak++;
@@ -362,7 +392,7 @@
             if (window.CG) window.CG.sfx('win');
             syncHud();
         } else if (player2.score >= WINNING_SCORE) {
-            winnerText = gameMode === 'ai' ? 'AI Wins!' : 'Player 2 Wins!';
+            winnerKey = gameMode === 'ai' ? 'ai' : 'p2';
             isGameOver = true;
             if (gameMode === 'ai') {
                 aiWinStreak = 0;
@@ -675,18 +705,19 @@
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = 372;
             ctx.textAlign = 'center';
             ctx.fillStyle = theme.accent;
             ctx.font = '700 32px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText(winnerText, VIRTUAL_W / 2, VIRTUAL_H / 2 - 36);
+            ctx.fillText(getWinnerText(), VIRTUAL_W / 2, VIRTUAL_H / 2 - 36, maxCardW);
 
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 18px "JetBrains Mono", monospace';
-            ctx.fillText(`Final ${player1.score} - ${player2.score} · Best Rally x${bestRally}`, VIRTUAL_W / 2, VIRTUAL_H / 2 + 12);
+            ctx.fillText(i18nT('pong.finalLine', 'Final {p1} - {p2} · Best Rally x{rally}', { p1: player1.score, p2: player2.score, rally: bestRally }), VIRTUAL_W / 2, VIRTUAL_H / 2 + 12, maxCardW);
 
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 15px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Play Again', VIRTUAL_W / 2, VIRTUAL_H / 2 + 64);
+            ctx.fillText(i18nT('pong.playAgainPrompt', 'Press Space or Tap to Play Again'), VIRTUAL_W / 2, VIRTUAL_H / 2 + 64, maxCardW);
         }
 
         ctx.restore();
@@ -775,7 +806,9 @@
         if (!orbsEnabled) powerOrbs = [];
         if (window.CG) {
             window.CG.sfx('click');
-            window.CG.toast(orbsEnabled ? 'Power-Up Orbs: On' : 'Power-Up Orbs: Off');
+            window.CG.toast(orbsEnabled
+                ? i18nT('pong.toastOrbsOn', 'Power-Up Orbs: On')
+                : i18nT('pong.toastOrbsOff', 'Power-Up Orbs: Off'));
         }
     });
 
@@ -820,6 +853,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { syncHud(); });
+    }
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 100));
     resize();

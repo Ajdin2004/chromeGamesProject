@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>IMDb Showdown | Chromium Games</title>
+    <title data-i18n="bo.pageTitle">IMDb Showdown | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/boxoffice.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         /* IMDb Showdown — Fullscreen Personalization Studio layout */
@@ -773,15 +776,15 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="mode-selector" role="tablist" aria-label="Game Mode">
-            <button class="mode-btn active" data-mode="duel"><i class="fa-solid fa-scale-balanced"></i> Duel</button>
-            <button class="mode-btn" data-mode="guess"><i class="fa-solid fa-star"></i> Guess</button>
-            <button class="mode-btn" data-mode="daily"><i class="fa-solid fa-calendar-day"></i> Daily</button>
+        <div class="mode-selector" role="tablist" aria-label="Game Mode" data-i18n-aria="bo.modeAria">
+            <button class="mode-btn active" data-mode="duel"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="bo.mode.duel">Duel</span></button>
+            <button class="mode-btn" data-mode="guess"><i class="fa-solid fa-star"></i> <span data-i18n="bo.mode.guess">Guess</span></button>
+            <button class="mode-btn" data-mode="daily"><i class="fa-solid fa-calendar-day"></i> <span data-i18n="bo.mode.daily">Daily</span></button>
         </div>
         <div class="difficulty-selector" id="difficulty-selector">
-            <button class="difficulty-btn" data-difficulty="easy">Easy</button>
-            <button class="difficulty-btn active" data-difficulty="normal">Normal</button>
-            <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+            <button class="difficulty-btn" data-difficulty="easy" data-i18n="bo.diff.easy">Easy</button>
+            <button class="difficulty-btn active" data-difficulty="normal" data-i18n="bo.diff.normal">Normal</button>
+            <button class="difficulty-btn" data-difficulty="hard" data-i18n="bo.diff.hard">Hard</button>
         </div>
         <div class="cg-hud-pill hud-stat-group">
             <span><i class="fa-solid fa-trophy"></i> <strong id="score-val">0</strong>/10</span>
@@ -792,18 +795,18 @@
 
     <!-- Top-Right Action Cluster -->
     <div class="cg-topbar-actions">
-        <button id="btn-lifeline" class="cg-pill-btn" title="Lifeline: Reveal Year, Genre &amp; Director (once per run)" aria-label="Use Reveal Clue Lifeline">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Clue
+        <button id="btn-lifeline" class="cg-pill-btn" title="Lifeline: Reveal Year, Genre &amp; Director (once per run)" aria-label="Use Reveal Clue Lifeline" data-i18n-title="bo.lifelineTitle" data-i18n-aria="bo.lifelineAria">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="bo.lifeline">Clue</span>
         </button>
-        <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="stats-btn" class="cg-icon-btn" title="Stats" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper" data-i18n-title="atelier.wallpaperShow" data-i18n-aria="atelier.wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="stats-btn" class="cg-icon-btn" title="Stats" aria-label="Statistics" data-i18n-title="atelier.stats" data-i18n-aria="atelier.stats"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="bo.helpTitle" data-i18n-aria="bo.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="game-panel bo-workspace">
         <div class="round-info" id="round-info">
-            <div class="round-chip">Round <span id="round-val">1</span> / 10</div>
-            <div class="round-chip">Higher IMDb Rating Wins</div>
+            <div class="round-chip" id="round-chip">Round <span id="round-val">1</span> / 10</div>
+            <div class="round-chip" data-i18n="bo.ruleChip">Higher IMDb Rating Wins</div>
         </div>
 
         <div id="vs-container" class="vs-container"></div>
@@ -813,8 +816,8 @@
             <div class="guess-movie-card" id="guess-movie-card"></div>
             <div id="guess-clue-banner" class="guess-clue-banner"></div>
             <div class="guess-input-row">
-                <input type="number" id="guess-input" placeholder="0.0 - 10.0" min="0" max="10" step="0.1">
-                <button class="guess-submit-btn" id="guess-submit">Guess</button>
+                <input type="number" id="guess-input" placeholder="0.0 - 10.0" data-i18n-placeholder="bo.guessPlaceholder" min="0" max="10" step="0.1">
+                <button class="guess-submit-btn" id="guess-submit" data-i18n="bo.guessSubmit">Guess</button>
             </div>
             <div class="guess-feedback" id="guess-feedback"></div>
             <div class="guess-history" id="guess-history"></div>
@@ -825,78 +828,78 @@
                 <div id="result-title" class="result-title"></div>
                 <div id="result-detail" class="result-detail"></div>
             </div>
-            <button id="btn-next" class="btn-next"><i class="fa-solid fa-forward"></i> NEXT MATCHUP</button>
+            <button id="btn-next" class="btn-next"><i class="fa-solid fa-forward"></i> <span data-i18n="bo.nextMatchup">NEXT MATCHUP</span></button>
         </div>
 
-        <div id="toast" class="toast">Loading movie data...</div>
+        <div id="toast" class="toast" data-i18n="bo.loading">Loading movie data...</div>
     </main>
 
     <!-- Stats Modal -->
     <div id="stats-modal" class="modal-overlay">
         <div class="modal-card">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-chart-simple"></i> Your Stats</h2>
-                <button class="close-btn" id="close-stats-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                <h2><i class="fa-solid fa-chart-simple"></i> <span data-i18n="bo.statsTitle">Your Stats</span></h2>
+                <button class="close-btn" id="close-stats-btn" aria-label="Close" data-i18n-aria="bo.close"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="stats-section-title">Duel &amp; Daily Mode</div>
+            <div class="stats-section-title" data-i18n="bo.statsSectionDuel">Duel &amp; Daily Mode</div>
             <div class="stats-modal-grid">
                 <div class="stat-box">
                     <div class="stat-value" id="stat-games">0</div>
-                    <div class="stat-label">Games Played</div>
+                    <div class="stat-label" data-i18n="bo.statGames">Games Played</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-wins">0</div>
-                    <div class="stat-label">Wins (8+)</div>
+                    <div class="stat-label" data-i18n="bo.statWins">Wins (8+)</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-winrate">0%</div>
-                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-label" data-i18n="bo.statWinRate">Win Rate</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-accuracy">0%</div>
-                    <div class="stat-label">Accuracy</div>
+                    <div class="stat-label" data-i18n="bo.statAccuracy">Accuracy</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-beststreak">0</div>
-                    <div class="stat-label">Best Streak</div>
+                    <div class="stat-label" data-i18n="bo.statBestStreak">Best Streak</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-dailystreak">0</div>
-                    <div class="stat-label">Daily Streak</div>
+                    <div class="stat-label" data-i18n="bo.statDailyStreak">Daily Streak</div>
                 </div>
             </div>
-            <div class="stats-section-title">Guess the Rating</div>
+            <div class="stats-section-title" data-i18n="bo.statsSectionGuess">Guess the Rating</div>
             <div class="stats-modal-grid">
                 <div class="stat-box">
                     <div class="stat-value" id="stat-guessgames">0</div>
-                    <div class="stat-label">Movies Guessed</div>
+                    <div class="stat-label" data-i18n="bo.statGuessGames">Movies Guessed</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-value" id="stat-guessbest">—</div>
-                    <div class="stat-label">Best (Guesses)</div>
+                    <div class="stat-label" data-i18n="bo.statGuessBest">Best (Guesses)</div>
                 </div>
             </div>
-            <button class="reset-btn" id="reset-stats-btn"><i class="fa-solid fa-rotate-left"></i> Reset All Stats</button>
+            <button class="reset-btn" id="reset-stats-btn"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="bo.resetStats">Reset All Stats</span></button>
         </div>
     </div>
 
     <!-- Help Modal -->
     <div id="help-modal" class="modal-overlay">
         <div class="modal-card">
-            <div class="modal-title">How to Play</div>
+            <div class="modal-title" data-i18n="bo.helpTitle">How to Play</div>
             <div class="help-content">
-                <h3>Duel &amp; Daily</h3>
-                <p>Pick the movie with the <strong>higher IMDb rating</strong> across 10 matchups. Score <strong>8+</strong> correct to win!</p>
-                <h3>Streak Multiplier &amp; Clue Lifeline</h3>
-                <p>Consecutive correct picks boost your score multiplier up to <strong>3×</strong>. Use your <strong>1× Clue</strong> lifeline to reveal Year, Genre &amp; Director before locking in.</p>
-                <h3>Guess the Rating</h3>
-                <p>Guess a film's IMDb rating within <strong>±0.5</strong> in 5 attempts. Use Clue for a <strong>±1.0</strong> bracket hint.</p>
-                <h3>Shortcuts</h3>
+                <h3 data-i18n="bo.helpH1">Duel &amp; Daily</h3>
+                <p data-i18n-html="bo.helpP1">Pick the movie with the <strong>higher IMDb rating</strong> across 10 matchups. Score <strong>8+</strong> correct to win!</p>
+                <h3 data-i18n="bo.helpH2">Streak Multiplier &amp; Clue Lifeline</h3>
+                <p data-i18n-html="bo.helpP2">Consecutive correct picks boost your score multiplier up to <strong>3×</strong>. Use your <strong>1× Clue</strong> lifeline to reveal Year, Genre &amp; Director before locking in.</p>
+                <h3 data-i18n="bo.helpH3">Guess the Rating</h3>
+                <p data-i18n-html="bo.helpP3">Guess a film's IMDb rating within <strong>±0.5</strong> in 5 attempts. Use Clue for a <strong>±1.0</strong> bracket hint.</p>
+                <h3 data-i18n="bo.helpH4">Shortcuts</h3>
                 <div class="help-shortcuts">
-                    <p><kbd>1</kbd>/<kbd>←</kbd> Left &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>H</kbd> Clue &nbsp; <kbd>?</kbd> Help</p>
+                    <p data-i18n-html="bo.helpShortcuts"><kbd>1</kbd>/<kbd>←</kbd> Left &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>H</kbd> Clue &nbsp; <kbd>?</kbd> Help</p>
                 </div>
             </div>
-            <button id="help-close" class="btn-close-win">GOT IT</button>
+            <button id="help-close" class="btn-close-win" data-i18n="bo.gotIt">GOT IT</button>
         </div>
     </div>
 

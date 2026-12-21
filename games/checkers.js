@@ -28,6 +28,15 @@ function createInitialBoard() {
     return board;
 }
 
+// --- i18n Helper ---
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback !== undefined ? fallback : key;
+    return String(fallback !== undefined ? fallback : key).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+}
+
 // --- Engine State ---
 let boardState = [];
 let turn = 'b'; // 'b' = White (Player) starts, 'r' = Dark (AI/P2)
@@ -41,6 +50,7 @@ let gameMode = 'ai'; // 'ai' or '2p'
 let aiDifficulty = 3;
 let isAnimating = false;
 let gameOver = false;
+let gameWinner = null; // null | 'white' | 'dark' | 'draw'
 let noCaptureCount = 0;
 let multiJumpPiece = null;
 let multiJumpFrom = null;
@@ -176,8 +186,8 @@ function updatePieceCountBar() {
             else if (p === 'R') { redCount++; redKings++; }
         }
     }
-    countWhiteEl.textContent = `White: ${whiteCount} (${whiteKings}K)`;
-    countRedEl.textContent = `Dark: ${redCount} (${redKings}K)`;
+    countWhiteEl.textContent = t('checkers.countWhite', 'White: {count} ({kings}K)', { count: whiteCount, kings: whiteKings });
+    countRedEl.textContent = t('checkers.countDark', 'Dark: {count} ({kings}K)', { count: redCount, kings: redKings });
     const total = whiteCount + redCount;
     const pct = total > 0 ? Math.round((whiteCount / total) * 100) : 50;
     pieceBarWhiteEl.style.width = `${pct}%`;
@@ -191,6 +201,7 @@ function cloneSnapshot() {
         lastMove: lastMove ? { ...lastMove } : null,
         moveLog: [...moveLog],
         gameOver,
+        gameWinner,
         noCaptureCount,
         multiJumpPiece: multiJumpPiece ? { ...multiJumpPiece } : null,
         multiJumpFrom: multiJumpFrom ? { ...multiJumpFrom } : null
@@ -203,6 +214,7 @@ function restoreSnapshot(snap) {
     lastMove = snap.lastMove ? { ...snap.lastMove } : null;
     moveLog = [...snap.moveLog];
     gameOver = snap.gameOver;
+    gameWinner = snap.gameWinner || null;
     noCaptureCount = snap.noCaptureCount;
     multiJumpPiece = snap.multiJumpPiece ? { ...snap.multiJumpPiece } : null;
     multiJumpFrom = snap.multiJumpFrom ? { ...snap.multiJumpFrom } : null;
@@ -237,9 +249,9 @@ function renderBoard() {
     const showJumpAlert = !gameOver && (Boolean(multiJumpPiece) || captureSquares.length > 0);
     jumpBannerEl.classList.toggle('visible', showJumpAlert);
     if (multiJumpPiece) {
-        jumpBannerEl.textContent = 'Multi-Jump Required!';
+        jumpBannerEl.textContent = t('checkers.multiJump', 'Multi-Jump Required!');
     } else if (captureSquares.length > 0) {
-        jumpBannerEl.textContent = 'Jump Available!';
+        jumpBannerEl.textContent = t('checkers.jumpAvailable', 'Jump Available!');
     }
 
     for (let r = 0; r < 8; r++) {
@@ -454,6 +466,7 @@ function initBoard() {
     moveLog = [];
     undoStack = [];
     gameOver = false;
+    gameWinner = null;
     isAnimating = false;
     noCaptureCount = 0;
     multiJumpPiece = null;
@@ -597,13 +610,13 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     const opponentMoves = getAllMovesForSide(boardState, opponent);
 
     if (opponentMoves.length === 0) {
-        const winner = opponent === 'r' ? 'White' : 'Dark';
-        handleGameEnd(winner);
+        const winnerSide = opponent === 'r' ? 'white' : 'dark';
+        handleGameEnd(winnerSide);
         return;
     }
 
     if (noCaptureCount >= 40) {
-        handleGameEnd(null);
+        handleGameEnd('draw');
         return;
     }
 
@@ -613,34 +626,46 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     autoSaveGame();
 }
 
-function handleGameEnd(winner) {
+function renderGameEndStatus() {
+    if (gameWinner === 'draw' || gameWinner === null) {
+        statusEl.textContent = t('checkers.draw', 'Draw!');
+    } else if (gameMode === 'ai') {
+        statusEl.textContent = gameWinner === 'white'
+            ? t('checkers.youWin', 'You Win!')
+            : t('checkers.aiWins', 'AI Wins!');
+    } else {
+        statusEl.textContent = gameWinner === 'white'
+            ? t('checkers.whiteWins', 'White Wins!')
+            : t('checkers.darkWins', 'Dark Wins!');
+    }
+    hudTurnEl.textContent = t('checkers.done', 'Done');
+}
+
+function handleGameEnd(winnerSide) {
     gameOver = true;
+    gameWinner = winnerSide || 'draw';
     const stats = loadStats();
 
-    if (winner === null) {
-        statusEl.textContent = "Draw!";
+    if (gameWinner === 'draw') {
         playSfx('click');
         stats.draws++;
     } else if (gameMode === 'ai') {
-        if (winner === 'White') {
-            statusEl.textContent = "You Win!";
+        if (gameWinner === 'white') {
             playSfx('win');
             stats.wins++;
             spawnBurst(boardEl, null, 22);
         } else {
-            statusEl.textContent = "AI Wins!";
             playSfx('fail');
             stats.losses++;
         }
     } else {
-        statusEl.textContent = `${winner} Wins!`;
         playSfx('win');
-        if (winner === 'White') stats.wins++;
+        if (gameWinner === 'white') stats.wins++;
         else stats.losses++;
         spawnBurst(boardEl, null, 22);
     }
 
-    hudTurnEl.textContent = 'Done';
+    renderGameEndStatus();
     saveStats(stats);
     updateScoreboard();
     renderBoard();
@@ -649,14 +674,25 @@ function handleGameEnd(winner) {
 }
 
 function updateStatus() {
-    if (gameOver) return;
+    if (gameOver) {
+        renderGameEndStatus();
+        return;
+    }
 
     if (gameMode === 'ai') {
-        statusEl.textContent = turn === 'b' ? "Your Turn (White)" : "AI Thinking...";
-        hudTurnEl.textContent = turn === 'b' ? 'White' : 'AI';
+        statusEl.textContent = turn === 'b'
+            ? t('checkers.yourTurn', 'Your Turn (White)')
+            : t('checkers.aiThinking', 'AI Thinking...');
+        hudTurnEl.textContent = turn === 'b'
+            ? t('checkers.white', 'White')
+            : t('checkers.ai', 'AI');
     } else {
-        statusEl.textContent = turn === 'r' ? "Dark's Turn" : "White's Turn";
-        hudTurnEl.textContent = turn === 'r' ? 'Dark' : 'White';
+        statusEl.textContent = turn === 'r'
+            ? t('checkers.darkTurn', "Dark's Turn")
+            : t('checkers.whiteTurn', "White's Turn");
+        hudTurnEl.textContent = turn === 'r'
+            ? t('checkers.dark', 'Dark')
+            : t('checkers.white', 'White');
     }
 }
 
@@ -891,17 +927,22 @@ function showHint() {
         playSfx('click');
         renderBoard();
         const colNames = ['a','b','c','d','e','f','g','h'];
-        showToast(`Hint: ${colNames[bestMove.fromC]}${8 - bestMove.fromR} → ${colNames[bestMove.toC]}${8 - bestMove.toR}`, 'fa-lightbulb');
+        showToast(t('checkers.hintToast', 'Hint: {from} → {to}', {
+            from: `${colNames[bestMove.fromC]}${8 - bestMove.fromR}`,
+            to: `${colNames[bestMove.toC]}${8 - bestMove.toR}`
+        }), 'fa-lightbulb');
     }
 }
 
 // --- Move Log ---
 function renderLog() {
     moveLogEl.innerHTML = '';
+    const kingTag = t('checkers.kingTag', ' (King)');
     moveLog.forEach((entry, idx) => {
+        const displayEntry = String(entry).replace(/ \(King\)$/, kingTag);
         const div = document.createElement('div');
         div.className = 'move-entry';
-        div.innerHTML = `<span>#${idx + 1}</span><span>${entry}</span>`;
+        div.innerHTML = `<span>#${idx + 1}</span><span>${displayEntry}</span>`;
         moveLogEl.appendChild(div);
     });
     moveLogEl.scrollTop = moveLogEl.scrollHeight;
@@ -909,21 +950,21 @@ function renderLog() {
 
 // --- Save / Load ---
 function autoSaveGame() {
-    const saveState = { boardState, turn, moveLog, lastMove, aiDifficulty, gameMode, gameOver, noCaptureCount, multiJumpPiece, multiJumpFrom };
+    const saveState = { boardState, turn, moveLog, lastMove, aiDifficulty, gameMode, gameOver, gameWinner, noCaptureCount, multiJumpPiece, multiJumpFrom };
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
 
 function manualSaveGame() {
     autoSaveGame();
     playSfx('click');
-    showToast("Game Saved!", 'fa-floppy-disk');
+    showToast(t('checkers.gameSaved', 'Game Saved!'), 'fa-floppy-disk');
 }
 
 function loadSavedGame() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.boardState) {
-        showToast("No saved game found!", 'fa-circle-exclamation');
+        showToast(t('checkers.noSavedGame', 'No saved game found!'), 'fa-circle-exclamation');
         return;
     }
 
@@ -939,6 +980,7 @@ function loadSavedGame() {
     aiDifficulty = saved.aiDifficulty || 3;
     gameMode = saved.gameMode || 'ai';
     gameOver = Boolean(saved.gameOver);
+    gameWinner = saved.gameWinner || (gameOver ? (turn === 'r' ? 'white' : 'dark') : null);
     noCaptureCount = saved.noCaptureCount || 0;
     multiJumpPiece = saved.multiJumpPiece || null;
     multiJumpFrom = saved.multiJumpFrom || null;
@@ -959,7 +1001,7 @@ function loadSavedGame() {
     updateStatus();
     updateActionButtons();
     playSfx('click');
-    showToast("Saved game loaded!", 'fa-folder-open');
+    showToast(t('checkers.gameLoaded', 'Saved game loaded!'), 'fa-folder-open');
 }
 
 // --- Event Listeners ---
@@ -1008,7 +1050,7 @@ document.getElementById('btn-reset-stats').addEventListener('click', () => {
     playSfx('click');
     saveStats({ wins: 0, losses: 0, draws: 0 });
     updateScoreboard();
-    showToast("Checkers stats reset", 'fa-rotate-right');
+    showToast(t('checkers.statsReset', 'Checkers stats reset'), 'fa-rotate-right');
 });
 document.getElementById('btn-close-help').addEventListener('click', () => {
     playSfx('click');
@@ -1028,25 +1070,42 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+function syncTopbarButtonsI18n() {
+    const map = [
+        ['btn-save', 'checkers.saveGame', 'Save Game'],
+        ['btn-load', 'checkers.loadGame', 'Load Game'],
+        ['btn-stats', 'checkers.statistics', 'Statistics'],
+        ['btn-help', 'checkers.help', 'Help']
+    ];
+    map.forEach(([id, key, fallback]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fallback);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+        el.setAttribute('data-am-label-i18n', key);
+    });
+}
+
 // Mount top-right CG action cluster
 if (window.CG && typeof window.CG.mountActions === 'function') {
     window.CG.mountActions({
         extraButtons: [
             {
                 id: 'btn-save',
-                title: 'Save Game',
+                title: t('checkers.saveGame', 'Save Game'),
                 iconHtml: '<i class="fa-solid fa-floppy-disk"></i>',
                 onClick: manualSaveGame
             },
             {
                 id: 'btn-load',
-                title: 'Load Game',
+                title: t('checkers.loadGame', 'Load Game'),
                 iconHtml: '<i class="fa-solid fa-folder-open"></i>',
                 onClick: loadSavedGame
             },
             {
                 id: 'btn-stats',
-                title: 'Statistics',
+                title: t('checkers.statistics', 'Statistics'),
                 iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -1056,7 +1115,7 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
             },
             {
                 id: 'btn-help',
-                title: 'Help',
+                title: t('checkers.help', 'Help'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -1064,6 +1123,16 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
                 }
             }
         ]
+    });
+    syncTopbarButtonsI18n();
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncTopbarButtonsI18n();
+        renderBoard();
+        renderLog();
+        updateStatus();
     });
 }
 

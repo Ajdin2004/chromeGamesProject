@@ -23,6 +23,13 @@
     const pauseWaveEl = document.getElementById('pauseWave');
     const pauseLivesEl = document.getElementById('pauseLives');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     const LOGICAL_W = 500;
     const LOGICAL_H = 600;
     let dprScale = 1;
@@ -153,7 +160,7 @@
     const keys = {};
 
     let shake = { x: 0, y: 0, power: 0 };
-    let waveBanner = { text: '', sub: '', timer: 0 };
+    let waveBanner = { textKey: '', textFallback: '', textParams: null, subKey: '', subFallback: '', subParams: null, timer: 0 };
 
     const touchState = {
         active: false,
@@ -187,7 +194,7 @@
         }
 
         const statuses = [];
-        if (player.shieldActive) statuses.push('🛡️ SHIELD');
+        if (player.shieldActive) statuses.push(i18nT('invaders.puShieldHud', '🛡️ SHIELD'));
         if (player.tripleShotTimer > 0) statuses.push(`⚡ ${Math.ceil(player.tripleShotTimer / 60)}s`);
         if (statuses.length > 0 && gameState === STATE_PLAYING) {
             powerupPill.classList.add('show');
@@ -264,6 +271,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'invaders.btnBriefingTitle');
+            helpBtnEl.setAttribute('data-i18n-aria', 'invaders.btnBriefingTitle');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.briefing');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -283,7 +302,9 @@
         manualFirePad.classList.toggle('visible', !autoFireOnTouch);
         if (window.CG) {
             window.CG.sfx('click');
-            window.CG.toast(autoFireOnTouch ? 'Touch Auto-Fire: On' : 'Touch Manual Fire: Use FIRE button');
+            window.CG.toast(autoFireOnTouch
+                ? i18nT('invaders.toastAutoOn', 'Touch Auto-Fire: On')
+                : i18nT('invaders.toastAutoOff', 'Touch Manual Fire: Use FIRE button'));
         }
     });
 
@@ -387,7 +408,15 @@
         invaderDirection = 1;
         invaderSpeed = 1;
         shake.power = 0;
-        waveBanner = { text: 'WAVE 1', sub: 'Defend the sector', timer: 80 };
+        waveBanner = {
+            textKey: 'invaders.waveTitle',
+            textFallback: 'WAVE {wave}',
+            textParams: { wave: 1 },
+            subKey: 'invaders.waveStartSub',
+            subFallback: 'Defend the sector',
+            subParams: null,
+            timer: 80
+        };
         createWaveEntities();
         createBunkers();
         gameState = STATE_PLAYING;
@@ -592,13 +621,19 @@
             repairBunkers();
             createWaveEntities();
             waveBanner = {
-                text: wave % 5 === 0 ? `BOSS WAVE ${wave}!` : `WAVE ${wave}`,
-                sub: 'Bunkers repaired!',
+                textKey: wave % 5 === 0 ? 'invaders.bossWaveTitle' : 'invaders.waveTitle',
+                textFallback: wave % 5 === 0 ? 'BOSS WAVE {wave}!' : 'WAVE {wave}',
+                textParams: { wave },
+                subKey: 'invaders.bunkersRepaired',
+                subFallback: 'Bunkers repaired!',
+                subParams: null,
                 timer: 95
             };
             if (window.CG) {
                 window.CG.sfx('levelup');
-                window.CG.toast(wave % 5 === 0 ? `Wave ${wave}: Mothership Incoming!` : `Wave ${wave} — Bunkers Repaired!`);
+                window.CG.toast(wave % 5 === 0
+                    ? i18nT('invaders.toastBossWave', 'Wave {wave}: Mothership Incoming!', { wave })
+                    : i18nT('invaders.toastWaveClear', 'Wave {wave} — Bunkers Repaired!', { wave }));
             }
             updateHud();
             return;
@@ -633,7 +668,7 @@
                 addScore(pts);
                 if (window.CG) window.CG.sfx('explosion');
                 addExplosion(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + mysteryUfo.h / 2, pal.ufo, 18);
-                addPopup(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + 12, `+${pts} UFO!`, pal.ufo);
+                addPopup(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + 12, i18nT('invaders.ufoPopup', '+{pts} UFO!', { pts }), pal.ufo);
                 if (theme.motion === 'on') shake.power = Math.max(shake.power, 4);
                 spawnPowerup(mysteryUfo.x + mysteryUfo.w / 2, mysteryUfo.y + mysteryUfo.h);
                 mysteryUfo = null;
@@ -650,7 +685,7 @@
                     addScore(pts);
                     if (window.CG) window.CG.sfx('explosion');
                     addExplosion(boss.x + boss.w / 2, boss.y + boss.h / 2, pal.boss, 30);
-                    addPopup(boss.x + boss.w / 2, boss.y + 20, `+${pts} BOSS!`, pal.boss);
+                    addPopup(boss.x + boss.w / 2, boss.y + 20, i18nT('invaders.bossPopup', '+{pts} BOSS!', { pts }), pal.boss);
                     if (theme.motion === 'on') shake.power = 9;
                     spawnPowerup(boss.x + boss.w / 2, boss.y + boss.h / 2);
                     boss = null;
@@ -719,7 +754,7 @@
                             addExplosion(inv.x + inv.w / 2, inv.y + inv.h / 2, pal.invaders[inv.colorIdx % pal.invaders.length], 10);
                         }
                     });
-                    if (zapped > 0) addPopup(player.x + player.w / 2, player.y - 12, `EMP x${zapped}!`, pal.powerupText);
+                    if (zapped > 0) addPopup(player.x + player.w / 2, player.y - 12, i18nT('invaders.empPopup', 'EMP x{n}!', { n: zapped }), pal.powerupText);
                 }
                 updateHud();
                 return false;
@@ -940,7 +975,7 @@
             ctx.fillStyle = pal.powerupText;
             ctx.font = '800 12px "JetBrains Mono", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(p.type, p.x, p.y);
+            ctx.fillText(i18nT(`invaders.pu.${p.type}`, p.type), p.x, p.y, 90);
         });
 
         particles.forEach((p) => {
@@ -970,16 +1005,17 @@
             ctx.globalAlpha = 1;
         }
 
+        const maxFullW = LOGICAL_W - 32;
         if (waveBanner.timer > 0) {
             ctx.globalAlpha = Math.min(1, waveBanner.timer / 24);
             ctx.textAlign = 'center';
             ctx.fillStyle = theme.accent;
             ctx.font = '700 32px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText(waveBanner.text, LOGICAL_W / 2, 230);
-            if (waveBanner.sub) {
+            ctx.fillText(i18nT(waveBanner.textKey, waveBanner.textFallback, waveBanner.textParams), LOGICAL_W / 2, 230, maxFullW);
+            if (waveBanner.subKey) {
                 ctx.fillStyle = pal.textMain;
                 ctx.font = '700 14px "JetBrains Mono", monospace';
-                ctx.fillText(waveBanner.sub, LOGICAL_W / 2, 262);
+                ctx.fillText(i18nT(waveBanner.subKey, waveBanner.subFallback, waveBanner.subParams), LOGICAL_W / 2, 262, maxFullW);
             }
             ctx.globalAlpha = 1;
         }
@@ -990,13 +1026,13 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 32px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('SPACE INVADERS', LOGICAL_W / 2, 240);
+            ctx.fillText('SPACE INVADERS', LOGICAL_W / 2, 240, maxFullW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 16px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Defend', LOGICAL_W / 2, 290);
+            ctx.fillText(i18nT('invaders.startPrompt', 'Press Space or Tap to Defend'), LOGICAL_W / 2, 290, maxFullW);
             ctx.fillStyle = theme.accent;
             ctx.font = '600 13px "JetBrains Mono", monospace';
-            ctx.fillText('←/→ Move · Space Fire · Boss every 5 Waves', LOGICAL_W / 2, 326);
+            ctx.fillText(i18nT('invaders.startControls', '←/→ Move · Space Fire · Boss every 5 Waves'), LOGICAL_W / 2, 326, maxFullW);
         } else if (gameState === STATE_GAMEOVER) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
@@ -1008,19 +1044,20 @@
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = 332;
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.danger;
             ctx.font = '700 30px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('GAME OVER', LOGICAL_W / 2, 246);
+            ctx.fillText(i18nT('arcade.gameOverCaps', 'GAME OVER'), LOGICAL_W / 2, 246, maxCardW);
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 17px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, 294);
+            ctx.fillText(i18nT('arcade.scoreBest', 'Score: {score}   Best: {best}', { score, best: highScore }), LOGICAL_W / 2, 294, maxCardW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 14px Inter, sans-serif';
-            ctx.fillText(`Reached Wave ${wave}`, LOGICAL_W / 2, 324);
+            ctx.fillText(i18nT('invaders.reachedWave', 'Reached Wave {wave}', { wave }), LOGICAL_W / 2, 324, maxCardW);
             ctx.fillStyle = theme.accent;
             ctx.font = '700 15px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Restart', LOGICAL_W / 2, 366);
+            ctx.fillText(i18nT('arcade.pressSpaceTapRestart', 'Press Space or Tap to Restart'), LOGICAL_W / 2, 366, maxCardW);
         }
 
         ctx.restore();
@@ -1147,6 +1184,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { updateHud(); });
+    }
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 100));
     resize();

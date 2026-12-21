@@ -8,6 +8,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -699,19 +702,19 @@
 <body>
 
     <div class="cg-hud-tl">
-        <div class="cg-seg-group" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
-            <button class="mode-btn active" id="btn-vs-ai">Vs AI</button>
+        <div class="cg-seg-group" role="group" aria-label="Game Mode" data-i18n-aria="chess.gameMode" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
+            <button class="mode-btn active" id="btn-vs-ai" data-i18n="chess.vsAi">Vs AI</button>
             <button class="mode-btn" id="btn-local">1v1</button>
-            <button class="mode-btn" id="btn-puzzles">Puzzles</button>
+            <button class="mode-btn" id="btn-puzzles" data-i18n="chess.puzzles">Puzzles</button>
         </div>
-        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
+        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
             <input type="range" id="difficulty-slider" min="1" max="5" value="3">
         </div>
-        <div class="cg-hud-pill" title="Chess Clock" data-mobile-drawer="Match Settings">
+        <div class="cg-hud-pill" title="Chess Clock" data-i18n-title="chess.clockTitle" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
             <i class="fa-regular fa-clock"></i>
-            <select id="clock-select" class="clock-select" aria-label="Time control">
-                <option value="0">Untimed</option>
+            <select id="clock-select" class="clock-select" aria-label="Time control" data-i18n-aria="chess.timeControl">
+                <option value="0" data-i18n="chess.untimed">Untimed</option>
                 <option value="180">3m</option>
                 <option value="300">5m</option>
                 <option value="600">10m</option>
@@ -749,67 +752,67 @@
 
             <aside class="sidebar">
                 <div class="panel">
-                    <h3>Status</h3>
+                    <h3 data-i18n="chess.status">Status</h3>
                     <div id="status" class="status-msg">White's Turn (You)</div>
                 </div>
 
                 <div class="panel puzzle-card" id="puzzle-panel">
-                    <h3>Tactical Puzzle</h3>
+                    <h3 data-i18n="chess.tacticalPuzzle">Tactical Puzzle</h3>
                     <div id="puzzle-desc" style="font-size: 0.82rem; color: var(--ink-muted);">Mate in 1 - White to Move</div>
-                    <button class="btn-action btn-primary" id="btn-next-puzzle"><i class="fa-solid fa-forward-step"></i> Next Puzzle</button>
+                    <button class="btn-action btn-primary" id="btn-next-puzzle"><i class="fa-solid fa-forward-step"></i> <span data-i18n="chess.nextPuzzle">Next Puzzle</span></button>
                 </div>
 
                 <div class="panel log-panel">
-                    <h3>Move Log</h3>
+                    <h3 data-i18n="chess.moveLog">Move Log</h3>
                     <div id="move-log" class="move-history"></div>
                 </div>
 
                 <div class="action-grid">
-                    <button class="btn-action" id="btn-undo"><i class="fa-solid fa-rotate-left"></i> Undo</button>
-                    <button class="btn-action" id="btn-hint"><i class="fa-solid fa-lightbulb"></i> Hint</button>
-                    <button class="btn-action" id="btn-flip"><i class="fa-solid fa-repeat"></i> Flip</button>
-                    <button class="btn-action btn-primary" id="btn-reset"><i class="fa-solid fa-rotate-right"></i> New Game</button>
+                    <button class="btn-action" id="btn-undo"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="chess.undo">Undo</span></button>
+                    <button class="btn-action" id="btn-hint"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="chess.hint">Hint</span></button>
+                    <button class="btn-action" id="btn-flip"><i class="fa-solid fa-repeat"></i> <span data-i18n="chess.flip">Flip</span></button>
+                    <button class="btn-action btn-primary" id="btn-reset"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="chess.newGame">New Game</span></button>
                 </div>
             </aside>
         </div>
     </main>
 
     <!-- Pawn Promotion Modal -->
-    <div class="cg-overlay" id="promo-overlay" role="dialog" aria-modal="true" aria-label="Choose Promotion Piece">
+    <div class="cg-overlay" id="promo-overlay" role="dialog" aria-modal="true" aria-label="Choose Promotion Piece" data-i18n-aria="chess.promoAria">
         <div class="cg-card" style="max-width: 360px;">
-            <div class="cg-card-title">Pawn Promotion</div>
-            <div class="cg-card-sub">Choose a piece to promote your pawn:</div>
+            <div class="cg-card-title" data-i18n="chess.promoTitle">Pawn Promotion</div>
+            <div class="cg-card-sub" data-i18n="chess.promoSub">Choose a piece to promote your pawn:</div>
             <div class="promo-grid" id="promo-grid"></div>
         </div>
     </div>
 
     <!-- Stats Modal -->
-    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Chess Statistics">
+    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Chess Statistics" data-i18n-aria="chess.statsAria">
         <div class="cg-card">
-            <div class="cg-card-title">Chess Record</div>
+            <div class="cg-card-title" data-i18n="chess.recordTitle">Chess Record</div>
             <div class="stats-grid">
-                <div class="stat-box"><div class="lbl">Wins</div><div class="val" id="stat-wins">0</div></div>
-                <div class="stat-box"><div class="lbl">Losses</div><div class="val" id="stat-losses">0</div></div>
-                <div class="stat-box"><div class="lbl">Draws</div><div class="val" id="stat-draws">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="chess.wins">Wins</div><div class="val" id="stat-wins">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="chess.losses">Losses</div><div class="val" id="stat-losses">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="chess.draws">Draws</div><div class="val" id="stat-draws">0</div></div>
             </div>
             <div class="cg-btn-row" style="justify-content: space-between;">
-                <button class="cg-btn-ghost" id="btn-reset-stats">Reset Stats</button>
-                <button class="cg-btn-primary" id="btn-close-stats">Close</button>
+                <button class="cg-btn-ghost" id="btn-reset-stats" data-i18n="chess.resetStats">Reset Stats</button>
+                <button class="cg-btn-primary" id="btn-close-stats" data-i18n="chess.close">Close</button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Chess Help">
+    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Chess Help" data-i18n-aria="chess.helpAria">
         <div class="cg-card">
-            <div class="cg-card-title">How to Play Chess</div>
-            <div class="cg-card-sub">
+            <div class="cg-card-title" data-i18n="chess.howToPlayTitle">How to Play Chess</div>
+            <div class="cg-card-sub" data-i18n-html="chess.howToPlayHtml">
                 Select a piece to view legal moves (including castling, en passant, and pawn promotion).
                 Use <strong>Undo</strong> to step back, <strong>Hint</strong> for an engine suggestion,
                 <strong>Flip</strong> to rotate the board in 1v1, or enable a <strong>Chess Clock</strong> from the top-left HUD.
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
-                <button class="cg-btn-primary" id="btn-close-help">Got it</button>
+                <button class="cg-btn-primary" id="btn-close-help" data-i18n="chess.gotIt">Got it</button>
             </div>
         </div>
     </div>

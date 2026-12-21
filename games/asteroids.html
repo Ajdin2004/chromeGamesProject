@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/asteroids.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -153,12 +156,12 @@
 <body>
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span><span data-i18n="arcade.score">Score</span> <strong id="scoreDisplay">0</strong></span>
             <span>·</span>
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
         </div>
         <div class="cg-hud-pill">
-            <span>Wave <strong id="waveDisplay">1</strong></span>
+            <span><span data-i18n="arcade.wave">Wave</span> <strong id="waveDisplay">1</strong></span>
             <span>·</span>
             <span id="livesDisplay">❤️❤️❤️</span>
         </div>
@@ -172,44 +175,44 @@
         <canvas id="gameCanvas"></canvas>
     </div>
 
-    <div class="cg-touch-pad ast-touch-actions" id="astTouchPad" aria-label="Touch Ship Actions">
-        <button type="button" id="touchWarpBtn">WARP</button>
-        <button type="button" id="touchFireBtn">FIRE</button>
+    <div class="cg-touch-pad ast-touch-actions" id="astTouchPad" aria-label="Touch Ship Actions" data-i18n-aria="asteroids.touchActionsAria">
+        <button type="button" id="touchWarpBtn" data-i18n="asteroids.warp">WARP</button>
+        <button type="button" id="touchFireBtn" data-i18n="arcade.fire">FIRE</button>
     </div>
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Mission Paused</div>
-            <div class="cg-card-sub">Hold position, Commander.</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="asteroids.pauseTitle">Mission Paused</div>
+            <div class="cg-card-sub" data-i18n="asteroids.pauseSub">Hold position, Commander.</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
-                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Wave</span><strong id="pauseWave">1</strong></div>
-                <div class="cg-stat-box"><span>Time</span><strong id="pauseTime">00:00</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.best">Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.wave">Wave</span><strong id="pauseWave">1</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.time">Time</span><strong id="pauseTime">00:00</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="arcade.restart">Restart</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">Asteroids Flight Manual</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="asteroids.helpTitle">Asteroids Flight Manual</div>
             <div class="cg-help-list">
-                <div><strong>Desktop:</strong> <strong>← / →</strong> or <strong>A / D</strong> to rotate, <strong>↑ / W</strong> to thrust, <strong>Space</strong> to fire, <strong>Shift</strong> for Hyperspace warp.</div>
-                <div><strong>Touch:</strong> Drag on the left half for the virtual joystick; tap/hold right half or the <strong>FIRE</strong> &amp; <strong>WARP</strong> buttons.</div>
-                <div><strong>Wave Accuracy:</strong> Clear waves cleanly for an end-of-wave accuracy bonus! Watch out for alien UFOs starting on Wave 2.</div>
+                <div data-i18n-html="asteroids.helpDesktop"><strong>Desktop:</strong> <strong>← / →</strong> or <strong>A / D</strong> to rotate, <strong>↑ / W</strong> to thrust, <strong>Space</strong> to fire, <strong>Shift</strong> for Hyperspace warp.</div>
+                <div data-i18n-html="asteroids.helpTouch"><strong>Touch:</strong> Drag on the left half for the virtual joystick; tap/hold right half or the <strong>FIRE</strong> &amp; <strong>WARP</strong> buttons.</div>
+                <div data-i18n-html="asteroids.helpWave"><strong>Wave Accuracy:</strong> Clear waves cleanly for an end-of-wave accuracy bonus! Watch out for alien UFOs starting on Wave 2.</div>
             </div>
             <div class="cg-legend-grid">
-                <div class="cg-legend-item">🛡️ Shield (Invulnerable)</div>
-                <div class="cg-legend-item">⚡ Triple (3-Way Shot)</div>
-                <div class="cg-legend-item">🔥 Rapid (2× Fire Rate)</div>
-                <div class="cg-legend-item">❤️ Extra Life (+1 Life)</div>
+                <div class="cg-legend-item" data-i18n="asteroids.legendShield">🛡️ Shield (Invulnerable)</div>
+                <div class="cg-legend-item" data-i18n="asteroids.legendTriple">⚡ Triple (3-Way Shot)</div>
+                <div class="cg-legend-item" data-i18n="asteroids.legendRapid">🔥 Rapid (2× Fire Rate)</div>
+                <div class="cg-legend-item" data-i18n="asteroids.legendLife">❤️ Extra Life (+1 Life)</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

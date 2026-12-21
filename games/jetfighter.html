@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Jet Fighter · Air Combat</title>
+    <title data-i18n="jetfighter.pageTitle">Jet Fighter · Air Combat</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/jetfighter.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -77,40 +80,40 @@
 </head>
 <body data-cg-no-stars="1">
     <div id="gameWrapper">
-        <canvas id="gameCanvas" aria-label="Jet Fighter game canvas"></canvas>
+        <canvas id="gameCanvas" aria-label="Jet Fighter game canvas" data-i18n-aria="jetfighter.aria.canvas"></canvas>
     </div>
 
     <!-- Pause Overlay with Controls Legend -->
-    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused" data-i18n-aria="jetfighter.aria.paused">
         <div class="cg-card">
-            <div class="cg-card-title">Mission Paused</div>
-            <div class="cg-card-sub">Take a breather, Commander.</div>
-            <div class="help-row"><span>Fly / Throttle</span><span class="help-key">WASD / Arrows</span></div>
-            <div class="help-row"><span>Cannon / Afterburner</span><span class="help-key">Space / Shift</span></div>
-            <div class="help-row"><span>Missile Lock / Flares</span><span class="help-key">E / Q</span></div>
-            <div class="help-row"><span>RTB Repair &amp; Rearm</span><span class="help-key">Fly over Home Base</span></div>
+            <div class="cg-card-title" data-i18n="jetfighter.pause.title">Mission Paused</div>
+            <div class="cg-card-sub" data-i18n="jetfighter.pause.sub">Take a breather, Commander.</div>
+            <div class="help-row"><span data-i18n="jetfighter.pause.fly">Fly / Throttle</span><span class="help-key" data-i18n="jetfighter.pause.flyKey">WASD / Arrows</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.pause.weapons">Cannon / Afterburner</span><span class="help-key" data-i18n="jetfighter.pause.weaponsKey">Space / Shift</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.pause.missile">Missile Lock / Flares</span><span class="help-key" data-i18n="jetfighter.pause.missileKey">E / Q</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.pause.rtb">RTB Repair &amp; Rearm</span><span class="help-key" data-i18n="jetfighter.pause.rtbKey">Fly over Home Base</span></div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn"><i class="fa-solid fa-rotate-right"></i> Hangar</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> <span data-i18n="jetfighter.pause.resume">Resume</span></button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="jetfighter.pause.hangar">Hangar</span></button>
             </div>
         </div>
     </div>
 
     <!-- Help & Controls Overlay -->
-    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Flight Manual">
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="Flight Manual" data-i18n-aria="jetfighter.aria.help">
         <div class="cg-card">
             <div class="card-head">
-                <div class="cg-card-title">Flight Manual</div>
-                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help">&times;</button>
+                <div class="cg-card-title" data-i18n="jetfighter.help.title">Flight Manual</div>
+                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Help" data-i18n-aria="jetfighter.aria.closeHelp">&times;</button>
             </div>
-            <div class="help-row"><span>Steer &amp; Throttle</span><span class="help-key">WASD / Arrows / Stick</span></div>
-            <div class="help-row"><span>20mm Cannon</span><span class="help-key">Space / GUN</span></div>
-            <div class="help-row"><span>Lock-On Missile</span><span class="help-key">E / MSL</span></div>
-            <div class="help-row"><span>Countermeasure Flares</span><span class="help-key">Q / FLR</span></div>
-            <div class="help-row"><span>Afterburner Boost</span><span class="help-key">Shift / AB</span></div>
-            <div class="help-row"><span>Destroy Enemy Bases</span><span class="help-key">Faster Missile Regen</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.steer">Steer &amp; Throttle</span><span class="help-key" data-i18n="jetfighter.help.steerKey">WASD / Arrows / Stick</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.cannon">20mm Cannon</span><span class="help-key" data-i18n="jetfighter.help.cannonKey">Space / GUN</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.missile">Lock-On Missile</span><span class="help-key" data-i18n="jetfighter.help.missileKey">E / MSL</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.flares">Countermeasure Flares</span><span class="help-key" data-i18n="jetfighter.help.flaresKey">Q / FLR</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.afterburner">Afterburner Boost</span><span class="help-key" data-i18n="jetfighter.help.afterburnerKey">Shift / AB</span></div>
+            <div class="help-row"><span data-i18n="jetfighter.help.bases">Destroy Enemy Bases</span><span class="help-key" data-i18n="jetfighter.help.basesKey">Faster Missile Regen</span></div>
             <div class="cg-btn-row">
-                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;">Cleared for Takeoff</button>
+                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;" data-i18n="jetfighter.help.done">Cleared for Takeoff</button>
             </div>
         </div>
     </div>

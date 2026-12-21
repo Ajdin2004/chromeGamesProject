@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chromium Games</title>
+    <title data-i18n="hub.meta.title">Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
+    <script src="shared/cg-i18n.js"></script>
+    <script src="shared/locales/shell.bs.js"></script>
+    <script src="shared/locales/hub.bs.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -233,6 +236,23 @@
         .seg-btn[data-theme="default"] { display: none; }
 
         .header-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .hub-lang-slot { display: inline-flex; align-items: center; }
+        .hub-lang-slot .cg-lang-switcher {
+            height: 38px;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm);
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        .hub-lang-slot .cg-lang-switcher .cg-lang-btn {
+            min-width: 30px;
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+        }
+        .hub-lang-slot .cg-lang-switcher .cg-lang-btn:hover { color: var(--ink); }
+        .hub-lang-slot .cg-lang-switcher .cg-lang-btn.active { background: var(--accent); color: var(--accent-fg); }
         .icon-btn {
             width: 38px; height: 38px; border-radius: var(--r-sm);
             border: var(--b-w) solid var(--line-soft);
@@ -314,12 +334,12 @@
         }
         .brand-title {
             position: relative; display: inline-block; font-family: var(--font-display);
-            font-size: clamp(2rem, 5.5vw, 3.4rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.02;
+            font-size: clamp(2rem, 5.5vw, 3.4rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15;
             animation: logoReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .brand-title .accent-block {
             position: relative; display: inline-block; overflow: hidden; background: var(--accent); color: var(--accent-fg);
-            padding: 0 0.2em; box-shadow: 4px 4px 0 var(--accent-contrast);
+            padding: 0.04em 0.2em 0.08em; box-shadow: 4px 4px 0 var(--accent-contrast);
             margin-left: 0.14em; border-radius: 2px; animation: logoBlockIn 0.55s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .brand-title .accent-block::after {
@@ -1276,7 +1296,7 @@
         <!-- Sticky Top Bar: Player Card · Theme · SFX · Actions -->
         <div class="header-top-bar" id="top-bar">
             <div class="bar-group">
-                <button class="player-card" id="player-card" type="button" title="Open player profile">
+                <button class="player-card" id="player-card" type="button" title="Open player profile" data-i18n-title="hub.header.openProfile">
                     <div class="player-avatar" id="top-avatar"><i class="fa-solid fa-gamepad"></i></div>
                     <div class="player-meta">
                         <span class="player-name" id="player-name">Player_001</span>
@@ -1293,26 +1313,26 @@
                 </button>
 
                 <!-- Legacy theme switcher (mirrored into the Studio) -->
-                <div class="seg" role="group" aria-label="Theme">
-                    <button class="seg-btn" data-theme="default" title="Editorial default" hidden>Default</button>
-                    <button class="seg-btn active" data-theme="stars" title="Stars">Stars</button>
-                    <button class="seg-btn" data-theme="charcoal" title="Charcoal slate">Charcoal</button>
-                    <button class="seg-btn" data-theme="editorial" title="Editorial light">Editorial</button>
+                <div class="seg" role="group" aria-label="Theme" data-i18n-aria="hub.header.themeGroupAria">
+                    <button class="seg-btn" data-theme="default" title="Editorial default" data-i18n="hub.header.themeDefault" data-i18n-title="hub.header.themeDefaultTitle" hidden>Default</button>
+                    <button class="seg-btn active" data-theme="stars" title="Stars" data-i18n="hub.header.themeStars" data-i18n-title="hub.header.themeStarsTitle">Stars</button>
+                    <button class="seg-btn" data-theme="charcoal" title="Charcoal slate" data-i18n="hub.header.themeCharcoal" data-i18n-title="hub.header.themeCharcoalTitle">Charcoal</button>
+                    <button class="seg-btn" data-theme="editorial" title="Editorial light" data-i18n="hub.header.themeEditorial" data-i18n-title="hub.header.themeEditorialTitle">Editorial</button>
                 </div>
             </div>
 
             <div class="header-actions">
-                <button id="continue-btn" class="continue-btn hidden" title="Resume your last game">
-                    <i class="fa-solid fa-play"></i> Continue
+                <button id="continue-btn" class="continue-btn hidden" title="Resume your last game" data-i18n-title="hub.header.continueTitle">
+                    <i class="fa-solid fa-play"></i> <span data-i18n="hub.header.continue">Continue</span>
                 </button>
-                <button id="sfx-toggle-btn" class="icon-btn" title="Toggle sound effects" aria-pressed="true">
+                <button id="sfx-toggle-btn" class="icon-btn" title="Toggle sound effects" data-i18n-title="hub.header.sfxToggleTitle" aria-pressed="true">
                     <i class="fa-solid fa-volume-high"></i>
                 </button>
-                <button id="personalize-btn" class="personalize-btn" title="Personalize the page">
+                <button id="personalize-btn" class="personalize-btn" title="Personalize the page" data-i18n-title="hub.header.personalizeTitle">
                     <i class="fa-solid fa-palette"></i>
                 </button>
                 <button id="open-leaderboard-btn" class="leaderboard-trigger">
-                    <i class="fa-solid fa-trophy"></i> Leaderboard
+                    <i class="fa-solid fa-trophy"></i> <span data-i18n="hub.header.leaderboard">Leaderboard</span>
                 </button>
             </div>
         </div>
@@ -1321,56 +1341,56 @@
         <div id="dev-banner" class="dev-banner">
             <div class="dev-banner-content">
                 <i class="fa-solid fa-helmet-safety"></i>
-                <strong>Under Development</strong>
-                <span>New games, features, and fixes are added whenever I have time. Open the <button type="button" id="dev-banner-studio" class="dev-banner-studio">Personalization Studio</button> to make this page yours...</span>
+                <strong data-i18n="hub.dev.title">Under Development</strong>
+                <span><span data-i18n="hub.dev.prefix">New games, features, and fixes are added whenever I have time. Open the </span><button type="button" id="dev-banner-studio" class="dev-banner-studio" data-i18n="hub.dev.studioBtn">Personalization Studio</button><span data-i18n="hub.dev.suffix"> to make this page yours...</span></span>
             </div>
-            <button id="dev-banner-close" class="dev-banner-close" title="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+            <button id="dev-banner-close" class="dev-banner-close" title="Dismiss" data-i18n-title="hub.dev.dismiss"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <!-- Hero masthead -->
         <header class="hero">
             <div>
-                <p class="masthead-overline">Browser Arcade · No.05 Edition</p>
+                <p class="masthead-overline" data-i18n="hub.hero.overline">Browser Arcade · No.05 Edition</p>
                 <h1 class="brand-title">Chromium <span class="accent-block">Games</span></h1>
             </div>
-            <p class="tagline">Browser arcade powered by <em>boredom</em>.</p>
+            <p class="tagline" data-i18n-html="hub.hero.tagline">Browser arcade powered by <em>boredom</em>.</p>
         </header>
 
         <!-- Controls -->
         <section class="controls-bar">
             <div class="search-box">
                 <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" id="search-input" placeholder="Search games..." aria-label="Search games">
+                <input type="text" id="search-input" placeholder="Search games..." aria-label="Search games" data-i18n-placeholder="hub.controls.searchPlaceholder" data-i18n-aria="hub.controls.searchAria">
                 <kbd>/</kbd>
             </div>
             <div class="category-tags">
-                <button class="category-btn active" data-category="all">All</button>
-                <button id="recent-category-btn" class="category-btn hidden" data-category="recent">Recently Played</button>
-                <button class="category-btn" data-category="favorites">★ Favorites</button>
-                <button class="category-btn" data-category="word">Word Games</button>
-                <button class="category-btn" data-category="arcade">Arcade</button>
-                <button class="category-btn" data-category="action">Action</button>
-                <button class="category-btn" data-category="retro">Retro</button>
-                <button class="category-btn" data-category="puzzle">Puzzle</button>
-                <button class="category-btn" data-category="strategy">Strategy</button>
+                <button class="category-btn active" data-category="all" data-i18n="hub.controls.catAll">All</button>
+                <button id="recent-category-btn" class="category-btn hidden" data-category="recent" data-i18n="hub.controls.catRecent">Recently Played</button>
+                <button class="category-btn" data-category="favorites" data-i18n="hub.controls.catFavorites">★ Favorites</button>
+                <button class="category-btn" data-category="word" data-i18n="hub.controls.catWord">Word Games</button>
+                <button class="category-btn" data-category="arcade" data-i18n="hub.controls.catArcade">Arcade</button>
+                <button class="category-btn" data-category="action" data-i18n="hub.controls.catAction">Action</button>
+                <button class="category-btn" data-category="retro" data-i18n="hub.controls.catRetro">Retro</button>
+                <button class="category-btn" data-category="puzzle" data-i18n="hub.controls.catPuzzle">Puzzle</button>
+                <button class="category-btn" data-category="strategy" data-i18n="hub.controls.catStrategy">Strategy</button>
             </div>
             <div class="controls-right">
-                <div class="layout-toggle" role="group" aria-label="Game layout">
-                    <button type="button" class="layout-btn active" data-layout="shelves" title="Horizontal shelves">
-                        <i class="fa-solid fa-bars-staggered"></i> Shelves
+                <div class="layout-toggle" role="group" aria-label="Game layout" data-i18n-aria="hub.controls.layoutAria">
+                    <button type="button" class="layout-btn active" data-layout="shelves" title="Horizontal shelves" data-i18n-title="hub.controls.shelvesTitle">
+                        <i class="fa-solid fa-bars-staggered"></i> <span data-i18n="hub.controls.shelves">Shelves</span>
                     </button>
-                    <button type="button" class="layout-btn" data-layout="grid" title="All games grid">
-                        <i class="fa-solid fa-grip"></i> Grid
+                    <button type="button" class="layout-btn" data-layout="grid" title="All games grid" data-i18n-title="hub.controls.gridTitle">
+                        <i class="fa-solid fa-grip"></i> <span data-i18n="hub.controls.grid">Grid</span>
                     </button>
                 </div>
-                <select id="sort-select" class="sort-select" title="Sort games">
-                    <option value="default">Default</option>
-                    <option value="az">A–Z</option>
-                    <option value="plays">Most Played</option>
-                    <option value="recent">Recently Played</option>
+                <select id="sort-select" class="sort-select" title="Sort games" data-i18n-title="hub.controls.sortTitle">
+                    <option value="default" data-i18n="hub.controls.sortDefault">Default</option>
+                    <option value="az" data-i18n="hub.controls.sortAZ">A–Z</option>
+                    <option value="plays" data-i18n="hub.controls.sortPlays">Most Played</option>
+                    <option value="recent" data-i18n="hub.controls.sortRecent">Recently Played</option>
                 </select>
-                <button id="random-btn" class="random-btn" title="Surprise me! (R)">
-                    <i class="fa-solid fa-dice"></i> Random
+                <button id="random-btn" class="random-btn" title="Surprise me! (R)" data-i18n-title="hub.controls.randomTitle">
+                    <i class="fa-solid fa-dice"></i> <span data-i18n="hub.controls.random">Random</span>
                 </button>
             </div>
         </section>
@@ -1380,26 +1400,26 @@
                 <img id="bento-featured-preview" class="bento-preview" src="" alt="" aria-hidden="true">
                 <div id="bento-featured-art" class="bento-art"><i id="bento-featured-icon" class="fa-solid fa-fire"></i></div>
                 <div class="bento-info">
-                    <span class="bento-kicker"><i class="fa-solid fa-fire"></i> Trending Now</span>
-                    <h2 id="bento-featured-title">Loading…</h2>
+                    <span class="bento-kicker"><i class="fa-solid fa-fire"></i> <span data-i18n="hub.bento.trending">Trending Now</span></span>
+                    <h2 id="bento-featured-title" data-i18n="hub.bento.loading">Loading…</h2>
                     <p id="bento-featured-desc" class="bento-sub"></p>
-                    <span class="bento-play"><i class="fa-solid fa-play"></i> Play Now</span>
+                    <span class="bento-play"><i class="fa-solid fa-play"></i> <span data-i18n="hub.bento.playNow">Play Now</span></span>
                 </div>
             </a>
             <a id="bento-continue" class="bento-tile hidden" href="#">
                 <img id="bento-continue-preview" class="bento-preview" src="" alt="" aria-hidden="true">
                 <div id="bento-continue-art" class="bento-art"><i id="bento-continue-icon" class="fa-solid fa-clock-rotate-left"></i></div>
                 <div class="bento-info">
-                    <span class="bento-kicker"><i class="fa-solid fa-clock-rotate-left"></i> Jump Back In</span>
+                    <span class="bento-kicker"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="hub.bento.jumpBack">Jump Back In</span></span>
                     <h2 id="bento-continue-title"></h2>
-                    <p class="bento-sub">Resume where you left off.</p>
+                    <p class="bento-sub" data-i18n="hub.bento.resumeSub">Resume where you left off.</p>
                 </div>
             </a>
             <a id="bento-daily" class="bento-tile" href="#">
                 <img id="bento-daily-preview" class="bento-preview" src="" alt="" aria-hidden="true">
                 <div id="bento-daily-art" class="bento-art"><i id="bento-daily-icon" class="fa-solid fa-dice"></i></div>
                 <div class="bento-info">
-                    <span class="bento-kicker"><i class="fa-solid fa-dice"></i> Daily Pick</span>
+                    <span class="bento-kicker"><i class="fa-solid fa-dice"></i> <span data-i18n="hub.bento.dailyPick">Daily Pick</span></span>
                     <h2 id="bento-daily-title"></h2>
                     <p id="bento-daily-desc" class="bento-sub"></p>
                 </div>
@@ -1410,10 +1430,10 @@
         <div id="shelves"></div>
 
         <!-- Unified Grid View (tiles rendered by JS when Grid layout is active) -->
-        <section id="grid-view" class="grid-view" aria-label="All Games Grid">
+        <section id="grid-view" class="grid-view" aria-label="All Games Grid" data-i18n-aria="hub.grid.aria">
             <div class="shelf-head">
                 <i class="fa-solid fa-grip"></i>
-                <span id="grid-view-title">All Games</span>
+                <span id="grid-view-title" data-i18n="hub.grid.allGames">All Games</span>
                 <span id="grid-view-count" class="shelf-count">0</span>
             </div>
             <div id="grid-view-track" class="grid-view-track"></div>
@@ -1422,9 +1442,9 @@
         <!-- Empty State -->
         <div id="empty-state" class="empty-state">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <h3>No games found</h3>
-            <p>Try a different search term or clear your filters.</p>
-            <button id="clear-filters-btn" class="clear-filters-btn">Clear Filters</button>
+            <h3 data-i18n="hub.empty.title">No games found</h3>
+            <p data-i18n="hub.empty.desc">Try a different search term or clear your filters.</p>
+            <button id="clear-filters-btn" class="clear-filters-btn" data-i18n="hub.empty.clear">Clear Filters</button>
         </div>
 
         <!-- Creator Hub (rendered from CREATOR_SITES in JS) -->
@@ -1433,12 +1453,12 @@
                 <div>
                     <h2 id="creator-hub-title" class="section-heading">
                         <i class="fa-solid fa-compass"></i>
-                        Creator Hub
+                        <span data-i18n="hub.creator.title">Creator Hub</span>
                         <span id="creator-hub-count" class="shelf-count">0</span>
                     </h2>
-                    <p class="creator-hub-sub">Discover browser games and arcade sites built by independent developers and game creators. I personally recommend.</p>
+                    <p class="creator-hub-sub" data-i18n="hub.creator.sub">Discover browser games and arcade sites built by independent developers and game creators. I personally recommend.</p>
                 </div>
-                <span class="creator-hub-pill"><i class="fa-solid fa-arrow-up-right-from-square"></i> External Sites</span>
+                <span class="creator-hub-pill"><i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="hub.creator.externalSites">External Sites</span></span>
             </div>
             <div id="creator-hub-grid" class="creator-hub-grid"></div>
         </section>
@@ -1447,18 +1467,18 @@
         <div id="leaderboard-modal" class="modal-overlay hidden">
             <div class="modal-card">
                 <div class="modal-header">
-                    <h2><i class="fa-solid fa-trophy trophy-icon"></i> Hall of Fame</h2>
-                    <button id="close-modal-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <h2><i class="fa-solid fa-trophy trophy-icon"></i> <span data-i18n="hub.lb.title">Hall of Fame</span></h2>
+                    <button id="close-modal-btn" class="close-btn" title="Close" data-i18n-title="hub.modal.close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body">
                     <table class="leaderboard-table">
                         <thead>
                             <tr>
-                                <th>Rank</th>
-                                <th>Game</th>
-                                <th>Icon</th>
-                                <th class="text-right">High Score</th>
-                                <th class="text-right">Plays</th>
+                                <th data-i18n="hub.lb.rank">Rank</th>
+                                <th data-i18n="hub.lb.game">Game</th>
+                                <th data-i18n="hub.lb.icon">Icon</th>
+                                <th class="text-right" data-i18n="hub.lb.highScore">High Score</th>
+                                <th class="text-right" data-i18n="hub.lb.plays">Plays</th>
                             </tr>
                         </thead>
                         <tbody id="leaderboard-rows"></tbody>
@@ -1472,27 +1492,27 @@
             <div class="modal-card">
                 <div class="modal-header">
                     <h2 id="feedback-modal-title"><i class="fa-solid fa-bug"></i> Report a Bug</h2>
-                    <button id="close-feedback-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <button id="close-feedback-btn" class="close-btn" title="Close" data-i18n-title="hub.modal.close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body">
                     <form class="feedback-form" id="feedback-form">
                         <div class="feedback-type-selector">
                             <button type="button" class="feedback-type-btn active" data-feedback-type="bug">
-                                <i class="fa-solid fa-bug"></i> Bug
+                                <i class="fa-solid fa-bug"></i> <span data-i18n="hub.fb.bug">Bug</span>
                             </button>
                             <button type="button" class="feedback-type-btn" data-feedback-type="suggestion">
-                                <i class="fa-solid fa-lightbulb"></i> Suggestion
+                                <i class="fa-solid fa-lightbulb"></i> <span data-i18n="hub.fb.suggestion">Suggestion</span>
                             </button>
                         </div>
-                        <label for="feedback-message"><i class="fa-solid fa-message"></i> Your message:</label>
+                        <label for="feedback-message"><i class="fa-solid fa-message"></i> <span data-i18n="hub.fb.yourMessage">Your message:</span></label>
                         <textarea id="feedback-message" placeholder="Describe the bug you found..."></textarea>
-                        <div class="feedback-skeleton">
+                        <div class="feedback-skeleton" data-i18n-html="hub.fb.skeleton">
                             <strong>Your email will have this skeleton:</strong><br>
                             <code>Subject: [Bug Report]</code> or <code>[Game Suggestion]</code> – from Chromium Games<br>
                             <code>Body: Hi Ajdin, ... (your message)</code>
                         </div>
                         <button type="submit" class="feedback-submit-btn">
-                            <i class="fa-solid fa-envelope"></i> Open Email Client
+                            <i class="fa-solid fa-envelope"></i> <span data-i18n="hub.fb.openEmail">Open Email Client</span>
                         </button>
                     </form>
                 </div>
@@ -1502,28 +1522,28 @@
         <div id="player-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="player-modal-title">
             <div class="modal-card">
                 <div class="modal-header">
-                    <h2 id="player-modal-title"><i class="fa-solid fa-user-astronaut"></i> Player Card</h2>
-                    <button id="close-player-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <h2 id="player-modal-title"><i class="fa-solid fa-user-astronaut"></i> <span data-i18n="hub.player.title">Player Card</span></h2>
+                    <button id="close-player-btn" class="close-btn" type="button" title="Close" data-i18n-title="hub.modal.close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="profile-card">
                     <div class="player-avatar" id="profile-avatar"><i class="fa-solid fa-gamepad"></i></div>
                     <div>
-                        <h3 id="profile-player-name">Player</h3>
+                        <h3 id="profile-player-name" data-i18n="hub.player.defaultName">Player</h3>
                         <p id="profile-player-level">LVL 1 · 0% to next level</p>
                     </div>
                 </div>
                 <div class="profile-edit">
-                    <label for="player-name-input">Player name</label>
+                    <label for="player-name-input" data-i18n="hub.player.nameLabel">Player name</label>
                     <div class="name-row">
-                        <input id="player-name-input" type="text" maxlength="20" autocomplete="off" placeholder="Enter a name" />
-                        <button id="save-name-btn" type="button"><i class="fa-solid fa-check"></i> Save</button>
+                        <input id="player-name-input" type="text" maxlength="20" autocomplete="off" placeholder="Enter a name" data-i18n-placeholder="hub.player.namePlaceholder" />
+                        <button id="save-name-btn" type="button"><i class="fa-solid fa-check"></i> <span data-i18n="hub.player.save">Save</span></button>
                     </div>
                 </div>
                 <div class="avatar-picker">
-                    <span class="avatar-picker-label">Profile icon</span>
+                    <span class="avatar-picker-label" data-i18n="hub.player.iconLabel">Profile icon</span>
                     <div id="avatar-options" class="avatar-options"></div>
                 </div>
-                <p class="muted">Your name and icon are saved on this device. Your level is based on your best scores across all games.</p>
+                <p class="muted" data-i18n="hub.player.note">Your name and icon are saved on this device. Your level is based on your best scores across all games.</p>
             </div>
         </div>
 
@@ -1531,70 +1551,78 @@
         <div id="studio-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="studio-modal-title">
             <div class="modal-card studio-card">
                 <div class="modal-header">
-                    <h2 id="studio-modal-title"><i class="fa-solid fa-palette"></i> Personalization Studio</h2>
-                    <button id="studio-close-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <h2 id="studio-modal-title"><i class="fa-solid fa-palette"></i> <span data-i18n="hub.studio.title">Personalization Studio</span></h2>
+                    <button id="studio-close-btn" class="close-btn" type="button" title="Close" data-i18n-title="hub.modal.close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
                 <div class="studio-section">
-                    <p class="studio-label"><span class="n">01</span> Background</p>
+                    <p class="studio-label"><span class="n">01</span> <span data-i18n="hub.studio.background">Background</span></p>
                     <div class="bg-grid" id="bg-grid">
-                        <button class="bg-option" data-bg="stars"><span class="bg-swatch" style="background:radial-gradient(circle at 70% 30%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 25% 65%,#9ec5ed 0 1px,transparent 1.5px),#080d18;background-size:18px 18px,27px 27px,auto"></span> Starfield Night</button>
-                        <button class="bg-option" data-bg="editorial"><span class="bg-swatch" style="background:linear-gradient(135deg,#f2f0ea 50%,#17181a 50%)"></span> Editorial Light</button>
-                        <button class="bg-option" data-bg="charcoal"><span class="bg-swatch" style="background:linear-gradient(135deg,#101012 50%,#34343a 50%)"></span> Charcoal Slate</button>
-                        <button class="bg-option" data-bg="sepia"><span class="bg-swatch" style="background:linear-gradient(135deg,#d8c9a8 50%,#b3a27d 50%)"></span> Sepia Paper</button>
-                        <button class="bg-option" data-bg="oled"><span class="bg-swatch" style="background:linear-gradient(135deg,#000 50%,#242428 50%)"></span> Pure OLED</button>
-                        <button class="bg-option" data-bg="grain"><span class="bg-swatch" style="background:radial-gradient(#8e887a 1px, transparent 1.4px) 0 0/8px 8px,#e9e3d3"></span> Grain · Paper</button>
-                        <button class="bg-option" data-bg="slate"><span class="bg-swatch" style="background:linear-gradient(135deg,#2b3039 50%,#4a525f 50%)"></span> Deep Slate</button>
+                        <button class="bg-option" data-bg="stars"><span class="bg-swatch" style="background:radial-gradient(circle at 70% 30%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 25% 65%,#9ec5ed 0 1px,transparent 1.5px),#080d18;background-size:18px 18px,27px 27px,auto"></span> <span data-i18n="shell.bg.stars">Starfield Night</span></button>
+                        <button class="bg-option" data-bg="editorial"><span class="bg-swatch" style="background:linear-gradient(135deg,#f2f0ea 50%,#17181a 50%)"></span> <span data-i18n="shell.bg.editorial">Editorial Light</span></button>
+                        <button class="bg-option" data-bg="charcoal"><span class="bg-swatch" style="background:linear-gradient(135deg,#101012 50%,#34343a 50%)"></span> <span data-i18n="shell.bg.charcoal">Charcoal Slate</span></button>
+                        <button class="bg-option" data-bg="sepia"><span class="bg-swatch" style="background:linear-gradient(135deg,#d8c9a8 50%,#b3a27d 50%)"></span> <span data-i18n="shell.bg.sepia">Sepia Paper</span></button>
+                        <button class="bg-option" data-bg="oled"><span class="bg-swatch" style="background:linear-gradient(135deg,#000 50%,#242428 50%)"></span> <span data-i18n="shell.bg.oled">Pure OLED</span></button>
+                        <button class="bg-option" data-bg="grain"><span class="bg-swatch" style="background:radial-gradient(#8e887a 1px, transparent 1.4px) 0 0/8px 8px,#e9e3d3"></span> <span data-i18n="shell.bg.grain">Grain · Paper</span></button>
+                        <button class="bg-option" data-bg="slate"><span class="bg-swatch" style="background:linear-gradient(135deg,#2b3039 50%,#4a525f 50%)"></span> <span data-i18n="shell.bg.slate">Deep Slate</span></button>
                     </div>
                 </div>
 
                 <div class="studio-section">
-                    <p class="studio-label"><span class="n">02</span> Accent Color</p>
+                    <p class="studio-label"><span class="n">02</span> <span data-i18n="hub.studio.accentColor">Accent Color</span></p>
                     <div class="accent-row" id="accent-row"></div>
                     <div style="margin-top:0.7rem" class="custom-accent-input">
-                        <input type="color" id="accent-color-picker" value="#e4572e" aria-label="Pick custom accent color">
-                        <input type="text" id="accent-hex-input" value="#E4572E" maxlength="7" aria-label="Custom accent hex">
+                        <input type="color" id="accent-color-picker" value="#e4572e" aria-label="Pick custom accent color" data-i18n-aria="hub.studio.accentPickerAria">
+                        <input type="text" id="accent-hex-input" value="#E4572E" maxlength="7" aria-label="Custom accent hex" data-i18n-aria="hub.studio.accentHexAria">
                     </div>
                 </div>
 <div class="studio-section">
-                    <p class="studio-label"><span class="n">03</span> Border Geometry</p>
+                    <p class="studio-label"><span class="n">03</span> <span data-i18n="hub.studio.borderGeometry">Border Geometry</span></p>
                     <div class="studio-seg" id="radius-seg">
-                        <button class="studio-seg-btn" data-radius="sharp"><i class="fa-solid fa-square"></i> Sharp</button>
-                        <button class="studio-seg-btn" data-radius="soft"><i class="fa-solid fa-splotch"></i> Soft</button>
-                        <button class="studio-seg-btn" data-radius="round"><i class="fa-solid fa-circle"></i> Round</button>
+                        <button class="studio-seg-btn" data-radius="sharp"><i class="fa-solid fa-square"></i> <span data-i18n="hub.studio.sharp">Sharp</span></button>
+                        <button class="studio-seg-btn" data-radius="soft"><i class="fa-solid fa-splotch"></i> <span data-i18n="hub.studio.soft">Soft</span></button>
+                        <button class="studio-seg-btn" data-radius="round"><i class="fa-solid fa-circle"></i> <span data-i18n="hub.studio.round">Round</span></button>
                     </div>
                 </div>
 
                 <div class="studio-section">
-                    <p class="studio-label"><span class="n">04</span> Density</p>
+                    <p class="studio-label"><span class="n">04</span> <span data-i18n="hub.studio.density">Density</span></p>
                     <div class="studio-seg" id="density-seg">
-                        <button class="studio-seg-btn" data-density="compact"><i class="fa-solid fa-compress"></i> Compact</button>
-                        <button class="studio-seg-btn" data-density="cozy"><i class="fa-solid fa-grip"></i> Cozy</button>
-                        <button class="studio-seg-btn" data-density="spacious"><i class="fa-solid fa-expand"></i> Spacious</button>
+                        <button class="studio-seg-btn" data-density="compact"><i class="fa-solid fa-compress"></i> <span data-i18n="hub.studio.compact">Compact</span></button>
+                        <button class="studio-seg-btn" data-density="cozy"><i class="fa-solid fa-grip"></i> <span data-i18n="hub.studio.cozy">Cozy</span></button>
+                        <button class="studio-seg-btn" data-density="spacious"><i class="fa-solid fa-expand"></i> <span data-i18n="hub.studio.spacious">Spacious</span></button>
                     </div>
                 </div>
 
                 <div class="studio-section">
-                    <p class="studio-label"><span class="n">05</span> Typography Scale</p>
+                    <p class="studio-label"><span class="n">05</span> <span data-i18n="hub.studio.typographyScale">Typography Scale</span></p>
                     <div class="studio-seg" id="scale-seg">
-                        <button class="studio-seg-btn" data-scale="small">A− Small</button>
-                        <button class="studio-seg-btn" data-scale="regular">A Regular</button>
-                        <button class="studio-seg-btn" data-scale="large">A+ Large</button>
+                        <button class="studio-seg-btn" data-scale="small" data-i18n="hub.studio.small">A− Small</button>
+                        <button class="studio-seg-btn" data-scale="regular" data-i18n="hub.studio.regular">A Regular</button>
+                        <button class="studio-seg-btn" data-scale="large" data-i18n="hub.studio.large">A+ Large</button>
                     </div>
                 </div>
 
                 <div class="studio-section">
-                    <p class="studio-label"><span class="n">06</span> Motion</p>
+                    <p class="studio-label"><span class="n">06</span> <span data-i18n="hub.studio.motion">Motion</span></p>
                     <div class="studio-seg" id="motion-seg">
-                        <button class="studio-seg-btn" data-motion="on"><i class="fa-solid fa-wand-magic-sparkles"></i> Animated</button>
-                        <button class="studio-seg-btn" data-motion="off"><i class="fa-solid fa-minus"></i> Still</button>
+                        <button class="studio-seg-btn" data-motion="on"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hub.studio.animated">Animated</span></button>
+                        <button class="studio-seg-btn" data-motion="off"><i class="fa-solid fa-minus"></i> <span data-i18n="hub.studio.still">Still</span></button>
+                    </div>
+                </div>
+
+                <div class="studio-section">
+                    <p class="studio-label"><span class="n">07</span> <span data-i18n="hub.studio.language">Language</span></p>
+                    <div class="studio-seg" id="lang-seg">
+                        <button type="button" class="studio-seg-btn" data-lang-choice="en"><i class="fa-solid fa-globe"></i> <span data-i18n="hub.studio.langEn">English (EN)</span></button>
+                        <button type="button" class="studio-seg-btn" data-lang-choice="bs"><i class="fa-solid fa-globe"></i> <span data-i18n="hub.studio.langBs">Bosanski (BS)</span></button>
                     </div>
                 </div>
 
                 <div class="studio-actions">
-                    <button id="studio-reset-btn" class="studio-btn"><i class="fa-solid fa-rotate-left"></i> Reset to Defaults</button>
-                    <button id="studio-save-btn" class="studio-btn primary"><i class="fa-solid fa-floppy-disk"></i> Save Personalization</button>
-                    <span class="studio-saved-dot" id="studio-saved-dot"><i class="fa-solid fa-circle ic"></i> <span id="studio-saved-text">Local · not saved</span></span>
+                    <button id="studio-reset-btn" class="studio-btn"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="hub.studio.reset">Reset to Defaults</span></button>
+                    <button id="studio-save-btn" class="studio-btn primary"><i class="fa-solid fa-floppy-disk"></i> <span data-i18n="hub.studio.save">Save Personalization</span></button>
+                    <span class="studio-saved-dot" id="studio-saved-dot"><i class="fa-solid fa-circle ic"></i> <span id="studio-saved-text" data-i18n="hub.studio.notSaved">Local · not saved</span></span>
                 </div>
             </div>
         </div>
@@ -1603,14 +1631,14 @@
         <div id="version-prompt-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="version-modal-title">
             <div class="modal-card" style="text-align: center; max-width: 480px;">
                 <div class="modal-header" style="justify-content: center; margin-bottom: 1rem;">
-                    <h2 id="version-modal-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Welcome to the New Hub</h2>
+                    <h2 id="version-modal-title"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hub.version.title">Welcome to the New Hub</span></h2>
                 </div>
-                <p style="color: var(--ink-muted); font-size: 0.9rem; margin-bottom: 1.8rem; line-height: 1.6;">
+                <p style="color: var(--ink-muted); font-size: 0.9rem; margin-bottom: 1.8rem; line-height: 1.6;" data-i18n="hub.version.body">
                     Chromium Games has been updated to a lighter, faster, and highly customizable design. You can personalize the page with your favorite background, accent color, and more. 
                 </p>
                 <div style="display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <button id="btn-choose-new" class="studio-btn primary" style="flex: 1; min-width: 140px;">
-                        <i class="fa-solid fa-check"></i> Give the a  New Version
+                        <i class="fa-solid fa-check"></i> <span data-i18n="hub.version.cta">Explore the New Version</span>
                     </button>
                 </div>
             </div>
@@ -1625,94 +1653,94 @@
                 <i class="fa-solid fa-star about-icon"></i>
                 <i class="fa-solid fa-rocket about-icon"></i>
             </div>
-            <h2 class="about-title">About Chromium Games</h2>
-            <p class="about-text">
+            <h2 class="about-title" data-i18n="hub.about.title">About Chromium Games</h2>
+            <p class="about-text" data-i18n="hub.about.text">
                 Chromium Games is a growing collection of free browser arcade games — no downloads, no installs,
                 just pure fun. From daily word challenges to classic arcade hits, there's something for everyone.
                 We're constantly adding new games and improving existing ones!
             </p>
             <div class="about-features">
-                <span class="about-feature"><i class="fa-solid fa-bolt"></i> Instant Play</span>
-                <span class="about-feature"><i class="fa-solid fa-calendar-day"></i> Daily Games</span>
-                <span class="about-feature"><i class="fa-solid fa-free-code-camp"></i> 100% Free</span>
-                <span class="about-feature"><i class="fa-solid fa-bookmark"></i> Favorites</span>
-                <span class="about-feature"><i class="fa-solid fa-trophy"></i> Leaderboards</span>
+                <span class="about-feature"><i class="fa-solid fa-bolt"></i> <span data-i18n="hub.about.instantPlay">Instant Play</span></span>
+                <span class="about-feature"><i class="fa-solid fa-calendar-day"></i> <span data-i18n="hub.about.dailyGames">Daily Games</span></span>
+                <span class="about-feature"><i class="fa-solid fa-free-code-camp"></i> <span data-i18n="hub.about.free">100% Free</span></span>
+                <span class="about-feature"><i class="fa-solid fa-bookmark"></i> <span data-i18n="hub.about.favorites">Favorites</span></span>
+                <span class="about-feature"><i class="fa-solid fa-trophy"></i> <span data-i18n="hub.about.leaderboards">Leaderboards</span></span>
             </div>
-            <p class="about-made-with">Made to cure boredom</p>
+            <p class="about-made-with" data-i18n="hub.about.madeWith">Made to cure boredom</p>
         </section>
 <!-- FAQ Section -->
-        <section id="faq" class="faq-section" aria-label="Frequently Asked Questions">
-            <h2 class="section-heading"><i class="fa-solid fa-circle-question"></i> FAQ</h2>
+        <section id="faq" class="faq-section" aria-label="Frequently Asked Questions" data-i18n-aria="hub.faq.aria">
+            <h2 class="section-heading"><i class="fa-solid fa-circle-question"></i> <span data-i18n="hub.faq.title">FAQ</span></h2>
             <div class="faq-list">
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-circle-half-stroke"></i> Is Chromium Games free to play?
+                        <i class="fa-solid fa-circle-half-stroke"></i> <span data-i18n="hub.faq.q1">Is Chromium Games free to play?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n="hub.faq.a1">
                         Yes! Every game on the site is 100% free, with no accounts, downloads, or ads required. Just open a game and play.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-database"></i> Where are my scores and favorites saved?
+                        <i class="fa-solid fa-database"></i> <span data-i18n="hub.faq.q2">Where are my scores and favorites saved?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n-html="hub.faq.a2">
                         Everything (high scores, favorites, play history, personalization, and theme) is stored locally in your browser's local storage — nothing is sent to a server. Clearing your browser data or using the <strong>Clear My Data</strong> button in the footer will erase it.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-calendar-day"></i> How do the daily games work?
+                        <i class="fa-solid fa-calendar-day"></i> <span data-i18n="hub.faq.q3">How do the daily games work?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n="hub.faq.a3">
                         Daily games like Wordle, Loldle, and Riddler give everyone the same puzzle each day and reset at midnight. Come back tomorrow for a brand-new challenge and keep your streak alive.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-keyboard"></i> Are there keyboard shortcuts on this page?
+                        <i class="fa-solid fa-keyboard"></i> <span data-i18n="hub.faq.q4">Are there keyboard shortcuts on this page?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n-html="hub.faq.a4">
                         Yes — press <strong>/</strong> to jump into search, <strong>R</strong> to launch a random game, and <strong>Esc</strong> to close any open modal. The shelves also support drag-to-swipe scrolling, and each shelf has arrow buttons for card-by-card browsing.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-trophy"></i> How does the leaderboard work?
+                        <i class="fa-solid fa-trophy"></i> <span data-i18n="hub.faq.q5">How does the leaderboard work?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n="hub.faq.a5">
                         The leaderboard shows your personal bests for games that track scores, sorted and ranked in one place. Open it any time with the trophy button in the top bar. It's local to your device — there's no online ranking yet.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-palette"></i> Can I customize how this page looks?
+                        <i class="fa-solid fa-palette"></i> <span data-i18n="hub.faq.q6">Can I customize how this page looks?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n-html="hub.faq.a6">
                         Absolutely — open the <strong>palette</strong> button in the header. The Personalization Studio lets you switch paper/ink backgrounds, pick a curated or custom accent color, and tune border geometry, density, and typography scale. Everything is saved locally in your browser.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-mobile-screen"></i> Does it work on mobile?
+                        <i class="fa-solid fa-mobile-screen"></i> <span data-i18n="hub.faq.q7">Does it work on mobile?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n="hub.faq.a7">
                         Absolutely. The site is fully responsive, and most games support touch controls. On smaller screens the shelves switch to a 2-column grid instead of horizontal scrolling.
                     </div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
-                        <i class="fa-solid fa-bug"></i> Found a bug or have a game idea?
+                        <i class="fa-solid fa-bug"></i> <span data-i18n="hub.faq.q8">Found a bug or have a game idea?</span>
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">
+                    <div class="faq-answer"><div class="faq-answer-inner" data-i18n-html="hub.faq.a8">
                         Use the <strong>Report a Bug</strong> or <strong>Suggest a Game</strong> links in the footer — they open a pre-filled email. You can also open an issue on the <a href="https://github.com/Ajdin2004/chromeGamesProject" target="_blank" rel="noopener">GitHub repository</a>.
                     </div></div>
                 </div>
@@ -1720,47 +1748,47 @@
         </section>
 <!-- What's New / Changelog -->
         <section class="changelog-section">
-            <h2 class="section-heading"><i class="fa-solid fa-fire"></i> What's New</h2>
+            <h2 class="section-heading"><i class="fa-solid fa-fire"></i> <span data-i18n="hub.changelog.title">What's New</span></h2>
             <ul class="changelog-list">
                 <li class="changelog-item">
-                    <span class="changelog-tag new">Update</span>
-                    <p><strong>UI changes</strong> — The user interface has been updated for a more modern and intuitive experience. Across all games. the personalization options have been expanded to most games.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagUpdate">Update</span>
+                    <p data-i18n-html="hub.changelog.item1"><strong>UI changes</strong> — The user interface has been updated for a more modern and intuitive experience. Across all games. the personalization options have been expanded to most games.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">Update</span>
-                    <p><strong>Mobile UI Enhancements</strong> — Improved touch controls and layout for better mobile gameplay. And a new responsive design for smaller screens.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagUpdate">Update</span>
+                    <p data-i18n-html="hub.changelog.item2"><strong>Mobile UI Enhancements</strong> — Improved touch controls and layout for better mobile gameplay. And a new responsive design for smaller screens.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Orbitallaunch</strong> — A krillion inspired game where you launcha rocket into space and explore the cosmos. Trivia game.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagNew">New</span>
+                    <p data-i18n-html="hub.changelog.item3"><strong>Orbitallaunch</strong> — A krillion inspired game where you launcha rocket into space and explore the cosmos. Trivia game.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Elemental Sandbox</strong> — Experiment with the fundamental forces of nature in this creative playground.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagNew">New</span>
+                    <p data-i18n-html="hub.changelog.item4"><strong>Elemental Sandbox</strong> — Experiment with the fundamental forces of nature in this creative playground.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Blackjack</strong> — A classic card game where you aim to beat the dealer without going over 21.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagNew">New</span>
+                    <p data-i18n-html="hub.changelog.item5"><strong>Blackjack</strong> — A classic card game where you aim to beat the dealer without going over 21.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Endfieldle</strong> — Similar to the rest of the dle inspired games, but guess Arknight Endfield characters.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagNew">New</span>
+                    <p data-i18n-html="hub.changelog.item6"><strong>Endfieldle</strong> — Similar to the rest of the dle inspired games, but guess Arknight Endfield characters.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">New</span>
-                    <p><strong>Silver Palacedle</strong> — Same as the above, but with Silver Palace characters.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagNew">New</span>
+                    <p data-i18n-html="hub.changelog.item7"><strong>Silver Palacedle</strong> — Same as the above, but with Silver Palace characters.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">Update</span>
-                    <p><strong>Jet Fighter</strong> — The gameplay has been refined for a more enjoyable aerial combat experience.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagUpdate">Update</span>
+                    <p data-i18n-html="hub.changelog.item8"><strong>Jet Fighter</strong> — The gameplay has been refined for a more enjoyable aerial combat experience.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">Update</span>
-                    <p><strong>Parking Mania</strong> — Updated with new graphics, levels, and gameplay features.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagUpdate">Update</span>
+                    <p data-i18n-html="hub.changelog.item9"><strong>Parking Mania</strong> — Updated with new graphics, levels, and gameplay features.</p>
                 </li>
                 <li class="changelog-item">
-                    <span class="changelog-tag new">Update</span>
-                    <p><strong>Highway</strong> — Update improved graphics and gameplay features.</p>
+                    <span class="changelog-tag new" data-i18n="hub.changelog.tagUpdate">Update</span>
+                    <p data-i18n-html="hub.changelog.item10"><strong>Highway</strong> — Update improved graphics and gameplay features.</p>
                 </li>
                 
                 
@@ -1770,18 +1798,18 @@
 <!-- Footer -->
         <footer class="footer">
             <div class="footer-stats">
-                <span class="footer-stat"><i class="fa-solid fa-gamepad"></i> <strong id="footer-games">0</strong> Games</span>
-                <span class="footer-stat"><i class="fa-solid fa-fire"></i> <strong id="footer-plays">0</strong> Total Plays</span>
-                <span class="footer-stat"><i class="fa-solid fa-star"></i> <strong id="footer-favs">0</strong> Favorites</span>
+                <span class="footer-stat"><i class="fa-solid fa-gamepad"></i> <strong id="footer-games">0</strong> <span data-i18n="hub.footer.games">Games</span></span>
+                <span class="footer-stat"><i class="fa-solid fa-fire"></i> <strong id="footer-plays">0</strong> <span data-i18n="hub.footer.totalPlays">Total Plays</span></span>
+                <span class="footer-stat"><i class="fa-solid fa-star"></i> <strong id="footer-favs">0</strong> <span data-i18n="hub.footer.favorites">Favorites</span></span>
             </div>
             <div class="footer-links">
-                <a href="#" id="report-bug-link" class="footer-link" title="Report a bug"><i class="fa-solid fa-bug"></i> Report a Bug</a>
-                <a href="#" id="suggest-game-link" class="footer-link" title="Suggest a game"><i class="fa-solid fa-lightbulb"></i> Suggest a Game</a>
-                <a href="https://github.com/Ajdin2004/chromeGamesProject" target="_blank" rel="noopener" class="footer-link" title="GitHub repository"><i class="fa-brands fa-github"></i> GitHub</a>
-                <a href="privacy-policy.html" class="footer-link" title="Privacy Policy"><i class="fa-solid fa-shield-halved"></i> Privacy Policy</a>
-                <a href="terms-of-service.html" class="footer-link" title="Terms of Service"><i class="fa-solid fa-file-contract"></i> Terms of Service</a>
-                <a href="disclaimer.html" class="footer-link" title="Disclaimer"><i class="fa-solid fa-circle-exclamation"></i> Disclaimer</a>
-                <button id="clear-data-footer-btn" class="footer-link" title="Delete all locally stored data (GDPR right to erasure)"><i class="fa-solid fa-trash-can"></i> Clear My Data</button>
+                <a href="#" id="report-bug-link" class="footer-link" title="Report a bug" data-i18n-title="hub.footer.reportBug"><i class="fa-solid fa-bug"></i> <span data-i18n="hub.footer.reportBug">Report a Bug</span></a>
+                <a href="#" id="suggest-game-link" class="footer-link" title="Suggest a game" data-i18n-title="hub.footer.suggestGame"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="hub.footer.suggestGame">Suggest a Game</span></a>
+                <a href="https://github.com/Ajdin2004/chromeGamesProject" target="_blank" rel="noopener" class="footer-link" title="GitHub repository" data-i18n-title="hub.footer.githubTitle"><i class="fa-brands fa-github"></i> GitHub</a>
+                <a href="privacy-policy.html" class="footer-link" title="Privacy Policy" data-i18n-title="hub.footer.privacy"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="hub.footer.privacy">Privacy Policy</span></a>
+                <a href="terms-of-service.html" class="footer-link" title="Terms of Service" data-i18n-title="hub.footer.terms"><i class="fa-solid fa-file-contract"></i> <span data-i18n="hub.footer.terms">Terms of Service</span></a>
+                <a href="disclaimer.html" class="footer-link" title="Disclaimer" data-i18n-title="hub.footer.disclaimer"><i class="fa-solid fa-circle-exclamation"></i> <span data-i18n="hub.footer.disclaimer">Disclaimer</span></a>
+                <button id="clear-data-footer-btn" class="footer-link" title="Delete all locally stored data (GDPR right to erasure)" data-i18n-title="hub.footer.clearDataTitle"><i class="fa-solid fa-trash-can"></i> <span data-i18n="hub.footer.clearData">Clear My Data</span></button>
             </div>
             <div class="footer-tech">
                 <span class="tech-badge"><i class="fa-brands fa-html5"></i> HTML</span>
@@ -1789,7 +1817,7 @@
                 <span class="tech-badge"><i class="fa-brands fa-js"></i> JavaScript</span>
                 <span class="tech-badge"><i class="fa-solid fa-bolt"></i> Netlify</span>
             </div>
-            <p class="footer-credit">Chromium Games · Browser arcade powered by boredom · Built by Ajdin · <span id="footer-year"></span></p>
+            <p class="footer-credit"><span data-i18n="hub.footer.creditPrefix">Chromium Games · Browser arcade powered by boredom · Built by Ajdin · </span><span id="footer-year"></span></p>
             <p class="footer-version">v2.0.0 · Atelier No.5</p>
         </footer>
     </div>
@@ -1798,26 +1826,66 @@
     <div id="toast-container" class="toast-container"></div>
 
     <!-- Cookie & Local Storage Consent Banner -->
-    <div id="consent-banner" class="consent-banner hidden" role="dialog" aria-label="Privacy and storage consent">
-        <p class="consent-text">
+    <div id="consent-banner" class="consent-banner hidden" role="dialog" aria-label="Privacy and storage consent" data-i18n-aria="hub.consent.aria">
+        <p class="consent-text" data-i18n-html="hub.consent.text">
             We use your browser's local storage to save favorites, high scores, play history, XP progress, personalization, and theme
             preferences on your device. No personal data is sent to our servers. See our
             <a href="privacy-policy.html">Privacy Policy</a>.
         </p>
         <div class="consent-actions">
-            <button id="consent-accept" class="consent-btn accept">Accept All</button>
-            <button id="consent-decline" class="consent-btn decline">Essential Only</button>
+            <button id="consent-accept" class="consent-btn accept" data-i18n="hub.consent.accept">Accept All</button>
+            <button id="consent-decline" class="consent-btn decline" data-i18n="hub.consent.decline">Essential Only</button>
         </div>
     </div>
 
     <!-- Keyboard Hint -->
     <div class="kbd-hint">
-        <span><kbd>/</kbd> Search</span>
-        <span><kbd>R</kbd> Random</span>
-        <span><kbd>Esc</kbd> Close</span>
+        <span><kbd>/</kbd> <span data-i18n="hub.kbd.search">Search</span></span>
+        <span><kbd>R</kbd> <span data-i18n="hub.kbd.random">Random</span></span>
+        <span><kbd>Esc</kbd> <span data-i18n="hub.kbd.close">Close</span></span>
     </div>
 
     <script>
+        /* ============================================================
+           0. I18N HELPERS & HEADER SWITCHER MOUNT
+           ============================================================ */
+        function i18nT(key, fallback, params) {
+            if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+                return window.CGI18n.t(key, fallback, params);
+            }
+            let out = fallback !== undefined ? String(fallback) : String(key);
+            if (params && typeof params === 'object') {
+                out = out.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+            }
+            return out;
+        }
+        function i18nFold(str) {
+            if (window.CGI18n && typeof window.CGI18n.fold === 'function') {
+                return window.CGI18n.fold(str);
+            }
+            return String(str == null ? '' : str).toLowerCase();
+        }
+        function i18nCompare(a, b) {
+            if (window.CGI18n && typeof window.CGI18n.compare === 'function') {
+                return window.CGI18n.compare(a, b);
+            }
+            return String(a).localeCompare(String(b));
+        }
+        function i18nFormatNumber(n) {
+            if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+                return window.CGI18n.formatNumber(n);
+            }
+            return String(n);
+        }
+        function i18nLang() {
+            return (window.CGI18n && typeof window.CGI18n.getLang === 'function') ? window.CGI18n.getLang() : 'en';
+        }
+
+        const hubLangSlot = document.getElementById('hub-lang-slot');
+        if (hubLangSlot && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function') {
+            hubLangSlot.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'topbar' }));
+        }
+
         /* ============================================================
            1. LIGHT BACKGROUND FX (subtle static-friendly star flecks)
            Kept lightweight: bright dots + slow drift, accent-tinted aura.
@@ -1996,18 +2064,18 @@ if (bgCtx) {
         const PERSONAL_KEY = 'cg_personal';
         const BG_GROUPS = ['stars', 'editorial', 'slate', 'sepia', 'oled', 'grain', 'charcoal'];
         const ACCENT_PALETTE = [
-            { hex: '#e4572e', name: 'Ember' },
-            { hex: '#c73e1d', name: 'Burnt Orange' },
-            { hex: '#0f766e', name: 'Jade' },
-            { hex: '#1d4ed8', name: 'Ultramarine' },
-            { hex: '#6d28d9', name: 'Amethyst' },
-            { hex: '#b91c1c', name: 'Crimson' },
-            { hex: '#0e7490', name: 'Teal Ink' },
-            { hex: '#a16207', name: 'Brass' },
-            { hex: '#334155', name: 'Graphite' },
-            { hex: '#be185d', name: 'Magenta' },
-            { hex: '#4d7c0f', name: 'Chartreuse' },
-            { hex: '#7c2d12', name: 'Espresso' }
+            { hex: '#e4572e', name: 'Ember', key: 'shell.accent.ember' },
+            { hex: '#c73e1d', name: 'Burnt Orange', key: 'shell.accent.burnt_orange' },
+            { hex: '#0f766e', name: 'Jade', key: 'shell.accent.jade' },
+            { hex: '#1d4ed8', name: 'Ultramarine', key: 'shell.accent.ultramarine' },
+            { hex: '#6d28d9', name: 'Amethyst', key: 'shell.accent.amethyst' },
+            { hex: '#b91c1c', name: 'Crimson', key: 'shell.accent.crimson' },
+            { hex: '#0e7490', name: 'Teal Ink', key: 'shell.accent.teal_ink' },
+            { hex: '#a16207', name: 'Brass', key: 'shell.accent.brass' },
+            { hex: '#334155', name: 'Graphite', key: 'shell.accent.graphite' },
+            { hex: '#be185d', name: 'Magenta', key: 'shell.accent.magenta' },
+            { hex: '#4d7c0f', name: 'Chartreuse', key: 'shell.accent.chartreuse' },
+            { hex: '#7c2d12', name: 'Espresso', key: 'shell.accent.espresso' }
         ];
         const DEFAULT_PERSONAL = { bg: 'stars', accent: '#e4572e', radius: 'sharp', density: 'cozy', scale: 'regular', motion: 'on' };
 
@@ -2077,38 +2145,59 @@ if (bgCtx) {
             refreshAccentColor();
             syncSegBtns();
         }
-function syncSegBtns() {
+        let studioSavedState = 'unsaved';
+        function syncSegBtns() {
             document.querySelectorAll('.bg-option').forEach(b => b.classList.toggle('active', b.dataset.bg === personal.bg));
             document.querySelectorAll('#radius-seg .studio-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.radius === personal.radius));
             document.querySelectorAll('#density-seg .studio-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.density === personal.density));
             document.querySelectorAll('#scale-seg .studio-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.scale === personal.scale));
             document.querySelectorAll('#motion-seg .studio-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.motion === personal.motion));
+            document.querySelectorAll('#lang-seg .studio-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.langChoice === i18nLang()));
             document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === personal.bg));
             accentRow.querySelectorAll('.accent-swatch').forEach(s => s.classList.toggle('active', s.dataset.hex.toLowerCase() === personal.accent.toLowerCase()));
             accentColorPicker.value = personal.accent;
             accentHexInput.value = personal.accent.toUpperCase();
         }
+        function syncStudioSavedText() {
+            if (!studioSavedText) return;
+            studioSavedText.textContent = studioSavedState === 'saved'
+                ? i18nT('hub.studio.savedLocally', 'Saved locally')
+                : i18nT('hub.studio.notSaved', 'Local · not saved');
+        }
         function markSaved() {
             if (!studioSavedDot) return;
+            studioSavedState = 'saved';
             studioSavedDot.classList.add('saved');
-            studioSavedText.textContent = 'Saved locally';
+            syncStudioSavedText();
             setTimeout(() => studioSavedDot.classList.remove('saved'), 1600);
         }
         function markUnsaved() {
             if (!studioSavedDot) return;
+            studioSavedState = 'unsaved';
             studioSavedDot.classList.remove('saved');
-            studioSavedText.textContent = 'Local · not saved';
+            syncStudioSavedText();
         }
 
         // Build accent swatches
+        function syncAccentSwatchLabels() {
+            const swatches = accentRow.querySelectorAll('.accent-swatch');
+            swatches.forEach((sw, idx) => {
+                const acc = ACCENT_PALETTE[idx];
+                if (!acc) return;
+                const name = i18nT(acc.key, acc.name);
+                sw.title = name;
+                sw.setAttribute('aria-label', i18nT('shell.accentAria', 'Accent {name}', { name }));
+            });
+        }
         ACCENT_PALETTE.forEach((acc) => {
             const sw = document.createElement('button');
             sw.type = 'button';
             sw.className = 'accent-swatch';
             sw.dataset.hex = acc.hex;
-            sw.title = acc.name;
+            const accName = i18nT(acc.key, acc.name);
+            sw.title = accName;
             sw.style.background = acc.hex;
-            sw.setAttribute('aria-label', 'Accent ' + acc.name);
+            sw.setAttribute('aria-label', i18nT('shell.accentAria', 'Accent {name}', { name: accName }));
             sw.addEventListener('click', () => {
                 personal.accent = acc.hex;
                 applyPersonal(personal);
@@ -2149,12 +2238,21 @@ function syncSegBtns() {
         document.querySelectorAll('#motion-seg .studio-seg-btn').forEach(btn => {
             btn.addEventListener('click', () => { personal.motion = btn.dataset.motion; applyPersonal(personal); sfx('click'); });
         });
+        document.querySelectorAll('#lang-seg .studio-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGI18n && typeof window.CGI18n.setLang === 'function') {
+                    window.CGI18n.setLang(btn.dataset.langChoice);
+                }
+                syncSegBtns();
+                sfx('click');
+            });
+        });
 
         // Save / Reset / Open
         document.getElementById('studio-save-btn').addEventListener('click', () => {
             try { localStorage.setItem(PERSONAL_KEY, JSON.stringify(personal)); } catch (e) { /* ignore */ }
             markSaved();
-            showToast('Personalization saved', 'fa-floppy-disk');
+            showToast(i18nT('hub.toast.personalSaved', 'Personalization saved'), 'fa-floppy-disk');
             sfx('click');
         });
         document.getElementById('studio-reset-btn').addEventListener('click', () => {
@@ -2162,7 +2260,7 @@ function syncSegBtns() {
             applyPersonal(personal);
             try { localStorage.setItem(PERSONAL_KEY, JSON.stringify(personal)); } catch (e) { /* ignore */ }
             markSaved();
-            showToast('Reset to editorial defaults', 'fa-rotate-left');
+            showToast(i18nT('hub.toast.personalReset', 'Reset to editorial defaults'), 'fa-rotate-left');
         });
         personalizeBtn.addEventListener('click', () => {
             syncSegBtns();
@@ -2299,7 +2397,10 @@ function syncSegBtns() {
         function updateSfxBtn() {
             sfxToggleBtn.innerHTML = sfxMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
             sfxToggleBtn.setAttribute('aria-pressed', String(!sfxMuted));
-            sfxToggleBtn.title = sfxMuted ? 'Unmute sound effects' : 'Mute sound effects';
+            sfxToggleBtn.title = sfxMuted
+                ? i18nT('shell.unmuteSfx', 'Unmute sound effects')
+                : i18nT('shell.muteSfx', 'Mute sound effects');
+            sfxToggleBtn.setAttribute('aria-label', sfxToggleBtn.title);
         }
         sfxToggleBtn.addEventListener('click', () => {
             sfxMuted = !sfxMuted;
@@ -2356,7 +2457,7 @@ function syncSegBtns() {
             xpRingFg.style.strokeDasharray = RING_C.toFixed(2);
             xpRingFg.style.strokeDashoffset = (RING_C * (1 - pct)).toFixed(2);
             document.getElementById('xp-percent-text').textContent = Math.round(pct * 100) + '%';
-            document.getElementById('player-level').textContent = 'LVL ' + xpLevel();
+            document.getElementById('player-level').textContent = i18nT('hub.header.lvl', 'LVL {level}', { level: xpLevel() });
         }
         function addXP(amount) {
             const before = xpLevel();
@@ -2367,7 +2468,7 @@ function syncSegBtns() {
             xpRingEl.classList.add('pulsing');
             setTimeout(() => xpRingEl.classList.remove('pulsing'), 800);
             if (xpLevel() > before) {
-                showToast('🎉 Level Up! You reached LVL ' + xpLevel(), 'fa-arrow-trend-up');
+                showToast(i18nT('hub.toast.levelUp', '🎉 Level Up! You reached LVL {level}', { level: xpLevel() }), 'fa-arrow-trend-up');
             }
         }
         function makePlayerName() {
@@ -2407,7 +2508,7 @@ function syncSegBtns() {
             document.getElementById('player-name').textContent = playerName;
             document.getElementById('profile-player-name').textContent = playerName;
             sfx('click');
-            showToast('Player name updated', 'fa-user-pen');
+            showToast(i18nT('hub.toast.nameUpdated', 'Player name updated'), 'fa-user-pen');
         }
         const avatarOptionsEl = document.getElementById('avatar-options');
         AVATARS.forEach(icon => {
@@ -2422,7 +2523,7 @@ function syncSegBtns() {
                 try { localStorage.setItem(AVATAR_KEY, icon); } catch (e) { /* ignore */ }
                 syncAvatars();
                 sfx('click');
-                showToast('Profile icon updated', 'fa-wand-magic-sparkles');
+                showToast(i18nT('hub.toast.iconUpdated', 'Profile icon updated'), 'fa-wand-magic-sparkles');
             });
             avatarOptionsEl.appendChild(btn);
         });
@@ -2432,10 +2533,18 @@ function syncSegBtns() {
         const closePlayerBtn = document.getElementById('close-player-btn');
         const profilePlayerName = document.getElementById('profile-player-name');
         const profilePlayerLevel = document.getElementById('profile-player-level');
+        function syncProfileLevelText() {
+            if (!profilePlayerLevel) return;
+            profilePlayerLevel.textContent = i18nT(
+                'hub.player.levelProgress',
+                'LVL {level} · {pct}% to next level',
+                { level: xpLevel(), pct: Math.round(xpPct() * 100) }
+            );
+        }
         function closePlayerModal() { playerModal.classList.add('hidden'); sfx('close'); }
         playerCard.addEventListener('click', () => {
             profilePlayerName.textContent = playerName;
-            profilePlayerLevel.textContent = `LVL ${xpLevel()} · ${Math.round(xpPct() * 100)}% to next level`;
+            syncProfileLevelText();
             const nameInput = document.getElementById('player-name-input');
             if (nameInput) nameInput.value = playerName;
             syncAvatars();
@@ -2454,7 +2563,7 @@ function syncSegBtns() {
         const prevLevel = (() => { try { return parseInt(localStorage.getItem(LAST_LEVEL_KEY) || '0', 10) || 0; } catch (e) { return 0; } })();
         const curLevel = xpLevel();
         if (prevLevel > 0 && curLevel > prevLevel) {
-            showToast('🎉 Level Up! You reached LVL ' + curLevel, 'fa-arrow-trend-up');
+            showToast(i18nT('hub.toast.levelUp', '🎉 Level Up! You reached LVL {level}', { level: curLevel }), 'fa-arrow-trend-up');
         }
         try { localStorage.setItem(LAST_LEVEL_KEY, String(curLevel)); } catch (e) { /* ignore */ }
 
@@ -2551,6 +2660,7 @@ function syncSegBtns() {
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
             return {
+                slug,
                 name: game[0],
                 href: game[1],
                 icon: game[2],
@@ -2565,12 +2675,26 @@ function syncSegBtns() {
                 favicon: EXTERNAL_FAVICONS[slug] || `assets/favicons/${slug}.svg`
             };
         });
+        const CAT_FALLBACKS = {
+            word: 'Word',
+            arcade: 'Arcade',
+            action: 'Action',
+            retro: 'Retro',
+            puzzle: 'Puzzle',
+            strategy: 'Strategy'
+        };
+        function getGameDesc(game) {
+            return i18nT(`hub.game.${game.slug}.desc`, game.desc);
+        }
+        function getCatLabel(cat) {
+            return i18nT(`hub.cat.${cat}`, CAT_FALLBACKS[cat] || cat);
+        }
         const SHELVES = [
-            { title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
-            { title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
-            { title: 'Arcade Floor', icon: 'fa-gamepad', match: game => game.categories.includes('arcade') },
-            { title: 'Action Alley', icon: 'fa-bolt', match: game => game.categories.includes('action') },
-            { title: 'Retro Classics', icon: 'fa-compact-disc', match: game => game.categories.includes('retro') }
+            { key: 'hub.shelf.word', title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
+            { key: 'hub.shelf.strategy', title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
+            { key: 'hub.shelf.arcade', title: 'Arcade Floor', icon: 'fa-gamepad', match: game => game.categories.includes('arcade') },
+            { key: 'hub.shelf.action', title: 'Action Alley', icon: 'fa-bolt', match: game => game.categories.includes('action') },
+            { key: 'hub.shelf.retro', title: 'Retro Classics', icon: 'fa-compact-disc', match: game => game.categories.includes('retro') }
         ];
         const shelvesEl = document.getElementById('shelves');
         const searchInput = document.getElementById('search-input');
@@ -2585,13 +2709,38 @@ function syncSegBtns() {
             const loadingAttrs = lazy ? ' loading="lazy" decoding="async"' : '';
             return `<img class="${cls}" src="${safeSrc}" alt="" draggable="false"${loadingAttrs} onerror="const i=document.createElement('i');i.className='fa-solid ${icon}';this.replaceWith(i)">`;
         }
+        function updateTileI18n(tile) {
+            const game = tile._game;
+            if (!game) return;
+            const desc = getGameDesc(game);
+            const tagLabel = getCatLabel(game.tag);
+            const catLabels = game.categories.map(getCatLabel).join(' ');
+            tile.dataset.name = i18nFold(`${game.name} ${desc} ${tagLabel} ${catLabels} ${game.desc} ${game.tag}`);
+            const descEl = tile.querySelector('.tile-desc');
+            if (descEl) descEl.textContent = desc;
+            const tagEl = tile.querySelector('.genre-tag');
+            if (tagEl) tagEl.textContent = tagLabel;
+            const favBtn = tile.querySelector('.fav-star');
+            if (favBtn) {
+                favBtn.title = i18nT('hub.tile.favorite', 'Favorite');
+                favBtn.setAttribute('aria-label', i18nT('hub.tile.favoriteAria', 'Favorite {name}', { name: game.name }));
+            }
+            const imgEl = tile.querySelector('.tile-preview-img');
+            if (imgEl) imgEl.alt = i18nT('hub.tile.previewAlt', '{name} game preview', { name: game.name });
+            const badgeEl = tile.querySelector('.tile-preview-badge');
+            if (badgeEl) {
+                badgeEl.innerHTML = game.previewVideo
+                    ? `<i class="fa-solid fa-play"></i> ${i18nT('hub.tile.livePreview', 'Live preview')}`
+                    : `<i class="fa-solid fa-image"></i> ${i18nT('hub.tile.preview', 'Preview')}`;
+            }
+        }
         function buildTile(game) {
             const tile = document.createElement('a');
             tile.href = game.href; tile.className = 'game-card tile';
-            tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
+            tile.dataset.category = game.categories.join(' '); tile.dataset.added = game.added; tile._game = game;
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
-            const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
+            tile.innerHTML = `<button class="fav-star" data-href="${game.href}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div><span class="tile-preview-badge"></span></div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc"></p><div class="tile-foot"><span class="genre-tag"></span><span class="last-played" data-href="${game.href}"></span></div>`;
+            updateTileI18n(tile);
             const previewVideo = tile.querySelector('video');
             if (previewVideo) {
                 tile.addEventListener('mouseenter', () => previewVideo.play().catch(() => {}));
@@ -2600,9 +2749,9 @@ function syncSegBtns() {
             return tile;
         }
         SHELVES.forEach(shelf => {
-            const section = document.createElement('section'); section.className = 'shelf';
+            const section = document.createElement('section'); section.className = 'shelf'; section._shelf = shelf;
             const games = GAMES.filter(shelf.match);
-            section.innerHTML = `<div class="shelf-head"><i class="fa-solid ${shelf.icon}"></i>${shelf.title}<span class="shelf-count">${games.length}</span><div class="shelf-nav"><button class="shelf-nav-btn" data-dir="-1" title="Scroll back" aria-label="Scroll back"><i class="fa-solid fa-chevron-left"></i></button><button class="shelf-nav-btn" data-dir="1" title="Scroll forward" aria-label="Scroll forward"><i class="fa-solid fa-chevron-right"></i></button></div></div><div class="shelf-track"></div>`;
+            section.innerHTML = `<div class="shelf-head"><i class="fa-solid ${shelf.icon}"></i><span class="shelf-title-text">${i18nT(shelf.key, shelf.title)}</span><span class="shelf-count">${games.length}</span><div class="shelf-nav"><button class="shelf-nav-btn" data-dir="-1" title="${i18nT('hub.shelf.scrollBack', 'Scroll back')}" aria-label="${i18nT('hub.shelf.scrollBack', 'Scroll back')}"><i class="fa-solid fa-chevron-left"></i></button><button class="shelf-nav-btn" data-dir="1" title="${i18nT('hub.shelf.scrollForward', 'Scroll forward')}" aria-label="${i18nT('hub.shelf.scrollForward', 'Scroll forward')}"><i class="fa-solid fa-chevron-right"></i></button></div></div><div class="shelf-track"></div>`;
             const track = section.querySelector('.shelf-track'); games.forEach(game => track.appendChild(buildTile(game)));
             section.querySelectorAll('.shelf-nav-btn').forEach(button => button.addEventListener('click', () => track.scrollBy({ left: Number(button.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })));
             shelvesEl.appendChild(section);
@@ -2616,44 +2765,52 @@ function syncSegBtns() {
            ============================================================ */
         const CREATOR_SITES = [
             {
+                slug: 'krillion',
                 name: 'Krillion',
                 creator: 'kp',
                 url: 'https://krillion.io',
                 icon: 'fa-meteor',
                 tag: 'Daily Game',
+                tagKey: 'hub.creator.tag.daily',
                 desc: 'Answer trivia, to discover the depths and earn points.',
                 accent: '#e4572e',
                 preview: 'assets/previews/krillion.jpg',
                 placeholder: false
             },
             {
+                slug: 'dailyorbs',
                 name: 'Daily Orbs',
                 creator: 'John, Litus, and Skedaddle',
                 url: 'https://dailyorbs.com',
                 icon: 'fa-gamepad',
                 tag: 'Daily Game',
+                tagKey: 'hub.creator.tag.daily',
                 desc: 'Daily Orbs is a trivia game with four fresh puzzles every day, covering different topics and formats.',
                 accent: '#0e7490',
                 preview: 'assets/previews/dailyorbs.jpg',
                 placeholder: false
             },
             {
+                slug: 'songspot',
                 name: 'SongSpot',
                 creator: 'Fintan Keenan',
                 url: 'https://songspot.net',
                 icon: 'fa-puzzle-piece',
                 tag: 'Music & Daily',
+                tagKey: 'hub.creator.tag.musicDaily',
                 desc: 'Songspot is a free browser game that plays you a fragment of a song and asks you to name it',
                 accent: '#4f46e5',
                 preview: 'assets/previews/songspot.jpg',
                 placeholder: false
             },
             {
+                slug: 'listdle',
                 name: 'Listdle',
                 creator: 'Conor',
                 url: 'https://listdle.com',
                 icon: 'fa-rocket',
                 tag: 'Game Directory',
+                tagKey: 'hub.creator.tag.directory',
                 desc: 'Listdle is a hand-curated directory of the best daily ("dle") games. All the games here are free games you can play once a day, every day, without signing up or making an account.',
                 accent: '#a16207',
                 preview: 'assets/previews/listdle.jpg',
@@ -2684,17 +2841,22 @@ function syncSegBtns() {
                     try { domain = new URL(site.url).hostname.replace(/^www\./, ''); } catch (_) { domain = site.url; }
                 }
 
+                const previewAlt = i18nT('hub.creator.previewAlt', '{name} preview', { name: site.name });
                 const previewHtml = site.preview
-                    ? `<div class="creator-card-preview"><img src="${site.preview}" alt="${site.name} preview" loading="lazy" decoding="async" onerror="this.parentElement.remove()"></div>`
+                    ? `<div class="creator-card-preview"><img src="${site.preview}" alt="${previewAlt}" loading="lazy" decoding="async" onerror="this.parentElement.remove()"></div>`
                     : '';
 
                 const footRight = isLive
                     ? `<span class="creator-domain">${domain}</span>`
-                    : `<span class="creator-status">Placeholder</span>`;
+                    : `<span class="creator-status">${i18nT('hub.creator.placeholder', 'Placeholder')}</span>`;
 
                 const topIcon = isLive
                     ? `<i class="fa-solid fa-arrow-up-right-from-square creator-ext" aria-hidden="true"></i>`
                     : `<i class="fa-solid fa-clock creator-ext" aria-hidden="true"></i>`;
+
+                const byText = i18nT('hub.creator.by', 'by {creator}', { creator: site.creator });
+                const descText = site.slug ? i18nT(`hub.creator.${site.slug}.desc`, site.desc) : site.desc;
+                const tagText = site.tagKey ? i18nT(site.tagKey, site.tag) : i18nT('hub.creator.tag.default', site.tag || 'Creator');
 
                 card.innerHTML = `
                     ${previewHtml}
@@ -2705,12 +2867,12 @@ function syncSegBtns() {
                                 <h3 class="creator-title">${site.name}</h3>
                                 ${topIcon}
                             </div>
-                            <span class="creator-by">by ${site.creator}</span>
+                            <span class="creator-by">${byText}</span>
                         </div>
                     </div>
-                    <p class="creator-desc">${site.desc}</p>
+                    <p class="creator-desc">${descText}</p>
                     <div class="creator-foot">
-                        <span class="genre-tag">${site.tag || 'Creator'}</span>
+                        <span class="genre-tag">${tagText}</span>
                         ${footRight}
                     </div>
                 `;
@@ -2819,11 +2981,14 @@ function syncSegBtns() {
                 card.querySelector('.fav-star').classList.toggle('active', favs.includes(href)); 
                 const label = card.querySelector('.last-played'); 
                 label.classList.toggle('visible', recent.includes(href)); 
-                label.textContent = recent[0] === href ? 'Played recently' : 'Played'; }); 
-            }
+                label.textContent = recent[0] === href
+                    ? i18nT('hub.tile.playedRecently', 'Played recently')
+                    : i18nT('hub.tile.played', 'Played');
+            }); 
+        }
        
         function filterGames() { 
-            const query = searchInput.value.trim().toLowerCase(); 
+            const query = i18nFold(searchInput.value.trim()); 
             const recent = getRecent(); 
             const favs = getFavorites(); 
             let visible = 0; 
@@ -2835,10 +3000,12 @@ function syncSegBtns() {
                 card.style.display = show ? 'flex' : 'none'; if (show) visible++; }); 
                 document.querySelectorAll('.shelf').forEach(shelf => shelf.style.display = Array.from(shelf.querySelectorAll('.game-card')).some(card => card.style.display !== 'none') ? '' : 'none'); 
                 const gridVisible = Array.from(gridTrackEl.querySelectorAll('.game-card')).filter(c => c.style.display !== 'none').length;
-                if (gridCountEl) gridCountEl.textContent = gridVisible;
+                if (gridCountEl) gridCountEl.textContent = i18nFormatNumber(gridVisible);
                 if (gridTitleEl) {
                     const activeBtn = document.querySelector(`.category-btn[data-category="${activeCategory}"]`);
-                    gridTitleEl.textContent = activeCategory === 'all' ? 'All Games' : (activeBtn ? activeBtn.textContent.trim() : 'Games');
+                    gridTitleEl.textContent = activeCategory === 'all'
+                        ? i18nT('hub.grid.allGames', 'All Games')
+                        : (activeBtn ? activeBtn.textContent.trim() : i18nT('hub.grid.games', 'Games'));
                 }
                 if (gridViewEl) gridViewEl.style.display = gridVisible > 0 ? '' : 'none';
                 emptyState.classList.toggle('visible', visible === 0); 
@@ -2847,7 +3014,7 @@ function syncSegBtns() {
             const sort = sortSelect.value;
             const recent = sort === 'recent' ? getRecent() : null;
             cards.sort((a, b) => {
-                if (sort === 'az') return a._game.name.localeCompare(b._game.name);
+                if (sort === 'az') return i18nCompare(a._game.name, b._game.name);
                 if (sort === 'plays') return getPlayCount(b.getAttribute('href')) - getPlayCount(a.getAttribute('href')) || (a._defaultIndex - b._defaultIndex);
                 if (sort === 'recent') {
                     const ai = recent.indexOf(normalizePath(a.getAttribute('href')));
@@ -2863,9 +3030,9 @@ function syncSegBtns() {
         }
 
         function updateStats() { 
-            document.getElementById('footer-games').textContent = GAMES.length; 
-            document.getElementById('footer-plays').textContent = Object.values(getJSON(PLAYS_KEY, {})).reduce((sum, value) => sum + Number(value || 0), 0); 
-            document.getElementById('footer-favs').textContent = getFavorites().length; 
+            document.getElementById('footer-games').textContent = i18nFormatNumber(GAMES.length); 
+            document.getElementById('footer-plays').textContent = i18nFormatNumber(Object.values(getJSON(PLAYS_KEY, {})).reduce((sum, value) => sum + Number(value || 0), 0)); 
+            document.getElementById('footer-favs').textContent = i18nFormatNumber(getFavorites().length); 
         }
 
         function updateRecentVisibility() { 
@@ -3021,7 +3188,12 @@ function syncSegBtns() {
                 updateCardMeta(); 
                 updateStats(); 
                 filterGames(); 
-                showToast(next.includes(href) ? 'Added to favorites' : 'Removed from favorites', 'fa-star');
+                showToast(
+                    next.includes(href)
+                        ? i18nT('hub.toast.favAdded', 'Added to favorites')
+                        : i18nT('hub.toast.favRemoved', 'Removed from favorites'),
+                    'fa-star'
+                );
              }); 
             });
 
@@ -3030,7 +3202,7 @@ function syncSegBtns() {
             if (!preview) return;
             if (kind === 'featured') preview.setAttribute('fetchpriority', 'high');
             preview.src = game.preview;
-            preview.alt = `${game.name} game preview`;
+            preview.alt = i18nT('hub.tile.previewAlt', '{name} game preview', { name: game.name });
             preview.onerror = () => { preview.hidden = true; };
         }
         function setBentoArt(kind, game) {
@@ -3065,7 +3237,7 @@ function syncSegBtns() {
             const featured = GAMES.reduce((best, game) => getPlayCount(game.href) > getPlayCount(best.href) ? game : best, GAMES[0]); 
             const daily = GAMES[Math.floor(Date.now() / 86400000) % GAMES.length]; [['featured', featured], ['daily', daily]].forEach(([kind, game]) => { 
                 document.getElementById(`bento-${kind}-title`).textContent = game.name;
-                document.getElementById(`bento-${kind}-desc`).textContent = game.desc; 
+                document.getElementById(`bento-${kind}-desc`).textContent = getGameDesc(game); 
                 setBentoArt(kind, game);
                 document.getElementById(`bento-${kind}`).href = game.href; setBentoPreview(kind, game); 
             }); 
@@ -3081,7 +3253,7 @@ function syncSegBtns() {
             const scope = document.body.dataset.layout === 'grid' ? gridTrackEl : shelvesEl;
             const visible = Array.from(scope.querySelectorAll('.game-card')).filter(card => card.style.display !== 'none');
             const unique = Array.from(new Map(visible.map(card => [card.getAttribute('href'), card])).values());
-            if (!unique.length) return showToast('No games match your filters', 'fa-triangle-exclamation');
+            if (!unique.length) return showToast(i18nT('hub.toast.noMatches', 'No games match your filters'), 'fa-triangle-exclamation');
             const card = unique[Math.floor(Math.random() * unique.length)];
             const href = card.getAttribute('href');
             recordPlay(href);
@@ -3158,8 +3330,8 @@ function syncSegBtns() {
                     <td><span class="rank-badge ${rankClass}">${i + 1}</span></td>
                     <td><strong>${game.name}</strong></td>
                     <td>${iconHtml}</td>
-                    <td class="text-right score-val">${game.score}</td>
-                    <td class="text-right">${game.plays}</td>
+                    <td class="text-right score-val">${i18nFormatNumber(game.score)}</td>
+                    <td class="text-right">${i18nFormatNumber(game.plays)}</td>
                 `;
                 leaderboardRows.appendChild(row);
             });
@@ -3197,17 +3369,21 @@ function syncSegBtns() {
         const FEEDBACK_EMAIL = 'ajdin.hasic56@gmail.com';
         let feedbackType = 'bug';
 
+        function syncFeedbackModalCopy() {
+            if (!feedbackModalTitle || !feedbackMessage) return;
+            if (feedbackType === 'bug') {
+                feedbackModalTitle.innerHTML = `<i class="fa-solid fa-bug"></i> ${i18nT('hub.fb.reportBug', 'Report a Bug')}`;
+                feedbackMessage.placeholder = i18nT('hub.fb.bugPlaceholder', 'Describe the bug you found... What happened? What did you expect?');
+            } else {
+                feedbackModalTitle.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${i18nT('hub.fb.suggestGame', 'Suggest a Game')}`;
+                feedbackMessage.placeholder = i18nT('hub.fb.suggestionPlaceholder', 'What game would you like to see? Describe the concept...');
+            }
+        }
         function openFeedbackModal(type) {
             if (!feedbackModal) return;
             feedbackType = type;
             feedbackTypeBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.feedbackType === type));
-            if (type === 'bug') {
-                feedbackModalTitle.innerHTML = '<i class="fa-solid fa-bug"></i> Report a Bug';
-                feedbackMessage.placeholder = 'Describe the bug you found... What happened? What did you expect?';
-            } else {
-                feedbackModalTitle.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Suggest a Game';
-                feedbackMessage.placeholder = 'What game would you like to see? Describe the concept...';
-            }
+            syncFeedbackModalCopy();
             feedbackMessage.value = '';
             feedbackModal.classList.remove('hidden');
             sfx('open');
@@ -3226,42 +3402,49 @@ function syncSegBtns() {
             btn.addEventListener('click', () => {
                 feedbackType = btn.dataset.feedbackType;
                 feedbackTypeBtns.forEach(b => b.classList.toggle('active', b.dataset.feedbackType === feedbackType));
-                if (feedbackType === 'bug') {
-                    feedbackModalTitle.innerHTML = '<i class="fa-solid fa-bug"></i> Report a Bug';
-                    feedbackMessage.placeholder = 'Describe the bug you found... What happened? What did you expect?';
-                } else {
-                    feedbackModalTitle.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Suggest a Game';
-                    feedbackMessage.placeholder = 'What game would you like to see? Describe the concept...';
-                }
+                syncFeedbackModalCopy();
             });
         });
         if (feedbackForm) {
             feedbackForm.addEventListener('submit', e => {
                 e.preventDefault();
                 const message = feedbackMessage.value.trim();
-                const typeLabel = feedbackType === 'bug' ? 'Bug Report' : 'Game Suggestion';
-                const subject = encodeURIComponent(`[${typeLabel}] - from Chromium Games`);
-                const body = encodeURIComponent(
-                    `Hi Ajdin,\n\nI'm writing to you from Chromium Games.\n\nType: ${typeLabel}\nMessage:\n${message || '(no message provided)'}\n\n---\nSent from Chromium Games website\nBrowser: ${navigator.userAgent}\nDate: ${new Date().toLocaleString()}`
-                );
+                const typeLabel = feedbackType === 'bug'
+                    ? i18nT('hub.fb.typeBug', 'Bug Report')
+                    : i18nT('hub.fb.typeSuggestion', 'Game Suggestion');
+                const subject = encodeURIComponent(i18nT('hub.fb.emailSubject', '[{type}] - from Chromium Games', { type: typeLabel }));
+                const localeStr = i18nLang() === 'bs' ? 'bs-BA' : 'en-US';
+                const dateStr = new Date().toLocaleString(localeStr);
+                const body = encodeURIComponent(i18nT(
+                    'hub.fb.emailBody',
+                    `Hi Ajdin,\n\nI'm writing to you from Chromium Games.\n\nType: {type}\nMessage:\n{message}\n\n---\nSent from Chromium Games website\nBrowser: {ua}\nDate: {date}`,
+                    {
+                        type: typeLabel,
+                        message: message || i18nT('hub.fb.noMessage', '(no message provided)'),
+                        ua: navigator.userAgent,
+                        date: dateStr
+                    }
+                ));
                 window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
                 closeFeedbackModal();
-                showToast('Opening your email client...', 'fa-envelope');
+                showToast(i18nT('hub.toast.openingEmail', 'Opening your email client...'), 'fa-envelope');
             });
         }
 
         const clearDataFooterBtn = document.getElementById('clear-data-footer-btn');
         if (clearDataFooterBtn) {
             clearDataFooterBtn.addEventListener('click', () => {
-                if (!confirm('This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, XP, theme, consent). Continue?')) return;
+                if (!confirm(i18nT('hub.confirm.clearData', 'This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, XP, theme, consent). Continue?'))) return;
                 try {
                     const keys = [];
                     for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-                    keys.forEach(k => localStorage.removeItem(k));
-                    showToast('All local data has been deleted.', 'fa-trash-can');
+                    keys.forEach(k => {
+                        if (k !== 'cg_lang') localStorage.removeItem(k);
+                    });
+                    showToast(i18nT('hub.toast.dataCleared', 'All local data has been deleted.'), 'fa-trash-can');
                     setTimeout(() => window.location.reload(), 1200);
                 } catch (err) {
-                    showToast('Could not clear data.', 'fa-triangle-exclamation');
+                    showToast(i18nT('hub.toast.dataClearError', 'Could not clear data.'), 'fa-triangle-exclamation');
                 }
             });
         }
@@ -3297,11 +3480,61 @@ function syncSegBtns() {
 
         
         
+        function refreshHubI18n() {
+            syncSegBtns();
+            syncStudioSavedText();
+            syncAccentSwatchLabels();
+            updateSfxBtn();
+            updateXPCard();
+            syncProfileLevelText();
+            syncFeedbackModalCopy();
+
+            // Update shelf titles and navigation buttons
+            const backLbl = i18nT('hub.shelf.scrollBack', 'Scroll back');
+            const fwdLbl = i18nT('hub.shelf.scrollForward', 'Scroll forward');
+            document.querySelectorAll('.shelf').forEach(section => {
+                const shelf = section._shelf;
+                if (shelf) {
+                    const titleSpan = section.querySelector('.shelf-title-text');
+                    if (titleSpan) titleSpan.textContent = i18nT(shelf.key, shelf.title);
+                }
+                section.querySelectorAll('.shelf-nav-btn').forEach(btn => {
+                    const lbl = btn.dataset.dir === '-1' ? backLbl : fwdLbl;
+                    btn.title = lbl;
+                    btn.setAttribute('aria-label', lbl);
+                });
+            });
+
+            // Update all catalog cards (shelves + grid view) & re-index search
+            cards.forEach(updateTileI18n);
+            renderCreatorHub();
+            buildBento();
+            updateContinue();
+            updateCardMeta();
+            updateStats();
+            if (sortSelect.value === 'az') sortGames();
+            else filterGames();
+
+            // Refresh open leaderboard & FAQ heights
+            if (leaderboardModal && !leaderboardModal.classList.contains('hidden')) {
+                populateLeaderboard();
+            }
+            document.querySelectorAll('.faq-item.open .faq-answer').forEach(ans => {
+                ans.style.maxHeight = `${ans.scrollHeight}px`;
+            });
+        }
+
+        if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+            window.CGI18n.onLangChange(refreshHubI18n);
+        }
+
         buildBento(); 
         updateContinue(); 
         updateRecentVisibility(); 
         updateCardMeta(); 
         updateStats(); 
+        syncFeedbackModalCopy();
+        syncProfileLevelText();
         filterGames();
     </script>
 </body>

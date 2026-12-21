@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Riddler | Chromium Games</title>
+    <title data-i18n="rd.pageTitle">Riddler | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/riddler.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -578,54 +581,55 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="cg-seg" role="group" aria-label="Game Mode">
-            <button id="mode-daily" type="button" class="cg-seg-btn active">Daily</button>
-            <button id="mode-endless" type="button" class="cg-seg-btn">Endless</button>
+        <div class="cg-seg" role="group" aria-label="Game Mode" data-i18n-aria="rd.modeAria">
+            <button id="mode-daily" type="button" class="cg-seg-btn active" data-i18n="rd.mode.daily">Daily</button>
+            <button id="mode-endless" type="button" class="cg-seg-btn" data-i18n="rd.mode.endless">Endless</button>
         </div>
-        <div class="cg-hud-pill" title="Attempts">
-            <span>Try</span>
+        <div class="cg-hud-pill" title="Attempts" data-i18n-title="rd.attemptsTitle">
+            <span data-i18n="rd.tryLabel">Try</span>
             <strong id="attempts-info">0 / 5</strong>
         </div>
-        <div class="cg-hud-pill" title="Solve Streak &amp; Multiplier">
-            <span>Streak</span>
+        <div class="cg-hud-pill" title="Solve Streak &amp; Multiplier" data-i18n-title="rd.streakTitle">
+            <span data-i18n="rd.streakLabel">Streak</span>
             <strong id="hud-streak">0 · ×1.0</strong>
         </div>
     </div>
 
     <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
     <div class="cg-topbar-actions">
-        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles"><i class="fa-regular fa-image"></i></button>
-        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result"><i class="fa-solid fa-share-nodes"></i></button>
-        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle floating tiles" aria-label="Toggle floating tiles" data-i18n-title="rd.toggleTiles" data-i18n-aria="rd.toggleTiles"><i class="fa-regular fa-image"></i></button>
+        <button id="share-btn" type="button" class="cg-icon-btn" title="Share result" aria-label="Share result" data-i18n-title="rd.shareResult" data-i18n-aria="rd.shareResult"><i class="fa-solid fa-share-nodes"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="atelier.stats" data-i18n-aria="atelier.stats"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="rd.helpTitle" data-i18n-aria="rd.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="riddler-workspace">
         <!-- LEFT ZONE: Clue + Filters + Progressive Reveal -->
         <section class="r-card">
             <div class="clue-header">
-                <span id="clue-mode-label" class="clue-badge">Today's Clue</span>
+                <span id="clue-mode-label" class="clue-badge" data-i18n="rd.todaysClue">Today's Clue</span>
                 <span class="length-badge" id="length-badge">7 letters</span>
             </div>
-            <p id="riddle-text" class="clue-text">Solve the riddle to reveal the secret word.</p>
+            <div id="en-badge-slot" style="display:flex;"></div>
+            <p id="riddle-text" class="clue-text" data-i18n="rd.defaultClue">Solve the riddle to reveal the secret word.</p>
 
             <div id="filter-controls" class="filter-controls">
                 <div class="filter-row">
-                    <label for="difficulty-select" class="filter-label">Difficulty</label>
+                    <label for="difficulty-select" class="filter-label" data-i18n="rd.difficulty">Difficulty</label>
                     <select id="difficulty-select" class="r-select">
-                        <option value="casual">Casual (6 tries · ×1.0)</option>
-                        <option value="normal" selected>Normal (5 tries · ×1.25)</option>
-                        <option value="hard">Hard (4 tries · ×1.6)</option>
+                        <option value="casual" data-i18n="rd.diffCasual">Casual (6 tries · ×1.0)</option>
+                        <option value="normal" selected data-i18n="rd.diffNormal">Normal (5 tries · ×1.25)</option>
+                        <option value="hard" data-i18n="rd.diffHard">Hard (4 tries · ×1.6)</option>
                     </select>
                 </div>
                 <div class="filter-row">
-                    <label for="category-select" class="filter-label">Category</label>
+                    <label for="category-select" class="filter-label" data-i18n="rd.category">Category</label>
                     <select id="category-select" class="r-select">
-                        <option value="all">All Topics</option>
-                        <option value="nature">Nature &amp; Science</option>
-                        <option value="mind">Mind &amp; Ideas</option>
-                        <option value="action">Action &amp; Motion</option>
-                        <option value="craft">Craft &amp; Everyday</option>
+                        <option value="all" data-i18n="rd.catAll">All Topics</option>
+                        <option value="nature" data-i18n="rd.catNature">Nature &amp; Science</option>
+                        <option value="mind" data-i18n="rd.catMind">Mind &amp; Ideas</option>
+                        <option value="action" data-i18n="rd.catAction">Action &amp; Motion</option>
+                        <option value="craft" data-i18n="rd.catCraft">Craft &amp; Everyday</option>
                     </select>
                 </div>
             </div>
@@ -633,16 +637,16 @@
             <div id="progressive-clues" class="progressive-clues"></div>
 
             <div class="r-action-row">
-                <button id="hint-btn" type="button" class="r-btn"><i class="fa-solid fa-lightbulb"></i> Reveal Clue</button>
-                <button id="next-riddle-btn" type="button" class="r-btn r-btn-accent" style="display:none;"><i class="fa-solid fa-forward"></i> Next Riddle</button>
+                <button id="hint-btn" type="button" class="r-btn"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="rd.revealClue">Reveal Clue</span></button>
+                <button id="next-riddle-btn" type="button" class="r-btn r-btn-accent" style="display:none;"><i class="fa-solid fa-forward"></i> <span data-i18n="rd.nextRiddle">Next Riddle</span></button>
             </div>
         </section>
 
         <!-- CENTER ZONE: Grid + Keyboard -->
         <section class="center-zone">
-            <div id="board" class="board-grid" aria-label="Riddler guess grid"></div>
+            <div id="board" class="board-grid" aria-label="Riddler guess grid" data-i18n-aria="rd.boardAria"></div>
 
-            <div id="keyboard" class="keyboard" aria-label="On-screen keyboard">
+            <div id="keyboard" class="keyboard" aria-label="On-screen keyboard" data-i18n-aria="rd.keyboardAria">
                 <div class="key-row">
                     <button type="button" class="key" data-key="Q">Q</button>
                     <button type="button" class="key" data-key="W">W</button>
@@ -667,7 +671,7 @@
                     <button type="button" class="key" data-key="L">L</button>
                 </div>
                 <div class="key-row">
-                    <button type="button" class="key wide" data-key="ENTER">ENTER</button>
+                    <button type="button" class="key wide" data-key="ENTER" data-i18n="rd.enterKey">ENTER</button>
                     <button type="button" class="key" data-key="Z">Z</button>
                     <button type="button" class="key" data-key="X">X</button>
                     <button type="button" class="key" data-key="C">C</button>
@@ -675,7 +679,7 @@
                     <button type="button" class="key" data-key="B">B</button>
                     <button type="button" class="key" data-key="N">N</button>
                     <button type="button" class="key" data-key="M">M</button>
-                    <button type="button" class="key wide" data-key="BACKSPACE" aria-label="Backspace" title="Backspace"><i class="fa-solid fa-delete-left"></i></button>
+                    <button type="button" class="key wide" data-key="BACKSPACE" aria-label="Backspace" title="Backspace" data-i18n-aria="rd.backspace" data-i18n-title="rd.backspace"><i class="fa-solid fa-delete-left"></i></button>
                 </div>
             </div>
         </section>
@@ -683,45 +687,45 @@
         <!-- RIGHT ZONE: Status, Related Word Tracker, Score -->
         <section class="r-card">
             <div class="status-card-mobile-row">
-                <div class="hint-row"><span>Topic</span><strong id="topic-label">General</strong></div>
-                <div class="hint-row"><span>Score</span><strong id="score-label">0</strong></div>
+                <div class="hint-row"><span data-i18n="rd.topic">Topic</span><strong id="topic-label" data-i18n="rd.catGeneral">General</strong></div>
+                <div class="hint-row"><span data-i18n="rd.score">Score</span><strong id="score-label">0</strong></div>
             </div>
-            <div class="hint-row"><span>Related Check</span><strong id="related-hint">Submit a guess to check connection.</strong></div>
-            <div id="message" class="message" role="status" aria-live="polite">Good luck! Guess 5 to 7-letter words.</div>
+            <div class="hint-row"><span data-i18n="rd.relatedCheck">Related Check</span><strong id="related-hint" data-i18n="rd.relatedPrompt">Submit a guess to check connection.</strong></div>
+            <div id="message" class="message" role="status" aria-live="polite" data-i18n="rd.initialMsg">Good luck! Guess 5 to 7-letter words.</div>
         </section>
     </main>
 
     <!-- Stats Modal -->
-    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Statistics" data-i18n-aria="rd.statsTitle">
         <div class="cg-card modal-card">
-            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">Riddler Stats</div>
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="rd.close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="rd.statsTitle">Riddler Stats</div>
             <div class="stats-grid">
-                <div class="stat-cell"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Played</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-win-pct">0%</span><span class="stat-label">Solved</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Streak</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label">Best Score</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-played">0</span><span class="stat-label" data-i18n="rd.statPlayed">Played</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-win-pct">0%</span><span class="stat-label" data-i18n="rd.statSolved">Solved</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-streak">0</span><span class="stat-label" data-i18n="rd.statStreak">Streak</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label" data-i18n="rd.statBestScore">Best Score</span></div>
             </div>
-            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> Share Result</button>
+            <button id="modal-share-btn" type="button" class="cg-btn-primary" style="width:100%;"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="rd.shareResult">Share Result</span></button>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play" data-i18n-aria="rd.helpTitle">
         <div class="cg-card modal-card">
-            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">How to Play</div>
+            <button id="help-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="rd.close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="rd.helpTitle">How to Play</div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p>Solve the riddle to discover the secret 7-letter word.</p>
+                <h3 data-i18n="rd.helpH1">Objective</h3>
+                <p data-i18n="rd.helpP1">Solve the riddle to discover the secret 7-letter word.</p>
                 <ul>
-                    <li><strong>7-Letter Guesses:</strong> Fill a row on the board and reveal exact/misplaced letters.</li>
-                    <li><strong>5–6 Letter Probes:</strong> Test shorter words without using an attempt to check if they are <em>related</em> to the secret word!</li>
-                    <li><strong>Progressive Clues:</strong> Extra hints unlock after attempts or via <strong>Reveal Clue</strong>.</li>
-                    <li><strong>Endless Mode:</strong> Filter by Topic &amp; Difficulty and build a <strong>Streak Multiplier</strong> up to ×3.0!</li>
+                    <li data-i18n-html="rd.helpL1"><strong>7-Letter Guesses:</strong> Fill a row on the board and reveal exact/misplaced letters.</li>
+                    <li data-i18n-html="rd.helpL2"><strong>5–6 Letter Probes:</strong> Test shorter words without using an attempt to check if they are <em>related</em> to the secret word!</li>
+                    <li data-i18n-html="rd.helpL3"><strong>Progressive Clues:</strong> Extra hints unlock after attempts or via <strong>Reveal Clue</strong>.</li>
+                    <li data-i18n-html="rd.helpL4"><strong>Endless Mode:</strong> Filter by Topic &amp; Difficulty and build a <strong>Streak Multiplier</strong> up to ×3.0!</li>
                 </ul>
             </div>
-            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;" data-i18n="rd.gotIt">Got It</button>
         </div>
     </div>
 

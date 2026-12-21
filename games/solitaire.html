@@ -10,6 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -215,37 +218,37 @@
     </div>
 
     <div class="cg-hud-tl" id="hud-tl">
-        <div class="cg-hud-pill" title="Score">
-            <span>Score</span>
+        <div class="cg-hud-pill" title="Score" data-i18n-title="solitaire.score">
+            <span data-i18n="solitaire.score">Score</span>
             <strong id="hud-score">0</strong>
         </div>
-        <div class="cg-hud-pill" title="Moves">
-            <span>Moves</span>
+        <div class="cg-hud-pill" title="Moves" data-i18n-title="solitaire.moves">
+            <span data-i18n="solitaire.moves">Moves</span>
             <strong id="hud-moves">0</strong>
         </div>
-        <div class="cg-hud-pill" title="Elapsed Time">
-            <span>Time</span>
+        <div class="cg-hud-pill" title="Elapsed Time" data-i18n-title="solitaire.elapsedTime">
+            <span data-i18n="solitaire.time">Time</span>
             <strong id="hud-time">0:00</strong>
         </div>
-        <div class="cg-seg-pill" role="group" aria-label="Draw mode" data-mobile-drawer="Deal Rules">
-            <button type="button" class="cg-seg-btn active" id="draw1-btn">Draw 1</button>
-            <button type="button" class="cg-seg-btn" id="draw3-btn">Draw 3</button>
+        <div class="cg-seg-pill" role="group" aria-label="Draw mode" data-i18n-aria="solitaire.drawMode" data-mobile-drawer="Deal Rules" data-mobile-drawer-i18n="mobile.section.dealRules">
+            <button type="button" class="cg-seg-btn active" id="draw1-btn" data-i18n="solitaire.draw1">Draw 1</button>
+            <button type="button" class="cg-seg-btn" id="draw3-btn" data-i18n="solitaire.draw3">Draw 3</button>
         </div>
-        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" style="min-height:40px;height:40px;" data-mobile-drawer="Deal Rules">Vegas</button>
+        <button type="button" class="cg-pill-btn" id="vegas-btn" title="Toggle Vegas Scoring" data-i18n-title="solitaire.vegasTitle" data-i18n="solitaire.vegas" style="min-height:40px;height:40px;" data-mobile-drawer="Deal Rules" data-mobile-drawer-i18n="mobile.section.dealRules">Vegas</button>
     </div>
 
     <div class="cg-hud-bl" id="hud-bl">
-        <button type="button" class="cg-pill-btn cg-dock-btn" id="undo-btn" title="Undo (Z)">
-            <i class="fa-solid fa-rotate-left"></i><span>Undo</span>
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="undo-btn" title="Undo (Z)" data-i18n-title="solitaire.undoTitle">
+            <i class="fa-solid fa-rotate-left"></i><span data-i18n="solitaire.undo">Undo</span>
         </button>
-        <button type="button" class="cg-pill-btn cg-dock-btn" id="hint-btn" title="Smart Hint (H)">
-            <i class="fa-regular fa-lightbulb"></i><span>Hint</span>
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="hint-btn" title="Smart Hint (H)" data-i18n-title="solitaire.hintTitle">
+            <i class="fa-regular fa-lightbulb"></i><span data-i18n="solitaire.hint">Hint</span>
         </button>
-        <button type="button" class="cg-pill-btn cg-dock-btn accent" id="auto-complete-btn" title="Auto-Complete Foundations" hidden>
-            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Auto-Complete</span>
+        <button type="button" class="cg-pill-btn cg-dock-btn accent" id="auto-complete-btn" title="Auto-Complete Foundations" data-i18n-title="solitaire.autoCompleteTitle" hidden>
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span data-i18n="solitaire.autoComplete">Auto-Complete</span>
         </button>
-        <button type="button" class="cg-pill-btn cg-dock-btn" id="new-game" title="Deal New Game (N)">
-            <i class="fa-solid fa-shuffle"></i><span>New Game</span>
+        <button type="button" class="cg-pill-btn cg-dock-btn" id="new-game" title="Deal New Game (N)" data-i18n-title="solitaire.newGameTitle">
+            <i class="fa-solid fa-shuffle"></i><span data-i18n="solitaire.newGame">New Game</span>
         </button>
     </div>
 
@@ -254,29 +257,29 @@
     <!-- Victory Overlay -->
     <div id="win-overlay" class="cg-overlay" aria-hidden="true">
         <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> Victory!</div>
+            <div class="cg-card-title"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> <span data-i18n="solitaire.victory">Victory!</span></div>
             <p class="cg-card-sub" id="win-summary">All four foundations complete.</p>
             <div class="cg-stats-grid">
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Final Score</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.finalScore">Final Score</span>
                     <span class="cg-stat-val" id="win-score">0</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Time</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.time">Time</span>
                     <span class="cg-stat-val" id="win-time">0:00</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Moves</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.moves">Moves</span>
                     <span class="cg-stat-val" id="win-moves">0</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Best Time</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.bestTime">Best Time</span>
                     <span class="cg-stat-val" id="win-best-time">—</span>
                 </div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="win-new-game">Play Again</button>
-                <button type="button" class="cg-btn-ghost" id="win-close-btn">Admire Table</button>
+                <button type="button" class="cg-btn-primary" id="win-new-game" data-i18n="solitaire.playAgain">Play Again</button>
+                <button type="button" class="cg-btn-ghost" id="win-close-btn" data-i18n="solitaire.admireTable">Admire Table</button>
             </div>
         </div>
     </div>
@@ -284,28 +287,28 @@
     <!-- Stats Overlay -->
     <div id="stats-overlay" class="cg-overlay" aria-hidden="true">
         <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> Solitaire Stats</div>
+            <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> <span data-i18n="solitaire.statsTitle">Solitaire Stats</span></div>
             <div class="cg-stats-grid">
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Wins</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.wins">Wins</span>
                     <span class="cg-stat-val" id="stat-wins">0</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Games Played</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.gamesPlayed">Games Played</span>
                     <span class="cg-stat-val" id="stat-games">0</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Best Time</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.bestTime">Best Time</span>
                     <span class="cg-stat-val" id="stat-best-time">—</span>
                 </div>
                 <div class="cg-stat-box">
-                    <span class="cg-stat-label">Best Score</span>
+                    <span class="cg-stat-label" data-i18n="solitaire.bestScore">Best Score</span>
                     <span class="cg-stat-val" id="stat-best-score">0</span>
                 </div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="stats-close-btn">Close</button>
-                <button type="button" class="cg-btn-ghost" id="stats-reset-btn">Reset Stats</button>
+                <button type="button" class="cg-btn-primary" id="stats-close-btn" data-i18n="solitaire.close">Close</button>
+                <button type="button" class="cg-btn-ghost" id="stats-reset-btn" data-i18n="solitaire.resetStats">Reset Stats</button>
             </div>
         </div>
     </div>
@@ -313,16 +316,16 @@
     <!-- Help Overlay -->
     <div id="help-overlay" class="cg-overlay" aria-hidden="true">
         <div class="cg-card">
-            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> How to Play Solitaire</div>
+            <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> <span data-i18n="solitaire.howToPlayTitle">How to Play Solitaire</span></div>
             <div class="cg-help-list">
-                <div><strong>Goal:</strong> Build all four foundation piles up by suit from <strong>Ace to King</strong>.</div>
-                <div><strong>Tableau:</strong> Stack cards in <strong>descending rank</strong> with <strong>alternating colors</strong> (Red on Black). Only Kings may fill empty columns.</div>
-                <div><strong>Quick Actions:</strong> Double-click or double-tap any playable card to send it straight to its foundation.</div>
-                <div><strong>Modes:</strong> Switch between <strong>Draw 1</strong> and <strong>Draw 3</strong>, or toggle <strong>Vegas</strong> ($-52 buy-in, +$5 per foundation card, limited stock passes).</div>
-                <div><strong>Shortcuts:</strong> <span class="cg-kbd">Z</span> Undo · <span class="cg-kbd">H</span> Hint · <span class="cg-kbd">Space</span> Draw Stock · <span class="cg-kbd">N</span> New Game</div>
+                <div data-i18n-html="solitaire.helpGoal"><strong>Goal:</strong> Build all four foundation piles up by suit from <strong>Ace to King</strong>.</div>
+                <div data-i18n-html="solitaire.helpTableau"><strong>Tableau:</strong> Stack cards in <strong>descending rank</strong> with <strong>alternating colors</strong> (Red on Black). Only Kings may fill empty columns.</div>
+                <div data-i18n-html="solitaire.helpQuick"><strong>Quick Actions:</strong> Double-click or double-tap any playable card to send it straight to its foundation.</div>
+                <div data-i18n-html="solitaire.helpModes"><strong>Modes:</strong> Switch between <strong>Draw 1</strong> and <strong>Draw 3</strong>, or toggle <strong>Vegas</strong> ($-52 buy-in, +$5 per foundation card, limited stock passes).</div>
+                <div data-i18n-html="solitaire.helpShortcuts"><strong>Shortcuts:</strong> <span class="cg-kbd">Z</span> Undo · <span class="cg-kbd">H</span> Hint · <span class="cg-kbd">Space</span> Draw Stock · <span class="cg-kbd">N</span> New Game</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="help-close-btn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="help-close-btn" data-i18n="solitaire.gotIt">Got It</button>
             </div>
         </div>
     </div>

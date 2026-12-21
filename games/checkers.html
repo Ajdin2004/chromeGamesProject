@@ -8,6 +8,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -635,17 +638,17 @@
 <body>
 
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill" id="hud-turn-pill">Turn: <strong id="hud-turn">White</strong></div>
-        <div class="cg-seg-group" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
-            <button class="mode-btn active" id="btn-vs-ai">Vs AI</button>
-            <button class="mode-btn" id="btn-2p">2P</button>
+        <div class="cg-hud-pill" id="hud-turn-pill"><span data-i18n="checkers.turn">Turn</span>: <strong id="hud-turn">White</strong></div>
+        <div class="cg-seg-group" role="group" aria-label="Game Mode" data-i18n-aria="checkers.gameMode" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
+            <button class="mode-btn active" id="btn-vs-ai" data-i18n="checkers.vsAi">Vs AI</button>
+            <button class="mode-btn" id="btn-2p" data-i18n="checkers.twoPlayer">2P</button>
         </div>
-        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
+        <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
             <input type="range" id="difficulty-slider" min="1" max="5" value="3">
         </div>
-        <div class="cg-hud-pill" title="Wins / Losses / Draws">
-            W/L/D <strong id="hud-wld">0/0/0</strong>
+        <div class="cg-hud-pill" title="Wins / Losses / Draws" data-i18n-title="checkers.wldTitle">
+            <span data-i18n="checkers.wldShort">W/L/D</span> <strong id="hud-wld">0/0/0</strong>
         </div>
     </div>
 
@@ -671,52 +674,52 @@
 
             <aside class="sidebar">
                 <div class="panel">
-                    <h3>Status</h3>
+                    <h3 data-i18n="checkers.status">Status</h3>
                     <div id="status" class="status-msg">Your Turn (White)</div>
                     <div id="jump-banner" class="jump-banner">Jump Available!</div>
                 </div>
 
                 <div class="panel log-panel">
-                    <h3>Move Log</h3>
+                    <h3 data-i18n="checkers.moveLog">Move Log</h3>
                     <div id="move-log" class="move-history"></div>
                 </div>
 
                 <div class="action-grid">
-                    <button class="btn-action" id="btn-undo"><i class="fa-solid fa-rotate-left"></i> Undo</button>
-                    <button class="btn-action" id="btn-hint"><i class="fa-solid fa-lightbulb"></i> Hint</button>
-                    <button class="btn-action" id="btn-flip"><i class="fa-solid fa-repeat"></i> Flip</button>
-                    <button class="btn-action btn-primary" id="btn-reset"><i class="fa-solid fa-rotate-right"></i> New Game</button>
+                    <button class="btn-action" id="btn-undo"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="checkers.undo">Undo</span></button>
+                    <button class="btn-action" id="btn-hint"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="checkers.hint">Hint</span></button>
+                    <button class="btn-action" id="btn-flip"><i class="fa-solid fa-repeat"></i> <span data-i18n="checkers.flip">Flip</span></button>
+                    <button class="btn-action btn-primary" id="btn-reset"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="checkers.newGame">New Game</span></button>
                 </div>
             </aside>
         </div>
     </main>
 
     <!-- Stats Modal -->
-    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Checkers Statistics">
+    <div class="cg-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-label="Checkers Statistics" data-i18n-aria="checkers.statsAria">
         <div class="cg-card">
-            <div class="cg-card-title">Checkers Record</div>
+            <div class="cg-card-title" data-i18n="checkers.recordTitle">Checkers Record</div>
             <div class="stats-grid">
-                <div class="stat-box"><div class="lbl">Wins</div><div class="val" id="score-wins">0</div></div>
-                <div class="stat-box"><div class="lbl">Losses</div><div class="val" id="score-losses">0</div></div>
-                <div class="stat-box"><div class="lbl">Draws</div><div class="val" id="score-draws">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="checkers.wins">Wins</div><div class="val" id="score-wins">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="checkers.losses">Losses</div><div class="val" id="score-losses">0</div></div>
+                <div class="stat-box"><div class="lbl" data-i18n="checkers.draws">Draws</div><div class="val" id="score-draws">0</div></div>
             </div>
             <div class="cg-btn-row" style="justify-content: space-between;">
-                <button class="cg-btn-ghost" id="btn-reset-stats">Reset Stats</button>
-                <button class="cg-btn-primary" id="btn-close-stats">Close</button>
+                <button class="cg-btn-ghost" id="btn-reset-stats" data-i18n="checkers.resetStats">Reset Stats</button>
+                <button class="cg-btn-primary" id="btn-close-stats" data-i18n="checkers.close">Close</button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Checkers Help">
+    <div class="cg-overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="Checkers Help" data-i18n-aria="checkers.helpAria">
         <div class="cg-card">
-            <div class="cg-card-title">How to Play Checkers</div>
-            <div class="cg-card-sub">
+            <div class="cg-card-title" data-i18n="checkers.howToPlayTitle">How to Play Checkers</div>
+            <div class="cg-card-sub" data-i18n-html="checkers.howToPlayHtml">
                 Move diagonally forward on dark squares. Jump over opponent pieces to capture them — pieces with available captures glow with a dashed ring, and consecutive multi-jumps continue with the same piece.
                 Reach the far back rank to crown a <strong>King</strong> (moves forward &amp; backward). Use <strong>Undo</strong>, <strong>Hint</strong>, and <strong>Flip</strong> anytime!
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
-                <button class="cg-btn-primary" id="btn-close-help">Got it</button>
+                <button class="cg-btn-primary" id="btn-close-help" data-i18n="checkers.gotIt">Got it</button>
             </div>
         </div>
     </div>

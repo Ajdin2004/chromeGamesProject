@@ -7,6 +7,29 @@ const WIKIDATA_TIMEOUT_MS = 14000;
 const VG_STATS_KEY = 'vg_stats';
 const VG_BEST_STREAK_KEY = 'vg_best_streak';
 
+// --- i18n Helpers ---
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
+function i18nFormatNumber(n) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return Number(n).toLocaleString();
+}
+
+function translatePlatformLabel(platform) {
+    if (platform === 'Multi-platform') return i18nT('vg.platform.multi', 'Multi-platform');
+    if (platform === 'PC / Console / Mobile') return i18nT('vg.platform.pcConsoleMobile', 'PC / Console / Mobile');
+    if (platform === 'Arcade / Multi') return i18nT('vg.platform.arcadeMulti', 'Arcade / Multi');
+    return platform;
+}
+
 const PLATFORM_HINTS = {
     'minecraft': 'Multi-platform',
     'grand theft auto v': 'Multi-platform',
@@ -155,6 +178,8 @@ let gameMode = 'showdown'; // 'showdown' | 'endless'
 let currentBatch = [];
 let revealToken = 0;
 let isRevealing = false;
+let lastToastSpec = null;
+let lastResultSpec = null;
 
 function playRevealTick(progress) {
     if (isAudioMuted()) return;
@@ -267,9 +292,31 @@ const helpClose = document.getElementById('help-close');
 
 function formatCopies(amount) {
     if (amount >= 1_000_000) {
-        return (amount / 1_000_000).toFixed(1) + 'M copies';
+        return i18nT('vg.copiesMillion', '{val}M copies', { val: (amount / 1_000_000).toFixed(1) });
     }
-    return amount.toLocaleString() + ' copies';
+    const formatted = i18nFormatNumber(amount);
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(amount, {
+            one: '{num} primjerak',
+            few: '{num} primjerka',
+            other: '{num} primjeraka',
+            enOne: '{num} copy',
+            enOther: '{num} copies'
+        }, { num: formatted });
+    }
+    return `${formatted} copies`;
+}
+
+function setToast(key, fallback, params) {
+    lastToastSpec = { key, fallback, params };
+    toastEl.textContent = i18nT(key, fallback, params);
+}
+
+function setBtnNextLabel(iconClass, key, fallback) {
+    btnNext.dataset.iconClass = iconClass;
+    btnNext.dataset.labelKey = key;
+    btnNext.dataset.labelFallback = fallback;
+    btnNext.innerHTML = `<i class="${iconClass}"></i> ${i18nT(key, fallback)}`;
 }
 
 function shuffleArray(arr) {
@@ -338,7 +385,7 @@ function buildPosterImage(src, game) {
 }
 
 async function fetchWikidataGames() {
-    toastEl.textContent = "Loading top video games from Wikidata...";
+    setToast('vg.loadingWikidata', 'Loading top video games from Wikidata...');
 
     const sparqlQuery = `
         SELECT DISTINCT ?gameLabel ?year ?unitsSold ?image WHERE {
@@ -435,9 +482,14 @@ function updateHud() {
     streakVal.textContent = String(streak);
     bestVal.textContent = String(bestStreak);
     if (gameMode === 'showdown') {
-        roundChip.innerHTML = `Round <span id="round-val">${Math.min(round, ROUNDS_PER_GAME)}</span> / ${ROUNDS_PER_GAME}`;
+        roundChip.innerHTML = i18nT('vg.roundShowdown', 'Round <span id="round-val">{round}</span> / {total}', {
+            round: Math.min(round, ROUNDS_PER_GAME),
+            total: ROUNDS_PER_GAME
+        });
     } else {
-        roundChip.innerHTML = `Survival Round <span id="round-val">${round}</span>`;
+        roundChip.innerHTML = i18nT('vg.roundSurvival', 'Survival Round <span id="round-val">{round}</span>', {
+            round
+        });
     }
 }
 
@@ -467,20 +519,24 @@ function startGame() {
     answeredThisRound = false;
     revealToken++;
     isRevealing = false;
-    btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
+    lastResultSpec = null;
+    setBtnNextLabel('fa-solid fa-forward', 'vg.nextMatchup', 'NEXT MATCHUP');
     resultTitle.style.color = '';
 
     updateHud();
     loadNextRound();
-    toastEl.textContent = gameMode === 'endless'
-        ? 'Endless Survival: one wrong pick ends the run!'
-        : 'Which game sold more copies worldwide?';
+    if (gameMode === 'endless') {
+        setToast('vg.promptEndless', 'Endless Survival: one wrong pick ends the run!');
+    } else {
+        setToast('vg.promptShowdown', 'Which game sold more copies worldwide?');
+    }
 }
 
 function loadNextRound() {
     revealToken++;
     isRevealing = false;
     answeredThisRound = false;
+    lastResultSpec = null;
     resultBox.classList.remove('visible');
     btnNext.disabled = true;
 
@@ -568,7 +624,7 @@ function renderMatchup() {
 
         const pickTag = document.createElement('span');
         pickTag.className = 'pick-tag';
-        pickTag.textContent = 'Your Pick';
+        pickTag.textContent = i18nT('vg.yourPick', 'Your Pick');
         card.appendChild(pickTag);
 
         attachPosterToCard(card, game);
@@ -581,7 +637,7 @@ function renderMatchup() {
         hints.className = 'game-hint-row';
         hints.innerHTML = `
             <span class="game-hint-chip"><i class="fa-regular fa-calendar"></i> ${game.year}</span>
-            <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${getPlatformHint(game)}</span>
+            <span class="game-hint-chip vg-platform-chip" data-side="${side}"><i class="fa-solid fa-gamepad"></i> ${translatePlatformLabel(getPlatformHint(game))}</span>
         `;
 
         const revealWrap = document.createElement('div');
@@ -679,10 +735,16 @@ function handleGuess(side) {
             stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
             saveStats(stats);
 
-            resultTitle.textContent = 'CORRECT! ✓';
+            resultTitle.textContent = i18nT('vg.resultCorrect', 'CORRECT! ✓');
             resultTitle.style.color = '';
             resultTitle.className = 'result-title correct-text';
-            resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatCopies(picked.unitsSold)}) vs <strong>${other.title}</strong> (${formatCopies(other.unitsSold)}).`;
+            resultDetail.innerHTML = i18nT('vg.detailCorrect', '<strong>{picked}</strong> ({pickedSales}) vs <strong>{other}</strong> ({otherSales}).', {
+                picked: picked.title,
+                pickedSales: formatCopies(picked.unitsSold),
+                other: other.title,
+                otherSales: formatCopies(other.unitsSold)
+            });
+            lastResultSpec = { type: 'roundCorrect', picked, other };
             Sound.correct();
         } else {
             pickedCard.classList.add('wrong');
@@ -691,17 +753,23 @@ function handleGuess(side) {
             streak = 0;
             totalWrong++;
 
-            resultTitle.textContent = 'WRONG! ✗';
+            resultTitle.textContent = i18nT('vg.resultWrong', 'WRONG! ✗');
             resultTitle.className = 'result-title';
             resultTitle.style.color = 'var(--secondary-red)';
-            resultDetail.innerHTML = `<strong>${other.title}</strong> sold more: <strong>${formatCopies(other.unitsSold)}</strong> vs <strong>${formatCopies(picked.unitsSold)}</strong> for ${picked.title}.`;
+            resultDetail.innerHTML = i18nT('vg.detailWrong', '<strong>{other}</strong> sold more: <strong>{otherSales}</strong> vs <strong>{pickedSales}</strong> for {picked}.', {
+                other: other.title,
+                otherSales: formatCopies(other.unitsSold),
+                pickedSales: formatCopies(picked.unitsSold),
+                picked: picked.title
+            });
+            lastResultSpec = { type: 'roundWrong', picked, other };
             Sound.wrong();
 
             if (gameMode === 'endless') {
                 gameActive = false;
                 recordRunStats(false);
-                btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
-                toastEl.textContent = `Survival run ended! Final streak: ${score}`;
+                setBtnNextLabel('fa-solid fa-rotate-right', 'vg.playAgain', 'PLAY AGAIN');
+                setToast('vg.survivalEnded', 'Survival run ended! Final streak: {score}', { score });
             }
         }
 
@@ -774,21 +842,52 @@ btnNext.addEventListener('click', () => {
     loadNextRound();
 });
 
+function renderResultFromSpec() {
+    if (!lastResultSpec) return;
+    if (lastResultSpec.type === 'roundCorrect') {
+        const { picked, other } = lastResultSpec;
+        resultTitle.textContent = i18nT('vg.resultCorrect', 'CORRECT! ✓');
+        resultDetail.innerHTML = i18nT('vg.detailCorrect', '<strong>{picked}</strong> ({pickedSales}) vs <strong>{other}</strong> ({otherSales}).', {
+            picked: picked.title,
+            pickedSales: formatCopies(picked.unitsSold),
+            other: other.title,
+            otherSales: formatCopies(other.unitsSold)
+        });
+    } else if (lastResultSpec.type === 'roundWrong') {
+        const { picked, other } = lastResultSpec;
+        resultTitle.textContent = i18nT('vg.resultWrong', 'WRONG! ✗');
+        resultDetail.innerHTML = i18nT('vg.detailWrong', '<strong>{other}</strong> sold more: <strong>{otherSales}</strong> vs <strong>{pickedSales}</strong> for {picked}.', {
+            other: other.title,
+            otherSales: formatCopies(other.unitsSold),
+            pickedSales: formatCopies(picked.unitsSold),
+            picked: picked.title
+        });
+    } else if (lastResultSpec.type === 'endGame') {
+        const { won, score: s, totalCorrect: tc, totalWrong: tw, bestStreak: bs } = lastResultSpec;
+        resultTitle.textContent = won
+            ? i18nT('vg.endVictory', 'SHOWDOWN VICTORY!')
+            : i18nT('vg.endComplete', 'GAME COMPLETE!');
+        resultDetail.innerHTML = i18nT('vg.endDetail', '<div><strong>Final Score:</strong> {score} / {total}</div><div><strong>Correct:</strong> {correct} &nbsp;|&nbsp; <strong>Wrong:</strong> {wrong}</div><div><strong>Best Streak:</strong> {bestStreak}</div>', {
+            score: s,
+            total: ROUNDS_PER_GAME,
+            correct: tc,
+            wrong: tw,
+            bestStreak: bs
+        });
+    }
+}
+
 function endGame() {
     const won = score >= 7;
     recordRunStats(won);
-    resultTitle.textContent = won ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
+    lastResultSpec = { type: 'endGame', won, score, totalCorrect, totalWrong, bestStreak };
+    renderResultFromSpec();
     resultTitle.style.color = '';
     resultTitle.className = 'result-title overall-text';
-    resultDetail.innerHTML = `
-        <div><strong>Final Score:</strong> ${score} / ${ROUNDS_PER_GAME}</div>
-        <div><strong>Correct:</strong> ${totalCorrect} &nbsp;|&nbsp; <strong>Wrong:</strong> ${totalWrong}</div>
-        <div><strong>Best Streak:</strong> ${bestStreak}</div>
-    `;
 
-    btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
+    setBtnNextLabel('fa-solid fa-rotate-right', 'vg.playAgain', 'PLAY AGAIN');
     btnNext.disabled = false;
-    toastEl.textContent = 'Great job! Tap PLAY AGAIN (or press Enter) to start a new game.';
+    setToast('vg.endToast', 'Great job! Tap PLAY AGAIN (or press Enter) to start a new game.');
 
     if (won) {
         Sound.win();
@@ -855,13 +954,13 @@ statsBtn.addEventListener('click', () => {
 statsClose.addEventListener('click', () => statsModal.classList.remove('active'));
 statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('active'); });
 resetStatsBtn.addEventListener('click', () => {
-    if (confirm('Reset all Video Game Showdown stats?')) {
+    if (confirm(i18nT('vg.resetConfirm', 'Reset all Video Game Showdown stats?'))) {
         stats = defaultStats();
         bestStreak = 0;
         saveStats(stats);
         updateHud();
         renderStatsModal();
-        toastEl.textContent = 'Stats reset!';
+        setToast('vg.resetDone', 'Stats reset!');
     }
 });
 
@@ -889,6 +988,38 @@ document.addEventListener('keydown', (e) => {
         btnNext.click();
     }
 });
+
+// --- Language Change Re-render ---
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        updateHud();
+        if (btnNext.dataset.labelKey) {
+            btnNext.innerHTML = `<i class="${btnNext.dataset.iconClass}"></i> ${i18nT(btnNext.dataset.labelKey, btnNext.dataset.labelFallback)}`;
+        }
+        if (lastToastSpec) {
+            toastEl.textContent = i18nT(lastToastSpec.key, lastToastSpec.fallback, lastToastSpec.params);
+        }
+        document.querySelectorAll('.pick-tag').forEach(el => {
+            el.textContent = i18nT('vg.yourPick', 'Your Pick');
+        });
+        if (currentPair) {
+            ['a', 'b'].forEach(side => {
+                const game = side === 'a' ? currentPair.a : currentPair.b;
+                const platEl = document.querySelector(`.vg-platform-chip[data-side="${side}"]`);
+                if (platEl) {
+                    platEl.innerHTML = `<i class="fa-solid fa-gamepad"></i> ${translatePlatformLabel(getPlatformHint(game))}`;
+                }
+                const badge = document.getElementById(`sales-${side}`);
+                if (badge && answeredThisRound && !isRevealing) {
+                    badge.textContent = formatCopies(game.unitsSold);
+                } else if (badge && !answeredThisRound) {
+                    badge.textContent = formatCopies(0);
+                }
+            });
+        }
+        renderResultFromSpec();
+    });
+}
 
 // Start game
 updateHud();

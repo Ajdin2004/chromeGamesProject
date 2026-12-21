@@ -1,4 +1,11 @@
 (function () {
+    function t(key, fallback) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     function getCssValue(name) {
         return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     }
@@ -130,17 +137,18 @@
             button.parentNode.insertBefore(control, button);
             control.appendChild(button);
         }
-        control.setAttribute('data-menu-label', 'Music');
+        control.setAttribute('data-menu-label', t('atelier.music', 'Music'));
+        button.setAttribute('data-menu-label', t('atelier.music', 'Music'));
 
         var popout = control.querySelector('.music-volume-popout');
         if (!popout) {
             popout = document.createElement('div');
             popout.className = 'music-volume-popout';
             popout.setAttribute('role', 'group');
-            popout.setAttribute('aria-label', 'Background music volume');
+            popout.setAttribute('aria-label', t('atelier.bgMusicVolume', 'Background music volume'));
 
             var label = document.createElement('label');
-            label.textContent = 'Music volume';
+            label.textContent = t('atelier.musicVolume', 'Music volume');
             var output = document.createElement('output');
             output.className = 'music-volume-value';
             var slider = document.createElement('input');
@@ -148,7 +156,7 @@
             slider.min = '0';
             slider.max = '100';
             slider.step = '1';
-            slider.setAttribute('aria-label', 'Music volume');
+            slider.setAttribute('aria-label', t('atelier.musicVolume', 'Music volume'));
             output.htmlFor = slider.id = options.key + '-music-volume-slider';
             label.htmlFor = slider.id;
             output.id = options.key + '-music-volume-value';
@@ -160,6 +168,7 @@
 
         var sliderElement = popout.querySelector('input[type="range"]');
         var outputElement = popout.querySelector('output');
+        var labelElement = popout.querySelector('label');
         if (!sliderElement) {
             console.error('Music volume popout is missing its slider.');
             return;
@@ -167,7 +176,7 @@
         sliderElement.min = '0';
         sliderElement.max = '100';
         sliderElement.step = '1';
-        sliderElement.setAttribute('aria-label', 'Music volume');
+        sliderElement.setAttribute('aria-label', t('atelier.musicVolume', 'Music volume'));
 
         function updateVolume() {
             if (window.CG && window.CG.audio && typeof window.CG.audio.registerMedia === 'function') {
@@ -178,13 +187,27 @@
         }
 
         function updateButton() {
+            var musicLabel = t('atelier.music', 'Music');
+            var actionLabel = enabled
+                ? t('atelier.musicPause', 'Pause music')
+                : t('atelier.musicPlay', 'Play music');
+            control.setAttribute('data-menu-label', musicLabel);
+            button.setAttribute('data-menu-label', musicLabel);
             button.classList.toggle('playing', enabled);
             button.setAttribute('aria-pressed', String(enabled));
-            button.setAttribute('aria-label', enabled ? 'Pause music' : 'Play music');
-            button.title = enabled ? 'Pause music' : 'Play music';
+            button.setAttribute('aria-label', actionLabel);
+            button.title = actionLabel;
             button.innerHTML = enabled
                 ? '<i class="fa-solid fa-volume-high"></i>'
                 : '<i class="fa-solid fa-volume-xmark"></i>';
+        }
+
+        function syncMusicI18n() {
+            var volLabel = t('atelier.musicVolume', 'Music volume');
+            popout.setAttribute('aria-label', t('atelier.bgMusicVolume', 'Background music volume'));
+            if (labelElement) labelElement.textContent = volLabel;
+            sliderElement.setAttribute('aria-label', volLabel);
+            updateButton();
         }
 
         function clearUnlockHandler() {
@@ -261,7 +284,10 @@
         });
 
         updateVolume();
-        updateButton();
+        syncMusicI18n();
+        if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+            window.CGI18n.onLangChange(syncMusicI18n);
+        }
         button.addEventListener('click', function () {
             setEnabled(!enabled);
         });

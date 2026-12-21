@@ -14,6 +14,13 @@
     const pauseRingsEl = document.getElementById('pauseRings');
     const pauseMedalEl = document.getElementById('pauseMedal');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     const LOGICAL_W = 400;
     const LOGICAL_H = 600;
     const GROUND_H = 44;
@@ -193,11 +200,11 @@
     }
 
     function getMedal(val) {
-        if (val >= 80) return { name: 'Platinum', color: '#38bdf8' };
-        if (val >= 50) return { name: 'Gold', color: '#facc15' };
-        if (val >= 25) return { name: 'Silver', color: '#cbd5e1' };
-        if (val >= 10) return { name: 'Bronze', color: '#d97706' };
-        return { name: 'None', color: theme.inkMuted };
+        if (val >= 80) return { id: 'platinum', name: i18nT('flappy.medal.platinum', 'Platinum'), color: '#38bdf8' };
+        if (val >= 50) return { id: 'gold', name: i18nT('flappy.medal.gold', 'Gold'), color: '#facc15' };
+        if (val >= 25) return { id: 'silver', name: i18nT('flappy.medal.silver', 'Silver'), color: '#cbd5e1' };
+        if (val >= 10) return { id: 'bronze', name: i18nT('flappy.medal.bronze', 'Bronze'), color: '#d97706' };
+        return { id: 'none', name: i18nT('flappy.medal.none', 'None'), color: theme.inkMuted };
     }
 
     function updateHud() {
@@ -272,6 +279,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-i18n-aria', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.howToPlay');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -447,7 +466,7 @@
                     ringsCollected++;
                     addScore(ringBonus);
                     emitParticles(ringX, p.gapY, pal.ring, 14, 1.2);
-                    addPopup(ringX, p.gapY - 12, `+${ringBonus} RING!`, pal.ring);
+                    addPopup(ringX, p.gapY - 12, i18nT('flappy.ringPopup', '+{pts} RING!', { pts: ringBonus }), pal.ring);
                     if (window.CG) window.CG.sfx('powerup');
                 }
             }
@@ -459,7 +478,7 @@
                 if ((topDist >= 0 && topDist < 8) || (botDist >= 0 && botDist < 8)) {
                     p.grazed = true;
                     addScore(1);
-                    addPopup(bird.x, bird.y - 22, '+1 GRAZE!', theme.accent);
+                    addPopup(bird.x, bird.y - 22, i18nT('flappy.grazePopup', '+1 GRAZE!'), theme.accent);
                     if (window.CG) window.CG.sfx('pop');
                 }
             }
@@ -617,6 +636,7 @@
 
     function drawUI(pal) {
         ctx.textAlign = 'center';
+        const maxFullW = LOGICAL_W - 32;
         if (gameState === STATE_PLAYING) {
             ctx.font = '800 44px "JetBrains Mono", monospace';
             ctx.fillStyle = pal.scoreShadow;
@@ -629,15 +649,15 @@
 
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 34px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('FLAPPY BIRD', LOGICAL_W / 2, 220);
+            ctx.fillText('FLAPPY BIRD', LOGICAL_W / 2, 220, maxFullW);
 
             ctx.font = '600 16px Inter, sans-serif';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText('Tap or Press Space to Flap', LOGICAL_W / 2, 272);
+            ctx.fillText(i18nT('flappy.startPrompt', 'Tap or Press Space to Flap'), LOGICAL_W / 2, 272, maxFullW);
 
             ctx.font = '600 13px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.accent;
-            ctx.fillText('Fly through Golden Rings for Bonus!', LOGICAL_W / 2, 304);
+            ctx.fillText(i18nT('flappy.startSub', 'Fly through Golden Rings for Bonus!'), LOGICAL_W / 2, 304, maxFullW);
         } else if (gameState === STATE_GAMEOVER) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
@@ -650,9 +670,10 @@
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = 290;
             ctx.fillStyle = pal.danger;
             ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('GAME OVER', LOGICAL_W / 2, 200);
+            ctx.fillText(i18nT('arcade.gameOverCaps', 'GAME OVER'), LOGICAL_W / 2, 200, maxCardW);
 
             const medal = getMedal(score);
             ctx.beginPath();
@@ -663,27 +684,28 @@
             ctx.lineWidth = 2;
             ctx.stroke();
             ctx.fillStyle = '#0f172a';
-            ctx.font = '800 11px "JetBrains Mono", monospace';
-            ctx.fillText(medal.name === 'None' ? '—' : medal.name.toUpperCase(), 106, 268);
+            const medalLabel = medal.id === 'none' ? '—' : medal.name.toUpperCase();
+            ctx.font = medalLabel.length > 6 ? '800 8.5px "JetBrains Mono", monospace' : '800 10px "JetBrains Mono", monospace';
+            ctx.fillText(medalLabel, 106, 267, 40);
 
             ctx.textAlign = 'left';
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 12px "JetBrains Mono", monospace';
-            ctx.fillText('SCORE', 152, 244);
-            ctx.fillText('BEST', 248, 244);
+            ctx.fillText(i18nT('arcade.scoreCaps', 'SCORE'), 152, 244, 88);
+            ctx.fillText(i18nT('arcade.bestCaps', 'BEST'), 248, 244, 88);
             ctx.fillStyle = pal.textMain;
             ctx.font = '800 24px "JetBrains Mono", monospace';
-            ctx.fillText(String(score), 152, 272);
-            ctx.fillText(String(highScore), 248, 272);
+            ctx.fillText(String(score), 152, 272, 88);
+            ctx.fillText(String(highScore), 248, 272, 88);
 
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 13px Inter, sans-serif';
-            ctx.fillText(`Rings Collected: ${ringsCollected}`, LOGICAL_W / 2, 318);
+            ctx.fillText(i18nT('flappy.ringsCollected', 'Rings Collected: {n}', { n: ringsCollected }), LOGICAL_W / 2, 318, maxCardW);
 
             ctx.fillStyle = theme.accent;
             ctx.font = '700 14px Inter, sans-serif';
-            ctx.fillText('Tap or Press Space to Restart', LOGICAL_W / 2, 372);
+            ctx.fillText(i18nT('flappy.restartPrompt', 'Tap or Press Space to Restart'), LOGICAL_W / 2, 372, maxCardW);
         }
     }
 
@@ -866,6 +888,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { updateHud(); });
+    }
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
     resizeCanvas();

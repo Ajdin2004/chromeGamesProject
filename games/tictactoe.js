@@ -15,36 +15,48 @@ const WIN_LINES = [
 
 const PUZZLES = [
     {
+        key: 'ttt.puzzle.0',
         name: "Win in 1 - Top Row Finish",
         board: [X, X, EMPTY, O, O, EMPTY, EMPTY, EMPTY, EMPTY],
         solution: 2,
         player: X
     },
     {
+        key: 'ttt.puzzle.1',
         name: "Win in 1 - Diagonal Finish",
         board: [X, O, EMPTY, EMPTY, X, O, EMPTY, EMPTY, EMPTY],
         solution: 8,
         player: X
     },
     {
+        key: 'ttt.puzzle.2',
         name: "Win in 1 - Middle Column",
         board: [O, X, EMPTY, EMPTY, X, O, EMPTY, EMPTY, EMPTY],
         solution: 7,
         player: X
     },
     {
+        key: 'ttt.puzzle.3',
         name: "Win in 1 - Bottom Row",
         board: [EMPTY, O, EMPTY, O, X, EMPTY, X, EMPTY, EMPTY],
         solution: 5,
         player: X
     },
     {
+        key: 'ttt.puzzle.4',
         name: "Win in 1 - Right Column",
         board: [O, EMPTY, X, EMPTY, O, X, EMPTY, EMPTY, EMPTY],
         solution: 8,
         player: X
     }
 ];
+
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    return fallback !== undefined ? fallback : key;
+}
 
 // --- Game State ---
 let board = Array(9).fill(EMPTY);
@@ -62,6 +74,7 @@ let oQueue = [];
 let currentPuzzleIdx = 0;
 let isAiThinking = false;
 let aiTimeoutId = null;
+let endResultKey = null; // null | 'draw' | 'you' | 'ai' | 'puzzleSolved' | 'puzzleWrong' | 'x' | 'o'
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
@@ -315,6 +328,7 @@ function initBoard(customBoard = null) {
     xQueue = [];
     oQueue = [];
     isAiThinking = false;
+    endResultKey = null;
     renderLog();
     renderBoard();
     updateStatus();
@@ -375,7 +389,7 @@ function makeMove(i, player) {
     if (gameMode === 'ai' && currentPlayer === O && !gameOver) {
         isAiThinking = true;
         updateActionButtons();
-        statusEl.textContent = "AI Thinking...";
+        statusEl.textContent = i18nT('ttt.turn.ai', 'AI Thinking...');
         aiTimeoutId = setTimeout(triggerAiMove, 320);
     }
 }
@@ -384,37 +398,37 @@ function handleGameEnd(winner) {
     const stats = loadStats();
 
     if (winner === null) {
-        statusEl.textContent = "Draw!";
+        endResultKey = 'draw';
         playSfx('click');
         stats.draws++;
     } else if (gameMode === 'ai') {
         if (winner === X) {
-            statusEl.textContent = "You Win!";
+            endResultKey = 'you';
             playSfx('win');
             stats.wins++;
             stats.winStreak++;
             if (stats.winStreak > stats.bestStreak) stats.bestStreak = stats.winStreak;
             spawnConfetti();
         } else {
-            statusEl.textContent = "AI Wins!";
+            endResultKey = 'ai';
             playSfx('fail');
             stats.losses++;
             stats.winStreak = 0;
         }
     } else if (gameMode === 'puzzle') {
         if (winner === X) {
-            statusEl.textContent = "Puzzle Solved!";
+            endResultKey = 'puzzleSolved';
             playSfx('win');
             stats.wins++;
             stats.winStreak++;
             if (stats.winStreak > stats.bestStreak) stats.bestStreak = stats.winStreak;
             spawnConfetti();
         } else {
-            statusEl.textContent = "Incorrect! Try Again.";
+            endResultKey = 'puzzleWrong';
             playSfx('fail');
         }
     } else {
-        statusEl.textContent = `${winner} Wins!`;
+        endResultKey = winner === X ? 'x' : 'o';
         playSfx('win');
         if (winner === X) {
             stats.wins++;
@@ -427,20 +441,36 @@ function handleGameEnd(winner) {
         spawnConfetti();
     }
 
+    updateStatus();
     saveStats(stats);
     updateScoreboard();
     autoSaveGame();
 }
 
 function updateStatus() {
-    if (gameOver) return;
+    if (gameOver) {
+        if (endResultKey === 'draw') statusEl.textContent = i18nT('ttt.win.draw', 'Draw!');
+        else if (endResultKey === 'you') statusEl.textContent = i18nT('ttt.win.you', 'You Win!');
+        else if (endResultKey === 'ai') statusEl.textContent = i18nT('ttt.win.ai', 'AI Wins!');
+        else if (endResultKey === 'puzzleSolved') statusEl.textContent = i18nT('ttt.win.puzzleSolved', 'Puzzle Solved!');
+        else if (endResultKey === 'puzzleWrong') statusEl.textContent = i18nT('ttt.win.puzzleWrong', 'Incorrect! Try Again.');
+        else if (endResultKey === 'x') statusEl.textContent = i18nT('ttt.win.x', 'X Wins!');
+        else if (endResultKey === 'o') statusEl.textContent = i18nT('ttt.win.o', 'O Wins!');
+        return;
+    }
 
     if (gameMode === 'ai') {
-        statusEl.textContent = currentPlayer === X ? "Your Turn (X)" : "AI Thinking...";
+        statusEl.textContent = currentPlayer === X
+            ? i18nT('ttt.turn.your', 'Your Turn (X)')
+            : i18nT('ttt.turn.ai', 'AI Thinking...');
     } else if (gameMode === 'puzzle') {
-        statusEl.textContent = currentPlayer === X ? "Find the Winning Move (X)" : "O's Turn";
+        statusEl.textContent = currentPlayer === X
+            ? i18nT('ttt.turn.puzzle', 'Find the Winning Move (X)')
+            : i18nT('ttt.turn.o', "O's Turn");
     } else {
-        statusEl.textContent = `${currentPlayer}'s Turn`;
+        statusEl.textContent = currentPlayer === X
+            ? i18nT('ttt.turn.x', "X's Turn")
+            : i18nT('ttt.turn.o', "O's Turn");
     }
 }
 
@@ -655,7 +685,7 @@ function showHint() {
         renderBoard();
         const row = Math.floor(best / 3) + 1;
         const col = (best % 3) + 1;
-        showToast(`Hint: Row ${row}, Col ${col}`, 'fa-lightbulb');
+        showToast(i18nT('ttt.hintToast', 'Hint: Row {row}, Col {col}', { row, col }), 'fa-lightbulb');
     }
 }
 
@@ -682,12 +712,12 @@ function autoSaveGame() {
 
 function manualSaveGame() {
     if (gameMode === 'puzzle') {
-        showToast("Saving unavailable in Puzzle Mode", 'fa-circle-info');
+        showToast(i18nT('ttt.toastSavePuzzle', 'Saving unavailable in Puzzle Mode'), 'fa-circle-info');
         return;
     }
     autoSaveGame();
     playSfx('click');
-    showToast("Game Saved!", 'fa-floppy-disk');
+    showToast(i18nT('ttt.toastSaved', 'Game Saved!'), 'fa-floppy-disk');
 }
 
 function syncModeUI() {
@@ -699,14 +729,16 @@ function syncModeUI() {
     variantBar.style.display = gameMode === 'puzzle' ? 'none' : 'flex';
     btnVarClassic.classList.toggle('active', variant === 'classic');
     btnVarInfinite.classList.toggle('active', variant === 'infinite');
-    variantNote.textContent = variant === 'infinite' ? 'Max 3 marks each (oldest fades)' : 'Standard 3×3';
+    variantNote.textContent = variant === 'infinite'
+        ? i18nT('ttt.noteInfinite', 'Max 3 marks each (oldest fades)')
+        : i18nT('ttt.noteClassic', 'Standard 3×3');
 }
 
 function loadSavedGame() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.board) {
-        showToast("No saved game found!", 'fa-circle-exclamation');
+        showToast(i18nT('ttt.toastNoSave', 'No saved game found!'), 'fa-circle-exclamation');
         return;
     }
 
@@ -728,6 +760,13 @@ function loadSavedGame() {
     undoStack = [];
     hintCell = null;
     isAiThinking = false;
+    endResultKey = null;
+    if (gameOver) {
+        const res = checkWinner(board);
+        if (!res) endResultKey = 'draw';
+        else if (gameMode === 'ai') endResultKey = res.winner === X ? 'you' : 'ai';
+        else endResultKey = res.winner === X ? 'x' : 'o';
+    }
 
     diffSlider.value = aiDifficulty;
     diffVal.textContent = aiDifficulty;
@@ -738,16 +777,16 @@ function loadSavedGame() {
     updateStatus();
     updateActionButtons();
     playSfx('click');
-    showToast("Saved game loaded!", 'fa-folder-open');
+    showToast(i18nT('ttt.toastLoaded', 'Saved game loaded!'), 'fa-folder-open');
 }
 
 // --- Puzzle Mode ---
 function loadPuzzle(idx) {
     const puzzle = PUZZLES[idx];
-    puzzleDesc.textContent = puzzle.name;
+    puzzleDesc.textContent = i18nT(puzzle.key, puzzle.name);
     initBoard(puzzle.board);
     currentPlayer = puzzle.player;
-    statusEl.textContent = "Find the Winning Move (X)";
+    updateStatus();
 }
 
 // --- Event Listeners ---
@@ -815,7 +854,7 @@ document.getElementById('btn-reset-stats').addEventListener('click', () => {
     playSfx('click');
     saveStats({ wins: 0, losses: 0, draws: 0, winStreak: 0, bestStreak: 0 });
     updateScoreboard();
-    showToast("Tic-Tac-Toe stats reset", 'fa-rotate-right');
+    showToast(i18nT('ttt.toastStatsReset', 'Tic-Tac-Toe stats reset'), 'fa-rotate-right');
 });
 document.getElementById('btn-close-help').addEventListener('click', () => {
     playSfx('click');
@@ -871,6 +910,31 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
                 }
             }
         ]
+    });
+    const tttBtnMap = [
+        ['btn-save', 'ttt.btnSaveTitle', 'ttt.btnSaveTitle'],
+        ['btn-load', 'ttt.btnLoadTitle', 'ttt.btnLoadTitle'],
+        ['btn-stats', 'arcade.stats', 'mobile.stats'],
+        ['btn-help', 'arcade.help', 'arcade.help']
+    ];
+    tttBtnMap.forEach(([id, titleKey, amKey]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.setAttribute('data-i18n-title', titleKey);
+        el.setAttribute('data-i18n-aria', titleKey);
+        el.setAttribute('data-am-label-i18n', amKey);
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(el);
+    });
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncModeUI();
+        updateStatus();
+        if (gameMode === 'puzzle') {
+            const p = PUZZLES[currentPuzzleIdx];
+            if (p) puzzleDesc.textContent = i18nT(p.key, p.name);
+        }
     });
 }
 

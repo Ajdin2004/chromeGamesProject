@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/pong.svg">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-1.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -190,42 +193,42 @@
     <link rel="stylesheet" href="arcade-mobile.css">
 </head>
 <body>
-    <div id="orientation-warning" role="dialog" aria-label="Landscape recommended">
+    <div id="orientation-warning" role="dialog" aria-label="Landscape recommended" data-i18n-aria="pong.orientAria">
         <div class="cg-card" style="max-width: 340px; text-align: center;">
-            <div class="cg-card-title">Rotate for Best Arena</div>
-            <div class="cg-card-sub">Pong plays widest in landscape mode, or continue in portrait with touch drag.</div>
+            <div class="cg-card-title" data-i18n="pong.orientTitle">Rotate for Best Arena</div>
+            <div class="cg-card-sub" data-i18n="pong.orientSub">Pong plays widest in landscape mode, or continue in portrait with touch drag.</div>
             <div class="cg-btn-row" style="justify-content: center;">
-                <button type="button" class="cg-btn-primary" id="dismissOrientBtn">Continue Portrait</button>
+                <button type="button" class="cg-btn-primary" id="dismissOrientBtn" data-i18n="pong.orientBtn">Continue Portrait</button>
             </div>
         </div>
     </div>
 
     <div class="cg-hud-tl">
         <div class="cg-hud-pill">
-            <span>Best <strong id="highDisplay">0</strong></span>
+            <span><span data-i18n="arcade.best">Best</span> <strong id="highDisplay">0</strong></span>
             <span>·</span>
-            <span>Streak <strong id="streakDisplay">0</strong></span>
+            <span><span data-i18n="arcade.streak">Streak</span> <strong id="streakDisplay">0</strong></span>
             <span class="rally-badge" id="rallyBadge">Rally x0</span>
         </div>
-        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode" data-i18n-aria="arcade.gameMode" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
             <button type="button" class="cg-mini-seg-btn mode-btn active" data-mode="ai">1P</button>
             <button type="button" class="cg-mini-seg-btn mode-btn" data-mode="pvp">2P</button>
         </div>
-        <div class="cg-hud-pill compact-seg" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
-            <select class="cg-hud-select" id="ai-diff" aria-label="AI Difficulty">
-                <option value="easy">AI: Easy</option>
-                <option value="medium" selected>AI: Med</option>
-                <option value="hard">AI: Hard</option>
-                <option value="impossible">AI: Max</option>
+        <div class="cg-hud-pill compact-seg" id="ai-difficulty-box" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
+            <select class="cg-hud-select" id="ai-diff" aria-label="AI Difficulty" data-i18n-aria="pong.aiDiffAria">
+                <option value="easy" data-i18n="pong.aiEasy">AI: Easy</option>
+                <option value="medium" selected data-i18n="pong.aiMed">AI: Med</option>
+                <option value="hard" data-i18n="pong.aiHard">AI: Hard</option>
+                <option value="impossible" data-i18n="pong.aiMax">AI: Max</option>
             </select>
         </div>
-        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Match Settings">
-            <select class="cg-hud-select" id="score-limit" aria-label="Target Score">
-                <option value="3">To 3</option>
-                <option value="5" selected>To 5</option>
-                <option value="10">To 10</option>
+        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Match Settings" data-mobile-drawer-i18n="mobile.section.matchSettings">
+            <select class="cg-hud-select" id="score-limit" aria-label="Target Score" data-i18n-aria="pong.targetScoreAria">
+                <option value="3" data-i18n="pong.to3">To 3</option>
+                <option value="5" selected data-i18n="pong.to5">To 5</option>
+                <option value="10" data-i18n="pong.to10">To 10</option>
             </select>
-            <button type="button" class="cg-mini-seg-btn active" id="orbsToggleBtn" title="Toggle Power-Up Orbs">Orbs</button>
+            <button type="button" class="cg-mini-seg-btn active" id="orbsToggleBtn" title="Toggle Power-Up Orbs" data-i18n="pong.orbs" data-i18n-title="pong.orbsTitle">Orbs</button>
         </div>
     </div>
 
@@ -237,33 +240,33 @@
 
     <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="pauseTitle">Match Paused</div>
+            <div class="cg-card-title" id="pauseTitle" data-i18n="pong.pauseTitle">Match Paused</div>
             <div class="cg-card-sub" id="pauseModeLabel">1 Player vs AI</div>
             <div class="cg-stat-grid">
-                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0 - 0</strong></div>
-                <div class="cg-stat-box"><span>Best AI Score</span><strong id="pauseBest">0</strong></div>
-                <div class="cg-stat-box"><span>Best Rally</span><strong id="pauseRally">0</strong></div>
-                <div class="cg-stat-box"><span>AI Win Streak</span><strong id="pauseStreak">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="arcade.score">Score</span><strong id="pauseScore">0 - 0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="pong.bestAiScore">Best AI Score</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="pong.bestRally">Best Rally</span><strong id="pauseRally">0</strong></div>
+                <div class="cg-stat-box"><span data-i18n="pong.aiWinStreak">AI Win Streak</span><strong id="pauseStreak">0</strong></div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
-                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart Match</button>
+                <button type="button" class="cg-btn-primary" id="resumeBtn" data-i18n="arcade.resume">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn" data-i18n="pong.restartMatch">Restart Match</button>
             </div>
         </div>
     </div>
 
     <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="cg-card">
-            <div class="cg-card-title" id="helpTitle">How to Play Pong</div>
+            <div class="cg-card-title" id="helpTitle" data-i18n="pong.helpTitle">How to Play Pong</div>
             <div class="cg-help-list">
-                <div><strong>1P Controls:</strong> Move with <strong>W / S</strong>, <strong>Up / Down</strong> arrows, or drag anywhere on the left half of the court.</div>
-                <div><strong>2P Local:</strong> Left player uses <strong>W / S</strong> (or left touch); Right player uses <strong>Up / Down</strong> (or right touch).</div>
-                <div><strong>English & Spin:</strong> Moving your paddle on impact bends the ball angle and boosts speed!</div>
-                <div><strong>Power-Up Orbs:</strong> Hit glowing orbs mid-rally for <strong>Big Paddle</strong>, <strong>Multi-Ball</strong>, or <strong>Turbo Ball</strong>.</div>
-                <div><strong>Leaderboard:</strong> Winning points and matches in 1P vs AI mode builds your synced Hub High Score!</div>
+                <div data-i18n-html="pong.help1p"><strong>1P Controls:</strong> Move with <strong>W / S</strong>, <strong>Up / Down</strong> arrows, or drag anywhere on the left half of the court.</div>
+                <div data-i18n-html="pong.help2p"><strong>2P Local:</strong> Left player uses <strong>W / S</strong> (or left touch); Right player uses <strong>Up / Down</strong> (or right touch).</div>
+                <div data-i18n-html="pong.helpSpin"><strong>English & Spin:</strong> Moving your paddle on impact bends the ball angle and boosts speed!</div>
+                <div data-i18n-html="pong.helpOrbs"><strong>Power-Up Orbs:</strong> Hit glowing orbs mid-rally for <strong>Big Paddle</strong>, <strong>Multi-Ball</strong>, or <strong>Turbo Ball</strong>.</div>
+                <div data-i18n-html="pong.helpLeaderboard"><strong>Leaderboard:</strong> Winning points and matches in 1P vs AI mode builds your synced Hub High Score!</div>
             </div>
             <div class="cg-btn-row">
-                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn" data-i18n="arcade.gotIt">Got It</button>
             </div>
         </div>
     </div>

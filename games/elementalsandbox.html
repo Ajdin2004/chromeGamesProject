@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -94,6 +97,37 @@
         .brand-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
         .brand-caption { color: var(--mint); font: 0.57rem "DM Mono", monospace; letter-spacing: 0.09em; text-transform: uppercase; }
         .top-actions { display: flex; align-items: center; gap: 0.45rem; }
+        .top-actions .cg-lang-switcher,
+        .mobile-drawer .cg-lang-switcher {
+            height: 40px;
+            background: #243740;
+            border: 1px solid #4a6067;
+            border-radius: 5px;
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.23);
+            font-family: "DM Mono", monospace;
+        }
+        .top-actions .cg-lang-switcher .cg-lang-btn,
+        .mobile-drawer .cg-lang-switcher .cg-lang-btn {
+            color: var(--muted);
+            font-size: 0.72rem;
+            min-width: 30px;
+        }
+        .top-actions .cg-lang-switcher .cg-lang-btn:hover,
+        .mobile-drawer .cg-lang-switcher .cg-lang-btn:hover {
+            color: var(--text);
+        }
+        .top-actions .cg-lang-switcher .cg-lang-btn.active,
+        .mobile-drawer .cg-lang-switcher .cg-lang-btn.active {
+            background: var(--mint);
+            color: var(--ink);
+        }
+        .mobile-drawer .cg-lang-switcher {
+            width: 100%;
+            height: 42px;
+        }
+        .mobile-drawer .cg-lang-switcher .cg-lang-btn {
+            flex: 1;
+        }
         .icon-button, .hud-chip {
             display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 0.55rem;
             padding: 0.48rem 0.7rem; border: 1px solid #4a6067; border-radius: 5px;
@@ -124,7 +158,7 @@
             font-size: 0.76rem; text-align: left; pointer-events: none;
         }
         .status-toast::before {
-            content: "FIELD NOTE"; display: inline-block; margin-right: 0.55rem;
+            content: attr(data-prefix); display: inline-block; margin-right: 0.55rem;
             color: var(--mint); font: 0.58rem "DM Mono", monospace; letter-spacing: 0.09em;
         }
         .control-dock {
@@ -156,7 +190,7 @@
         }
         .material-btn {
             position: relative; display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
-            width: 52px; min-height: 51px; padding: 0.28rem 0.2rem; border: 1px solid #40565e; border-radius: 4px;
+            min-width: 52px; min-height: 51px; padding: 0.28rem 0.36rem; border: 1px solid #40565e; border-radius: 4px;
             background: #1d3039; color: var(--text); cursor: pointer;
             font-size: 0.62rem; font-weight: 700; white-space: nowrap;
             line-height: 1.05;
@@ -269,7 +303,7 @@
             .brush-control { gap: 0.22rem; font-size: 0.61rem; }
             .brush-control input { width: 56px; }
             .palette { gap: 0.32rem; margin-top: 0.3rem; }
-            .material-btn { width: 48px; min-height: 47px; padding: 0.24rem 0.15rem; font-size: 0.59rem; }
+            .material-btn { min-width: 48px; min-height: 47px; padding: 0.24rem 0.3rem; font-size: 0.59rem; }
             .material-btn .swatch { width: 15px; height: 15px; flex-basis: 15px; }
             .hotbar-heading { font-size: 0.49rem; }
             .status-toast { bottom: max(0.6rem, env(safe-area-inset-bottom)); font-size: 0.69rem; }
@@ -320,9 +354,9 @@
                 -webkit-overflow-scrolling: touch;
             }
             .material-btn {
-                width: 46px;
+                min-width: 46px;
                 min-height: 44px;
-                padding: 0.22rem 0.14rem;
+                padding: 0.22rem 0.28rem;
                 font-size: 0.58rem;
             }
             .material-btn .swatch {
@@ -519,8 +553,9 @@
                 gap: 0.22rem 0.4rem;
             }
             .material-btn {
-                width: 42px;
+                min-width: 42px;
                 min-height: 38px;
+                padding: 0.2rem 0.26rem;
                 font-size: 0.55rem;
             }
             .material-btn .swatch {
@@ -539,27 +574,27 @@
 </head>
 <body data-background="meadow">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="world" aria-label="Full-screen pixel sandbox. Draw with your selected material."></canvas>
+    <canvas id="world" aria-label="Full-screen pixel sandbox. Draw with your selected material." data-i18n-aria="elementalsandbox.aria.canvas"></canvas>
     <div class="vignette" aria-hidden="true"></div>
     <header class="topbar">
         <div class="brand">
             <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
-            <a class="brand-back" href="../index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Game hub</a>
+            <a class="brand-back" href="../index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-i18n="elementalsandbox.gameHub">Game hub</span></a>
             <span class="brand-title">Elemental Sandbox</span>
-            <span class="brand-caption">A little world of your own</span>
+            <span class="brand-caption" data-i18n="elementalsandbox.caption">A little world of your own</span>
         </div>
-        <section class="control-dock" aria-label="Sandbox controls">
+        <section class="control-dock" aria-label="Sandbox controls" data-i18n-aria="elementalsandbox.aria.controls">
             <div class="dock-tools">
                 <div class="tool-group">
                     <button class="tool-button" id="pause-button" type="button" aria-pressed="false" aria-label="Pause simulation">
                         <i class="fa-solid fa-pause" aria-hidden="true"></i><span class="tool-label">Pause</span>
                     </button>
-                    <button class="tool-button" id="clear-button" type="button" aria-label="Clear the world">
-                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="tool-label">Reset</span>
+                    <button class="tool-button" id="clear-button" type="button" aria-label="Clear the world" data-i18n-aria="elementalsandbox.aria.clear">
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="tool-label" data-i18n="elementalsandbox.reset">Reset</span>
                     </button>
                     <label class="speed-control" for="speed-select">
-                        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Speed</span>
-                        <select id="speed-select" aria-label="Simulation speed">
+                        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span data-i18n="elementalsandbox.speed">Speed</span>
+                        <select id="speed-select" aria-label="Simulation speed" data-i18n-aria="elementalsandbox.aria.speed">
                             <option value="0.25">0.25×</option>
                             <option value="0.5">0.5×</option>
                             <option value="1" selected>1×</option>
@@ -569,28 +604,28 @@
                     </label>
                 </div>
                 <label class="brush-control" for="brush-size">
-                    <i class="fa-solid fa-paintbrush" aria-hidden="true"></i><span>Brush</span>
+                    <i class="fa-solid fa-paintbrush" aria-hidden="true"></i><span data-i18n="elementalsandbox.brush">Brush</span>
                     <span id="brush-value">5</span>
-                    <input id="brush-size" type="range" min="1" max="13" step="2" value="5" aria-label="Brush size">
+                    <input id="brush-size" type="range" min="1" max="13" step="2" value="5" aria-label="Brush size" data-i18n-aria="elementalsandbox.aria.brush">
                 </label>
                 <label class="background-control" for="background-select">
-                    <i class="fa-solid fa-panorama" aria-hidden="true"></i><span>Scene</span>
-                    <select id="background-select" aria-label="Sandbox background">
-                        <option value="meadow">Meadow</option>
-                        <option value="ocean">Ocean</option>
-                        <option value="desert">Desert</option>
-                        <option value="aurora">Aurora</option>
+                    <i class="fa-solid fa-panorama" aria-hidden="true"></i><span data-i18n="elementalsandbox.scene">Scene</span>
+                    <select id="background-select" aria-label="Sandbox background" data-i18n-aria="elementalsandbox.aria.background">
+                        <option value="meadow" data-i18n="elementalsandbox.scene.meadow">Meadow</option>
+                        <option value="ocean" data-i18n="elementalsandbox.scene.ocean">Ocean</option>
+                        <option value="desert" data-i18n="elementalsandbox.scene.desert">Desert</option>
+                        <option value="aurora" data-i18n="elementalsandbox.scene.aurora">Aurora</option>
                     </select>
                 </label>
             </div>
-            <div class="hotbar-heading"><span>ELEMENT HOTBAR</span><span>CLICK TO EQUIP</span></div>
-            <div class="palette" id="palette" role="group" aria-label="Material palette"></div>
+            <div class="hotbar-heading"><span data-i18n="elementalsandbox.hotbarTitle">ELEMENT HOTBAR</span><span data-i18n="elementalsandbox.hotbarHint">CLICK TO EQUIP</span></div>
+            <div class="palette" id="palette" role="group" aria-label="Material palette" data-i18n-aria="elementalsandbox.aria.palette"></div>
         </section>
         <div class="top-actions" id="sandbox-top-actions">
-            <div class="hud-chip time-chip" id="time-chip" title="Local world time"><i class="fa-solid fa-sun" id="time-icon" aria-hidden="true"></i><span id="world-time">06:43</span></div>
-            <div class="hud-chip" id="particle-chip" title="Particles in your world"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="particle-count">0</span></div>
+            <div class="hud-chip time-chip" id="time-chip" title="Local world time" data-i18n-title="elementalsandbox.timeChipTitle"><i class="fa-solid fa-sun" id="time-icon" aria-hidden="true"></i><span id="world-time">06:43</span></div>
+            <div class="hud-chip" id="particle-chip" title="Particles in your world" data-i18n-title="elementalsandbox.particleChipTitle"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span id="particle-count">0</span></div>
             <button class="icon-button" id="progress-button" type="button" aria-haspopup="dialog" aria-controls="progress-dialog">
-                <i class="fa-solid fa-flask" aria-hidden="true"></i><span>Discoveries</span>
+                <i class="fa-solid fa-flask" aria-hidden="true"></i><span data-i18n="elementalsandbox.discoveries">Discoveries</span>
                 <span class="discovery-counter" id="discovery-badge">0</span>
             </button>
         </div>
@@ -599,68 +634,68 @@
         </button>
     </header>
     <div class="mobile-drawer-backdrop" id="sandbox-drawer-backdrop" aria-hidden="true"></div>
-    <div class="mobile-drawer" id="sandbox-mobile-drawer" role="dialog" aria-label="Sandbox Menu">
+    <div class="mobile-drawer" id="sandbox-mobile-drawer" role="dialog" aria-label="Sandbox Menu" data-i18n-aria="elementalsandbox.drawer.aria">
         <div class="mobile-drawer-head">
-            <strong>Sandbox Controls</strong>
-            <button class="mobile-drawer-close" id="sandbox-drawer-close" type="button" aria-label="Close menu">
+            <strong data-i18n="elementalsandbox.drawer.title">Sandbox Controls</strong>
+            <button class="mobile-drawer-close" id="sandbox-drawer-close" type="button" aria-label="Close menu" data-i18n-aria="mobile.closeMenu">
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </div>
         <div class="mobile-drawer-sec">
-            <span class="mobile-drawer-lbl">Simulation</span>
+            <span class="mobile-drawer-lbl" data-i18n="elementalsandbox.drawer.simulation">Simulation</span>
             <div class="mobile-drawer-row" id="sandbox-drawer-sim"></div>
             <div id="sandbox-drawer-sliders" style="display:flex;flex-direction:column;gap:0.42rem;"></div>
         </div>
         <div class="mobile-drawer-sec">
-            <span class="mobile-drawer-lbl">World &amp; Journal</span>
+            <span class="mobile-drawer-lbl" data-i18n="elementalsandbox.drawer.worldJournal">World &amp; Journal</span>
             <div class="mobile-drawer-stats" id="sandbox-drawer-stats"></div>
             <div id="sandbox-drawer-journal" style="display:flex;flex-direction:column;gap:0.42rem;"></div>
             <a class="icon-button drawer-hub-link" href="../index.html">
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back to Game Hub</span>
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span data-i18n="elementalsandbox.drawer.backToHub">Back to Game Hub</span>
             </a>
         </div>
     </div>
-    <p class="status-toast" id="status-message" aria-live="polite">Start with soil and water. Plant a seed in the mud.</p>
+    <p class="status-toast" id="status-message" aria-live="polite" data-prefix="FIELD NOTE" data-i18n-attr="data-prefix:elementalsandbox.fieldNote">Start with soil and water. Plant a seed in the mud.</p>
     <div class="achievement-stack" id="achievement-stack" aria-live="polite" aria-atomic="true"></div>
 
     <dialog id="progress-dialog" aria-labelledby="progress-title">
         <div class="drawer-content">
             <header class="drawer-head">
                 <div>
-                    <h1 id="progress-title">Field journal</h1>
-                    <p>Experiments unlock new materials for your palette.</p>
+                    <h1 id="progress-title" data-i18n="elementalsandbox.journal.title">Field journal</h1>
+                    <p data-i18n="elementalsandbox.journal.subtitle">Experiments unlock new materials for your palette.</p>
                 </div>
-                <button class="icon-button drawer-close" id="close-progress" type="button" aria-label="Close discoveries">
+                <button class="icon-button drawer-close" id="close-progress" type="button" aria-label="Close discoveries" data-i18n-aria="elementalsandbox.journal.close">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
-            <section class="progress-card" aria-label="Discovery progress">
+            <section class="progress-card" aria-label="Discovery progress" data-i18n-aria="elementalsandbox.aria.discoveryProgress">
                 <div class="progress-line">
                     <span class="rank-name" id="rank-name">Curious beginner</span>
-                    <span class="discovery-count" id="discovery-count">0 / 16 found</span>
+                    <span class="discovery-count" id="discovery-count">0 / 17 found</span>
                 </div>
-                <div class="progress-track" id="progress-track" role="progressbar" aria-label="Material discoveries" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0">
+                <div class="progress-track" id="progress-track" role="progressbar" aria-label="Material discoveries" data-i18n-aria="elementalsandbox.aria.materialDiscoveries" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0">
                     <div class="progress-fill" id="progress-fill"></div>
                 </div>
                 <div class="discovery-list" id="discovery-list"></div>
             </section>
-            <section class="journal-card" aria-label="Achievement progress">
+            <section class="journal-card" aria-label="Achievement progress" data-i18n-aria="elementalsandbox.aria.achievementProgress">
                 <div class="progress-line">
-                    <h2 class="journal-title"><i class="fa-solid fa-award" aria-hidden="true"></i> Achievements</h2>
-                    <span class="achievement-count" id="achievement-count">0 / 9</span>
+                    <h2 class="journal-title"><i class="fa-solid fa-award" aria-hidden="true"></i> <span data-i18n="elementalsandbox.journal.achievements">Achievements</span></h2>
+                    <span class="achievement-count" id="achievement-count">0 / 11</span>
                 </div>
                 <div class="achievement-list" id="achievement-list"></div>
             </section>
             <section class="journal-card">
-                <h2 class="journal-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Experiments to try</h2>
+                <h2 class="journal-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span data-i18n="elementalsandbox.journal.experiments">Experiments to try</span></h2>
                 <ul class="recipe-list">
-                    <li><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Let water touch soil to make mud. Drop a seed on the mud and give the tree room above it.</span></li>
-                    <li><i class="fa-solid fa-temperature-high" aria-hidden="true"></i><span>Warm sand, iron, stone, or mud beside a fire to change its form.</span></li>
-                    <li><i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Pour water over lava to cool it into obsidian.</span></li>
-                    <li><i class="fa-solid fa-fire" aria-hidden="true"></i><span>Warm wood to make charcoal, then watch flames consume charcoal and leaves into ash and smoke.</span></li>
-                    <li><i class="fa-solid fa-snowflake" aria-hidden="true"></i><span>Snow melts beside fire; snow touching water freezes it into ice. Ice melts when warmed.</span></li>
-                    <li><i class="fa-solid fa-leaf" aria-hidden="true"></i><span>Keep stone wet to grow moss, or plant a seed in mud and give the tree plenty of room.</span></li>
-                    <li><i class="fa-solid fa-flask" aria-hidden="true"></i><span>Acid slowly corrodes iron into rust and dissolves stone into dust. Oil floats on water and catches fire.</span></li>
+                    <li><i class="fa-solid fa-seedling" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.1">Let water touch soil to make mud. Drop a seed on the mud and give the tree room above it.</span></li>
+                    <li><i class="fa-solid fa-temperature-high" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.2">Warm sand, iron, stone, or mud beside a fire to change its form.</span></li>
+                    <li><i class="fa-solid fa-droplet" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.3">Pour water over lava to cool it into obsidian.</span></li>
+                    <li><i class="fa-solid fa-fire" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.4">Warm wood to make charcoal, then watch flames consume charcoal and leaves into ash and smoke.</span></li>
+                    <li><i class="fa-solid fa-snowflake" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.5">Snow melts beside fire; snow touching water freezes it into ice. Ice melts when warmed.</span></li>
+                    <li><i class="fa-solid fa-leaf" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.6">Keep stone wet to grow moss, or plant a seed in mud and give the tree plenty of room.</span></li>
+                    <li><i class="fa-solid fa-flask" aria-hidden="true"></i><span data-i18n="elementalsandbox.recipe.7">Acid slowly corrodes iron into rust and dissolves stone into dust. Oil floats on water and catches fire.</span></li>
                 </ul>
             </section>
         </div>

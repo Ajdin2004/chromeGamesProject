@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>PanoGuessr | Chromium Games</title>
+    <title data-i18n="pano.title">PanoGuessr | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/panoguessr.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="atelier-shared.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/geo-typing.bs.js"></script>
     <style>
         :root {
             --accent: #0ea5e9;
@@ -144,6 +147,19 @@
             transition: all 0.15s ease;
         }
         .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .hud-lang-slot, .panel-head-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-shrink: 0;
+        }
+        .hud-bar .cg-lang-switcher,
+        .panel-head-actions .cg-lang-switcher {
+            height: 32px;
+            background: var(--bg-2);
+            border-color: var(--line-soft);
+            box-shadow: none;
+        }
 
         /* ---- FLOATING GUESS MINIMAP ---- */
         .map-dock {
@@ -642,6 +658,14 @@
                 gap: 0.28rem;
             }
             .brand-badge span { display: none; }
+            .hud-bar .cg-lang-switcher {
+                height: 30px;
+            }
+            .hud-bar .cg-lang-switcher .cg-lang-btn {
+                min-width: 24px;
+                padding: 0 5px;
+                font-size: 0.66rem;
+            }
             .pnlm-controls-container {
                 top: calc(max(8px, env(safe-area-inset-top)) + 60px) !important;
                 left: max(10px, env(safe-area-inset-left)) !important;
@@ -709,8 +733,8 @@
     <!-- Top HUD -->
     <header class="hud-bar">
         <div class="hud-left">
-            <a href="../index.html" class="back-link" title="Back to Chromium Games">
-                <i class="fa-solid fa-arrow-left"></i> Hub
+            <a href="../index.html" class="back-link" title="Back to Chromium Games" data-i18n-title="shell.backToHubTitle" data-menu-label-i18n="shell.hub">
+                <i class="fa-solid fa-arrow-left"></i> <span data-i18n="shell.hub">Hub</span>
             </a>
             <div class="brand-badge">
                 <i class="fa-solid fa-earth-americas"></i>
@@ -718,11 +742,12 @@
             </div>
         </div>
         <div class="hud-right">
-            <div class="hud-stat"><span class="lbl">MODE</span> <span class="val" id="hud-mode">Daily 5</span></div>
-            <div class="hud-stat"><span class="lbl">ROUND</span> <span class="val" id="hud-round">1 / 5</span></div>
-            <div class="hud-stat accent"><span class="lbl">SCORE</span> <span class="val" id="hud-score">0</span></div>
-            <button id="open-lobby-btn" class="hud-btn" type="button" title="Change Mode or Territories">
-                <i class="fa-solid fa-sliders"></i> Territories
+            <div class="hud-stat"><span class="lbl" data-i18n="pano.hud.mode">MODE</span> <span class="val" id="hud-mode">Daily 5</span></div>
+            <div class="hud-stat"><span class="lbl" data-i18n="pano.hud.round">ROUND</span> <span class="val" id="hud-round">1 / 5</span></div>
+            <div class="hud-stat accent"><span class="lbl" data-i18n="pano.hud.score">SCORE</span> <span class="val" id="hud-score">0</span></div>
+            <div id="hud-lang-slot" class="hud-lang-slot"></div>
+            <button id="open-lobby-btn" class="hud-btn" type="button" title="Change Mode or Territories" data-i18n-title="pano.hud.territoriesTitle" data-menu-label-i18n="pano.territories">
+                <i class="fa-solid fa-sliders"></i> <span data-i18n="pano.territories">Territories</span>
             </button>
         </div>
     </header>
@@ -730,31 +755,31 @@
     <!-- Panorama load error fallback -->
     <div id="pano-error" class="pano-error">
         <i class="fa-solid fa-triangle-exclamation" style="color:var(--wrong-red)"></i>
-        <span>This 360° panorama couldn't load on your connection.</span>
-        <button id="skip-pano-btn" class="hud-btn" type="button">Swap Location</button>
+        <span data-i18n="pano.error.loadFailed">This 360° panorama couldn't load on your connection.</span>
+        <button id="skip-pano-btn" class="hud-btn" type="button" data-i18n="pano.error.swap">Swap Location</button>
     </div>
 
     <!-- Mobile Map Toggle Button -->
     <button id="mobile-map-toggle" class="mobile-map-toggle" type="button">
-        <i class="fa-solid fa-map-location-dot"></i> Open Map
+        <i class="fa-solid fa-map-location-dot"></i> <span data-i18n="pano.map.open">Open Map</span>
     </button>
 
     <!-- Floating Guess Minimap -->
-    <aside id="map-dock" class="map-dock hidden" aria-label="Guess Map">
+    <aside id="map-dock" class="map-dock hidden" aria-label="Guess Map" data-i18n-aria="pano.map.aria">
         <div class="map-dock-bar">
-            <span><i class="fa-solid fa-location-crosshairs"></i> Click map to drop your pin</span>
+            <span><i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="pano.map.prompt">Click map to drop your pin</span></span>
             <div class="map-dock-actions">
-                <button id="expand-map-btn" class="mini-icon-btn" type="button" title="Expand / Shrink Map">
+                <button id="expand-map-btn" class="mini-icon-btn" type="button" title="Expand / Shrink Map" data-i18n-title="pano.map.expandTitle" data-i18n-aria="pano.map.expandTitle">
                     <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
                 </button>
-                <button id="close-mobile-map-btn" class="mini-icon-btn" type="button" title="Minimize Map">
+                <button id="close-mobile-map-btn" class="mini-icon-btn" type="button" title="Minimize Map" data-i18n-title="pano.map.minimizeTitle" data-i18n-aria="pano.map.minimizeTitle">
                     <i class="fa-solid fa-chevron-down"></i>
                 </button>
             </div>
         </div>
         <div id="guess-map"></div>
         <div class="map-dock-foot">
-            <button id="submit-guess-btn" class="guess-btn" type="button" disabled>Place a pin on the map</button>
+            <button id="submit-guess-btn" class="guess-btn" type="button" disabled data-i18n="pano.map.placePin">Place a pin on the map</button>
         </div>
     </aside>
 
@@ -764,30 +789,33 @@
             <div class="panel-head">
                 <div>
                     <h1 class="panel-title"><i class="fa-solid fa-earth-americas"></i> PanoGuessr</h1>
-                    <p class="panel-sub">Look around real 360° panoramas, spot the clues, and pin where you are on Earth across 5 locations.</p>
+                    <p class="panel-sub" data-i18n="pano.lobby.sub">Look around real 360° panoramas, spot the clues, and pin where you are on Earth across 5 locations.</p>
                 </div>
-                <a href="../index.html" class="back-link"><i class="fa-solid fa-house"></i></a>
+                <div class="panel-head-actions">
+                    <div id="lobby-lang-slot" class="hud-lang-slot"></div>
+                    <a href="../index.html" class="back-link" title="Back to Chromium Games" data-i18n-title="shell.backToHubTitle" data-i18n-aria="shell.backToHub"><i class="fa-solid fa-house"></i></a>
+                </div>
             </div>
 
             <div class="section-lbl">
-                <span>Select Territories</span>
-                <span id="pool-count-lbl">Loading locations…</span>
+                <span data-i18n="pano.lobby.selectTerritories">Select Territories</span>
+                <span id="pool-count-lbl" data-i18n="pano.lobby.loadingLocations">Loading locations…</span>
             </div>
             <div id="territory-grid" class="territory-grid"></div>
 
             <div class="section-lbl">
-                <span>Choose Mode</span>
+                <span data-i18n="pano.lobby.chooseMode">Choose Mode</span>
                 <span id="best-score-lbl">Best: 0</span>
             </div>
             <div class="mode-row">
                 <button id="start-daily-btn" class="mode-btn primary" type="button">
-                    <span class="m-title"><i class="fa-solid fa-calendar-day"></i> Daily 5 Challenge</span>
-                    <span class="m-desc">Same 5 locations for everyone today in your selected territories.</span>
+                    <span class="m-title"><i class="fa-solid fa-calendar-day"></i> <span data-i18n="pano.mode.dailyTitle">Daily 5 Challenge</span></span>
+                    <span class="m-desc" data-i18n="pano.mode.dailyDesc">Same 5 locations for everyone today in your selected territories.</span>
                     <span id="daily-done-note" class="daily-status-note"></span>
                 </button>
                 <button id="start-free-btn" class="mode-btn" type="button">
-                    <span class="m-title"><i class="fa-solid fa-shuffle"></i> Free Play (5 Rounds)</span>
-                    <span class="m-desc">Fresh randomized 5-location run in your chosen territories.</span>
+                    <span class="m-title"><i class="fa-solid fa-shuffle"></i> <span data-i18n="pano.mode.freeTitle">Free Play (5 Rounds)</span></span>
+                    <span class="m-desc" data-i18n="pano.mode.freeDesc">Fresh randomized 5-location run in your chosen territories.</span>
                 </button>
             </div>
         </div>
@@ -798,22 +826,22 @@
         <div class="panel wide">
             <div class="panel-head">
                 <div>
-                    <h2 class="panel-title" id="result-title"><i class="fa-solid fa-flag-checkered"></i> Round 1 Result</h2>
-                    <p class="panel-sub" id="result-sub">Let's see how close your pin landed.</p>
+                    <h2 class="panel-title" id="result-title"><i class="fa-solid fa-flag-checkered"></i> <span data-i18n="pano.result.defaultTitle">Round 1 Result</span></h2>
+                    <p class="panel-sub" id="result-sub" data-i18n="pano.result.defaultSub">Let's see how close your pin landed.</p>
                 </div>
             </div>
             <div id="result-map" class="result-map-box"></div>
             <div class="result-metrics">
                 <div class="metric-card">
-                    <div class="m-lbl">Distance</div>
+                    <div class="m-lbl" data-i18n="pano.result.distance">Distance</div>
                     <div class="m-val" id="res-distance">0 km</div>
                 </div>
                 <div class="metric-card highlight">
-                    <div class="m-lbl">Round Score</div>
+                    <div class="m-lbl" data-i18n="pano.result.roundScore">Round Score</div>
                     <div class="m-val" id="res-points">+0</div>
                 </div>
                 <div class="metric-card">
-                    <div class="m-lbl">Total Score</div>
+                    <div class="m-lbl" data-i18n="pano.result.totalScore">Total Score</div>
                     <div class="m-val" id="res-total">0 / 25,000</div>
                 </div>
             </div>
@@ -824,7 +852,7 @@
             </div>
             <div class="action-row">
                 <button id="next-round-btn" class="btn-primary" type="button">
-                    Next Location <i class="fa-solid fa-arrow-right"></i>
+                    <span data-i18n="pano.result.nextLocation">Next Location</span> <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
         </div>
@@ -835,35 +863,35 @@
         <div class="panel wide">
             <div class="panel-head">
                 <div>
-                    <h2 class="panel-title"><i class="fa-solid fa-trophy"></i> Expedition Complete!</h2>
-                    <p class="panel-sub" id="summary-sub">Here is your 5-location breakdown.</p>
+                    <h2 class="panel-title"><i class="fa-solid fa-trophy"></i> <span data-i18n="pano.summary.title">Expedition Complete!</span></h2>
+                    <p class="panel-sub" id="summary-sub" data-i18n="pano.summary.defaultSub">Here is your 5-location breakdown.</p>
                 </div>
             </div>
             <div id="summary-map" class="result-map-box"></div>
             <div class="result-metrics">
                 <div class="metric-card highlight">
-                    <div class="m-lbl">Final Score</div>
+                    <div class="m-lbl" data-i18n="pano.summary.finalScore">Final Score</div>
                     <div class="m-val" id="sum-score">0 / 25,000</div>
                 </div>
                 <div class="metric-card">
-                    <div class="m-lbl">Rank</div>
+                    <div class="m-lbl" data-i18n="pano.summary.rank">Rank</div>
                     <div class="m-val" id="sum-rank">Explorer</div>
                 </div>
                 <div class="metric-card">
-                    <div class="m-lbl">Avg Distance</div>
+                    <div class="m-lbl" data-i18n="pano.summary.avgDistance">Avg Distance</div>
                     <div class="m-val" id="sum-avg-dist">0 km</div>
                 </div>
             </div>
             <div id="summary-list" class="summary-list"></div>
             <div class="action-row">
                 <button id="share-result-btn" class="btn-primary" type="button">
-                    <i class="fa-solid fa-share-nodes"></i> Copy Result
+                    <i class="fa-solid fa-share-nodes"></i> <span data-i18n="pano.summary.copyResult">Copy Result</span>
                 </button>
                 <button id="play-again-btn" class="btn-secondary" type="button">
-                    <i class="fa-solid fa-rotate-right"></i> Play Free Play
+                    <i class="fa-solid fa-rotate-right"></i> <span data-i18n="pano.summary.playFree">Play Free Play</span>
                 </button>
                 <button id="summary-lobby-btn" class="btn-secondary" type="button">
-                    <i class="fa-solid fa-sliders"></i> Territories
+                    <i class="fa-solid fa-sliders"></i> <span data-i18n="pano.territories">Territories</span>
                 </button>
             </div>
         </div>

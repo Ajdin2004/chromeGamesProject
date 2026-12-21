@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Boggle | Chromium Games</title>
+    <title data-i18n="bg.pageTitle">Boggle | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/boggle.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -553,30 +556,30 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="cg-seg" role="group" aria-label="Timer Preset">
+        <div class="cg-seg" role="group" aria-label="Timer Preset" data-i18n-aria="bg.presetAria">
             <button type="button" class="cg-seg-btn diff-btn" data-diff="1m">1m</button>
             <button type="button" class="cg-seg-btn diff-btn active" data-diff="3m">3m</button>
             <button type="button" class="cg-seg-btn diff-btn" data-diff="5m">5m</button>
         </div>
-        <div id="timer-pill" class="cg-hud-pill" title="Time Remaining">
-            <span>Time</span>
+        <div id="timer-pill" class="cg-hud-pill" title="Time Remaining" data-i18n-title="bg.timeTitle">
+            <span data-i18n="bg.time">Time</span>
             <strong id="timer">03:00</strong>
         </div>
-        <div class="cg-hud-pill" title="Score">
-            <span>Score</span>
+        <div class="cg-hud-pill" title="Score" data-i18n-title="bg.scoreTitle">
+            <span data-i18n="bg.score">Score</span>
             <strong id="score">0</strong>
         </div>
-        <div class="cg-hud-pill" title="Words Found">
-            <span>Words</span>
+        <div class="cg-hud-pill" title="Words Found" data-i18n-title="bg.wordsTitle">
+            <span data-i18n="bg.words">Words</span>
             <strong id="found-count">0</strong>
         </div>
     </div>
 
     <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
     <div class="cg-topbar-actions">
-        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="stats-btn" type="button" class="cg-icon-btn" title="Score breakdown &amp; stats" aria-label="Score breakdown and stats"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper" data-i18n-title="atelier.wallpaperShow" data-i18n-aria="atelier.wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Score breakdown &amp; stats" aria-label="Score breakdown and stats" data-i18n-title="bg.statsBtnTitle" data-i18n-aria="bg.statsBtnTitle"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="bg.helpTitle" data-i18n-aria="bg.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="boggle-workspace">
@@ -585,84 +588,85 @@
                 <svg id="path-svg" class="path-svg" aria-hidden="true">
                     <polyline id="path-line" points=""></polyline>
                 </svg>
-                <div id="board" class="board" aria-label="Boggle 4 by 4 board"></div>
+                <div id="board" class="board" aria-label="Boggle 4 by 4 board" data-i18n-aria="bg.boardAria"></div>
             </div>
             <div class="current-word-bar">
-                <span class="current-word-label">Word</span>
+                <span class="current-word-label" data-i18n="bg.wordLabel">Word</span>
                 <span id="current-word" class="current-word-text">---</span>
                 <span id="combo-badge" class="combo-badge">×1.0</span>
             </div>
+            <div id="en-badge-slot" style="display:flex; justify-content:center; width:100%;"></div>
         </section>
 
         <section class="side-column">
             <div class="controls-grid">
-                <button id="submit-btn" type="button" class="b-btn b-btn-primary"><i class="fa-solid fa-check"></i> Submit</button>
-                <button id="clear-btn" type="button" class="b-btn"><i class="fa-solid fa-xmark"></i> Clear</button>
-                <button id="rotate-btn" type="button" class="b-btn"><i class="fa-solid fa-rotate"></i> Rotate</button>
-                <button id="hint-btn" type="button" class="b-btn"><i class="fa-solid fa-lightbulb"></i> Hint</button>
-                <button id="shuffle-btn" type="button" class="b-btn"><i class="fa-solid fa-shuffle"></i> Shuffle</button>
-                <button id="new-btn" type="button" class="b-btn"><i class="fa-solid fa-rotate-right"></i> New Game</button>
+                <button id="submit-btn" type="button" class="b-btn b-btn-primary"><i class="fa-solid fa-check"></i> <span data-i18n="bg.btnSubmit">Submit</span></button>
+                <button id="clear-btn" type="button" class="b-btn"><i class="fa-solid fa-xmark"></i> <span data-i18n="bg.btnClear">Clear</span></button>
+                <button id="rotate-btn" type="button" class="b-btn"><i class="fa-solid fa-rotate"></i> <span data-i18n="bg.btnRotate">Rotate</span></button>
+                <button id="hint-btn" type="button" class="b-btn"><i class="fa-solid fa-lightbulb"></i> <span data-i18n="bg.btnHint">Hint</span></button>
+                <button id="shuffle-btn" type="button" class="b-btn"><i class="fa-solid fa-shuffle"></i> <span data-i18n="bg.btnShuffle">Shuffle</span></button>
+                <button id="new-btn" type="button" class="b-btn"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="bg.btnNew">New Game</span></button>
             </div>
 
             <div class="found-section">
                 <div class="found-title">
-                    <span>Found Words</span>
+                    <span data-i18n="bg.foundWords">Found Words</span>
                     <span id="best-label">Best: 0</span>
                 </div>
                 <div id="found" class="found-list"></div>
             </div>
 
-            <div id="toast" class="boggle-status" role="status" aria-live="polite">Drag, click, or type letters to form words!</div>
+            <div id="toast" class="boggle-status" role="status" aria-live="polite" data-i18n="bg.initialToast">Drag, click, or type letters to form words!</div>
         </section>
     </main>
 
     <!-- Round Summary / Score Breakdown & Stats Modal -->
-    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Score Breakdown">
+    <div id="stats-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="Score Breakdown" data-i18n-aria="bg.summaryTitle">
         <div class="cg-card modal-card">
-            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div id="summary-title" class="cg-card-title">Score Breakdown</div>
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="bg.close"><i class="fa-solid fa-xmark"></i></button>
+            <div id="summary-title" class="cg-card-title" data-i18n="bg.summaryTitle">Score Breakdown</div>
             <div class="stats-grid">
-                <div class="stat-cell"><span class="stat-num" id="stat-score">0</span><span class="stat-label">Score</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best">0</span><span class="stat-label">Best</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-words">0</span><span class="stat-label">Words</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Rounds</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-score">0</span><span class="stat-label" data-i18n="bg.statScore">Score</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best">0</span><span class="stat-label" data-i18n="bg.statBest">Best</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-words">0</span><span class="stat-label" data-i18n="bg.statWords">Words</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-played">0</span><span class="stat-label" data-i18n="bg.statRounds">Rounds</span></div>
             </div>
             <div class="breakdown-grid">
-                <div class="breakdown-row"><span>3-Letter</span><strong id="bd-3">0 (0 pts)</strong></div>
-                <div class="breakdown-row"><span>4-Letter</span><strong id="bd-4">0 (0 pts)</strong></div>
-                <div class="breakdown-row"><span>5-Letter</span><strong id="bd-5">0 (0 pts)</strong></div>
-                <div class="breakdown-row"><span>6+ Letters</span><strong id="bd-6">0 (0 pts)</strong></div>
-                <div class="breakdown-row"><span>Combo Bonus</span><strong id="bd-combo">+0 pts</strong></div>
-                <div class="breakdown-row"><span>Best Word</span><strong id="bd-best-word">—</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bd3">3-Letter</span><strong id="bd-3">0 (0 pts)</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bd4">4-Letter</span><strong id="bd-4">0 (0 pts)</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bd5">5-Letter</span><strong id="bd-5">0 (0 pts)</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bd6">6+ Letters</span><strong id="bd-6">0 (0 pts)</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bdCombo">Combo Bonus</span><strong id="bd-combo">+0 pts</strong></div>
+                <div class="breakdown-row"><span data-i18n="bg.bdBestWord">Best Word</span><strong id="bd-best-word">—</strong></div>
             </div>
             <div id="missed-wrap" class="missed-wrap" style="display:none;">
-                <div class="missed-label">Missed Words On Board</div>
+                <div class="missed-label" data-i18n="bg.missedLabel">Missed Words On Board</div>
                 <div id="missed-list" class="missed-list"></div>
             </div>
             <div class="cg-btn-row" style="width:100%;">
-                <button id="modal-new-btn" type="button" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
-                <button id="stats-ok" type="button" class="cg-btn-ghost" style="flex:1;">Close</button>
+                <button id="modal-new-btn" type="button" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="bg.playAgain">Play Again</span></button>
+                <button id="stats-ok" type="button" class="cg-btn-ghost" style="flex:1;" data-i18n="bg.close">Close</button>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+    <div id="help-modal" class="cg-overlay modal-overlay" role="dialog" aria-modal="true" aria-label="How to Play" data-i18n-aria="bg.helpTitle">
         <div class="cg-card modal-card">
-            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">How to Play</div>
+            <button id="help-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="bg.close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="bg.helpTitle">How to Play</div>
             <div class="help-content">
-                <h3>Objective</h3>
-                <p>Find as many <strong>3+ letter words</strong> as possible on the <strong>4×4 board</strong> before time runs out.</p>
-                <h3>Controls</h3>
+                <h3 data-i18n="bg.helpH1">Objective</h3>
+                <p data-i18n-html="bg.helpP1">Find as many <strong>3+ letter words</strong> as possible on the <strong>4×4 board</strong> before time runs out.</p>
+                <h3 data-i18n="bg.helpH2">Controls</h3>
                 <ul>
-                    <li><strong>Drag or Tap:</strong> Trace across adjacent letters (horizontal, vertical, or diagonal), then release or press <strong>Submit</strong>.</li>
-                    <li><strong>Keyboard:</strong> Type letters directly to auto-trace a matching path! <kbd>Enter</kbd> submits, <kbd>Backspace</kbd> undoes, <kbd>Space</kbd> rotates the board.</li>
+                    <li data-i18n-html="bg.helpL1"><strong>Drag or Tap:</strong> Trace across adjacent letters (horizontal, vertical, or diagonal), then release or press <strong>Submit</strong>.</li>
+                    <li data-i18n-html="bg.helpL2"><strong>Keyboard:</strong> Type letters directly to auto-trace a matching path! <kbd>Enter</kbd> submits, <kbd>Backspace</kbd> undoes, <kbd>Space</kbd> rotates the board.</li>
                 </ul>
-                <h3>Scoring &amp; Presets</h3>
-                <p>Longer words earn more points. Find words quickly back-to-back to build your <strong>Speed Combo</strong> multiplier. Pick <strong>1m</strong>, <strong>3m</strong>, or <strong>5m</strong> presets top-left.</p>
+                <h3 data-i18n="bg.helpH3">Scoring &amp; Presets</h3>
+                <p data-i18n-html="bg.helpP3">Longer words earn more points. Find words quickly back-to-back to build your <strong>Speed Combo</strong> multiplier. Pick <strong>1m</strong>, <strong>3m</strong>, or <strong>5m</strong> presets top-left.</p>
             </div>
-            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;" data-i18n="bg.gotIt">Got It</button>
         </div>
     </div>
 

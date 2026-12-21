@@ -1,9 +1,16 @@
 // --- Minesweeper Engine + Fullscreen CG Shell Integration ---
 const DIFFICULTIES = {
-    beginner: { rows: 9, cols: 9, mines: 10, name: 'Beginner' },
-    intermediate: { rows: 16, cols: 16, mines: 40, name: 'Intermediate' },
-    expert: { rows: 16, cols: 30, mines: 99, name: 'Expert' }
+    beginner: { rows: 9, cols: 9, mines: 10, name: 'Beginner', key: 'minesweeper.beginner' },
+    intermediate: { rows: 16, cols: 16, mines: 40, name: 'Intermediate', key: 'minesweeper.inter' },
+    expert: { rows: 16, cols: 30, mines: 99, name: 'Expert', key: 'minesweeper.expert' }
 };
+
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    return fallback !== undefined ? fallback : key;
+}
 
 const STATS_KEY = 'minesweeper_stats';
 const WINS_KEY = 'minesweeper_wins';
@@ -24,6 +31,8 @@ let hintsUsed = 0;
 let clickActions = 0;
 let longPressTimer = null;
 let longPressTriggered = false;
+let statusMode = 'start'; // 'start' | 'playing' | 'win' | 'lose'
+let lastSummaryWon = null;
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
@@ -147,6 +156,54 @@ function updateScoreboard() {
     hudBestEl.textContent = bestStr;
 }
 
+function syncStatusUI() {
+    if (statusMode === 'playing') {
+        statusEl.textContent = i18nT('minesweeper.statusPlaying', 'Sweep in progress...');
+    } else if (statusMode === 'lose') {
+        statusEl.textContent = i18nT('minesweeper.statusLose', 'Game Over! Mine Hit!');
+    } else if (statusMode === 'win') {
+        statusEl.textContent = i18nT('minesweeper.statusWin', 'Board Cleared in {s}s!', { s: elapsedTime });
+    } else {
+        statusEl.textContent = i18nT('minesweeper.statusStart', 'Click any cell to start!');
+    }
+}
+
+function syncResetBtnUI() {
+    if (statusMode === 'lose') {
+        resetBtn.innerHTML = `<i class="fa-solid fa-face-frown"></i> <span>${i18nT('arcade.retry', 'Retry')}</span>`;
+    } else if (statusMode === 'win') {
+        resetBtn.innerHTML = `<i class="fa-solid fa-face-grin-stars"></i> <span>${i18nT('arcade.playAgain', 'Play Again')}</span>`;
+    } else {
+        resetBtn.innerHTML = `<i class="fa-solid fa-face-smile"></i> <span>${i18nT('arcade.newGame', 'New Game')}</span>`;
+    }
+}
+
+function syncTouchModeUI() {
+    btnTouchMode.classList.toggle('fab-flag-active', touchMode === 'flag');
+    const lbl = touchMode === 'flag'
+        ? i18nT('minesweeper.modeFlag', 'Mode: Flag')
+        : i18nT('minesweeper.modeReveal', 'Mode: Reveal');
+    const icon = touchMode === 'flag' ? 'fa-flag' : 'fa-magnifying-glass';
+    btnTouchMode.innerHTML = `<i class="fa-solid ${icon}"></i> <span id="touch-mode-lbl">${lbl}</span>`;
+}
+
+function syncQmarkUI() {
+    btnQmarkToggle.classList.toggle('active', qmarkEnabled);
+    qmarkLbl.textContent = qmarkEnabled
+        ? i18nT('minesweeper.qmarkOn', '?: On')
+        : i18nT('minesweeper.qmarkOff', '?: Off');
+}
+
+function syncSummaryHeaderUI() {
+    if (lastSummaryWon === null) return;
+    document.getElementById('summary-title').textContent = lastSummaryWon
+        ? i18nT('minesweeper.boardCleared', 'Board Cleared!')
+        : i18nT('minesweeper.mineDetonated', 'Mine Detonated!');
+    const diffCfg = DIFFICULTIES[difficulty];
+    const diffLabel = i18nT(diffCfg.key, diffCfg.name);
+    document.getElementById('summary-sub').textContent = i18nT('minesweeper.summarySub', '{diff} · 3BV & Efficiency', { diff: diffLabel });
+}
+
 // --- Board Setup ---
 function initBoard() {
     const config = DIFFICULTIES[difficulty];
@@ -160,6 +217,8 @@ function initBoard() {
     elapsedTime = 0;
     hintsUsed = 0;
     clickActions = 0;
+    statusMode = 'start';
+    lastSummaryWon = null;
     clearInterval(timerInterval);
     timerInterval = null;
     summaryOverlay.classList.remove('open');
@@ -176,8 +235,10 @@ function initBoard() {
     mineCounterEl.textContent = mines;
     timerEl.textContent = '0';
     hintCountEl.textContent = '0';
-    statusEl.textContent = 'Click any cell to start!';
-    resetBtn.innerHTML = '<i class="fa-solid fa-face-smile"></i> <span>New Game</span>';
+    syncStatusUI();
+    syncResetBtnUI();
+    syncTouchModeUI();
+    syncQmarkUI();
     updateScoreboard();
     renderBoard();
 }
@@ -444,8 +505,8 @@ function openSummaryModal(won) {
     const bvs = (bv / secs).toFixed(2);
     const eff = clickActions > 0 ? Math.min(100, Math.round((bv / clickActions) * 100)) : 100;
 
-    document.getElementById('summary-title').textContent = won ? 'Board Cleared!' : 'Mine Detonated!';
-    document.getElementById('summary-sub').textContent = `${DIFFICULTIES[difficulty].name} · 3BV & Efficiency`;
+    lastSummaryWon = Boolean(won);
+    syncSummaryHeaderUI();
     document.getElementById('sum-time').textContent = `${elapsedTime}s`;
     document.getElementById('sum-3bv').textContent = String(bv);
     document.getElementById('sum-3bvs').textContent = bvs;
@@ -457,11 +518,12 @@ function openSummaryModal(won) {
 
 function triggerLose(hitR, hitC) {
     gameOver = true;
+    statusMode = 'lose';
     board[hitR][hitC].revealed = true;
     clearInterval(timerInterval);
     revealAllMines(hitR, hitC);
-    statusEl.textContent = 'Game Over! Mine Hit!';
-    resetBtn.innerHTML = '<i class="fa-solid fa-face-frown"></i> <span>Retry</span>';
+    syncStatusUI();
+    syncResetBtnUI();
     playSfx('explosion');
     playSfx('fail');
     triggerExplosionShake();
@@ -475,10 +537,11 @@ function triggerLose(hitR, hitC) {
 
 function triggerWin() {
     gameWon = true;
+    statusMode = 'win';
     clearInterval(timerInterval);
     markWinningCells();
-    statusEl.textContent = `Board Cleared in ${elapsedTime}s!`;
-    resetBtn.innerHTML = '<i class="fa-solid fa-face-grin-stars"></i> <span>Play Again</span>';
+    syncStatusUI();
+    syncResetBtnUI();
     playSfx('win');
     spawnConfetti();
 
@@ -512,7 +575,8 @@ function handleCellClick(r, c) {
         firstClick = false;
         placeMines(r, c);
         startTimer();
-        statusEl.textContent = 'Sweep in progress...';
+        statusMode = 'playing';
+        syncStatusUI();
     }
 
     clickActions++;
@@ -656,7 +720,7 @@ function useSafeHint() {
 
     const pool = zeroCells.length > 0 ? zeroCells : safeCells;
     if (pool.length === 0) {
-        showToast("No safe unflagged cells left!", 'fa-circle-info');
+        showToast(i18nT('minesweeper.toastNoSafe', 'No safe unflagged cells left!'), 'fa-circle-info');
         return;
     }
 
@@ -668,7 +732,7 @@ function useSafeHint() {
     const cellEl = boardEl.children[pick.r * board[0].length + pick.c];
     if (cellEl) cellEl.classList.add('hint-flash');
     playSfx('pop');
-    showToast("Safe cell revealed!", 'fa-lightbulb');
+    showToast(i18nT('minesweeper.toastSafeRevealed', 'Safe cell revealed!'), 'fa-lightbulb');
 
     if (checkWin()) {
         triggerWin();
@@ -723,10 +787,7 @@ resetBtn.addEventListener('click', () => {
 btnTouchMode.addEventListener('click', () => {
     playSfx('click');
     touchMode = touchMode === 'reveal' ? 'flag' : 'reveal';
-    btnTouchMode.classList.toggle('fab-flag-active', touchMode === 'flag');
-    btnTouchMode.innerHTML = touchMode === 'flag'
-        ? '<i class="fa-solid fa-flag"></i> <span id="touch-mode-lbl">Mode: Flag</span>'
-        : '<i class="fa-solid fa-magnifying-glass"></i> <span id="touch-mode-lbl">Mode: Reveal</span>';
+    syncTouchModeUI();
 });
 
 btnHint.addEventListener('click', useSafeHint);
@@ -734,8 +795,7 @@ btnHint.addEventListener('click', useSafeHint);
 btnQmarkToggle.addEventListener('click', () => {
     playSfx('click');
     qmarkEnabled = !qmarkEnabled;
-    btnQmarkToggle.classList.toggle('active', qmarkEnabled);
-    qmarkLbl.textContent = qmarkEnabled ? '?: On' : '?: Off';
+    syncQmarkUI();
 });
 
 // Modal controls
@@ -747,7 +807,7 @@ document.getElementById('btn-reset-stats').addEventListener('click', () => {
     playSfx('click');
     saveStats(JSON.parse(JSON.stringify(DEFAULT_STATS)));
     updateScoreboard();
-    showToast("Minesweeper stats reset", 'fa-rotate-right');
+    showToast(i18nT('minesweeper.toastStatsReset', 'Minesweeper stats reset'), 'fa-rotate-right');
 });
 document.getElementById('btn-close-summary').addEventListener('click', () => {
     playSfx('click');
@@ -800,6 +860,32 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
                 }
             }
         ]
+    });
+    const msStatsBtn = document.getElementById('btn-stats');
+    if (msStatsBtn) {
+        msStatsBtn.setAttribute('data-i18n-title', 'arcade.stats');
+        msStatsBtn.setAttribute('data-i18n-aria', 'arcade.stats');
+        msStatsBtn.setAttribute('data-am-label-i18n', 'mobile.stats');
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(msStatsBtn);
+    }
+    const msHelpBtn = document.getElementById('btn-help');
+    if (msHelpBtn) {
+        msHelpBtn.setAttribute('data-i18n-title', 'arcade.help');
+        msHelpBtn.setAttribute('data-i18n-aria', 'arcade.help');
+        msHelpBtn.setAttribute('data-am-label-i18n', 'arcade.help');
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(msHelpBtn);
+    }
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        syncStatusUI();
+        syncResetBtnUI();
+        syncTouchModeUI();
+        syncQmarkUI();
+        if (summaryOverlay.classList.contains('open')) {
+            syncSummaryHeaderUI();
+        }
     });
 }
 

@@ -13,6 +13,13 @@ const pauseOverlay = document.getElementById('pauseOverlay');
 const helpOverlay = document.getElementById('helpOverlay');
 const pixelGrid = document.getElementById('pixelGrid');
 
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    return fallback !== undefined ? fallback : key;
+}
+
 // ----- THEME & SHELL SYNC -----
 let theme = window.CG ? window.CG.getTheme() : {
     bg: 'stars', mode: 'dark', isLight: false, accent: '#e4572e',
@@ -514,7 +521,9 @@ function updateObstacles() {
                     y: db.y - 12,
                     vy: -1.1,
                     life: 44,
-                    text: grazeStreak > 1 ? `GRAZE x${grazeStreak} +${pts}` : `GRAZE +${pts}`,
+                    text: grazeStreak > 1
+                        ? i18nT('dino.grazeStreakPopup', 'GRAZE x{streak} +{pts}', { streak: grazeStreak, pts })
+                        : i18nT('dino.grazePopup', 'GRAZE +{pts}', { pts }),
                     color: theme.accent
                 });
             }
@@ -664,19 +673,21 @@ function drawMoon(palette) {
 // ----- UI OVERLAYS ON CANVAS -----
 function drawUI(palette) {
     ctx.textAlign = 'center';
+    const maxFullW = Math.max(200, LOGICAL_W - 32);
     if (gameState === STATE_START) {
         const cy = Math.max(120, GROUND_Y * 0.44);
         ctx.font = '700 32px "Inknut Antiqua", Georgia, serif';
         ctx.fillStyle = palette.textDark;
-        ctx.fillText('CHROME DINO', LOGICAL_W / 2, cy);
+        ctx.fillText('CHROME DINO', LOGICAL_W / 2, cy, maxFullW);
         ctx.font = '600 15px Inter, sans-serif';
         ctx.fillStyle = palette.textMuted;
-        ctx.fillText('Press Space / Tap to start running', LOGICAL_W / 2, cy + 34);
+        ctx.fillText(i18nT('dino.startPrompt', 'Press Space / Tap to start running'), LOGICAL_W / 2, cy + 34, maxFullW);
     } else if (gameState === STATE_GAMEOVER) {
         const cardW = Math.min(310, LOGICAL_W - 40);
         const cardH = 152;
         const cx = LOGICAL_W / 2 - cardW / 2;
         const cy = Math.max(76, GROUND_Y * 0.42 - cardH / 2);
+        const maxCardW = Math.max(160, cardW - 24);
 
         ctx.save();
         ctx.fillStyle = theme.bg1;
@@ -689,15 +700,15 @@ function drawUI(palette) {
 
         ctx.fillStyle = '#ef4444';
         ctx.font = '700 24px "Inknut Antiqua", Georgia, serif';
-        ctx.fillText('GAME OVER', LOGICAL_W / 2, cy + 40);
+        ctx.fillText(i18nT('arcade.gameOverCaps', 'GAME OVER'), LOGICAL_W / 2, cy + 40, maxCardW);
 
         ctx.fillStyle = theme.ink;
         ctx.font = '700 17px "JetBrains Mono", monospace';
-        ctx.fillText(`SCORE ${score}  •  BEST ${highScore}`, LOGICAL_W / 2, cy + 78);
+        ctx.fillText(i18nT('dino.gameOverScore', 'SCORE {score}  •  BEST {best}', { score, best: highScore }), LOGICAL_W / 2, cy + 78, maxCardW);
 
         ctx.fillStyle = theme.accent;
         ctx.font = '700 13px Inter, sans-serif';
-        ctx.fillText('Space / Tap to run again', LOGICAL_W / 2, cy + 118);
+        ctx.fillText(i18nT('dino.runAgain', 'Space / Tap to run again'), LOGICAL_W / 2, cy + 118, maxCardW);
         ctx.restore();
     }
 
@@ -786,7 +797,7 @@ function gameOver() {
         if (score > highScore) {
             highScore = score;
             safeSetStorage('dino_highscore', String(highScore));
-            if (window.CG) window.CG.toast(`New Best: ${highScore}!`, 'fa-trophy');
+            if (window.CG) window.CG.toast(i18nT('dino.newBestToast', 'New Best: {score}!', { score: highScore }), 'fa-trophy');
         }
         updateHUD();
     }
@@ -841,7 +852,9 @@ function physicsStep() {
                 y: Math.max(90, GROUND_Y * 0.35),
                 vy: -0.6,
                 life: 55,
-                text: isMajor ? `★ ${currMilestone} PTS! ★` : `${currMilestone} PTS`,
+                text: isMajor
+                    ? i18nT('dino.milestoneMajor', '★ {pts} PTS! ★', { pts: currMilestone })
+                    : i18nT('dino.milestoneMinor', '{pts} PTS', { pts: currMilestone }),
                 color: theme.accent
             });
         }
@@ -1157,7 +1170,7 @@ document.getElementById('btnCopy').addEventListener('click', () => {
     const targetFrame = currentFrame === 0 ? 1 : 0;
     window.customDinoFrames[targetFrame] = [...window.customDinoFrames[currentFrame]];
     playSfx('pop');
-    if (window.CG) window.CG.toast(`Copied Frame ${currentFrame + 1} → Frame ${targetFrame + 1}`);
+    if (window.CG) window.CG.toast(i18nT('dino.copiedFrameToast', 'Copied Frame {from} → Frame {to}', { from: currentFrame + 1, to: targetFrame + 1 }));
 });
 
 document.getElementById('btnBrush').addEventListener('click', () => {
@@ -1287,8 +1300,36 @@ if (window.CG) {
             }
         ]
     });
+    const editorBtn = document.getElementById('openEditorBtn');
+    if (editorBtn) {
+        editorBtn.setAttribute('data-i18n-title', 'dino.btnStudioTitle');
+        editorBtn.setAttribute('data-i18n-aria', 'dino.btnStudioTitle');
+        editorBtn.setAttribute('data-am-label-i18n', 'mobile.dinoStudio');
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(editorBtn);
+    }
+    const dinoPauseBtn = document.getElementById('pauseBtn');
+    if (dinoPauseBtn) {
+        dinoPauseBtn.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+        dinoPauseBtn.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+        dinoPauseBtn.setAttribute('data-am-label-i18n', 'arcade.pause');
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(dinoPauseBtn);
+    }
+    const dinoHelpBtn = document.getElementById('helpBtn');
+    if (dinoHelpBtn) {
+        dinoHelpBtn.setAttribute('data-i18n-title', 'dino.btnHelpTitle');
+        dinoHelpBtn.setAttribute('data-i18n-aria', 'dino.btnHelpTitle');
+        dinoHelpBtn.setAttribute('data-am-label-i18n', 'mobile.controls');
+        if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(dinoHelpBtn);
+    }
     CG.onThemeChange((nextTheme) => {
         theme = nextTheme;
+        render();
+    });
+}
+
+if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+    window.CGI18n.onLangChange(() => {
+        updateHUD();
         render();
     });
 }

@@ -6,6 +6,40 @@
 const ITUNES_BASE = 'https://itunes.apple.com/search';
 const STATS_KEY = 'songless_stats';
 
+function i18nT(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    if (!params) return fallback;
+    return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+}
+
+function formatAttemptsLeft(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            one: 'preostao {n} pokušaj',
+            few: 'preostala {n} pokušaja',
+            other: 'preostalo {n} pokušaja',
+            enOne: '{n} attempt left',
+            enOther: '{n} attempts left'
+        });
+    }
+    return n === 1 ? '1 attempt left' : `${n} attempts left`;
+}
+
+function formatLyricLinesCount(n) {
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            one: '{n} stih',
+            few: '{n} stiha',
+            other: '{n} stihova',
+            enOne: '{n} line',
+            enOther: '{n} lines'
+        });
+    }
+    return n === 1 ? '1 line' : `${n} lines`;
+}
+
 function getLocalDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -139,6 +173,8 @@ let endlessRoundStartTime = 0;
 let endlessHistory = [];
 let endlessUsedTerms = [];
 let modeLoadToken = 0;
+let lastMsgSpec = null;
+let lastResultPanelSpec = null;
 
 if (window.CG) {
     if (typeof window.CG.onMuteChange === 'function') {
@@ -345,8 +381,17 @@ async function fetchLyrics(artist, title) {
 }
 
 function setMessage(text, type = 'info') {
+    lastMsgSpec = null;
     if (messageBox) {
         messageBox.textContent = text;
+        messageBox.className = `message-box ${type}`;
+    }
+}
+
+function setMessageI18n(key, fallback, params, type = 'info') {
+    lastMsgSpec = { key, fallback, params, type };
+    if (messageBox) {
+        messageBox.textContent = i18nT(key, fallback, params);
         messageBox.className = `message-box ${type}`;
     }
 }
@@ -412,8 +457,8 @@ function updateLyricClue() {
     if (!lyricClue) return;
     if (!lyrics || !lyrics.found || lyricLines.length === 0) {
         lyricClue.textContent = dailyTrack && dailyTrack.collectionName && !albumRevealsSongName(dailyTrack.collectionName)
-            ? `No lyrics available — hint: from album “${dailyTrack.collectionName}”`
-            : 'No lyrics available for this track.';
+            ? i18nT('sl.noLyricsAlbum', 'No lyrics available — hint: from album “{album}”', { album: dailyTrack.collectionName })
+            : i18nT('sl.noLyrics', 'No lyrics available for this track.');
         lyricClue.className = 'lyric-clue';
         if (lyricSrc) lyricSrc.textContent = '';
         return;
@@ -424,7 +469,13 @@ function updateLyricClue() {
     const masked = maskedShown.join('  /  ');
     lyricClue.textContent = `"${masked}"`;
     lyricClue.className = 'lyric-clue' + (maskedShown.some((m, i) => m !== shown[i]) ? ' masked' : '');
-    if (lyricSrc) lyricSrc.textContent = `${lyrics.source === 'lyrclib' ? 'LRCLIB' : 'lyrics.ovh'} · ${shown.length}/${lyricLines.length} lines`;
+    if (lyricSrc) {
+        lyricSrc.textContent = i18nT('sl.lyricLinesMeta', '{src} · {shown}/{total} lines', {
+            src: lyrics.source === 'lyrclib' ? 'LRCLIB' : 'lyrics.ovh',
+            shown: shown.length,
+            total: lyricLines.length
+        });
+    }
 }
 
 function revealSeconds() {
@@ -435,8 +486,8 @@ function updatePlayButtonState(isPlaying) {
     if (!playBtn) return;
     playBtn.classList.toggle('pulse-anim', isPlaying);
     playBtn.innerHTML = isPlaying
-        ? '<i class="fa-solid fa-pause"></i> Pause'
-        : '<i class="fa-solid fa-play"></i> Play';
+        ? `<i class="fa-solid fa-pause"></i> ${i18nT('sl.pause', 'Pause')}`
+        : `<i class="fa-solid fa-play"></i> ${i18nT('sl.play', 'Play')}`;
 }
 
 function togglePlayPause() {
@@ -494,6 +545,7 @@ function playSongRemainder() {
 
 function showResultPanel(won, matchedBy = '') {
     if (!dailyTrack || !messageBox) return;
+    lastResultPanelSpec = { won, matchedBy };
     const oldModal = document.querySelector('#resultModal');
     if (oldModal) oldModal.remove();
     const panel = document.createElement('section');
@@ -502,14 +554,17 @@ function showResultPanel(won, matchedBy = '') {
     const art = document.createElement('img');
     art.className = 'result-art'; art.src = dailyTrack.artwork || '';
     const details = document.createElement('div');
-    const kicker = document.createElement('div'); kicker.className = 'result-kicker'; kicker.textContent = won ? `Solved${matchedBy ? ` by ${matchedBy}` : ''}` : 'Song revealed';
+    const kicker = document.createElement('div'); kicker.className = 'result-kicker';
+    kicker.textContent = won
+        ? (matchedBy === 'song' ? i18nT('sl.resultSolvedBySong', 'Solved by song') : i18nT('sl.resultSolved', 'Solved'))
+        : i18nT('sl.resultRevealed', 'Song revealed');
     const title = document.createElement('div'); title.className = 'result-title'; title.textContent = dailyTrack.trackName;
     const artist = document.createElement('div'); artist.className = 'result-artist'; artist.textContent = dailyTrack.artistName;
     const stats = document.createElement('div'); stats.className = 'result-stats';
-    stats.innerHTML = `<span class="result-stat">Attempts <strong>${attempts}/${MAX_ATTEMPTS}</strong></span><span class="result-stat">Lyrics <strong>${lyricLines.length} lines</strong></span>`;
+    stats.innerHTML = `<span class="result-stat">${i18nT('sl.resultAttempts', 'Attempts')} <strong>${attempts}/${MAX_ATTEMPTS}</strong></span><span class="result-stat">${i18nT('sl.resultLyrics', 'Lyrics')} <strong>${formatLyricLinesCount(lyricLines.length)}</strong></span>`;
     details.append(kicker, title, artist, stats);
-    const play = document.createElement('button'); play.type = 'button'; play.className = 'result-play'; play.innerHTML = '<i class="fa-solid fa-play"></i> Play rest';
-    play.addEventListener('click', () => { playSongRemainder(); play.innerHTML = '<i class="fa-solid fa-volume-high"></i> Playing'; });
+    const play = document.createElement('button'); play.type = 'button'; play.className = 'result-play'; play.innerHTML = `<i class="fa-solid fa-play"></i> ${i18nT('sl.playRest', 'Play rest')}`;
+    play.addEventListener('click', () => { playSongRemainder(); play.innerHTML = `<i class="fa-solid fa-volume-high"></i> ${i18nT('sl.playing', 'Playing')}`; });
     const close = document.createElement('button');
     close.type = 'button'; close.className = 'result-close'; close.innerHTML = '<i class="fa-solid fa-xmark"></i>';
     panel.append(art, details, play, close);
@@ -532,7 +587,7 @@ function renderEndlessHistory() {
     const count = document.getElementById('historyCount');
     if (!panel || !list) return;
     panel.classList.toggle('visible', gameMode === 'endless' && endlessHistory.length > 0);
-    if (count) count.textContent = `${endlessHistory.length} played`;
+    if (count) count.textContent = i18nT('sl.historyCount', '{n} played', { n: endlessHistory.length });
     list.innerHTML = '';
     endlessHistory.forEach(entry => {
         const row = document.createElement('div');
@@ -543,7 +598,9 @@ function renderEndlessHistory() {
         const artist = document.createElement('div'); artist.className = 'history-artist'; artist.textContent = entry.artistName;
         info.append(song, artist);
         const result = document.createElement('div'); result.className = `history-result${entry.won ? '' : ' missed'}`;
-        result.textContent = entry.won ? `+${entry.points} pts` : 'Missed';
+        result.textContent = entry.won
+            ? i18nT('sl.pts', '+{pts} pts', { pts: entry.points })
+            : i18nT('sl.historyMissed', 'Missed');
         row.append(art, info, result);
         list.appendChild(row);
     });
@@ -629,27 +686,46 @@ function handleSkip() {
         playSfx('fail');
         if (gameMode === 'endless') {
             gameOver = true;
-            setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
+            setMessageI18n('sl.endlessMissed', 'It was: {track} — {artist}. Next round!', {
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'error');
             playFullPreview();
             updateLyricClue();
             showResultPanel(false);
             recordEndlessHistory(false);
             setTimeout(() => nextEndlessRound(), 400);
         } else {
-            setMessage(`Out of attempts. It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'error');
+            setMessageI18n('sl.dailyMissed', 'Out of attempts. It was: {track} — {artist}', {
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'error');
             endGame(false);
         }
         return;
     }
 
     const secs = revealSeconds();
-    if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
+    updateCluePreviewText();
     playSnippet(secs, true);
-    setMessage(`Skipped a guess — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
+    setMessageI18n('sl.skippedMsg', 'Skipped a guess — {left}.', { left: formatAttemptsLeft(MAX_ATTEMPTS - attempts) }, 'info');
     if (gameMode === 'daily') saveState(false);
     guessInput.value = '';
     selectedSuggestion = null;
     hideSuggestions();
+}
+
+function updateCluePreviewText() {
+    if (!cluePreview) return;
+    const text = i18nT('sl.previewSecs', 'Preview: {secs}s / {max}s', {
+        secs: revealSeconds(),
+        max: MAX_PREVIEW_SECONDS
+    });
+    if (cluePreview.classList.contains('clue-text')) {
+        cluePreview.innerHTML = `<i class="fa-regular fa-lightbulb"></i> <strong>${text}</strong>`;
+    } else {
+        cluePreview.textContent = text;
+    }
 }
 
 function saveState(passed) {
@@ -689,11 +765,13 @@ function updateHint() {
     if (!hintDisplay) return;
     if (!dailyTrack) { hintDisplay.textContent = '—'; return; }
     if (attempts >= 3 && dailyTrack.artistName) {
-        hintDisplay.textContent = `Artist starts with '${dailyTrack.artistName.charAt(0)}'`;
+        hintDisplay.textContent = i18nT('sl.hintArtistStarts', "Artist starts with '{letter}'", {
+            letter: dailyTrack.artistName.charAt(0)
+        });
     } else if (dailyTrack.collectionName && !albumRevealsSongName(dailyTrack.collectionName)) {
         hintDisplay.textContent = dailyTrack.collectionName;
     } else {
-        hintDisplay.textContent = 'Popular track';
+        hintDisplay.textContent = i18nT('sl.hintPopular', 'Popular track');
     }
 }
 
@@ -704,15 +782,15 @@ function updateBoardList() {
         const item = typeof entry === 'string' ? { text: entry, status: 'wrong' } : entry;
         const div = document.createElement('div');
         let statusClass = 'wrong-match';
-        let tagLabel = 'MISS';
-        if (item.status === 'correct') { statusClass = 'correct-match'; tagLabel = 'MATCH'; }
-        else if (item.status === 'artist') { statusClass = 'artist-match'; tagLabel = 'ARTIST MATCH'; }
-        else if (item.status === 'skip') { statusClass = ''; tagLabel = 'SKIP'; }
+        let tagLabel = i18nT('sl.tagMiss', 'MISS');
+        if (item.status === 'correct') { statusClass = 'correct-match'; tagLabel = i18nT('sl.tagMatch', 'MATCH'); }
+        else if (item.status === 'artist') { statusClass = 'artist-match'; tagLabel = i18nT('sl.tagArtist', 'ARTIST MATCH'); }
+        else if (item.status === 'skip') { statusClass = ''; tagLabel = i18nT('sl.tagSkip', 'SKIP'); }
 
         div.className = `guess-row-item guess-row-anim ${statusClass}`.trim();
 
         const txt = document.createElement('span');
-        txt.textContent = item.text;
+        txt.textContent = item.status === 'skip' ? i18nT('sl.skippedEntry', 'Skipped') : item.text;
         const tag = document.createElement('span');
         tag.className = 'guess-tag';
         tag.textContent = tagLabel;
@@ -763,7 +841,11 @@ function buildShareText() {
     });
     while (cells.length < MAX_ATTEMPTS) cells.push('⬜');
     const grid = cells.slice(0, MAX_ATTEMPTS).join('');
-    return `SONGdless ${TODAY} (${currentGenre().label})\n${grid}\n${dailyTrack.trackName} — ${dailyTrack.artistName}`;
+    const header = i18nT('sl.shareHeader', 'SONGdless {date} ({genre})', {
+        date: TODAY,
+        genre: currentGenre().label
+    });
+    return `${header}\n${grid}\n${dailyTrack.trackName} — ${dailyTrack.artistName}`;
 }
 
 function showShareRow() {
@@ -773,14 +855,14 @@ function showShareRow() {
     row.id = 'shareRow'; row.className = 'share-row';
     const btn = document.createElement('button');
     btn.className = 'share-btn';
-    btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid';
+    btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${i18nT('sl.copyGrid', 'Copy Emoji Grid')}`;
     btn.addEventListener('click', () => {
         const text = buildShareText();
         playSfx('click');
         try {
             navigator.clipboard.writeText(text).then(() => {
-                btn.textContent = '✓ Copied!';
-                setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid'; }, 1500);
+                btn.textContent = i18nT('sl.copied', '✓ Copied!');
+                setTimeout(() => { btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${i18nT('sl.copyGrid', 'Copy Emoji Grid')}`; }, 1500);
             }, () => fallbackCopy(text, btn));
         } catch (e) { fallbackCopy(text, btn); }
     });
@@ -794,8 +876,8 @@ function fallbackCopy(text, btn) {
         ta.value = text;
         document.body.appendChild(ta); ta.select(); document.execCommand('copy');
         document.body.removeChild(ta);
-        btn.textContent = '✓ Copied!';
-        setTimeout(() => { btn.textContent = 'Copy Emoji Grid'; }, 1500);
+        btn.textContent = i18nT('sl.copied', '✓ Copied!');
+        setTimeout(() => { btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${i18nT('sl.copyGrid', 'Copy Emoji Grid')}`; }, 1500);
     } catch (e) {}
 }
 
@@ -1053,7 +1135,7 @@ async function nextEndlessRound() {
     if (gameMode !== 'endless' || loadToken !== modeLoadToken) return;
     if (!dailyTrack) {
         setResultModalLoading(false);
-        setMessage('Could not load another track for endless mode — try switching genre.', 'error');
+        setMessageI18n('sl.noTrackEndless', 'Could not load another track for endless mode — try switching genre.', null, 'error');
         if (guessInput) guessInput.disabled = true;
         if (guessBtn) guessBtn.disabled = true;
         if (skipBtn) skipBtn.disabled = true;
@@ -1070,9 +1152,9 @@ async function nextEndlessRound() {
     updateSongProgress();
     updateLyricClue();
     setTimeout(() => {
-        if (cluePreview) cluePreview.textContent = `Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s`;
+        updateCluePreviewText();
         playSnippet(revealSeconds());
-        setMessage(`Endless round ${endlessRounds} — name the song!`, 'info');
+        setMessageI18n('sl.promptEndless', 'Endless round {n} — name the song!', { n: endlessRounds }, 'info');
     }, 250);
 }
 
@@ -1086,10 +1168,10 @@ function endlessRoundScore() {
 async function handleGuess() {
     if (gameOver || !guessInput) return;
     const raw = guessInput.value.trim();
-    if (!raw) { setMessage('Please type a song title or artist.', 'warning'); return; }
+    if (!raw) { setMessageI18n('sl.typePrompt', 'Please type a song title or artist.', null, 'warning'); return; }
 
     if (guesses.map(x => (typeof x === 'string' ? x : x.text).toUpperCase()).includes(raw.toUpperCase())) {
-        setMessage('You already guessed that.', 'warning');
+        setMessageI18n('sl.alreadyGuessed', 'You already guessed that.', null, 'warning');
         guessInput.value = '';
         return;
     }
@@ -1104,7 +1186,11 @@ async function handleGuess() {
             gameOver = true;
             endlessScore += pts;
             updateEndlessUI();
-            setMessage(`🎉 +${pts} pts — ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
+            setMessageI18n('sl.correctEndless', '🎉 +{pts} pts — {track} — {artist}', {
+                pts,
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'success');
             celebrateSuccess();
             playFullPreview();
             updateLyricClue();
@@ -1112,7 +1198,10 @@ async function handleGuess() {
             recordEndlessHistory(true, pts);
             setTimeout(() => nextEndlessRound(), 1600);
         } else {
-            setMessage(`🎉 Correct! ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
+            setMessageI18n('sl.correctDaily', '🎉 Correct! {track} — {artist}', {
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'success');
             celebrateSuccess();
             endGame(true);
         }
@@ -1134,28 +1223,39 @@ async function handleGuess() {
         playSfx('fail');
         if (gameMode === 'endless') {
             gameOver = true;
-            setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
+            setMessageI18n('sl.endlessMissed', 'It was: {track} — {artist}. Next round!', {
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'error');
             playFullPreview();
             updateLyricClue();
             showResultPanel(false);
             recordEndlessHistory(false);
             setTimeout(() => nextEndlessRound(), 1800);
         } else {
-            setMessage(`❌ Out of attempts. It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'error');
+            setMessageI18n('sl.dailyMissedIcon', '❌ Out of attempts. It was: {track} — {artist}', {
+                track: dailyTrack.trackName,
+                artist: dailyTrack.artistName
+            }, 'error');
             endGame(false);
         }
         return;
     }
 
     const secs = revealSeconds();
-    if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
+    updateCluePreviewText();
     playSnippet(secs);
     if (isArtistMatch) {
         playSfx('combo');
-        setMessage(`🟨 Right artist (${dailyTrack.artistName})! Now guess the song — ${MAX_ATTEMPTS - attempts} left.`, 'warning');
+        setMessageI18n('sl.artistMatchMsg', '🟨 Right artist ({artist})! Now guess the song — {left}.', {
+            artist: dailyTrack.artistName,
+            left: formatAttemptsLeft(MAX_ATTEMPTS - attempts)
+        }, 'warning');
     } else {
         playSfx('wrong');
-        setMessage(`Not quite — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
+        setMessageI18n('sl.notQuiteMsg', 'Not quite — {left}.', {
+            left: formatAttemptsLeft(MAX_ATTEMPTS - attempts)
+        }, 'info');
     }
     if (gameMode === 'daily') saveState(false);
     guessInput.value = '';
@@ -1194,7 +1294,7 @@ function buildMelodyBox() {
     title.style.marginBottom = '4px';
     const clue = document.createElement('div');
     clue.id = 'cluePreview'; clue.className = 'clue-text';
-    clue.innerHTML = `<i class="fa-regular fa-lightbulb"></i> <strong>Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s</strong>`;
+    clue.innerHTML = `<i class="fa-regular fa-lightbulb"></i> <strong>${i18nT('sl.previewSecs', 'Preview: {secs}s / {max}s', { secs: revealSeconds(), max: MAX_PREVIEW_SECONDS })}</strong>`;
     cluePreview = clue;
     info.appendChild(title); info.appendChild(clue);
 
@@ -1209,7 +1309,7 @@ function buildMelodyBox() {
     play.type = 'button';
     play.id = 'playMelodyBtn';
     play.className = 'play-btn';
-    play.innerHTML = '<i class="fa-solid fa-play"></i> Play';
+    play.innerHTML = `<i class="fa-solid fa-play"></i> ${i18nT('sl.play', 'Play')}`;
     right.appendChild(play);
 
     const volControl = document.createElement('div');
@@ -1220,7 +1320,7 @@ function buildMelodyBox() {
     volSlider.type = 'range'; volSlider.className = 'volume-slider';
     volSlider.min = '0'; volSlider.max = '100';
     volSlider.value = String(Math.round(volume * 100));
-    volSlider.setAttribute('aria-label', 'Music Volume');
+    volSlider.setAttribute('aria-label', i18nT('sl.musicVolumeAria', 'Music Volume'));
     volControl.appendChild(volIcon); volControl.appendChild(volSlider);
     right.appendChild(volControl);
     updateVolumeIcon();
@@ -1278,16 +1378,16 @@ function loadGenre(key) {
     if (skipBtn) skipBtn.disabled = false;
     hideSuggestions();
 
-    if (hintDisplay) hintDisplay.textContent = 'Loading...';
-    if (lyricClue) lyricClue.textContent = 'Loading lyrics...';
+    if (hintDisplay) hintDisplay.textContent = i18nT('sl.loading', 'Loading...');
+    if (lyricClue) lyricClue.textContent = i18nT('sl.loadingLyrics', 'Loading lyrics...');
     if (lyricSrc) lyricSrc.textContent = '';
 
     updateGenreBar();
     if (gameMode === 'endless') {
-        setMessage('Loading...');
+        setMessageI18n('sl.loading', 'Loading...');
         nextEndlessRound();
     } else {
-        setMessage('Loading today\'s song...');
+        setMessageI18n('sl.loadingDaily', "Loading today's song...");
         updateAttemptDisplay();
         loadGenreTrack();
     }
@@ -1302,7 +1402,7 @@ async function loadGenreTrack() {
         updateAutofillState();
     }
     if (!dailyTrack) {
-        setMessage('No track available for this genre today — try another.', 'error');
+        setMessageI18n('sl.noTrackGenre', 'No track available for this genre today — try another.', null, 'error');
         if (hintDisplay) hintDisplay.textContent = '—';
         if (guessInput) guessInput.disabled = true;
         if (guessBtn) guessBtn.disabled = true;
@@ -1318,9 +1418,9 @@ async function loadGenreTrack() {
     if (!restored) {
         updateLyricClue();
         setTimeout(() => {
-            if (cluePreview) cluePreview.textContent = `Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s`;
+            updateCluePreviewText();
             playSnippet(revealSeconds());
-            setMessage(`Guess the song title from the clip AND lyrics — ${MAX_ATTEMPTS} attempts.`, 'info');
+            setMessageI18n('sl.promptDaily', 'Guess the song title from the clip AND lyrics — {max} attempts.', { max: MAX_ATTEMPTS }, 'info');
         }, 300);
     } else if (gameOver) {
         if (guessInput) guessInput.disabled = true;
@@ -1366,8 +1466,8 @@ function setMode(mode) {
     if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
     if (guessBtn) guessBtn.disabled = false;
     if (skipBtn) skipBtn.disabled = false;
-    if (hintDisplay) hintDisplay.textContent = 'Loading...';
-    if (lyricClue) lyricClue.textContent = 'Loading lyrics...';
+    if (hintDisplay) hintDisplay.textContent = i18nT('sl.loading', 'Loading...');
+    if (lyricClue) lyricClue.textContent = i18nT('sl.loadingLyrics', 'Loading lyrics...');
     if (lyricSrc) lyricSrc.textContent = '';
     updateAttemptDisplay();
 
@@ -1376,18 +1476,53 @@ function setMode(mode) {
         endlessHistory = [];
         renderEndlessHistory();
         updateEndlessUI();
-        setMessage('Loading endless round...');
+        setMessageI18n('sl.loadingEndless', 'Loading endless round...');
         nextEndlessRound();
     } else {
         endlessScore = 0; endlessRounds = 0; endlessUsedTerms = [];
         endlessHistory = [];
         renderEndlessHistory();
-        setMessage('Loading today\'s song...');
+        setMessageI18n('sl.loadingDaily', "Loading today's song...");
         loadGenreTrack();
     }
 }
 
 async function init() {
+    if (window.CGI18n) {
+        if (typeof window.CGI18n.renderEnContentBadge === 'function') {
+            window.CGI18n.renderEnContentBadge({
+                target: '#en-badge-slot',
+                key: 'sl.enBadge',
+                text: 'Pjesme na engleskom · UI na bosanskom'
+            });
+        }
+        if (typeof window.CGI18n.onLangChange === 'function') {
+            window.CGI18n.onLangChange(() => {
+                updatePlayButtonState(Boolean(audio && !audio.paused && !audio.ended));
+                if (dailyTrack) {
+                    updateCluePreviewText();
+                    updateLyricClue();
+                    updateHint();
+                }
+                updateBoardList();
+                renderEndlessHistory();
+                const volSlider = document.querySelector('.volume-slider');
+                if (volSlider) volSlider.setAttribute('aria-label', i18nT('sl.musicVolumeAria', 'Music Volume'));
+                const shareBtn = document.querySelector('#shareRow .share-btn');
+                if (shareBtn) shareBtn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> ${i18nT('sl.copyGrid', 'Copy Emoji Grid')}`;
+                if (document.querySelector('#resultModal') && lastResultPanelSpec) {
+                    showResultPanel(lastResultPanelSpec.won, lastResultPanelSpec.matchedBy);
+                }
+                if (lastMsgSpec) {
+                    if (lastMsgSpec.key === 'sl.artistMatchMsg' || lastMsgSpec.key === 'sl.notQuiteMsg' || lastMsgSpec.key === 'sl.skippedMsg') {
+                        lastMsgSpec.params = Object.assign({}, lastMsgSpec.params, { left: formatAttemptsLeft(MAX_ATTEMPTS - attempts) });
+                    }
+                    messageBox.textContent = i18nT(lastMsgSpec.key, lastMsgSpec.fallback, lastMsgSpec.params);
+                }
+            });
+        }
+    }
+
     let savedGenre = null;
     try { savedGenre = localStorage.getItem('songless_genre'); } catch (e) {}
     if (savedGenre && getGenreByKey(savedGenre)) currentGenreKey = savedGenre;
@@ -1400,7 +1535,7 @@ async function init() {
 
     updateGenreBar();
     updateModeUI();
-    setMessage('Loading today\'s song...');
+    setMessageI18n('sl.loadingDaily', "Loading today's song...");
     updateAttemptDisplay();
 
     if (modeToggle) {

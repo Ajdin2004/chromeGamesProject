@@ -241,6 +241,30 @@ function recordGameResult(won, guessesUsed) {
     updateStatsDisplay();
 }
 
+const GAME_ID = 'loldle';
+const I18N = window.DleI18n;
+let dataLoaded = false;
+let lastToastState = { type: 'key', key: 'fandom.loldle.loadingToast', fallback: 'Fetching official DataDragon dataset...', params: null };
+
+function setToast(key, fallback, params) {
+    lastToastState = { type: 'key', key, fallback, params: params || null };
+    if (toastEl) toastEl.textContent = I18N.t(key, fallback, params);
+}
+
+function setToastGuessesLeft(n) {
+    lastToastState = { type: 'guessesLeft', n };
+    if (toastEl) toastEl.textContent = I18N.guessesLeft(n);
+}
+
+function refreshToast() {
+    if (!toastEl || !lastToastState) return;
+    if (lastToastState.type === 'guessesLeft') {
+        toastEl.textContent = I18N.guessesLeft(lastToastState.n);
+    } else if (lastToastState.type === 'key') {
+        toastEl.textContent = I18N.t(lastToastState.key, lastToastState.fallback, lastToastState.params);
+    }
+}
+
 // --- Difficulty Toggle ---
 function syncDifficultyUI() {
     btnDiffClassic.classList.toggle('active', difficultyMode === 'classic');
@@ -250,8 +274,9 @@ function syncDifficultyUI() {
 function setDifficulty(next) {
     if (next === difficultyMode) return;
     if (gameMode === 'daily' && guessesHistory.length > 0 && !gameOver) {
-        toastEl.textContent = 'Finish current daily or switch to Endless to change difficulty.';
-        if (window.CG) window.CG.toast('Finish current daily or switch to Endless to change difficulty.');
+        const msg = I18N.t('fandom.loldle.finishDailyForDiff', 'Finish current daily or switch to Endless to change difficulty.');
+        setToast('fandom.loldle.finishDailyForDiff', 'Finish current daily or switch to Endless to change difficulty.');
+        if (window.CG) window.CG.toast(msg);
         return;
     }
     difficultyMode = next;
@@ -263,7 +288,11 @@ function setDifficulty(next) {
         startEndlessRound();
     } else {
         checkHintState();
-        toastEl.textContent = next === 'hardcore' ? 'Hardcore mode: 6 guesses!' : 'Classic mode: 8 guesses!';
+        if (next === 'hardcore') {
+            setToast('fandom.loldle.hardcoreMode', 'Hardcore mode: 6 guesses!');
+        } else {
+            setToast('fandom.loldle.classicMode', 'Classic mode: 8 guesses!');
+        }
     }
 }
 
@@ -305,9 +334,16 @@ function getEmojiGridRows() {
 
 function buildShareText(won) {
     const lines = [];
-    const header = gameMode === 'endless'
-        ? `Loldle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Loldle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    const header = I18N.formatShareHeader({
+        gameName: 'Loldle',
+        mode: gameMode,
+        dateStr: TODAY_DATE_STR,
+        round: endlessRound,
+        guesses: guessesHistory.length,
+        maxGuesses: MAX_GUESSES,
+        won,
+        difficulty: difficultyMode
+    });
     lines.push(header);
     lines.push('');
     lines.push(...getEmojiGridRows());
@@ -334,11 +370,11 @@ async function shareResults(btn, won) {
         document.body.removeChild(textarea);
     }
     btn.classList.add('copied');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    btn.innerHTML = I18N.shareBtnHtml(true);
+    if (window.CG) window.CG.toast(I18N.t('fandom.toast.copied', 'Share grid copied to clipboard!'));
     setTimeout(() => {
         btn.classList.remove('copied');
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+        btn.innerHTML = I18N.shareBtnHtml(false);
     }, 2000);
 }
 
@@ -465,9 +501,9 @@ window.AtelierMedia.initMusic({
     audio: bgMusic,
     baseScale: 0.14,
     fallbackScale: 0.08,
-    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery champion!"; },
-    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
-    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
+    onPlaying: () => { setToast('fandom.loldle.dailyPrompt', "Guess today's mystery champion!"); },
+    onBlocked: () => { setToast('fandom.toast.audioBlocked', 'Click anywhere on the page to enable audio.'); },
+    onError: () => { setToast('fandom.toast.musicError', 'Background music failed to load.'); }
 });
 
 // --- Stats Modal ---
@@ -499,16 +535,16 @@ function setGameMode(mode) {
         btnEndlessMode.classList.remove('active');
         endlessCounterEl.classList.remove('visible');
         if (countdownBar) countdownBar.style.display = 'flex';
-        inputEl.placeholder = "Enter champion name...";
-        toastEl.textContent = "Guess today's mystery champion!";
+        inputEl.placeholder = I18N.t('fandom.loldle.placeholder', 'Enter champion name...');
+        setToast('fandom.loldle.dailyPrompt', "Guess today's mystery champion!");
         resetToDaily();
     } else {
         btnEndlessMode.classList.add('active');
         btnDailyMode.classList.remove('active');
         endlessCounterEl.classList.add('visible');
         if (countdownBar) countdownBar.style.display = 'none';
-        inputEl.placeholder = "Enter champion name...";
-        toastEl.textContent = "Endless mode! Guess the mystery champion!";
+        inputEl.placeholder = I18N.t('fandom.loldle.placeholder', 'Enter champion name...');
+        setToast('fandom.loldle.endlessPrompt', 'Endless mode! Guess the mystery champion!');
         startEndlessRound();
     }
 }
@@ -538,7 +574,7 @@ function startEndlessRound() {
     resetBoard();
     TARGET_CHAMP = CHAMPIONS[Math.floor(Math.random() * CHAMPIONS.length)];
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery champion!`;
+    setToast('fandom.loldle.endlessRound', 'Endless Round {round}! Guess the mystery champion!', { round: endlessRound });
 }
 
 function resetToDaily() {
@@ -548,7 +584,7 @@ function resetToDaily() {
     TARGET_CHAMP = CHAMPIONS[seed % CHAMPIONS.length];
     restoreProgress();
     if (!gameOver) {
-        toastEl.textContent = "Guess today's mystery champion!";
+        setToast('fandom.loldle.dailyPrompt', "Guess today's mystery champion!");
     }
 }
 
@@ -692,8 +728,7 @@ function inferSpeciesFromLore(text) {
 }
 
 function normalizeName(name) {
-    if (!name) return '';
-    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return I18N.normalizeName(name);
 }
 
 function mapMerakiPositions(positions) {
@@ -788,15 +823,16 @@ async function fetchChampionsData() {
         const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
         TARGET_CHAMP = CHAMPIONS[seed % CHAMPIONS.length];
 
-        inputEl.placeholder = "Enter champion name...";
-        toastEl.textContent = "Guess today's mystery champion!";
+        dataLoaded = true;
+        inputEl.placeholder = I18N.t('fandom.loldle.placeholder', 'Enter champion name...');
+        setToast('fandom.loldle.dailyPrompt', "Guess today's mystery champion!");
         updateStatsDisplay();
         updateCountdown();
         setInterval(updateCountdown, 1000);
         restoreProgress();
     } catch (err) {
         console.error('Failed to load champions from:', MERAKI_CHAMPIONS_URL, err);
-        toastEl.textContent = "Error loading champion data. Serve over HTTP/S to play.";
+        setToast('fandom.toast.loadError', 'Error loading champion data. Serve over HTTP/S to play.');
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -811,7 +847,7 @@ function compareAttribute(val1, val2) {
 }
 
 function handleAutocomplete() {
-    const val = inputEl.value.toLowerCase().trim();
+    const val = I18N.fold(inputEl.value.trim());
     suggestionsEl.innerHTML = '';
 
     if (!val || CHAMPIONS.length === 0) {
@@ -821,7 +857,7 @@ function handleAutocomplete() {
     }
 
     currentMatches = CHAMPIONS.filter(c =>
-        c.name.toLowerCase().startsWith(val) && !guessesHistory.includes(c.name)
+        I18N.fold(c.name).startsWith(val) && !guessesHistory.includes(c.name)
     )
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 8);
@@ -951,15 +987,15 @@ function updateTraitHelper() {
         { key: 'region', label: 'Region' }
     ];
     const confirmed = new Map();
-    const eliminated = new Set();
+    const eliminated = new Map();
 
     guessesHistory.forEach(name => {
         const c = CHAMPIONS.find(x => x.name === name);
         if (!c) return;
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(c[key], TARGET_CHAMP[key]);
-            if (st === 'correct') confirmed.set(key, `${label}: ${c[key]}`);
-            else if (st === 'wrong') eliminated.add(`${c[key]}`);
+            if (st === 'correct') confirmed.set(key, `${I18N.tLabel(key, label)}: ${I18N.tAttr(GAME_ID, key, c[key])}`);
+            else if (st === 'wrong') eliminated.set(`${key}:${c[key]}`, { key, val: c[key] });
         });
     });
 
@@ -970,10 +1006,10 @@ function updateTraitHelper() {
         chip.innerHTML = `<i class="fa-solid fa-check"></i> ${text}`;
         traitHelperEl.appendChild(chip);
     });
-    Array.from(eliminated).slice(0, 8).forEach((val) => {
+    Array.from(eliminated.values()).slice(0, 8).forEach(({ key, val }) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip eliminated';
-        chip.textContent = val;
+        chip.textContent = I18N.tAttr(GAME_ID, key, val);
         traitHelperEl.appendChild(chip);
     });
     traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
@@ -997,9 +1033,9 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= t1 ? ' unlocked' : '');
     if (n >= t1) {
-        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> <strong>Title:</strong> ${TARGET_CHAMP.title || 'Mystery Champion'}`;
+        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> <strong>${I18N.t('fandom.clue.title', 'Title')}:</strong> ${TARGET_CHAMP.title || I18N.t('fandom.clue.mysteryChamp', 'Mystery Champion')}`;
     } else {
-        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Title (${t1 - n} left)`;
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.title', 'Title')} (${I18N.clueLeft(t1 - n)})`;
     }
     hintBox.appendChild(c1);
 
@@ -1007,9 +1043,10 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= t2 ? ' unlocked' : '');
     if (n >= t2) {
         const firstLetter = TARGET_CHAMP.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${TARGET_CHAMP.releaseYear}</strong> · Starts '<strong>${firstLetter}</strong>'`;
+        const yearDisp = I18N.tAttr(GAME_ID, 'releaseYear', TARGET_CHAMP.releaseYear);
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${yearDisp}</strong> · ${I18N.t('fandom.clue.startsWith', "Starts '<strong>{letter}</strong>'", { letter: firstLetter })}`;
     } else {
-        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Year &amp; Initial (${t2 - n} left)`;
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.yearInitial', 'Year & Initial')} (${I18N.clueLeft(t2 - n)})`;
     }
     hintBox.appendChild(c2);
 
@@ -1019,16 +1056,16 @@ function checkHintState() {
         if (TARGET_CHAMP.abilityIcon) {
             const img = document.createElement('img');
             img.src = TARGET_CHAMP.abilityIcon;
-            img.alt = 'Ability clue';
+            img.alt = I18N.t('fandom.clue.ability', 'Ability');
             img.className = 'clue-ability-icon';
             img.onerror = () => { img.style.display = 'none'; };
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Ability:</strong> ${TARGET_CHAMP.abilityName || 'Signature Skill'}`;
+        span.innerHTML = `<strong>${I18N.t('fandom.clue.ability', 'Ability')}:</strong> ${TARGET_CHAMP.abilityName || I18N.t('fandom.clue.signatureSkill', 'Signature Skill')}`;
         c3.appendChild(span);
     } else {
-        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Ability (${t3 - n} left)`;
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.ability', 'Ability')} (${I18N.clueLeft(t3 - n)})`;
     }
     hintBox.appendChild(c3);
 
@@ -1041,27 +1078,28 @@ function submitGuess() {
 
     const val = inputEl.value.trim();
     if (!val) {
-        toastEl.textContent = 'Please enter a champion name.';
+        setToast('fandom.loldle.enterPrompt', 'Please enter a champion name.');
         triggerShake();
         return;
     }
 
+    const foldedVal = I18N.fold(val);
     let guessedChamp = CHAMPIONS.find(c => normalizeName(c.name) === normalizeName(val));
-    if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => c.name.toLowerCase() === val.toLowerCase());
-    if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => c.name.toLowerCase().startsWith(val.toLowerCase()) || c.name.toLowerCase().includes(val.toLowerCase()));
+    if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => I18N.fold(c.name) === foldedVal);
+    if (!guessedChamp) guessedChamp = CHAMPIONS.find(c => I18N.fold(c.name).startsWith(foldedVal) || I18N.fold(c.name).includes(foldedVal));
     if (!guessedChamp && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedChamp = currentMatches[idx];
     }
 
     if (!guessedChamp) {
-        toastEl.textContent = "Champion not found!";
+        setToast('fandom.loldle.notFound', 'Champion not found!');
         triggerShake();
         return;
     }
 
     if (guessesHistory.includes(guessedChamp.name)) {
-        toastEl.textContent = "Already Guessed!";
+        setToast('fandom.toast.alreadyGuessed', 'Already Guessed!');
         triggerShake();
         return;
     }
@@ -1079,7 +1117,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = true;
         Sound.win();
-        toastEl.textContent = `Splendid! Loldle Solved!`;
+        setToast('fandom.loldle.solved', 'Splendid! Loldle Solved!');
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -1096,7 +1134,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = false;
         Sound.lose();
-        toastEl.textContent = `Game Over! Champion was: ${TARGET_CHAMP.name}`;
+        setToast('fandom.loldle.gameOver', 'Game Over! Champion was: {name}', { name: TARGET_CHAMP.name });
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -1110,7 +1148,7 @@ function submitGuess() {
         updateTraitHelper();
         triggerGameOverModal(TARGET_CHAMP);
     } else {
-        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        setToastGuessesLeft(MAX_GUESSES - guessesHistory.length);
         checkHintState();
         updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
@@ -1151,7 +1189,7 @@ function renderRowUI(champ, shouldAnimate = false) {
         const status = compareAttribute(f.val, TARGET_CHAMP[f.key]);
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
-        box.setAttribute('data-label', f.label || f.key);
+        box.setAttribute('data-label', I18N.tLabel(f.key, f.label));
         if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
@@ -1162,7 +1200,7 @@ function renderRowUI(champ, shouldAnimate = false) {
         box.appendChild(icon);
 
         const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
+        valueSpan.textContent = I18N.tAttr(GAME_ID, f.key, f.val);
         box.appendChild(valueSpan);
 
         const statusIcon = document.createElement('i');
@@ -1175,18 +1213,22 @@ function renderRowUI(champ, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
+function populateVictoryFields(champ) {
+    if (!champ) return;
+    winAvatar.src = champ.image || '';
+    winName.textContent = champ.name || I18N.t('fandom.col.champion', 'Champion');
+    winGender.textContent = I18N.tAttr(GAME_ID, 'gender', champ.gender || 'Unknown');
+    winPosition.textContent = I18N.tAttr(GAME_ID, 'position', champ.position || 'Unknown');
+    winSpecies.textContent = I18N.tAttr(GAME_ID, 'species', champ.species || 'Unknown');
+    winResource.textContent = I18N.tAttr(GAME_ID, 'resource', champ.resource || 'Unknown');
+    winRange.textContent = I18N.tAttr(GAME_ID, 'range', champ.range || 'Unknown');
+    winRegion.textContent = I18N.tAttr(GAME_ID, 'region', champ.region || 'Unknown');
+}
+
 function triggerVictoryModal(champ) {
     if (!champ) return;
 
-    winAvatar.src = champ.image || '';
-    winName.textContent = champ.name || 'Champion';
-    winGender.textContent = champ.gender || 'Unknown';
-    winPosition.textContent = champ.position || 'Unknown';
-    winSpecies.textContent = champ.species || 'Unknown';
-    winResource.textContent = champ.resource || 'Unknown';
-    winRange.textContent = champ.range || 'Unknown';
-    winRegion.textContent = champ.region || 'Unknown';
-
+    populateVictoryFields(champ);
     renderEmojiGridPreview(winEmojiGrid);
 
     const stats = getStats();
@@ -1196,18 +1238,22 @@ function triggerVictoryModal(champ) {
     runConfetti();
 }
 
+function populateGameOverFields(champ) {
+    if (!champ) return;
+    loseAvatar.src = champ.image || '';
+    loseName.textContent = champ.name || I18N.t('fandom.col.champion', 'Champion');
+    loseGender.textContent = I18N.tAttr(GAME_ID, 'gender', champ.gender || 'Unknown');
+    losePosition.textContent = I18N.tAttr(GAME_ID, 'position', champ.position || 'Unknown');
+    loseSpecies.textContent = I18N.tAttr(GAME_ID, 'species', champ.species || 'Unknown');
+    loseResource.textContent = I18N.tAttr(GAME_ID, 'resource', champ.resource || 'Unknown');
+    loseRange.textContent = I18N.tAttr(GAME_ID, 'range', champ.range || 'Unknown');
+    loseRegion.textContent = I18N.tAttr(GAME_ID, 'region', champ.region || 'Unknown');
+}
+
 function triggerGameOverModal(champ) {
     if (!champ) return;
 
-    loseAvatar.src = champ.image || '';
-    loseName.textContent = champ.name || 'Champion';
-    loseGender.textContent = champ.gender || 'Unknown';
-    losePosition.textContent = champ.position || 'Unknown';
-    loseSpecies.textContent = champ.species || 'Unknown';
-    loseResource.textContent = champ.resource || 'Unknown';
-    loseRange.textContent = champ.range || 'Unknown';
-    loseRegion.textContent = champ.region || 'Unknown';
-
+    populateGameOverFields(champ);
     renderEmojiGridPreview(loseEmojiGrid);
 
     showModal(gameoverModal);
@@ -1236,9 +1282,9 @@ function restoreProgress() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Loldle Solved!`;
+            setToast('fandom.loldle.dailySolved', 'Daily Loldle Solved!');
         } else {
-            toastEl.textContent = `Mystery Champion was: ${TARGET_CHAMP.name}`;
+            setToast('fandom.loldle.mysteryWas', 'Mystery Champion was: {name}', { name: TARGET_CHAMP.name });
         }
     }
 }
@@ -1251,6 +1297,26 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
+
+I18N.onLangChange(() => {
+    if (dataLoaded) {
+        inputEl.placeholder = I18N.t('fandom.loldle.placeholder', 'Enter champion name...');
+    }
+    if (TARGET_CHAMP) {
+        guessesContainer.innerHTML = '';
+        guessesHistory.forEach(champName => {
+            const champ = CHAMPIONS.find(c => c.name === champName);
+            if (champ) renderRowUI(champ, false);
+        });
+        updateTraitHelper();
+        checkHintState();
+        populateVictoryFields(TARGET_CHAMP);
+        populateGameOverFields(TARGET_CHAMP);
+    }
+    if (!btnShare.classList.contains('copied')) btnShare.innerHTML = I18N.shareBtnHtml(false);
+    if (!btnShareLose.classList.contains('copied')) btnShareLose.innerHTML = I18N.shareBtnHtml(false);
+    refreshToast();
+});
 
 // Start Game
 fetchChampionsData();

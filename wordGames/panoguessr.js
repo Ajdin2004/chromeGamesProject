@@ -3,18 +3,70 @@
            ============================================================ */
         const ROUNDS_PER_GAME = 5;
         const MAX_ROUND_POINTS = 5000;
+        const MAX_TOTAL_POINTS = ROUNDS_PER_GAME * MAX_ROUND_POINTS;
         const HIGHSCORE_KEY = 'panoguessr_highscore';
 
+        function t(key, fallback, params) {
+            if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+                return window.CGI18n.t(key, fallback, params);
+            }
+            if (!params) return fallback;
+            return String(fallback).replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (
+                params[k] !== undefined && params[k] !== null ? String(params[k]) : m
+            ));
+        }
+
+        function fmtNum(n, opts) {
+            if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+                return window.CGI18n.formatNumber(n, opts);
+            }
+            return opts ? Number(n).toLocaleString(undefined, opts) : Number(n).toLocaleString();
+        }
+
+        function plural(n, forms, params) {
+            if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+                return window.CGI18n.plural(n, forms, params);
+            }
+            const tpl = Number(n) === 1
+                ? (forms.enOne !== undefined ? forms.enOne : (forms.one !== undefined ? forms.one : forms.other))
+                : (forms.enOther !== undefined ? forms.enOther : (forms.other !== undefined ? forms.other : forms.one));
+            const merged = Object.assign({ n }, params || {});
+            return String(tpl || '').replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (
+                merged[k] !== undefined && merged[k] !== null ? String(merged[k]) : m
+            ));
+        }
+
+        function formatPoints(pts) {
+            return plural(pts, {
+                enOne: '{pts} pt',
+                enOther: '{pts} pts',
+                one: t('pano.plural.pts.one', '{pts} pt'),
+                few: t('pano.plural.pts.few', '{pts} pts'),
+                other: t('pano.plural.pts.other', '{pts} pts')
+            }, { pts: fmtNum(pts) });
+        }
+
+        function mountLangSwitchers() {
+            if (!window.CGI18n || typeof window.CGI18n.createSwitcher !== 'function') return;
+            ['hud-lang-slot', 'lobby-lang-slot'].forEach(slotId => {
+                const slot = document.getElementById(slotId);
+                if (slot && !slot.querySelector('.cg-lang-switcher')) {
+                    slot.appendChild(window.CGI18n.createSwitcher({ variant: 'topbar', compact: true }));
+                }
+            });
+        }
+
         const TERRITORIES = [
-            { id: 'world', label: 'World (All)', icon: 'fa-globe', bounds: [[-55, -165], [72, 175]], scaleKm: 2000 },
-            { id: 'balkans', label: 'Balkans', icon: 'fa-mountain', bounds: [[36.5, 13.3], [46.9, 29.7]], scaleKm: 280 },
-            { id: 'europe', label: 'Europe', icon: 'fa-landmark', bounds: [[35, -24], [70, 42]], scaleKm: 700 },
-            { id: 'americas', label: 'Americas', icon: 'fa-mountain-sun', bounds: [[-54, -155], [66, -34]], scaleKm: 1500 },
-            { id: 'asia', label: 'Asia', icon: 'fa-torii-gate', bounds: [[-8, 48], [60, 148]], scaleKm: 1300 },
-            { id: 'africa', label: 'Africa & ME', icon: 'fa-sun', bounds: [[-35, -18], [37, 58]], scaleKm: 1300 }
+            { id: 'world', label: 'World (All)', labelKey: 'pano.territory.worldAll', icon: 'fa-globe', bounds: [[-55, -165], [72, 175]], scaleKm: 2000 },
+            { id: 'balkans', label: 'Balkans', labelKey: 'pano.territory.balkans', icon: 'fa-mountain', bounds: [[36.5, 13.3], [46.9, 29.7]], scaleKm: 280 },
+            { id: 'europe', label: 'Europe', labelKey: 'pano.territory.europe', icon: 'fa-landmark', bounds: [[35, -24], [70, 42]], scaleKm: 700 },
+            { id: 'americas', label: 'Americas', labelKey: 'pano.territory.americas', icon: 'fa-mountain-sun', bounds: [[-54, -155], [66, -34]], scaleKm: 1500 },
+            { id: 'asia', label: 'Asia', labelKey: 'pano.territory.asia', icon: 'fa-torii-gate', bounds: [[-8, 48], [60, 148]], scaleKm: 1300 },
+            { id: 'africa', label: 'Africa & ME', labelKey: 'pano.territory.africa', icon: 'fa-sun', bounds: [[-35, -18], [37, 58]], scaleKm: 1300 }
         ];
 
         let allLocations = [];
+        let locationsLoadState = 'loading'; // 'loading' | 'loaded' | 'error'
         let selectedTerritories = new Set(['world']);
         let gameMode = 'daily'; // 'daily' | 'free'
         let roundLocations = [];
@@ -26,7 +78,10 @@
         let guessMap = null;
         let guessMarker = null;
         let resultMap = null;
+        let resultGuessMarker = null;
+        let resultActualMarker = null;
         let summaryMap = null;
+        let summaryActualMarkers = [];
         let usedIds = new Set();
 
         const lobbyOverlay = document.getElementById('lobby-overlay');
@@ -58,10 +113,19 @@
             return Array.from(selectedTerritories).sort().join('+');
         }
 
+        function getTerritoryName(id, shortWorld = false) {
+            if (id === 'world' && shortWorld) {
+                return t('pano.territory.world', 'World');
+            }
+            const entry = TERRITORIES.find(item => item.id === id);
+            if (!entry) return id;
+            return t(entry.labelKey, entry.label);
+        }
+
         function getTerritoryLabel() {
-            if (selectedTerritories.has('world')) return 'World';
+            if (selectedTerritories.has('world')) return getTerritoryName('world', true);
             return Array.from(selectedTerritories)
-                .map(id => TERRITORIES.find(t => t.id === id)?.label || id)
+                .map(id => getTerritoryName(id, false))
                 .join(' + ');
         }
 
@@ -122,15 +186,15 @@
         }
 
         function formatDistance(km) {
-            if (km < 1) return `${Math.round(km * 1000)} m`;
-            if (km < 100) return `${km.toFixed(1)} km`;
-            return `${Math.round(km).toLocaleString()} km`;
+            if (km < 1) return `${fmtNum(Math.round(km * 1000))} m`;
+            if (km < 100) return `${fmtNum(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+            return `${fmtNum(Math.round(km))} km`;
         }
 
         function formatLocationTitle(loc) {
             if (/^mapillary/i.test(loc.name)) {
-                const regionLabel = loc.balkan ? 'Balkans' : (TERRITORIES.find(t => t.id === loc.region)?.label || loc.region);
-                return `Street-Level Panorama (${regionLabel})`;
+                const regionLabel = loc.balkan ? getTerritoryName('balkans') : getTerritoryName(loc.region);
+                return t('pano.location.streetLevel', 'Street-Level Panorama ({region})', { region: regionLabel });
             }
             return loc.name;
         }
@@ -148,11 +212,18 @@
         }
 
         function getRank(score) {
-            if (score >= 22500) return 'World Master';
-            if (score >= 18500) return 'Globetrotter';
-            if (score >= 13500) return 'Navigator';
-            if (score >= 8000) return 'Explorer';
-            return 'Traveler';
+            if (score >= 22500) return t('pano.rank.worldMaster', 'World Master');
+            if (score >= 18500) return t('pano.rank.globetrotter', 'Globetrotter');
+            if (score >= 13500) return t('pano.rank.navigator', 'Navigator');
+            if (score >= 8000) return t('pano.rank.explorer', 'Explorer');
+            return t('pano.rank.traveler', 'Traveler');
+        }
+
+        function updateSubmitGuessBtn() {
+            submitGuessBtn.disabled = !currentGuess;
+            submitGuessBtn.textContent = currentGuess
+                ? t('pano.map.lockGuess', 'Lock In Guess')
+                : t('pano.map.placePin', 'Place a pin on the map');
         }
 
         /* ---- TERRITORY UI ---- */
@@ -160,26 +231,33 @@
             const grid = document.getElementById('territory-grid');
             grid.innerHTML = '';
 
-            TERRITORIES.forEach(t => {
-                const count = allLocations.filter(l => matchesTerritory(l, t.id)).length;
+            TERRITORIES.forEach(item => {
+                const count = allLocations.filter(l => matchesTerritory(l, item.id)).length;
+                const countLabel = plural(count, {
+                    enOne: '{count} panorama',
+                    enOther: '{count} panoramas',
+                    one: t('pano.plural.panorama.one', '{count} panorama'),
+                    few: t('pano.plural.panorama.few', '{count} panoramas'),
+                    other: t('pano.plural.panorama.other', '{count} panoramas')
+                }, { count: fmtNum(count) });
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `territory-btn${selectedTerritories.has(t.id) ? ' active' : ''}`;
+                btn.className = `territory-btn${selectedTerritories.has(item.id) ? ' active' : ''}`;
                 btn.innerHTML = `
-                    <span class="t-name"><i class="fa-solid ${t.icon}"></i> ${t.label}</span>
-                    <span class="t-count">${count} panoramas</span>
+                    <span class="t-name"><i class="fa-solid ${item.icon}"></i> ${t(item.labelKey, item.label)}</span>
+                    <span class="t-count">${countLabel}</span>
                 `;
                 btn.addEventListener('click', () => {
-                    if (t.id === 'world') {
+                    if (item.id === 'world') {
                         selectedTerritories = new Set(['world']);
                     } else {
                         selectedTerritories.delete('world');
-                        if (selectedTerritories.has(t.id)) {
-                            selectedTerritories.delete(t.id);
+                        if (selectedTerritories.has(item.id)) {
+                            selectedTerritories.delete(item.id);
                             if (selectedTerritories.size === 0) selectedTerritories.add('world');
                         } else {
-                            selectedTerritories.add(t.id);
+                            selectedTerritories.add(item.id);
                         }
                     }
                     renderTerritories();
@@ -187,8 +265,22 @@
                 grid.appendChild(btn);
             });
 
-            const pool = getPool();
-            document.getElementById('pool-count-lbl').textContent = `${pool.length} locations in pool`;
+            const poolLbl = document.getElementById('pool-count-lbl');
+            if (locationsLoadState === 'error') {
+                poolLbl.textContent = t('pano.lobby.loadError', 'Error loading locations');
+            } else if (locationsLoadState === 'loading') {
+                poolLbl.textContent = t('pano.lobby.loadingLocations', 'Loading locations…');
+            } else {
+                const pool = getPool();
+                poolLbl.textContent = plural(pool.length, {
+                    enOne: '{count} location in pool',
+                    enOther: '{count} locations in pool',
+                    one: t('pano.plural.pool.one', '{count} location in pool'),
+                    few: t('pano.plural.pool.few', '{count} locations in pool'),
+                    other: t('pano.plural.pool.other', '{count} locations in pool')
+                }, { count: fmtNum(pool.length) });
+            }
+
             let best = 0;
             let savedDaily = null;
             const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
@@ -196,14 +288,18 @@
                 best = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
                 savedDaily = localStorage.getItem(dailyKey);
             } catch (_) {}
-            document.getElementById('best-score-lbl').textContent = `Best: ${best.toLocaleString()}`;
+            document.getElementById('best-score-lbl').textContent = t('pano.lobby.bestScore', 'Best: {score}', { score: fmtNum(best) });
 
             // Check if today's Daily 5 for this territory selection is already completed
             const note = document.getElementById('daily-done-note');
             if (savedDaily) {
                 try {
                     const parsed = JSON.parse(savedDaily);
-                    note.textContent = `✓ Completed today (${parsed.totalScore.toLocaleString()} / 25,000) — click to replay`;
+                    note.textContent = t(
+                        'pano.lobby.dailyCompleted',
+                        '✓ Completed today ({score} / {max}) — click to replay',
+                        { score: fmtNum(parsed.totalScore), max: fmtNum(MAX_TOTAL_POINTS) }
+                    );
                     note.classList.add('visible');
                 } catch (_) { note.classList.remove('visible'); }
             } else {
@@ -247,8 +343,7 @@
                             icon: makePinIcon('guess', '<i class="fa-solid fa-location-dot"></i>')
                         }).addTo(guessMap);
                     }
-                    submitGuessBtn.disabled = false;
-                    submitGuessBtn.textContent = 'Lock In Guess';
+                    updateSubmitGuessBtn();
                 });
             }
             if (guessMarker) {
@@ -256,8 +351,7 @@
                 guessMarker = null;
             }
             currentGuess = null;
-            submitGuessBtn.disabled = true;
-            submitGuessBtn.textContent = 'Place a pin on the map';
+            updateSubmitGuessBtn();
 
             // Focus map on selected territory if a single territory is chosen
             if (!selectedTerritories.has('world') && selectedTerritories.size === 1) {
@@ -273,7 +367,7 @@
         function startGame(mode) {
             const pool = getPool();
             if (pool.length < ROUNDS_PER_GAME) {
-                showToast(`Select territories with at least ${ROUNDS_PER_GAME} locations.`);
+                showToast(t('pano.toast.minLocations', 'Select territories with at least {count} locations.', { count: ROUNDS_PER_GAME }));
                 return;
             }
 
@@ -300,10 +394,12 @@
         }
 
         function updateHud() {
-            document.getElementById('hud-mode').textContent =
-                `${gameMode === 'daily' ? 'Daily 5' : 'Free Play'} · ${getTerritoryLabel()}`;
+            const modeLabel = gameMode === 'daily'
+                ? t('pano.mode.dailyShort', 'Daily 5')
+                : t('pano.mode.freeShort', 'Free Play');
+            document.getElementById('hud-mode').textContent = `${modeLabel} · ${getTerritoryLabel()}`;
             document.getElementById('hud-round').textContent = `${currentRound + 1} / ${ROUNDS_PER_GAME}`;
-            document.getElementById('hud-score').textContent = totalScore.toLocaleString();
+            document.getElementById('hud-score').textContent = fmtNum(totalScore);
         }
 
         function loadRound() {
@@ -341,14 +437,14 @@
         document.getElementById('skip-pano-btn').addEventListener('click', () => {
             const pool = getPool().filter(l => !usedIds.has(l.id));
             if (!pool.length) {
-                showToast('No backup locations left in this territory.');
+                showToast(t('pano.toast.noBackup', 'No backup locations left in this territory.'));
                 return;
             }
             const replacement = pool[Math.floor(Math.random() * pool.length)];
             usedIds.add(replacement.id);
             roundLocations[currentRound] = replacement;
             loadRound();
-            showToast('Swapped to a new 360° location');
+            showToast(t('pano.toast.swapped', 'Swapped to a new 360° location'));
         });
 
         function submitGuess() {
@@ -370,32 +466,42 @@
             showRoundResult(roundResults[roundResults.length - 1]);
         }
 
+        function renderRoundResultContent(res) {
+            document.getElementById('result-title').innerHTML =
+                `<i class="fa-solid fa-flag-checkered"></i> ${t('pano.result.roundTitle', 'Round {round} of {total}', { round: res.round, total: ROUNDS_PER_GAME })}`;
+            document.getElementById('result-sub').textContent =
+                res.distKm < 25 ? t('pano.result.subIncredible', 'Incredible pin! Practically right on top of it.') :
+                res.distKm < 250 ? t('pano.result.subGreat', 'Great regional read!') :
+                res.distKm < 1200 ? t('pano.result.subNotBad', 'Not bad — right part of the world.') :
+                t('pano.result.subTough', 'Tough one! Check out where it actually was.');
+
+            document.getElementById('res-distance').textContent = formatDistance(res.distKm);
+            document.getElementById('res-points').textContent = `+${fmtNum(res.points)}`;
+            document.getElementById('res-total').textContent = `${fmtNum(totalScore)} / ${fmtNum(MAX_TOTAL_POINTS)}`;
+            document.getElementById('res-bar-fill').style.width = `${(res.points / MAX_ROUND_POINTS) * 100}%`;
+
+            document.getElementById('res-loc-name').textContent = formatLocationTitle(res.loc);
+            const photoCredit = t('pano.result.photoLabel', 'Photo: {credit}', { credit: res.loc.credit });
+            document.getElementById('res-loc-credit').innerHTML = res.loc.pageUrl
+                ? `${photoCredit} · <a href="${res.loc.pageUrl}" target="_blank" rel="noopener noreferrer">Wikimedia Commons ↗</a>`
+                : photoCredit;
+
+            const nextBtn = document.getElementById('next-round-btn');
+            nextBtn.innerHTML = currentRound + 1 < ROUNDS_PER_GAME
+                ? `${t('pano.result.nextLocation', 'Next Location')} <i class="fa-solid fa-arrow-right"></i>`
+                : `${t('pano.result.viewSummary', 'View Final Summary')} <i class="fa-solid fa-trophy"></i>`;
+
+            if (resultGuessMarker) resultGuessMarker.setPopupContent(t('pano.map.yourGuess', 'Your Guess'));
+            if (resultActualMarker) resultActualMarker.setPopupContent(formatLocationTitle(res.loc));
+        }
+
         function showRoundResult(res) {
             mapDock.classList.remove('mobile-open');
             resultOverlay.classList.remove('hidden');
 
-            document.getElementById('result-title').innerHTML =
-                `<i class="fa-solid fa-flag-checkered"></i> Round ${res.round} of ${ROUNDS_PER_GAME}`;
-            document.getElementById('result-sub').textContent =
-                res.distKm < 25 ? 'Incredible pin! Practically right on top of it.' :
-                res.distKm < 250 ? 'Great regional read!' :
-                res.distKm < 1200 ? 'Not bad — right part of the world.' :
-                'Tough one! Check out where it actually was.';
-
-            document.getElementById('res-distance').textContent = formatDistance(res.distKm);
-            document.getElementById('res-points').textContent = `+${res.points.toLocaleString()}`;
-            document.getElementById('res-total').textContent = `${totalScore.toLocaleString()} / 25,000`;
-            document.getElementById('res-bar-fill').style.width = `${(res.points / MAX_ROUND_POINTS) * 100}%`;
-
-            document.getElementById('res-loc-name').textContent = formatLocationTitle(res.loc);
-            document.getElementById('res-loc-credit').innerHTML = res.loc.pageUrl
-                ? `Photo: ${res.loc.credit} · <a href="${res.loc.pageUrl}" target="_blank" rel="noopener noreferrer">Wikimedia Commons ↗</a>`
-                : `Photo: ${res.loc.credit}`;
-
-            const nextBtn = document.getElementById('next-round-btn');
-            nextBtn.innerHTML = currentRound + 1 < ROUNDS_PER_GAME
-                ? 'Next Location <i class="fa-solid fa-arrow-right"></i>'
-                : 'View Final Summary <i class="fa-solid fa-trophy"></i>';
+            resultGuessMarker = null;
+            resultActualMarker = null;
+            renderRoundResultContent(res);
 
             // Render result Leaflet map
             if (resultMap) { resultMap.remove(); resultMap = null; }
@@ -405,13 +511,46 @@
             const gLatLng = [res.guess.lat, res.guess.lng];
             const aLatLng = [res.loc.lat, res.loc.lng];
 
-            L.marker(gLatLng, { icon: makePinIcon('guess', 'G') }).addTo(resultMap).bindPopup('Your Guess');
-            L.marker(aLatLng, { icon: makePinIcon('actual', '★') }).addTo(resultMap).bindPopup(formatLocationTitle(res.loc));
+            resultGuessMarker = L.marker(gLatLng, { icon: makePinIcon('guess', 'G') })
+                .addTo(resultMap)
+                .bindPopup(t('pano.map.yourGuess', 'Your Guess'));
+            resultActualMarker = L.marker(aLatLng, { icon: makePinIcon('actual', '★') })
+                .addTo(resultMap)
+                .bindPopup(formatLocationTitle(res.loc));
             L.polyline([gLatLng, aLatLng], { color: '#0ea5e9', weight: 3, dashArray: '7, 7' }).addTo(resultMap);
 
             const bounds = L.latLngBounds([gLatLng, aLatLng]);
             resultMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 11 });
             setTimeout(() => resultMap.invalidateSize(), 120);
+        }
+
+        function renderSummaryContent() {
+            if (!roundResults.length) return;
+            const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
+            document.getElementById('summary-sub').textContent = gameMode === 'daily'
+                ? t('pano.summary.subDaily', 'Daily 5 ({date}) · {territory}', { date: getTodayKey(), territory: getTerritoryLabel() })
+                : t('pano.summary.subFree', 'Free Play · {territory}', { territory: getTerritoryLabel() });
+            document.getElementById('sum-score').textContent = `${fmtNum(totalScore)} / ${fmtNum(MAX_TOTAL_POINTS)}`;
+            document.getElementById('sum-rank').textContent = getRank(totalScore);
+            document.getElementById('sum-avg-dist').textContent = formatDistance(avgDist);
+
+            const list = document.getElementById('summary-list');
+            list.innerHTML = '';
+            roundResults.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'summary-row';
+                row.innerHTML = `
+                    <span class="summary-num">${r.round}</span>
+                    <span class="summary-name">${formatLocationTitle(r.loc)}</span>
+                    <span class="summary-dist">${formatDistance(r.distKm)}</span>
+                    <span class="summary-pts">${formatPoints(r.points)}</span>
+                `;
+                list.appendChild(row);
+            });
+
+            summaryActualMarkers.forEach(({ marker, loc }) => {
+                marker.setPopupContent(formatLocationTitle(loc));
+            });
         }
 
         function showSummary() {
@@ -430,26 +569,8 @@
                 }
             } catch (_) {}
 
-            const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
-            document.getElementById('summary-sub').textContent =
-                `${gameMode === 'daily' ? `Daily 5 (${getTodayKey()})` : 'Free Play'} · ${getTerritoryLabel()}`;
-            document.getElementById('sum-score').textContent = `${totalScore.toLocaleString()} / 25,000`;
-            document.getElementById('sum-rank').textContent = getRank(totalScore);
-            document.getElementById('sum-avg-dist').textContent = formatDistance(avgDist);
-
-            const list = document.getElementById('summary-list');
-            list.innerHTML = '';
-            roundResults.forEach(r => {
-                const row = document.createElement('div');
-                row.className = 'summary-row';
-                row.innerHTML = `
-                    <span class="summary-num">${r.round}</span>
-                    <span class="summary-name">${formatLocationTitle(r.loc)}</span>
-                    <span class="summary-dist">${formatDistance(r.distKm)}</span>
-                    <span class="summary-pts">${r.points.toLocaleString()} pts</span>
-                `;
-                list.appendChild(row);
-            });
+            summaryActualMarkers = [];
+            renderSummaryContent();
 
             if (summaryMap) { summaryMap.remove(); summaryMap = null; }
             summaryMap = L.map('summary-map', { zoomControl: true, worldCopyJump: true });
@@ -461,7 +582,10 @@
                 const a = [r.loc.lat, r.loc.lng];
                 pts.push(g, a);
                 L.marker(g, { icon: makePinIcon('guess', String(r.round)) }).addTo(summaryMap);
-                L.marker(a, { icon: makePinIcon('actual', String(r.round)) }).addTo(summaryMap).bindPopup(formatLocationTitle(r.loc));
+                const actualMarker = L.marker(a, { icon: makePinIcon('actual', String(r.round)) })
+                    .addTo(summaryMap)
+                    .bindPopup(formatLocationTitle(r.loc));
+                summaryActualMarkers.push({ marker: actualMarker, loc: r.loc });
                 L.polyline([g, a], { color: '#0ea5e9', weight: 2.5, dashArray: '6, 6', opacity: 0.85 }).addTo(summaryMap);
             });
             summaryMap.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 6 });
@@ -469,15 +593,27 @@
         }
 
         function copyShareResult() {
-            const header = `PanoGuessr 360° · ${gameMode === 'daily' ? `Daily ${getTodayKey()}` : 'Free Play'} (${getTerritoryLabel()})`;
+            const header = gameMode === 'daily'
+                ? t('pano.share.headerDaily', 'PanoGuessr 360° · Daily {date} ({territory})', { date: getTodayKey(), territory: getTerritoryLabel() })
+                : t('pano.share.headerFree', 'PanoGuessr 360° · Free Play ({territory})', { territory: getTerritoryLabel() });
             const lines = roundResults.map(r => {
                 const medal = r.points >= 4500 ? '🟩' : r.points >= 3000 ? '🟨' : r.points >= 1500 ? '🟧' : '🟥';
-                return `${medal} R${r.round}: ${r.points.toLocaleString()} pts (${formatDistance(r.distKm)})`;
+                return t('pano.share.roundLine', '{medal} R{round}: {pts} ({dist})', {
+                    medal,
+                    round: r.round,
+                    pts: formatPoints(r.points),
+                    dist: formatDistance(r.distKm)
+                });
             });
-            const text = `${header}\nScore: ${totalScore.toLocaleString()} / 25,000 (${getRank(totalScore)})\n${lines.join('\n')}`;
+            const scoreLine = t('pano.share.scoreLine', 'Score: {score} / {max} ({rank})', {
+                score: fmtNum(totalScore),
+                max: fmtNum(MAX_TOTAL_POINTS),
+                rank: getRank(totalScore)
+            });
+            const text = `${header}\n${scoreLine}\n${lines.join('\n')}`;
             navigator.clipboard.writeText(text)
-                .then(() => showToast('Result copied to clipboard!'))
-                .catch(() => showToast('Could not copy automatically.'));
+                .then(() => showToast(t('pano.toast.copied', 'Result copied to clipboard!')))
+                .catch(() => showToast(t('pano.toast.copyFailed', 'Could not copy automatically.')));
         }
 
         /* ---- EVENT LISTENERS ---- */
@@ -530,7 +666,27 @@
             }
         });
 
+        function refreshLocalizedUI() {
+            renderTerritories();
+            updateHud();
+            updateSubmitGuessBtn();
+            if (!resultOverlay.classList.contains('hidden') && roundResults.length > 0) {
+                renderRoundResultContent(roundResults[roundResults.length - 1]);
+            }
+            if (!summaryOverlay.classList.contains('hidden') && roundResults.length > 0) {
+                renderSummaryContent();
+            }
+        }
+
+        if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+            window.CGI18n.onLangChange(refreshLocalizedUI);
+        }
+
         /* ---- BOOT ---- */
+        mountLangSwitchers();
+        updateHud();
+        updateSubmitGuessBtn();
+
         fetch('../data/panoguessr_locations.json')
             .then(r => {
                 if (!r.ok) throw new Error('Failed to load locations');
@@ -538,9 +694,11 @@
             })
             .then(data => {
                 allLocations = data;
+                locationsLoadState = 'loaded';
                 renderTerritories();
             })
             .catch(() => {
-                document.getElementById('pool-count-lbl').textContent = 'Error loading locations';
-                showToast('Could not load panoguessr_locations.json');
+                locationsLoadState = 'error';
+                document.getElementById('pool-count-lbl').textContent = t('pano.lobby.loadError', 'Error loading locations');
+                showToast(t('pano.toast.loadError', 'Could not load panoguessr_locations.json'));
             });

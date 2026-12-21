@@ -23,16 +23,75 @@ function showToast(msg) {
     }
 }
 
+// ---- i18n helpers ----
+function i18n() {
+    return window.CGI18n || null;
+}
+
+function getLang() {
+    const api = i18n();
+    return api && typeof api.getLang === 'function' ? api.getLang() : 'en';
+}
+
+function isBs() {
+    return getLang() === 'bs';
+}
+
+function t(key, fallback, params) {
+    const api = i18n();
+    if (api && typeof api.t === 'function') return api.t(key, fallback, params);
+    let out = fallback || key;
+    if (params && typeof params === 'object') {
+        out = out.replace(/\{(\w+)\}/g, (_, k) => (params[k] != null ? String(params[k]) : '{' + k + '}'));
+    }
+    return out;
+}
+
+function fmtNum(n) {
+    const api = i18n();
+    if (api && typeof api.formatNumber === 'function') return api.formatNumber(n);
+    return Number(n).toLocaleString();
+}
+
+function foldChar(ch) {
+    const api = i18n();
+    if (api && typeof api.fold === 'function') return api.fold(ch);
+    return String(ch).toLowerCase()
+        .replace(/đ/g, 'd')
+        .replace(/[čć]/g, 'c')
+        .replace(/š/g, 's')
+        .replace(/ž/g, 'z');
+}
+
+function isValidChar(ch) {
+    return isBs() ? /^[a-zčćđšž]$/.test(ch) : /^[a-z]$/.test(ch);
+}
+
 // ---- Config ----
-const DATA_URL = '../data/typingrush_words.json';
+const DATA_URL_EN = '../data/typingrush_words.json';
+const DATA_URL_BS = '../data/typingrush_words_bs.json';
 const HIGHSCORE_KEY = 'typingrush_highscore';
 const STATS_KEY = 'typingrush_stats';
+const FORGIVING_KEY = 'typingrush_forgiving_diacritics';
 const TIER_COUNT = 12;
 const WORDS_PER_TIER = 3;
 const START_LIVES = 3;
 const MAX_LIVES = 5;
 const EXTRA_LIFE_EVERY = 8;
 const ZEN_DURATION_MS = 60000;
+
+const KEYBOARD_LAYOUTS = {
+    en: [
+        ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+        ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+        ['z', 'x', 'c', 'v', 'b', 'n', 'm']
+    ],
+    bs: [
+        ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'š', 'đ'],
+        ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'č', 'ć'],
+        ['y', 'x', 'c', 'v', 'b', 'n', 'm', 'ž']
+    ]
+};
 
 // ---- DOM ----
 const els = {
@@ -56,6 +115,8 @@ const els = {
     feedback: document.getElementById('feedback'),
     keyboard: document.getElementById('keyboard'),
     kbToggleBtn: document.getElementById('kb-toggle-btn'),
+    diacriticToggleBtn: document.getElementById('diacritic-toggle-btn'),
+    diacriticToggleLabel: document.getElementById('diacritic-toggle-label'),
     skipBtn: document.getElementById('skip-btn'),
     keyCapture: document.getElementById('key-capture'),
     startOverlay: document.getElementById('start-overlay'),
@@ -79,6 +140,7 @@ const els = {
     goCombo: document.getElementById('go-combo'),
     goBest: document.getElementById('go-best'),
     playAgainBtn: document.getElementById('playagain-btn'),
+    shareBtn: document.getElementById('share-btn'),
     menuBtn: document.getElementById('menu-btn'),
     statsModal: document.getElementById('stats-modal'),
     statsClose: document.getElementById('stats-close'),
@@ -127,6 +189,14 @@ let lock = false;
 let transitionTimer = null;
 let lastKeyProcess = 0;
 let WORD_TIERS = null;
+const WORD_TIERS_CACHE = { en: null, bs: null };
+let forgivingDiacritics = true;
+try {
+    const savedForgiving = localStorage.getItem(FORGIVING_KEY);
+    if (savedForgiving === '0' || savedForgiving === 'false') forgivingDiacritics = false;
+} catch (e) { /* ignore */ }
+let lastRunWpm = 0;
+let lastRunAcc = 100;
 
 // ---- Offline fallback word bank ----
 const FALLBACK_TIERS = [
@@ -142,6 +212,21 @@ const FALLBACK_TIERS = [
     ['preserve', 'pressure', 'prevent', 'primary', 'prison', 'privacy', 'private', 'problem', 'process', 'produce', 'product', 'profile', 'program', 'progress', 'project', 'promise', 'promote', 'prospect', 'protect', 'provide', 'publish', 'quantum', 'quarter', 'question', 'radical', 'reality', 'realize', 'receive', 'recent', 'recover'],
     ['scholarship', 'scientific', 'sculpture', 'secondary', 'sensation', 'sentence', 'separately', 'settlement', 'significant', 'silhouette', 'simplicity', 'situation', 'skyscraper', 'spaceship', 'spectacular', 'spontaneous', 'strawberry', 'subsequent', 'substance', 'substitute', 'suggestion', 'supermarket', 'surprising', 'surrounding', 'suspicious', 'technology', 'telephone', 'television', 'temperature', 'temporary'],
     ['unpredictable', 'conglomerate', 'pharmaceutical', 'implementation', 'miscommunication', 'disqualification', 'counterclockwise', 'intellectualize', 'acknowledgement', 'disproportionate', 'extraterrestrial', 'infrastructure', 'intercontinental', 'jurisdictional', 'knowledgeable', 'merchandising', 'neuropsychology', 'overcomplicate', 'perpendicular', 'polypropylene', 'quadrilateral', 'reconciliation', 'representative', 'simultaneously', 'transcendental', 'ultraviolet', 'unmistakable', 'verisimilitude', 'vocabulary']
+];
+
+const FALLBACK_TIERS_BS = [
+    ['dan', 'san', 'mir', 'rad', 'dom', 'put', 'sat', 'med', 'led', 'sir', 'luk', 'vuk', 'lav', 'noć', 'čaj'],
+    ['kuća', 'voda', 'nebo', 'grad', 'most', 'brod', 'šuma', 'kiša', 'zima', 'ljeto', 'kruh', 'ruka', 'noga', 'srce', 'ključ'],
+    ['sunce', 'oblak', 'rijeka', 'jezero', 'vjetar', 'snijeg', 'cvijet', 'jabuka', 'knjiga', 'pjesma', 'škola', 'ljubav', 'sreća', 'hljeb', 'tijelo'],
+    ['planina', 'dolina', 'priroda', 'proljeće', 'mjesec', 'zvijezda', 'svjetlo', 'vrijeme', 'jutro', 'večera', 'društvo', 'pomoći', 'čitati', 'pisati', 'učiti'],
+    ['prijatelj', 'porodica', 'komšija', 'putnik', 'sloboda', 'pravda', 'znanje', 'kultura', 'muzika', 'film', 'pozorište', 'zdravlje', 'odmor', 'izlet', 'kafa'],
+    ['prozor', 'stolica', 'tanjir', 'kašika', 'viljuška', 'džezva', 'fildžan', 'čaršija', 'ćuprija', 'sevdah', 'baklava', 'somun', 'burek', 'sirnica', 'ćevapi'],
+    ['učitelj', 'profesor', 'doktor', 'inženjer', 'arhitekta', 'slikar', 'glumac', 'pjevač', 'novinar', 'pisac', 'pjesnik', 'pilot', 'mornar', 'vozač', 'pekar'],
+    ['biblioteka', 'univerzitet', 'gimnazija', 'učionica', 'udžbenik', 'bilježnica', 'rječnik', 'rečenica', 'gramatika', 'pravopis', 'historija', 'geografija', 'biologija', 'fizika', 'hemija'],
+    ['matematika', 'geometrija', 'astronomija', 'tehnologija', 'računar', 'tastatura', 'internet', 'algoritam', 'program', 'satelit', 'teleskop', 'galaksija', 'planeta', 'svemir', 'orbita'],
+    ['razumijevanje', 'odgovornost', 'samostalnost', 'kreativnost', 'inspiracija', 'solidarnost', 'tolerancija', 'ravnopravnost', 'dostojanstvo', 'prijateljstvo', 'gostoprimstvo', 'zadovoljstvo', 'raspoloženje', 'samopouzdanje', 'znatiželja'],
+    ['književnost', 'arhitektura', 'građevinarstvo', 'elektrotehnika', 'informatika', 'programiranje', 'komunikacija', 'organizacija', 'civilizacija', 'demokratija', 'diplomatija', 'ekonomija', 'poduzetništvo', 'računovodstvo', 'infrastruktura'],
+    ['meteorologija', 'enciklopedija', 'trigonometrija', 'termodinamika', 'mikrobiologija', 'okeanografija', 'fizioterapija', 'rehabilitacija', 'kardiologija', 'stomatologija', 'digitalizacija', 'automatizacija', 'modernizacija', 'gradonačelnik', 'prijestolnica']
 ];
 
 function showFeedback(msg, isBad = false) {
@@ -170,20 +255,67 @@ function floatScore(text) {
 }
 
 // ---- Word Data Loading ----
-async function ensureWords() {
-    if (WORD_TIERS) return;
+async function ensureWords(targetLang) {
+    const lang = targetLang || getLang();
+    if (WORD_TIERS_CACHE[lang]) {
+        WORD_TIERS = WORD_TIERS_CACHE[lang];
+        return;
+    }
+    const url = lang === 'bs' ? DATA_URL_BS : DATA_URL_EN;
     try {
-        const res = await fetch(DATA_URL);
+        const res = await fetch(url);
         if (res.ok) {
             const data = await res.json();
             if (data && Array.isArray(data.tiers) && data.tiers.length === TIER_COUNT) {
-                WORD_TIERS = data.tiers.map(t => t.map(w => w.toLowerCase()));
+                WORD_TIERS_CACHE[lang] = data.tiers.map(tierArr => tierArr.map(w => w.toLocaleLowerCase(lang)));
             }
         }
     } catch (e) { /* fallback */ }
-    if (!WORD_TIERS) {
-        WORD_TIERS = FALLBACK_TIERS.slice();
+    if (!WORD_TIERS_CACHE[lang]) {
+        WORD_TIERS_CACHE[lang] = (lang === 'bs' ? FALLBACK_TIERS_BS : FALLBACK_TIERS).slice();
     }
+    if (getLang() === lang) {
+        WORD_TIERS = WORD_TIERS_CACHE[lang];
+    }
+}
+
+// ---- Virtual Keyboard & Diacritic Toggle ----
+function renderKeyboard() {
+    if (!els.keyboard) return;
+    const lang = isBs() ? 'bs' : 'en';
+    const rows = KEYBOARD_LAYOUTS[lang];
+    els.keyboard.classList.toggle('bs-layout', lang === 'bs');
+    els.keyboard.innerHTML = '';
+    for (const row of rows) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'key-row';
+        for (const k of row) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'key';
+            btn.dataset.key = k;
+            btn.textContent = k.toLocaleUpperCase(lang);
+            rowEl.appendChild(btn);
+        }
+        els.keyboard.appendChild(rowEl);
+    }
+}
+
+function updateDiacriticToggleUI() {
+    if (!els.diacriticToggleBtn) return;
+    const show = isBs();
+    els.diacriticToggleBtn.style.display = show ? 'inline-flex' : 'none';
+    if (!show) return;
+    els.diacriticToggleBtn.classList.toggle('active-toggle', forgivingDiacritics);
+    els.diacriticToggleBtn.setAttribute('aria-pressed', forgivingDiacritics ? 'true' : 'false');
+    if (els.diacriticToggleLabel) {
+        els.diacriticToggleLabel.textContent = forgivingDiacritics
+            ? t('typingrush.diacritic_on', 'Č/Ć→C: On')
+            : t('typingrush.diacritic_off', 'Č/Ć→C: Off');
+    }
+    els.diacriticToggleBtn.title = forgivingDiacritics
+        ? t('typingrush.diacritic_on_tip', 'Forgiving input ON: c matches č/ć, d→đ, s→š, z→ž (exact letters always work)')
+        : t('typingrush.diacritic_off_tip', 'Strict input ON: exact Bosnian letters č, ć, đ, š, ž required');
 }
 
 // ---- Live WPM & Accuracy ----
@@ -200,8 +332,8 @@ function renderHUD() {
     const { wpm, acc } = computeLiveMetrics();
     els.wpmVal.textContent = String(wpm);
     els.accVal.textContent = acc + '%';
-    els.scoreVal.textContent = score.toLocaleString();
-    els.bestVal.textContent = bestScore.toLocaleString();
+    els.scoreVal.textContent = fmtNum(score);
+    els.bestVal.textContent = fmtNum(bestScore);
     els.comboVal.textContent = '×' + Math.max(combo, 1);
     els.tierVal.textContent = tier + '/' + TIER_COUNT;
     els.wordsVal.textContent = String(wordsCompleted);
@@ -221,9 +353,18 @@ function renderHearts() {
 
 function renderModeTag() {
     const labels = {
-        rush: { tag: 'Rush 3-Lives', hud: 'Rush' },
-        zen: { tag: 'Zen 60s Sprint', hud: 'Zen 60s' },
-        sudden: { tag: 'Sudden Death', hud: 'Sudden' }
+        rush: {
+            tag: t('typingrush.mode_rush', 'Rush 3-Lives'),
+            hud: t('typingrush.hud_mode_rush', 'Rush')
+        },
+        zen: {
+            tag: t('typingrush.mode_zen_tag', 'Zen 60s Sprint'),
+            hud: t('typingrush.mode_zen', 'Zen 60s')
+        },
+        sudden: {
+            tag: t('typingrush.mode_sudden', 'Sudden Death'),
+            hud: t('typingrush.hud_mode_sudden', 'Sudden')
+        }
     };
     const info = labels[mode] || labels.rush;
     els.modeTag.textContent = info.tag;
@@ -233,12 +374,13 @@ function renderModeTag() {
 
 function renderWord() {
     const len = currentWord.length;
+    const lang = getLang();
     els.wordTiles.className = 'word-tiles' + (len > 11 ? ' len12' : len > 8 ? ' len9' : '');
     els.wordTiles.innerHTML = '';
     for (let i = 0; i < len; i++) {
         const tile = document.createElement('div');
         tile.className = 'word-tile' + (i === 0 ? ' active' : '');
-        tile.textContent = currentWord[i].toUpperCase();
+        tile.textContent = currentWord[i].toLocaleUpperCase(lang);
         els.wordTiles.appendChild(tile);
     }
     progress = 0;
@@ -246,15 +388,16 @@ function renderWord() {
 }
 
 function pickWord() {
-    const bucket = (WORD_TIERS && WORD_TIERS[tier - 1]) || FALLBACK_TIERS[tier - 1];
-    if (!bucket || bucket.length === 0) return 'type';
+    const fallbackPool = isBs() ? FALLBACK_TIERS_BS : FALLBACK_TIERS;
+    const bucket = (WORD_TIERS && WORD_TIERS[tier - 1]) || fallbackPool[tier - 1];
+    if (!bucket || bucket.length === 0) return isBs() ? 'rijec' : 'type';
     let w = '';
     let guard = 0;
     do {
         w = bucket[Math.floor(Math.random() * bucket.length)];
         guard++;
     } while (w === currentWord && bucket.length > 1 && guard < 20);
-    return w.toLowerCase();
+    return w.toLocaleLowerCase(getLang());
 }
 
 // ---- Timer ----
@@ -347,13 +490,16 @@ function resumeGame() {
 // ---- Input Handling ----
 function handleChar(ch) {
     if (state !== 'playing' || lock) return;
-    if (!/^[a-z]$/.test(ch)) return;
+    if (!isValidChar(ch)) return;
 
     totalKeys++;
     const expected = currentWord[progress] || '';
     const tiles = els.wordTiles.children;
+    const isExact = ch === expected;
+    const isForgiven = !isExact && isBs() && forgivingDiacritics &&
+        expected !== foldChar(expected) && ch === foldChar(expected);
 
-    if (ch === expected) {
+    if (isExact || isForgiven) {
         totalCorrectKeys++;
         playSfx('move');
         const tile = tiles[progress];
@@ -383,7 +529,7 @@ function handleChar(ch) {
         if (mode === 'rush' || mode === 'sudden') {
             loseLife('wrong');
         } else {
-            showFeedback('Typo — combo reset!', true);
+            showFeedback(t('typingrush.fb_typo', 'Typo — combo reset!'), true);
             shake();
         }
     }
@@ -419,7 +565,7 @@ function wordComplete() {
 
     maxTierReached = Math.max(maxTierReached, tier);
     renderHUD();
-    floatScore('+' + gain.toLocaleString() + (combo >= 5 ? ' 🔥' : ''));
+    floatScore('+' + fmtNum(gain) + (combo >= 5 ? ' 🔥' : ''));
     playSfx(combo > 0 && combo % 5 === 0 ? 'combo' : 'correct', combo > 0 && combo % 5 === 0 ? { step: Math.floor(combo / 5) - 1 } : undefined);
 
     let extraMsg = '';
@@ -427,18 +573,18 @@ function wordComplete() {
         lives++;
         renderHearts();
         playSfx('xp');
-        extraMsg = ' ♥ Extra life!';
+        extraMsg = ' ' + t('typingrush.fb_extra_life', '♥ Extra life!');
     }
 
     if (wordsInTier >= WORDS_PER_TIER && tier < TIER_COUNT) {
         tier++;
         wordsInTier = 0;
         playSfx('xp');
-        showFeedback(`⚡ Tier ${tier} — faster words!${extraMsg}`);
+        showFeedback(t('typingrush.fb_tier_up', '⚡ Tier {tier} — faster words!', { tier }) + extraMsg);
     } else if (combo > 0 && combo % 5 === 0) {
-        showFeedback(`🔥 ${combo}× Combo Streak!${extraMsg}`);
+        showFeedback(t('typingrush.fb_combo', '🔥 {combo}× Combo Streak!', { combo }) + extraMsg);
     } else {
-        showFeedback(`Nice! ✨${extraMsg}`);
+        showFeedback(t('typingrush.fb_nice', 'Nice! ✨') + extraMsg);
     }
 
     clearTimeout(transitionTimer);
@@ -457,8 +603,12 @@ function loseLife(reason) {
         endGame();
         return;
     }
-    const msg = { timeout: "Time's up! -1 ♥", wrong: 'Wrong letter! -1 ♥', skip: 'Skipped! -1 ♥' };
-    showFeedback(msg[reason] || 'Oops! -1 ♥', true);
+    const msg = {
+        timeout: t('typingrush.fb_timeout', "Time's up! -1 ♥"),
+        wrong: t('typingrush.fb_wrong', 'Wrong letter! -1 ♥'),
+        skip: t('typingrush.fb_skip_life', 'Skipped! -1 ♥')
+    };
+    showFeedback(msg[reason] || t('typingrush.fb_oops', 'Oops! -1 ♥'), true);
 }
 
 function onTimeout() {
@@ -480,7 +630,7 @@ function skipWord() {
         if (state === 'over') return;
     } else {
         playSfx('move');
-        showFeedback('Skipped.', true);
+        showFeedback(t('typingrush.fb_skipped', 'Skipped.'), true);
     }
     advanceToNext();
 }
@@ -553,24 +703,66 @@ function endGame() {
     els.pauseOverlay.classList.remove('active');
 
     const { wpm, acc } = computeLiveMetrics();
+    lastRunWpm = wpm;
+    lastRunAcc = acc;
     const isNewBest = score > startBest;
     try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     saveStats(wpm, acc);
 
-    els.goTitle.textContent = mode === 'zen' ? '60s Sprint Complete!' : 'Game Over';
-    els.goScore.textContent = score.toLocaleString();
-    els.goWords.textContent = String(wordsCompleted);
-    els.goTier.textContent = maxTierReached + '/' + TIER_COUNT;
-    els.goWpm.textContent = String(wpm);
-    els.goAcc.textContent = acc + '%';
-    els.goCombo.textContent = '×' + Math.max(largestCombo, 1);
-    els.goBest.textContent = bestScore.toLocaleString();
-    els.goNewBest.classList.toggle('hidden', !isNewBest);
+    renderGameOverValues(isNewBest);
 
     els.wordTiles.classList.remove('len9', 'len12');
     els.feedback.textContent = '';
     els.gameoverOverlay.classList.add('active');
     playSfx(mode === 'zen' ? 'win' : 'fail');
+}
+
+function renderGameOverValues(isNewBest) {
+    els.goTitle.textContent = mode === 'zen'
+        ? t('typingrush.go_zen_complete', '60s Sprint Complete!')
+        : t('typingrush.go_game_over', 'Game Over');
+    els.goScore.textContent = fmtNum(score);
+    els.goWords.textContent = String(wordsCompleted);
+    els.goTier.textContent = maxTierReached + '/' + TIER_COUNT;
+    els.goWpm.textContent = String(lastRunWpm);
+    els.goAcc.textContent = lastRunAcc + '%';
+    els.goCombo.textContent = '×' + Math.max(largestCombo, 1);
+    els.goBest.textContent = fmtNum(bestScore);
+    if (typeof isNewBest === 'boolean') {
+        els.goNewBest.classList.toggle('hidden', !isNewBest);
+    }
+}
+
+function shareRun() {
+    const modeName = mode === 'zen'
+        ? t('typingrush.mode_zen', 'Zen 60s')
+        : mode === 'sudden'
+            ? t('typingrush.mode_sudden', 'Sudden Death')
+            : t('typingrush.mode_rush', 'Rush 3-Lives');
+    const langTag = isBs() ? 'BS' : 'EN';
+    const text = t(
+        'typingrush.share_text',
+        '⌨️ Typing Rush ({lang} · {mode})\nScore: {score} | {words} words | Tier {tier}/12\n⚡ {wpm} WPM · 🎯 {acc}% · 🔥 ×{combo}',
+        {
+            lang: langTag,
+            mode: modeName,
+            score: fmtNum(score),
+            words: wordsCompleted,
+            tier: maxTierReached,
+            wpm: lastRunWpm,
+            acc: lastRunAcc,
+            combo: Math.max(largestCombo, 1)
+        }
+    );
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast(t('typingrush.toast_copied', 'Result copied to clipboard!'));
+        }).catch(() => {
+            showToast(t('typingrush.toast_copy_fail', 'Could not copy result.'));
+        });
+    } else {
+        showToast(t('typingrush.toast_copy_fail', 'Could not copy result.'));
+    }
 }
 
 function saveStats(finalWpm) {
@@ -595,7 +787,7 @@ function openStats() {
         ? Math.round(((s.totalKeys - (s.totalWrong || 0)) / s.totalKeys) * 100)
         : 100;
     els.statGames.textContent = String(s.plays || 0);
-    els.statBestScore.textContent = Math.max(s.bestScore || 0, bestScore).toLocaleString();
+    els.statBestScore.textContent = fmtNum(Math.max(s.bestScore || 0, bestScore));
     els.statBestWpm.textContent = String(s.bestWpm || 0);
     els.statBestTier.textContent = String(s.bestTier || 1);
     els.statCombo.textContent = '×' + (s.longestCombo || 1);
@@ -616,7 +808,7 @@ function resetToMenu() {
     els.statsModal.classList.remove('active');
     els.wordTiles.innerHTML = '';
     els.wordTiles.className = 'word-tiles';
-    els.feedback.textContent = 'Ready when you are…';
+    els.feedback.textContent = t('typingrush.ready', 'Ready when you are…');
     updateTimerBar(1);
     renderHUD();
     renderHearts();
@@ -646,6 +838,7 @@ els.modeSudden.addEventListener('click', () => selectMode('sudden'));
 
 els.startBtn.addEventListener('click', () => startGame(mode));
 els.playAgainBtn.addEventListener('click', () => startGame(mode));
+if (els.shareBtn) els.shareBtn.addEventListener('click', shareRun);
 els.menuBtn.addEventListener('click', resetToMenu);
 
 els.pauseBtn.addEventListener('click', () => {
@@ -661,6 +854,19 @@ els.kbToggleBtn.addEventListener('click', () => {
     playSfx('click');
     focusInput();
 });
+
+if (els.diacriticToggleBtn) {
+    els.diacriticToggleBtn.addEventListener('click', () => {
+        forgivingDiacritics = !forgivingDiacritics;
+        try { localStorage.setItem(FORGIVING_KEY, forgivingDiacritics ? '1' : '0'); } catch (e) { /* ignore */ }
+        updateDiacriticToggleUI();
+        showToast(forgivingDiacritics
+            ? t('typingrush.toast_diacritic_on', 'Forgiving diacritics ON (c→č/ć, d→đ, s→š, z→ž)')
+            : t('typingrush.toast_diacritic_off', 'Strict Bosnian diacritics ON'));
+        playSfx('click');
+        focusInput();
+    });
+}
 
 // ---- Stats & Help Modals ----
 els.statsBtn.addEventListener('click', openStats);
@@ -689,16 +895,17 @@ els.helpModal.addEventListener('click', e => {
     if (e.target === els.helpModal) els.helpModal.classList.remove('active');
 });
 
-// ---- On-screen Keyboard ----
-document.querySelectorAll('#keyboard .key').forEach(btn => {
-    btn.addEventListener('pointerdown', e => e.preventDefault());
-    btn.addEventListener('click', () => {
-        if (state !== 'playing') return;
-        btn.classList.add('pressed');
-        setTimeout(() => btn.classList.remove('pressed'), 120);
-        handleChar(btn.dataset.key);
-        focusInput();
-    });
+// ---- On-screen Keyboard (delegated for dynamic EN/BS layouts) ----
+els.keyboard.addEventListener('pointerdown', e => {
+    if (e.target.closest('.key')) e.preventDefault();
+});
+els.keyboard.addEventListener('click', e => {
+    const btn = e.target.closest('.key');
+    if (!btn || state !== 'playing') return;
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 120);
+    handleChar(btn.dataset.key);
+    focusInput();
 });
 
 els.skipBtn.addEventListener('click', () => {
@@ -740,9 +947,12 @@ window.addEventListener('keydown', e => {
         if (state === 'playing') { e.preventDefault(); skipWord(); }
         return;
     }
-    if (state === 'playing' && k.length === 1 && /^[a-zA-Z]$/.test(k)) {
-        lastKeyProcess = Date.now();
-        handleChar(k.toLowerCase());
+    if (state === 'playing' && k.length === 1) {
+        const lc = k.toLocaleLowerCase(getLang());
+        if (isValidChar(lc)) {
+            lastKeyProcess = Date.now();
+            handleChar(lc);
+        }
     }
 });
 
@@ -751,9 +961,10 @@ els.keyCapture.addEventListener('input', () => {
     els.keyCapture.value = '';
     if (!v) return;
     if (Date.now() - lastKeyProcess < 120) return;
+    const lang = getLang();
     for (const ch of v) {
-        const lc = ch.toLowerCase();
-        if (/^[a-z]$/.test(lc)) handleChar(lc);
+        const lc = ch.toLocaleLowerCase(lang);
+        if (isValidChar(lc)) handleChar(lc);
     }
 });
 
@@ -761,8 +972,45 @@ document.body.addEventListener('click', e => {
     if (state === 'playing' && !e.target.closest('.cg-overlay')) focusInput();
 });
 
+// ---- Language Change Integration ----
+async function handleLangChange(nextLang) {
+    renderKeyboard();
+    updateDiacriticToggleUI();
+    renderModeTag();
+    renderHUD();
+    if (state === 'idle') {
+        els.feedback.textContent = t('typingrush.ready', 'Ready when you are…');
+    } else if (state === 'over') {
+        renderGameOverValues();
+    }
+    if (els.statsModal.classList.contains('active')) {
+        els.statBestScore.textContent = fmtNum(Math.max(
+            (function () {
+                try { return (JSON.parse(localStorage.getItem(STATS_KEY) || 'null') || {}).bestScore || 0; } catch (e) { return 0; }
+            })(),
+            bestScore
+        ));
+    }
+    await ensureWords(nextLang);
+    if (state === 'playing' || state === 'paused') {
+        currentWord = pickWord();
+        renderWord();
+        if (state === 'playing' && mode !== 'zen') {
+            startTimer();
+        }
+    }
+}
+
+if (i18n() && typeof i18n().onLangChange === 'function') {
+    i18n().onLangChange((nextLang) => {
+        handleLangChange(nextLang);
+    });
+}
+
 // ---- Init ----
-els.bestVal.textContent = bestScore.toLocaleString();
+renderKeyboard();
+updateDiacriticToggleUI();
+els.bestVal.textContent = fmtNum(bestScore);
 renderModeTag();
 renderHearts();
 renderHUD();

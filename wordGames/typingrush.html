@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Typing Rush | Chromium Games</title>
+    <title data-i18n="typingrush.page_title">Typing Rush | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/typingrush.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/geo-typing.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         :root {
@@ -348,6 +351,18 @@
             color: var(--accent-fg);
         }
 
+        .keyboard.bs-layout .key {
+            max-width: 44px;
+            font-size: clamp(0.76rem, 2.2vw, 0.88rem);
+            padding: 0 2px;
+        }
+
+        .skip-btn.active-toggle {
+            border-color: var(--correct-green);
+            background: var(--correct-dim);
+            color: var(--correct-ink);
+        }
+
         .arena-controls {
             display: flex;
             align-items: center;
@@ -541,38 +556,38 @@
 
     <!-- Top-Left Compact HUD -->
     <div class="cg-hud-tl">
-        <div class="cg-hud-pill" title="Current Mode">
+        <div class="cg-hud-pill" title="Current Mode" data-i18n-title="typingrush.hud_mode_title">
             <strong id="hud-mode">Rush</strong>
         </div>
-        <div class="cg-hud-pill" title="Live Words Per Minute">
-            <span>WPM</span>
+        <div class="cg-hud-pill" title="Live Words Per Minute" data-i18n-title="typingrush.hud_wpm_title">
+            <span data-i18n="typingrush.hud_wpm">WPM</span>
             <strong id="wpm-val">0</strong>
         </div>
-        <div class="cg-hud-pill" title="Live Accuracy">
-            <span>Acc</span>
+        <div class="cg-hud-pill" title="Live Accuracy" data-i18n-title="typingrush.hud_acc_title">
+            <span data-i18n="typingrush.hud_acc">Acc</span>
             <strong id="acc-val">100%</strong>
         </div>
-        <div class="cg-hud-pill" title="Personal Best">
-            <span>Best</span>
+        <div class="cg-hud-pill" title="Personal Best" data-i18n-title="typingrush.hud_best_title">
+            <span data-i18n="typingrush.hud_best">Best</span>
             <strong id="best-val">0</strong>
         </div>
     </div>
 
     <!-- Top-Right Action Cluster (CG.mountActions adds Mute, Theme, Hub) -->
     <div class="cg-topbar-actions">
-        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-        <button id="pause-btn" type="button" class="cg-icon-btn" title="Pause (Esc)" aria-label="Pause game"><i class="fa-solid fa-pause"></i></button>
-        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper" data-i18n-title="typingrush.btn_wallpaper" data-i18n-aria="typingrush.btn_wallpaper_aria"><i class="fa-regular fa-image"></i></button>
+        <button id="pause-btn" type="button" class="cg-icon-btn" title="Pause (Esc)" aria-label="Pause game" data-i18n-title="typingrush.btn_pause_title" data-i18n-aria="typingrush.btn_pause_aria"><i class="fa-solid fa-pause"></i></button>
+        <button id="stats-btn" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="typingrush.stats_title" data-i18n-aria="typingrush.stats_title"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="help-btn" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="typingrush.help_title" data-i18n-aria="typingrush.help_title"><i class="fa-solid fa-circle-question"></i></button>
     </div>
 
     <main class="rush-workspace">
         <div class="game-card">
             <div class="hud">
-                <div class="hud-item"><span class="hud-label">Score</span><span id="score-val" class="hud-num score">0</span></div>
-                <div class="hud-item"><span class="hud-label">Combo</span><span id="combo-val" class="hud-num combo">×1</span></div>
-                <div class="hud-item"><span class="hud-label">Tier</span><span id="tier-val" class="hud-num tier">1/12</span></div>
-                <div class="hud-item"><span class="hud-label">Words</span><span id="words-val" class="hud-num words">0</span></div>
+                <div class="hud-item"><span class="hud-label" data-i18n="typingrush.label_score">Score</span><span id="score-val" class="hud-num score">0</span></div>
+                <div class="hud-item"><span class="hud-label" data-i18n="typingrush.label_combo">Combo</span><span id="combo-val" class="hud-num combo">×1</span></div>
+                <div class="hud-item"><span class="hud-label" data-i18n="typingrush.label_tier">Tier</span><span id="tier-val" class="hud-num tier">1/12</span></div>
+                <div class="hud-item"><span class="hud-label" data-i18n="typingrush.label_words">Words</span><span id="words-val" class="hud-num words">0</span></div>
             </div>
 
             <div class="lives-row" id="lives-row">
@@ -586,10 +601,10 @@
                 <div class="timer-wrap" id="timer-wrap">
                     <div class="timer-fill" id="timer-fill"></div>
                 </div>
-                <div class="feedback" id="feedback">Ready when you are…</div>
+                <div class="feedback" id="feedback" data-i18n="typingrush.ready">Ready when you are…</div>
             </div>
 
-            <div class="keyboard compact-desktop" id="keyboard" aria-label="On-screen keyboard">
+            <div class="keyboard compact-desktop" id="keyboard" aria-label="On-screen keyboard" data-i18n-aria="typingrush.keyboard_aria">
                 <div class="key-row">
                     <button type="button" class="key" data-key="q">Q</button>
                     <button type="button" class="key" data-key="w">W</button>
@@ -625,105 +640,107 @@
             </div>
 
             <div class="arena-controls">
-                <button id="skip-btn" type="button" class="skip-btn"><i class="fa-solid fa-forward"></i> Skip Word</button>
-                <button id="kb-toggle-btn" type="button" class="skip-btn"><i class="fa-solid fa-keyboard"></i> Keys</button>
+                <button id="skip-btn" type="button" class="skip-btn"><i class="fa-solid fa-forward"></i> <span data-i18n="typingrush.btn_skip">Skip Word</span></button>
+                <button id="kb-toggle-btn" type="button" class="skip-btn"><i class="fa-solid fa-keyboard"></i> <span data-i18n="typingrush.btn_keys">Keys</span></button>
+                <button id="diacritic-toggle-btn" type="button" class="skip-btn active-toggle" style="display:none;" aria-pressed="true"><i class="fa-solid fa-language"></i> <span id="diacritic-toggle-label">Č/Ć→C: Uklj.</span></button>
             </div>
-            <div class="foot-hint">Type directly · <kbd>Space</kbd> skip · <kbd>Esc</kbd> pause</div>
+            <div class="foot-hint" data-i18n-html="typingrush.foot_hint">Type directly · <kbd>Space</kbd> skip · <kbd>Esc</kbd> pause</div>
         </div>
     </main>
 
     <input id="key-capture" class="key-capture" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
 
     <!-- Start / Mode Selector Overlay -->
-    <div id="start-overlay" class="cg-overlay active" role="dialog" aria-modal="true" aria-label="Choose Typing Rush Mode">
+    <div id="start-overlay" class="cg-overlay active" role="dialog" aria-modal="true" aria-label="Choose Typing Rush Mode" data-i18n-aria="typingrush.choose_mode_aria">
         <div class="cg-card" style="max-width:560px;">
             <div class="cg-card-title">Typing Rush</div>
-            <p class="cg-card-sub">Spell escalating dictionary words across 12 tiers. Build streaks for combo multipliers and climb the speed tiers.</p>
+            <p class="cg-card-sub" data-i18n="typingrush.start_sub">Spell escalating dictionary words across 12 tiers. Build streaks for combo multipliers and climb the speed tiers.</p>
             <div class="mode-grid">
                 <div class="mode-card active" data-mode="rush" id="mode-rush" role="button" tabindex="0">
-                    <h4><i class="fa-solid fa-bolt" style="color:var(--accent)"></i> Rush 3-Lives</h4>
-                    <p>3 hearts, per-word timer. Earn +1 heart every 8 words. High scores count.</p>
+                    <h4><i class="fa-solid fa-bolt" style="color:var(--accent)"></i> <span data-i18n="typingrush.mode_rush">Rush 3-Lives</span></h4>
+                    <p data-i18n="typingrush.mode_rush_desc">3 hearts, per-word timer. Earn +1 heart every 8 words. High scores count.</p>
                 </div>
                 <div class="mode-card" data-mode="zen" id="mode-zen" role="button" tabindex="0">
-                    <h4><i class="fa-solid fa-stopwatch" style="color:var(--correct-green)"></i> Zen 60s</h4>
-                    <p>60-second sprint. No lives lost on typos — pure WPM and combo flow.</p>
+                    <h4><i class="fa-solid fa-stopwatch" style="color:var(--correct-green)"></i> <span data-i18n="typingrush.mode_zen">Zen 60s</span></h4>
+                    <p data-i18n="typingrush.mode_zen_desc">60-second sprint. No lives lost on typos — pure WPM and combo flow.</p>
                 </div>
                 <div class="mode-card" data-mode="sudden" id="mode-sudden" role="button" tabindex="0">
-                    <h4><i class="fa-solid fa-skull" style="color:var(--wrong-red)"></i> Sudden Death</h4>
-                    <p>1 life, faster clock, ×1.5 score bonus. One mistake ends the run.</p>
+                    <h4><i class="fa-solid fa-skull" style="color:var(--wrong-red)"></i> <span data-i18n="typingrush.mode_sudden">Sudden Death</span></h4>
+                    <p data-i18n="typingrush.mode_sudden_desc">1 life, faster clock, ×1.5 score bonus. One mistake ends the run.</p>
                 </div>
             </div>
-            <button type="button" class="cg-btn-primary" id="start-btn" style="width:100%;"><i class="fa-solid fa-play"></i> Start Run</button>
+            <button type="button" class="cg-btn-primary" id="start-btn" style="width:100%;"><i class="fa-solid fa-play"></i> <span data-i18n="typingrush.btn_start">Start Run</span></button>
         </div>
     </div>
 
     <!-- Pause Overlay -->
-    <div id="pause-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Game Paused">
+    <div id="pause-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Game Paused" data-i18n-aria="typingrush.paused_title">
         <div class="cg-card" style="max-width:380px; text-align:center;">
-            <div class="cg-card-title">Paused</div>
-            <p class="cg-card-sub">Timers and WPM tracking are paused. Words are hidden to keep runs fair.</p>
+            <div class="cg-card-title" data-i18n="typingrush.paused_title">Paused</div>
+            <p class="cg-card-sub" data-i18n="typingrush.paused_sub">Timers and WPM tracking are paused. Words are hidden to keep runs fair.</p>
             <div class="cg-btn-row" style="width:100%;">
-                <button id="resume-btn" type="button" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
-                <button id="pause-restart-btn" type="button" class="cg-btn-ghost" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+                <button id="resume-btn" type="button" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-play"></i> <span data-i18n="typingrush.btn_resume">Resume</span></button>
+                <button id="pause-restart-btn" type="button" class="cg-btn-ghost" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="typingrush.btn_restart">Restart</span></button>
             </div>
-            <button id="pause-menu-btn" type="button" class="cg-btn-ghost" style="width:100%;"><i class="fa-solid fa-house"></i> Mode Menu</button>
+            <button id="pause-menu-btn" type="button" class="cg-btn-ghost" style="width:100%;"><i class="fa-solid fa-house"></i> <span data-i18n="typingrush.btn_mode_menu">Mode Menu</span></button>
         </div>
     </div>
 
     <!-- Game Over Overlay -->
-    <div id="gameover-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Run Complete">
+    <div id="gameover-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Run Complete" data-i18n-aria="typingrush.run_complete">
         <div class="cg-card" style="max-width:480px;">
-            <div id="go-newbest" class="newbest-badge hidden">★ New Best Score!</div>
-            <div id="go-title" class="cg-card-title" style="text-align:center;">Run Complete</div>
+            <div id="go-newbest" class="newbest-badge hidden" data-i18n="typingrush.new_best">★ New Best Score!</div>
+            <div id="go-title" class="cg-card-title" style="text-align:center;" data-i18n="typingrush.run_complete">Run Complete</div>
             <div class="results-grid">
-                <div class="stat-cell"><span class="stat-num" id="go-score">0</span><span class="stat-label">Score</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-words">0</span><span class="stat-label">Words</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-tier">1/12</span><span class="stat-label">Best Tier</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-wpm">0</span><span class="stat-label">WPM</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-acc">100%</span><span class="stat-label">Accuracy</span></div>
-                <div class="stat-cell"><span class="stat-num" id="go-combo">×1</span><span class="stat-label">Max Combo</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-score">0</span><span class="stat-label" data-i18n="typingrush.label_score">Score</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-words">0</span><span class="stat-label" data-i18n="typingrush.label_words">Words</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-tier">1/12</span><span class="stat-label" data-i18n="typingrush.label_best_tier">Best Tier</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-wpm">0</span><span class="stat-label" data-i18n="typingrush.hud_wpm">WPM</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-acc">100%</span><span class="stat-label" data-i18n="typingrush.label_accuracy">Accuracy</span></div>
+                <div class="stat-cell"><span class="stat-num" id="go-combo">×1</span><span class="stat-label" data-i18n="typingrush.label_max_combo">Max Combo</span></div>
             </div>
-            <p class="best-line">Personal best: <strong id="go-best">0</strong></p>
+            <p class="best-line"><span data-i18n="typingrush.personal_best_prefix">Personal best:</span> <strong id="go-best">0</strong></p>
             <div class="cg-btn-row" style="width:100%;">
-                <button type="button" class="cg-btn-primary" id="playagain-btn" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
-                <button type="button" class="cg-btn-ghost" id="menu-btn" style="flex:1;"><i class="fa-solid fa-house"></i> Menu</button>
+                <button type="button" class="cg-btn-primary" id="playagain-btn" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="typingrush.btn_play_again">Play Again</span></button>
+                <button type="button" class="cg-btn-ghost" id="share-btn" style="flex:1;"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="typingrush.btn_share">Share</span></button>
+                <button type="button" class="cg-btn-ghost" id="menu-btn" style="flex:1;"><i class="fa-solid fa-house"></i> <span data-i18n="typingrush.btn_menu">Menu</span></button>
             </div>
         </div>
     </div>
 
     <!-- Stats Modal -->
-    <div id="stats-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Statistics">
+    <div id="stats-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Statistics" data-i18n-aria="typingrush.stats_title">
         <div class="cg-card" style="max-width:460px;">
-            <button id="stats-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">Statistics</div>
+            <button id="stats-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="typingrush.btn_close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="typingrush.stats_title">Statistics</div>
             <div class="results-grid">
-                <div class="stat-cell"><span class="stat-num" id="stat-games">0</span><span class="stat-label">Games</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label">Best Score</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best-wpm">0</span><span class="stat-label">Best WPM</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-best-tier">1</span><span class="stat-label">Best Tier</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-combo">×1</span><span class="stat-label">Best Combo</span></div>
-                <div class="stat-cell"><span class="stat-num" id="stat-acc">100%</span><span class="stat-label">Accuracy</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-games">0</span><span class="stat-label" data-i18n="typingrush.stat_games">Games</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-score">0</span><span class="stat-label" data-i18n="typingrush.stat_best_score">Best Score</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-wpm">0</span><span class="stat-label" data-i18n="typingrush.stat_best_wpm">Best WPM</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-best-tier">1</span><span class="stat-label" data-i18n="typingrush.label_best_tier">Best Tier</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-combo">×1</span><span class="stat-label" data-i18n="typingrush.stat_best_combo">Best Combo</span></div>
+                <div class="stat-cell"><span class="stat-num" id="stat-acc">100%</span><span class="stat-label" data-i18n="typingrush.label_accuracy">Accuracy</span></div>
             </div>
         </div>
     </div>
 
     <!-- Help Modal -->
-    <div id="help-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play">
+    <div id="help-modal" class="cg-overlay" role="dialog" aria-modal="true" aria-label="How to Play" data-i18n-aria="typingrush.help_title">
         <div class="cg-card" style="max-width:460px;">
-            <button id="help-close" type="button" class="modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <div class="cg-card-title">How to Play</div>
+            <button id="help-close" type="button" class="modal-close" aria-label="Close" data-i18n-aria="typingrush.btn_close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="cg-card-title" data-i18n="typingrush.help_title">How to Play</div>
             <div class="help-content">
-                <p>Type the displayed word letter-by-letter to advance through <strong>12 escalating tiers</strong>.</p>
+                <p data-i18n-html="typingrush.help_intro">Type the displayed word letter-by-letter to advance through <strong>12 escalating tiers</strong>.</p>
                 <ul>
-                    <li><strong>Rush 3-Lives:</strong> Per-word timer; wrong key or timeout costs 1 heart (+1 heart every 8 words).</li>
-                    <li><strong>Zen 60s:</strong> 60-second sprint without life loss — chase peak WPM &amp; accuracy.</li>
-                    <li><strong>Sudden Death:</strong> 1 heart, tighter timer, ×1.5 score bonus. Zero margin for error!</li>
+                    <li data-i18n-html="typingrush.help_rush"><strong>Rush 3-Lives:</strong> Per-word timer; wrong key or timeout costs 1 heart (+1 heart every 8 words).</li>
+                    <li data-i18n-html="typingrush.help_zen"><strong>Zen 60s:</strong> 60-second sprint without life loss — chase peak WPM &amp; accuracy.</li>
+                    <li data-i18n-html="typingrush.help_sudden"><strong>Sudden Death:</strong> 1 heart, tighter timer, ×1.5 score bonus. Zero margin for error!</li>
                 </ul>
                 <div class="help-shortcuts">
-                    <p><kbd>A-Z</kbd> Type &nbsp; <kbd>Space</kbd> Skip word &nbsp; <kbd>Esc</kbd> Pause</p>
+                    <p data-i18n-html="typingrush.help_shortcuts"><kbd>A-Z</kbd> Type &nbsp; <kbd>Space</kbd> Skip word &nbsp; <kbd>Esc</kbd> Pause</p>
                 </div>
             </div>
-            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;">Got It</button>
+            <button id="help-ok" type="button" class="cg-btn-primary" style="width:100%;" data-i18n="typingrush.btn_got_it">Got It</button>
         </div>
     </div>
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Video Game Showdown | Chromium Games</title>
+    <title data-i18n="vg.pageTitle">Video Game Showdown | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/videogames.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/word-ui.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         /* Video Game Showdown — Fullscreen Personalization Studio layout */
@@ -521,64 +524,64 @@
 
 <!-- Top-Left Compact HUD -->
 <div class="cg-hud-tl">
-    <div class="mode-toggle" role="tablist" aria-label="Game Mode">
-        <button id="btn-mode-showdown" class="mode-btn active" role="tab">10-Round</button>
-        <button id="btn-mode-endless" class="mode-btn" role="tab">Endless</button>
+    <div class="mode-toggle" role="tablist" aria-label="Game Mode" data-i18n-aria="vg.modeAria">
+        <button id="btn-mode-showdown" class="mode-btn active" role="tab" data-i18n="vg.mode.showdown">10-Round</button>
+        <button id="btn-mode-endless" class="mode-btn" role="tab" data-i18n="vg.mode.endless">Endless</button>
     </div>
     <div class="cg-hud-pill hud-stat-group">
         <span><i class="fa-solid fa-trophy"></i> <strong id="score-val">0</strong></span>
         <span><i class="fa-solid fa-fire"></i> <strong id="streak-val">0</strong></span>
-        <span><i class="fa-solid fa-crown"></i> Best <strong id="best-val">0</strong></span>
+        <span><i class="fa-solid fa-crown"></i> <span data-i18n="vg.bestPrefix">Best</span> <strong id="best-val">0</strong></span>
     </div>
 </div>
 
 <!-- Top-Right Action Cluster -->
 <div class="cg-topbar-actions">
-    <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
-    <button id="stats-btn" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
-    <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    <button id="btn-wallpaper" class="cg-icon-btn" title="Show wallpaper" aria-label="Toggle wallpaper" data-i18n-title="atelier.wallpaperShow" data-i18n-aria="atelier.wallpaper"><i class="fa-regular fa-image"></i></button>
+    <button id="stats-btn" class="cg-icon-btn" title="Statistics" aria-label="Statistics" data-i18n-title="atelier.stats" data-i18n-aria="atelier.stats"><i class="fa-solid fa-chart-simple"></i></button>
+    <button id="help-btn" class="cg-icon-btn" title="How to play" aria-label="How to play" data-i18n-title="vg.helpTitle" data-i18n-aria="vg.helpTitle"><i class="fa-solid fa-circle-question"></i></button>
 </div>
 
 <!-- Stats modal -->
 <div id="stats-modal" class="modal-overlay">
     <div class="modal-card">
-        <div class="modal-title">Statistics</div>
+        <div class="modal-title" data-i18n="vg.statsTitle">Statistics</div>
         <div class="stats-grid">
-            <div class="stat-cell"><div class="stat-num" id="stat-played">0</div><div class="stat-label">Played</div></div>
-            <div class="stat-cell"><div class="stat-num" id="stat-wins">0</div><div class="stat-label">Wins</div></div>
-            <div class="stat-cell"><div class="stat-num" id="stat-best-streak">0</div><div class="stat-label">Best Streak</div></div>
-            <div class="stat-cell"><div class="stat-num" id="stat-accuracy">0%</div><div class="stat-label">Accuracy</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-played">0</div><div class="stat-label" data-i18n="vg.statPlayed">Played</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-wins">0</div><div class="stat-label" data-i18n="vg.statWins">Wins</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-best-streak">0</div><div class="stat-label" data-i18n="vg.statBestStreak">Best Streak</div></div>
+            <div class="stat-cell"><div class="stat-num" id="stat-accuracy">0%</div><div class="stat-label" data-i18n="vg.statAccuracy">Accuracy</div></div>
         </div>
-        <button id="reset-stats-btn" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> Reset Stats</button>
-        <button id="stats-close" class="btn-close-win">CLOSE</button>
+        <button id="reset-stats-btn" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> <span data-i18n="vg.resetStats">Reset Stats</span></button>
+        <button id="stats-close" class="btn-close-win" data-i18n="vg.close">CLOSE</button>
     </div>
 </div>
 
 <!-- Help modal -->
 <div id="help-modal" class="modal-overlay">
     <div class="modal-card">
-        <div class="modal-title">How to Play</div>
+        <div class="modal-title" data-i18n="vg.helpTitle">How to Play</div>
         <div class="help-content">
-            <h3>Objective</h3>
-            <p>Pick which video game sold <strong>more copies</strong> worldwide.</p>
-            <h3>Modes</h3>
+            <h3 data-i18n="vg.helpH1">Objective</h3>
+            <p data-i18n-html="vg.helpP1">Pick which video game sold <strong>more copies</strong> worldwide.</p>
+            <h3 data-i18n="vg.helpH2">Modes</h3>
             <ul>
-                <li><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory.</li>
-                <li><strong>Endless Survival</strong> — Keep your streak alive; one wrong pick ends the run.</li>
+                <li data-i18n-html="vg.helpMode1"><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory.</li>
+                <li data-i18n-html="vg.helpMode2"><strong>Endless Survival</strong> — Keep your streak alive; one wrong pick ends the run.</li>
             </ul>
-            <h3>Shortcuts</h3>
+            <h3 data-i18n="vg.helpH3">Shortcuts</h3>
             <div class="help-shortcuts">
-                <p><kbd>1</kbd>/<kbd>←</kbd> Left card &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right card &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>?</kbd> Help</p>
+                <p data-i18n-html="vg.helpShortcuts"><kbd>1</kbd>/<kbd>←</kbd> Left card &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right card &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>?</kbd> Help</p>
             </div>
         </div>
-        <button id="help-close" class="btn-close-win">GOT IT</button>
+        <button id="help-close" class="btn-close-win" data-i18n="vg.gotIt">GOT IT</button>
     </div>
 </div>
 
 <main class="game-panel vg-workspace">
     <div class="round-info">
         <div class="round-chip" id="round-chip">Round <span id="round-val">1</span> / 10</div>
-        <div class="round-chip">Highest Worldwide Sales (Units Sold)</div>
+        <div class="round-chip" data-i18n="vg.ruleChip">Highest Worldwide Sales (Units Sold)</div>
     </div>
 
     <div id="vs-container" class="vs-container"></div>
@@ -588,10 +591,10 @@
             <div id="result-title" class="result-title"></div>
             <div id="result-detail" class="result-detail"></div>
         </div>
-        <button id="btn-next" class="btn-next"><i class="fa-solid fa-forward"></i> NEXT MATCHUP</button>
+        <button id="btn-next" class="btn-next"><i class="fa-solid fa-forward"></i> <span data-i18n="vg.nextMatchup">NEXT MATCHUP</span></button>
     </div>
 
-    <div id="toast" class="toast">Loading video game dataset...</div>
+    <div id="toast" class="toast" data-i18n="vg.loading">Loading video game dataset...</div>
 </main>
 
 <script src="atelier-shell.js"></script>

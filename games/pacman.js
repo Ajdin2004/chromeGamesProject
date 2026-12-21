@@ -17,6 +17,13 @@
     const pauseLivesEl = document.getElementById('pauseLives');
     const pacDpad = document.getElementById('pacDpad');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     // ----- CONSTANTS -----
     const COLS = 21;
     const ROWS = 24;
@@ -251,11 +258,11 @@
     let popups = [];
 
     const FRUIT_TYPES = [
-        { name: 'Cherry', color: '#ef4444', points: 100 },
-        { name: 'Strawberry', color: '#f43f5e', points: 300 },
-        { name: 'Orange', color: '#f97316', points: 500 },
-        { name: 'Apple', color: '#22c55e', points: 700 },
-        { name: 'Melon', color: '#10b981', points: 1000 }
+        { key: 'pacman.fruit.cherry', name: 'Cherry', color: '#ef4444', points: 100 },
+        { key: 'pacman.fruit.strawberry', name: 'Strawberry', color: '#f43f5e', points: 300 },
+        { key: 'pacman.fruit.orange', name: 'Orange', color: '#f97316', points: 500 },
+        { key: 'pacman.fruit.apple', name: 'Apple', color: '#22c55e', points: 700 },
+        { key: 'pacman.fruit.melon', name: 'Melon', color: '#10b981', points: 1000 }
     ];
 
     // ----- HUD & OVERLAYS -----
@@ -334,6 +341,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-i18n-aria', 'arcade.howToPlay');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.howToPlay');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -654,6 +673,7 @@
             bonusFruit = {
                 x: fruitSpawnPos.x,
                 y: fruitSpawnPos.y,
+                key: fDef.key,
                 name: fDef.name,
                 color: fDef.color,
                 points: fDef.points,
@@ -723,7 +743,8 @@
                 addScore(bonusFruit.points);
                 if (window.CG) window.CG.sfx('score');
                 spawnParticles(bonusFruit.x, bonusFruit.y, bonusFruit.color, 16);
-                addPopup(bonusFruit.x, bonusFruit.y, `+${bonusFruit.points} ${bonusFruit.name.toUpperCase()}!`, bonusFruit.color);
+                const fruitLabel = i18nT(bonusFruit.key, bonusFruit.name).toUpperCase();
+                addPopup(bonusFruit.x, bonusFruit.y, `+${bonusFruit.points} ${fruitLabel}!`, bonusFruit.color);
                 bonusFruit = null;
             } else {
                 bonusFruit.timer--;
@@ -1033,23 +1054,24 @@
 
         // Canvas Overlays
         ctx.textAlign = 'center';
+        const maxFullW = LOGICAL_W - 32;
         if (gameState === STATE_READY) {
             ctx.fillStyle = pal.pac;
             ctx.font = '800 32px "JetBrains Mono", monospace';
             const sec = Math.ceil(readyTimer / 25);
-            ctx.fillText(`READY! ${sec}`, LOGICAL_W / 2, LOGICAL_H / 2 + 54);
+            ctx.fillText(i18nT('pacman.ready', 'READY! {sec}', { sec }), LOGICAL_W / 2, LOGICAL_H / 2 + 54, maxFullW);
         } else if (gameState === STATE_START) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
             ctx.fillStyle = pal.pac;
             ctx.font = '700 48px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('PAC-MAN', LOGICAL_W / 2, LOGICAL_H / 2 - 40);
+            ctx.fillText('PAC-MAN', LOGICAL_W / 2, LOGICAL_H / 2 - 40, maxFullW);
             ctx.fillStyle = pal.textMain;
             ctx.font = '600 20px Inter, sans-serif';
-            ctx.fillText('Press Arrow / WASD or Tap to Start', LOGICAL_W / 2, LOGICAL_H / 2 + 24);
+            ctx.fillText(i18nT('pacman.startPrompt', 'Press Arrow / WASD or Tap to Start'), LOGICAL_W / 2, LOGICAL_H / 2 + 24, maxFullW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 16px Inter, sans-serif';
-            ctx.fillText('Eat dots · Grab fruit · Chain frightened ghosts', LOGICAL_W / 2, LOGICAL_H / 2 + 60);
+            ctx.fillText(i18nT('pacman.startSub', 'Eat dots · Grab fruit · Chain frightened ghosts'), LOGICAL_W / 2, LOGICAL_H / 2 + 60, maxFullW);
         } else if (gameState === STATE_GAMEOVER) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
@@ -1061,24 +1083,25 @@
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = 390;
             ctx.fillStyle = pal.danger;
             ctx.font = '700 40px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('GAME OVER', LOGICAL_W / 2, 325);
+            ctx.fillText(i18nT('arcade.gameOverCaps', 'GAME OVER'), LOGICAL_W / 2, 325, maxCardW);
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 24px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, 385);
+            ctx.fillText(i18nT('arcade.scoreBest', 'Score: {score}   Best: {best}', { score, best: highScore }), LOGICAL_W / 2, 385, maxCardW);
             ctx.fillStyle = theme.accent;
             ctx.font = '700 18px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Restart', LOGICAL_W / 2, 455);
+            ctx.fillText(i18nT('arcade.pressSpaceTapRestart', 'Press Space or Tap to Restart'), LOGICAL_W / 2, 455, maxCardW);
         } else if (gameState === STATE_LEVELCLEAR) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
             ctx.fillStyle = pal.success;
             ctx.font = '700 42px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText(`LEVEL ${level} CLEAR!`, LOGICAL_W / 2, LOGICAL_H / 2);
+            ctx.fillText(i18nT('pacman.levelClear', 'LEVEL {level} CLEAR!', { level }), LOGICAL_W / 2, LOGICAL_H / 2, maxFullW);
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 24px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}`, LOGICAL_W / 2, LOGICAL_H / 2 + 48);
+            ctx.fillText(i18nT('arcade.scoreOnly', 'Score: {score}', { score }), LOGICAL_W / 2, LOGICAL_H / 2 + 48, maxFullW);
         }
 
         ctx.restore();
@@ -1208,6 +1231,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { updateHUD(); });
+    }
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
     resizeCanvas();

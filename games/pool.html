@@ -10,6 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-i18n.js"></script>
+    <script src="../shared/locales/shell.bs.js"></script>
+    <script src="../shared/locales/arcade-2.bs.js"></script>
     <script src="../shared/cg-shell.js"></script>
     <style>
         html, body {
@@ -852,41 +855,41 @@
 
         <div class="cg-hud-tl" id="hud-tl">
             <div class="cg-hud-pill player-pill active-turn" id="p1Display">
-                <span>P1</span>
+                <span data-i18n="pool.p1Short">P1</span>
                 <span id="p1Type" class="ball-type-badge">OPEN</span>
                 <span id="p1Count">(7)</span>
             </div>
             <div class="cg-hud-pill" id="turnStatusPill">
-                <span id="statusMsg">Break Shot!</span>
-                <span id="foulBadge" class="foul-badge" hidden>BALL IN HAND</span>
+                <span id="statusMsg">Break Shot</span>
+                <span id="foulBadge" class="foul-badge" hidden data-i18n="pool.badge.ballInHand">BALL IN HAND</span>
             </div>
             <div class="cg-hud-pill player-pill" id="p2Display">
                 <span id="p2Name">Bot</span>
                 <span id="p2Type" class="ball-type-badge">OPEN</span>
                 <span id="p2Count">(7)</span>
             </div>
-            <div class="cg-seg-pill" id="modeSegGroup" role="group" aria-label="Game Mode">
-                <button type="button" id="btnPvE" class="cg-seg-btn active">vs Bot</button>
-                <button type="button" id="btnPvP" class="cg-seg-btn">PvP</button>
+            <div class="cg-seg-pill" id="modeSegGroup" role="group" aria-label="Game Mode" data-i18n-aria="pool.aria.gameMode">
+                <button type="button" id="btnPvE" class="cg-seg-btn active" data-i18n="pool.mode.pve">vs Bot</button>
+                <button type="button" id="btnPvP" class="cg-seg-btn" data-i18n="pool.mode.pvp">PvP</button>
             </div>
-            <div class="cg-seg-pill" id="botDiffGroup" role="group" aria-label="Bot Difficulty">
-                <button type="button" id="diff-easy" class="cg-seg-btn">Easy</button>
-                <button type="button" id="diff-pro" class="cg-seg-btn active">Pro</button>
-                <button type="button" id="diff-shark" class="cg-seg-btn">Shark</button>
+            <div class="cg-seg-pill" id="botDiffGroup" role="group" aria-label="Bot Difficulty" data-i18n-aria="pool.aria.botDifficulty">
+                <button type="button" id="diff-easy" class="cg-seg-btn" data-i18n="pool.diff.easy">Easy</button>
+                <button type="button" id="diff-pro" class="cg-seg-btn active" data-i18n="pool.diff.pro">Pro</button>
+                <button type="button" id="diff-shark" class="cg-seg-btn" data-i18n="pool.diff.shark">Shark</button>
             </div>
         </div>
 
         <div class="cg-hud-bl" id="hud-bl">
-            <div class="spin-widget" title="Drag or click to set cue ball English (spin)">
+            <div class="spin-widget" title="Drag or click to set cue ball English (spin)" data-i18n-title="pool.spin.title">
                 <div class="spin-pad" id="spinPad">
                     <div class="spin-dot" id="spinDot"></div>
                 </div>
                 <div class="spin-meta">
-                    <span class="spin-label">English</span>
+                    <span class="spin-label" data-i18n="pool.spin.label">English</span>
                     <button type="button" class="spin-reset" id="spinReset">Center</button>
                 </div>
             </div>
-            <button type="button" class="cg-pill-btn" id="btnTrajToggle" title="Toggle Aim Trajectory Length">
+            <button type="button" class="cg-pill-btn" id="btnTrajToggle" title="Toggle Aim Trajectory Length" data-i18n-title="pool.traj.title">
                 <i class="fa-solid fa-crosshairs"></i>
                 <span id="trajLabel">Long Pro</span>
             </button>
@@ -896,8 +899,8 @@
             </div>
         </div>
 
-        <div class="cg-rail-tray is-empty" id="railTray" aria-label="Pocketed balls">
-            <span class="tray-label">Pocketed</span>
+        <div class="cg-rail-tray is-empty" id="railTray" aria-label="Pocketed balls" data-i18n-aria="pool.tray.aria">
+            <span class="tray-label" data-i18n="pool.tray.label">Pocketed</span>
             <div class="tray-balls" id="railTrayBalls">
                 <span style="font-family:var(--font-mono);font-size:0.66rem;color:var(--ink-muted);">—</span>
             </div>
@@ -907,7 +910,7 @@
         <div class="cg-topbar-actions" id="topbar-actions"></div>
 
         <!-- Compact Mobile Burger Menu Button -->
-        <button type="button" class="pool-menu-btn" id="poolMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="poolMenuDrawer">
+        <button type="button" class="pool-menu-btn" id="poolMenuBtn" aria-label="Open menu" data-i18n-aria="mobile.openMenu" aria-expanded="false" aria-controls="poolMenuDrawer">
             <i class="fa-solid fa-bars"></i>
         </button>
 
@@ -917,74 +920,82 @@
         <!-- Mobile Menu Drawer -->
         <div class="pool-drawer" id="poolMenuDrawer" aria-hidden="true">
             <div class="pool-drawer-backdrop" id="poolMenuBackdrop"></div>
-            <aside class="pool-drawer-panel" role="dialog" aria-label="Pool Menu">
+            <aside class="pool-drawer-panel" role="dialog" aria-label="Pool Menu" data-i18n-aria="pool.drawer.aria">
                 <div class="pool-drawer-head">
                     <span class="pool-drawer-title">8-Ball Pool</span>
-                    <button type="button" class="pool-drawer-close" id="poolMenuClose" aria-label="Close menu">
+                    <button type="button" class="pool-drawer-close" id="poolMenuClose" aria-label="Close menu" data-i18n-aria="mobile.closeMenu">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
                 <div class="pool-drawer-section">
-                    <span class="pool-drawer-label">Mode</span>
-                    <div class="pool-drawer-seg" role="group" aria-label="Game Mode">
-                        <button type="button" id="drawerBtnPvE" class="pool-drawer-seg-btn active">vs Bot</button>
-                        <button type="button" id="drawerBtnPvP" class="pool-drawer-seg-btn">PvP</button>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.mode">Mode</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Game Mode" data-i18n-aria="pool.aria.gameMode">
+                        <button type="button" id="drawerBtnPvE" class="pool-drawer-seg-btn active" data-i18n="pool.mode.pve">vs Bot</button>
+                        <button type="button" id="drawerBtnPvP" class="pool-drawer-seg-btn" data-i18n="pool.mode.pvp">PvP</button>
                     </div>
                 </div>
 
                 <div class="pool-drawer-section" id="drawerDiffSection">
-                    <span class="pool-drawer-label">Bot Difficulty</span>
-                    <div class="pool-drawer-seg" role="group" aria-label="Bot Difficulty">
-                        <button type="button" id="drawerDiffEasy" class="pool-drawer-seg-btn">Easy</button>
-                        <button type="button" id="drawerDiffPro" class="pool-drawer-seg-btn active">Pro</button>
-                        <button type="button" id="drawerDiffShark" class="pool-drawer-seg-btn">Shark</button>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.botDifficulty">Bot Difficulty</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Bot Difficulty" data-i18n-aria="pool.aria.botDifficulty">
+                        <button type="button" id="drawerDiffEasy" class="pool-drawer-seg-btn" data-i18n="pool.diff.easy">Easy</button>
+                        <button type="button" id="drawerDiffPro" class="pool-drawer-seg-btn active" data-i18n="pool.diff.pro">Pro</button>
+                        <button type="button" id="drawerDiffShark" class="pool-drawer-seg-btn" data-i18n="pool.diff.shark">Shark</button>
                     </div>
                 </div>
 
                 <div class="pool-drawer-section">
-                    <span class="pool-drawer-label">Aim Guide</span>
-                    <div class="pool-drawer-seg" role="group" aria-label="Trajectory Guide">
-                        <button type="button" id="drawerTrajLong" class="pool-drawer-seg-btn active">Long Pro</button>
-                        <button type="button" id="drawerTrajShort" class="pool-drawer-seg-btn">Short</button>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.aimGuide">Aim Guide</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Trajectory Guide" data-i18n-aria="pool.aria.trajGuide">
+                        <button type="button" id="drawerTrajLong" class="pool-drawer-seg-btn active" data-i18n="pool.traj.long">Long Pro</button>
+                        <button type="button" id="drawerTrajShort" class="pool-drawer-seg-btn" data-i18n="pool.traj.short">Short</button>
                     </div>
                 </div>
 
                 <div class="pool-drawer-section">
-                    <span class="pool-drawer-label">Sound</span>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.sound">Sound</span>
                     <div class="pool-drawer-vol">
                         <button type="button" id="drawerSoundBtn" class="pool-drawer-btn" style="flex-shrink:0;min-width:86px;">
                             <i class="fa-solid fa-volume-high" id="drawerSoundIcon"></i>
                             <span id="drawerSoundLabel">On</span>
                         </button>
-                        <input type="range" id="drawerVolSlider" class="cg-volume-slider" min="0" max="100" step="1" value="70" aria-label="Master volume">
+                        <input type="range" id="drawerVolSlider" class="cg-volume-slider" min="0" max="100" step="1" value="70" aria-label="Master volume" data-i18n-aria="shell.masterVolume">
                         <span id="drawerVolVal" class="cg-volume-val">70%</span>
                     </div>
                 </div>
 
+                <div class="pool-drawer-section" id="drawerLangSection">
+                    <span class="pool-drawer-label" data-i18n="shell.language">Language</span>
+                    <div class="pool-drawer-seg" role="group" aria-label="Switch language" data-i18n-aria="shell.langSwitchAria">
+                        <button type="button" id="drawerLangEn" class="pool-drawer-seg-btn active" data-pool-lang="en">EN</button>
+                        <button type="button" id="drawerLangBs" class="pool-drawer-seg-btn" data-pool-lang="bs">BS</button>
+                    </div>
+                </div>
+
                 <div class="pool-drawer-section" id="drawerThemeSection">
-                    <span class="pool-drawer-label">Theme</span>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.theme">Theme</span>
                     <div class="pool-drawer-themes" id="drawerThemeGrid"></div>
                 </div>
 
                 <div class="pool-drawer-section">
-                    <span class="pool-drawer-label">Actions</span>
+                    <span class="pool-drawer-label" data-i18n="pool.drawer.actions">Actions</span>
                     <div class="pool-drawer-actions">
                         <button type="button" id="drawerRestartBtn" class="pool-drawer-btn primary">
-                            <i class="fa-solid fa-rotate-right"></i> Restart
+                            <i class="fa-solid fa-rotate-right"></i> <span data-i18n="pool.drawer.restart">Restart</span>
                         </button>
                         <button type="button" id="drawerFullscreenBtn" class="pool-drawer-btn">
                             <i class="fa-solid fa-expand" id="drawerFullscreenIcon"></i>
                             <span id="drawerFullscreenLabel">Fullscreen</span>
                         </button>
                         <button type="button" id="drawerStatsBtn" class="pool-drawer-btn">
-                            <i class="fa-solid fa-chart-simple"></i> Stats
+                            <i class="fa-solid fa-chart-simple"></i> <span data-i18n="pool.drawer.stats">Stats</span>
                         </button>
                         <button type="button" id="drawerHelpBtn" class="pool-drawer-btn">
-                            <i class="fa-regular fa-circle-question"></i> Guide
+                            <i class="fa-regular fa-circle-question"></i> <span data-i18n="pool.drawer.guide">Guide</span>
                         </button>
                         <a href="../index.html" id="drawerHubLink" class="pool-drawer-btn full">
-                            <i class="fa-solid fa-house"></i> Back to Hub
+                            <i class="fa-solid fa-house"></i> <span data-i18n="shell.backToHub">Back to Hub</span>
                         </a>
                     </div>
                 </div>
@@ -997,7 +1008,7 @@
                 <div class="cg-card-title" id="winnerText"><i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> Player 1 Wins!</div>
                 <p class="cg-card-sub" id="winnerSub">Rack cleared cleanly.</p>
                 <div class="cg-btn-row">
-                    <button type="button" id="btnRestart" class="cg-btn-primary"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+                    <button type="button" id="btnRestart" class="cg-btn-primary"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="pool.playAgain">Play Again</span></button>
                 </div>
             </div>
         </div>
@@ -1005,20 +1016,20 @@
         <!-- Stats Overlay -->
         <div id="statsOverlay" class="cg-overlay" aria-hidden="true">
             <div class="cg-card">
-                <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> 8-Ball Pool Stats</div>
+                <div class="cg-card-title"><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> <span data-i18n="pool.stats.title">8-Ball Pool Stats</span></div>
                 <div class="cg-stats-grid">
                     <div class="cg-stat-box">
-                        <span class="cg-stat-label">P1 Wins</span>
+                        <span class="cg-stat-label" data-i18n="pool.stats.p1Wins">P1 Wins</span>
                         <span class="cg-stat-val" id="stat-pool-wins">0</span>
                     </div>
                     <div class="cg-stat-box">
-                        <span class="cg-stat-label">Matches Played</span>
+                        <span class="cg-stat-label" data-i18n="pool.stats.matchesPlayed">Matches Played</span>
                         <span class="cg-stat-val" id="stat-pool-games">0</span>
                     </div>
                 </div>
                 <div class="cg-btn-row">
-                    <button type="button" class="cg-btn-primary" id="statsCloseBtn">Close</button>
-                    <button type="button" class="cg-btn-ghost" id="statsResetBtn">Reset Stats</button>
+                    <button type="button" class="cg-btn-primary" id="statsCloseBtn" data-i18n="pool.close">Close</button>
+                    <button type="button" class="cg-btn-ghost" id="statsResetBtn" data-i18n="pool.stats.reset">Reset Stats</button>
                 </div>
             </div>
         </div>
@@ -1026,16 +1037,16 @@
         <!-- Help Overlay -->
         <div id="helpOverlay" class="cg-overlay" aria-hidden="true">
             <div class="cg-card">
-                <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> 8-Ball Pool Guide</div>
+                <div class="cg-card-title"><i class="fa-regular fa-circle-question" style="color:var(--accent);"></i> <span data-i18n="pool.help.title">8-Ball Pool Guide</span></div>
                 <div class="cg-help-list">
-                    <div><strong>Aim & Shoot:</strong> Drag back from anywhere on the table to aim and set shot power, then release. Press <strong>Esc</strong> or right-click while aiming to cancel.</div>
-                    <div><strong>Ball in Hand:</strong> On the break or after an opponent foul, drag the cue ball directly to any open spot (behind the head string on break).</div>
-                    <div><strong>Cue Spin (English):</strong> Click or drag the bottom-left cue ball to add Top (follow), Back (draw), or Side spin off cushions.</div>
-                    <div><strong>Trajectory:</strong> Toggle between <strong>Long Pro</strong> (extended guide + pocket lock) and <strong>Short</strong> challenge guide.</div>
-                    <div><strong>8-Ball Rules:</strong> Sink all 7 of your group (Solids 1–7 or Stripes 9–15), then legally pocket the 8-ball without scratching.</div>
+                    <div data-i18n-html="pool.help.aimShoot"><strong>Aim &amp; Shoot:</strong> Drag back from anywhere on the table to aim and set shot power, then release. Press <strong>Esc</strong> or right-click while aiming to cancel.</div>
+                    <div data-i18n-html="pool.help.ballInHand"><strong>Ball in Hand:</strong> On the break or after an opponent foul, drag the cue ball directly to any open spot (behind the head string on break).</div>
+                    <div data-i18n-html="pool.help.spin"><strong>Cue Spin (English):</strong> Click or drag the bottom-left cue ball to add Top (follow), Back (draw), or Side spin off cushions.</div>
+                    <div data-i18n-html="pool.help.trajectory"><strong>Trajectory:</strong> Toggle between <strong>Long Pro</strong> (extended guide + pocket lock) and <strong>Short</strong> challenge guide.</div>
+                    <div data-i18n-html="pool.help.rules"><strong>8-Ball Rules:</strong> Sink all 7 of your group (Solids 1–7 or Stripes 9–15), then legally pocket the 8-ball without scratching.</div>
                 </div>
                 <div class="cg-btn-row">
-                    <button type="button" class="cg-btn-primary" id="helpCloseBtn">Got It</button>
+                    <button type="button" class="cg-btn-primary" id="helpCloseBtn" data-i18n="pool.help.gotIt">Got It</button>
                 </div>
             </div>
         </div>

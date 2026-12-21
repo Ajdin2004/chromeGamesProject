@@ -18,6 +18,47 @@ const winnerSub = document.getElementById('winnerSub');
 const p1Display = document.getElementById('p1Display');
 const p2Display = document.getElementById('p2Display');
 
+// ---- i18n Helpers ----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    let str = fallback !== undefined ? String(fallback) : String(key);
+    if (params && typeof params === 'object') {
+        str = str.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    }
+    return str;
+}
+
+function fmtNum(n) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return String(n);
+}
+
+function diffDisplayName(diff) {
+    if (diff === 'easy') return t('pool.diff.easy', 'Easy');
+    if (diff === 'shark') return t('pool.diff.shark', 'Shark');
+    return t('pool.diff.pro', 'Pro');
+}
+
+function groupBadgeLabel(groupType) {
+    if (groupType === 'solids') return t('pool.group.solidsBadge', 'SOLIDS');
+    if (groupType === 'stripes') return t('pool.group.stripesBadge', 'STRIPES');
+    return t('pool.group.open', 'OPEN');
+}
+
+function groupClaimLabel(groupType) {
+    if (groupType === 'solids') return t('pool.group.solidsAcc', 'solids');
+    if (groupType === 'stripes') return t('pool.group.stripesAcc', 'stripes');
+    return '';
+}
+
+function trajDisplayName(isLong) {
+    return isLong ? t('pool.traj.long', 'Long Pro') : t('pool.traj.short', 'Short');
+}
+
 // ---- Orientation & Compact Mobile HUD State ----
 let isForcedLandscape = false;
 let isCompactHUD = false;
@@ -215,12 +256,12 @@ function syncModeAndDifficultyUI() {
     });
 
     const p2Name = document.getElementById('p2Name');
-    if (p2Name) p2Name.textContent = isPvE ? 'Bot' : 'P2';
+    if (p2Name) p2Name.textContent = isPvE ? t('pool.bot', 'Bot') : t('pool.p2Short', 'P2');
 }
 
 function syncTrajectoryUI() {
     const lbl = document.getElementById('trajLabel');
-    if (lbl) lbl.textContent = longTrajectory ? 'Long Pro' : 'Short';
+    if (lbl) lbl.textContent = trajDisplayName(longTrajectory);
     const dLong = document.getElementById('drawerTrajLong');
     const dShort = document.getElementById('drawerTrajShort');
     if (dLong) dLong.classList.toggle('active', longTrajectory);
@@ -238,14 +279,14 @@ function setBotDifficulty(diff) {
     botDifficulty = diff;
     syncModeAndDifficultyUI();
     playSfx('click');
-    showToast(`Bot difficulty: ${diff.charAt(0).toUpperCase() + diff.slice(1)}`, 'fa-robot');
+    showToast(t('pool.toast.botDiff', 'Bot difficulty: {diff}', { diff: diffDisplayName(diff) }), 'fa-robot');
 }
 
 function setTrajectoryMode(isLong) {
     longTrajectory = Boolean(isLong);
     syncTrajectoryUI();
     playSfx('click');
-    showToast(longTrajectory ? 'Trajectory: Long Pro' : 'Trajectory: Short', 'fa-crosshairs');
+    showToast(t('pool.toast.trajectory', 'Trajectory: {mode}', { mode: trajDisplayName(longTrajectory) }), 'fa-crosshairs');
 }
 
 document.getElementById('btnPvE').addEventListener('click', () => setMode(true));
@@ -273,11 +314,11 @@ function updateSpinUI() {
     spinDot.style.left = `${50 + cueSpin.x * 36}%`;
     spinDot.style.top = `${50 + cueSpin.y * 36}%`;
     if (Math.hypot(cueSpin.x, cueSpin.y) < 0.08) {
-        spinReset.textContent = 'Center';
+        spinReset.textContent = t('pool.spin.center', 'Center');
     } else {
-        const vTag = cueSpin.y < -0.25 ? 'Top' : (cueSpin.y > 0.25 ? 'Draw' : '');
-        const hTag = cueSpin.x < -0.25 ? 'L' : (cueSpin.x > 0.25 ? 'R' : '');
-        spinReset.textContent = [vTag, hTag].filter(Boolean).join('·') || 'Spin';
+        const vTag = cueSpin.y < -0.25 ? t('pool.spin.top', 'Top') : (cueSpin.y > 0.25 ? t('pool.spin.draw', 'Draw') : '');
+        const hTag = cueSpin.x < -0.25 ? t('pool.spin.left', 'L') : (cueSpin.x > 0.25 ? t('pool.spin.right', 'R') : '');
+        spinReset.textContent = [vTag, hTag].filter(Boolean).join('·') || t('pool.spin.generic', 'Spin');
     }
 }
 
@@ -648,8 +689,14 @@ let pockets = [];
 let bounds = {};
 let prevBounds = null;
 const isOnTable = b => b.active && b.scale >= 1;
-function playerName(n) { return n === 1 ? 'Player 1' : (isPvE ? 'Bot' : 'Player 2'); }
+function playerName(n) {
+    return n === 1
+        ? t('pool.player1', 'Player 1')
+        : (isPvE ? t('pool.bot', 'Bot') : t('pool.player2', 'Player 2'));
+}
 let cueBall = null;
+let lastStatusSpec = { kind: 'breakShot' };
+let lastGameOverSpec = null;
 
 let isAiming = false;
 let isDraggingCueBall = false;
@@ -847,7 +894,8 @@ function initGame() {
     });
 
     updateUI();
-    setStatus('Break Shot');
+    setStatusState({ kind: 'breakShot' });
+    lastGameOverSpec = null;
 }
 
 function updateUI() {
@@ -860,9 +908,9 @@ function updateUI() {
     const p2CountEl = document.getElementById('p2Count');
     const p2NameEl = document.getElementById('p2Name');
 
-    if (p2NameEl) p2NameEl.textContent = isPvE ? 'Bot' : 'P2';
-    if (p1TypeEl) p1TypeEl.textContent = players[1].type ? players[1].type.toUpperCase() : 'OPEN';
-    if (p2TypeEl) p2TypeEl.textContent = players[2].type ? players[2].type.toUpperCase() : 'OPEN';
+    if (p2NameEl) p2NameEl.textContent = isPvE ? t('pool.bot', 'Bot') : t('pool.p2Short', 'P2');
+    if (p1TypeEl) p1TypeEl.textContent = groupBadgeLabel(players[1].type);
+    if (p2TypeEl) p2TypeEl.textContent = groupBadgeLabel(players[2].type);
 
     const solidsLeft = balls.filter(b => isOnTable(b) && b.id >= 1 && b.id <= 7).length;
     const stripesLeft = balls.filter(b => isOnTable(b) && b.id >= 9 && b.id <= 15).length;
@@ -903,15 +951,53 @@ function findSafeCueBallSpot() {
     return { x: startX, y: startY };
 }
 
-function setStatus(msg) {
-    statusMsg.textContent = msg;
+function renderStatusMessage(spec) {
+    if (!spec) return '';
+    switch (spec.kind) {
+        case 'breakShot':
+            return t('pool.status.breakShot', 'Break Shot');
+        case 'scratch':
+            return t('pool.status.scratch', 'Scratch! Ball in hand');
+        case 'claims':
+            return t('pool.status.claims', '{player} claims {group}', {
+                player: playerName(spec.playerNum),
+                group: groupClaimLabel(spec.groupType)
+            });
+        case 'foulMissed':
+            return t('pool.status.foulMissed', 'Foul! Missed all balls');
+        case 'foulEarly8':
+            return t('pool.status.foulEarly8', 'Foul! Hit 8-ball early');
+        case 'foulWrongBall':
+            return t('pool.status.foulWrongBall', 'Foul! Wrong ball first');
+        case 'ballInHand':
+            return t('pool.status.ballInHand', '{player}: Ball in Hand', {
+                player: playerName(spec.playerNum)
+            });
+        case 'turn':
+            return t('pool.status.turn', "{player}'s Turn", {
+                player: playerName(spec.playerNum)
+            });
+        case 'continues':
+            return t('pool.status.continues', '{player} continues', {
+                player: playerName(spec.playerNum)
+            });
+        case 'placeCueBall':
+            return t('pool.status.placeCueBall', 'Place cue ball on open felt!');
+        default:
+            return spec.text || '';
+    }
+}
+
+function setStatusState(spec) {
+    lastStatusSpec = spec;
+    statusMsg.textContent = renderStatusMessage(spec);
 }
 
 // ---- Rules & Logic ----
 function handlePocketedBall(ball) {
     if (ball.id === 0) {
         foulCommitted = true;
-        setStatus('Scratch! Ball in hand');
+        setStatusState({ kind: 'scratch' });
     } else if (ball.id === 8) {
         eightBallPocketed = true;
         eightBallWasLegal = !isTableOpen && getRemainingCount(currentTurn) === 0;
@@ -932,7 +1018,7 @@ function handlePocketedBall(ball) {
             players[currentTurn === 1 ? 2 : 1].type = isStripe ? 'solids' : 'stripes';
             isTableOpen = false;
             players[currentTurn].pottedThisTurn = true;
-            setStatus(`${playerName(currentTurn)} claims ${type}`);
+            setStatusState({ kind: 'claims', playerNum: currentTurn, groupType: type });
         } else if (players[currentTurn].type === type) {
             players[currentTurn].pottedThisTurn = true;
         }
@@ -947,26 +1033,26 @@ function checkTurnEnd() {
     if (!firstHitBall && !foulCommitted) {
         foulCommitted = true;
         playSfx('fail');
-        setStatus('Foul! Missed all balls');
+        setStatusState({ kind: 'foulMissed' });
     } else if (firstHitBall && !isTableOpen && !foulCommitted) {
         const hitType = firstHitBall.id > 8 ? 'stripes' : 'solids';
         if (firstHitBall.id === 8) {
             if (getRemainingCount(currentTurn) > 0) {
                 foulCommitted = true;
                 playSfx('fail');
-                setStatus('Foul! Hit 8-ball early');
+                setStatusState({ kind: 'foulEarly8' });
             }
         } else if (hitType !== players[currentTurn].type) {
             foulCommitted = true;
             playSfx('fail');
-            setStatus('Foul! Wrong ball first');
+            setStatusState({ kind: 'foulWrongBall' });
         }
     }
 
     if (eightBallPocketed) {
-        const winnerNum = (eightBallWasLegal && !foulCommitted) ? currentTurn : (currentTurn === 1 ? 2 : 1);
-        const reason = (eightBallWasLegal && !foulCommitted) ? 'Clean 8-ball pocket!' : 'Illegally pocketed 8-ball';
-        endGame(winnerNum, `${playerName(winnerNum)} Wins!`, reason);
+        const legal8 = Boolean(eightBallWasLegal && !foulCommitted);
+        const winnerNum = legal8 ? currentTurn : (currentTurn === 1 ? 2 : 1);
+        endGame(winnerNum, legal8);
         eightBallPocketed = false;
         turnEnding = false;
         updateUI();
@@ -985,12 +1071,12 @@ function checkTurnEnd() {
             const spot = findSafeCueBallSpot();
             cueBall.x = spot.x;
             cueBall.y = spot.y;
-            setStatus(`${playerName(currentTurn)}: Ball in Hand`);
+            setStatusState({ kind: 'ballInHand', playerNum: currentTurn });
         } else {
-            setStatus(`${playerName(currentTurn)}'s Turn`);
+            setStatusState({ kind: 'turn', playerNum: currentTurn });
         }
     } else {
-        setStatus(`${playerName(currentTurn)} continues`);
+        setStatusState({ kind: 'continues', playerNum: currentTurn });
     }
 
     players[1].pottedThisTurn = false;
@@ -1006,7 +1092,20 @@ function checkTurnEnd() {
     }
 }
 
-function endGame(winnerNum, title, subtitle) {
+function renderGameOverOverlay() {
+    if (!lastGameOverSpec) return;
+    const title = t('pool.winner.title', '{player} Wins!', {
+        player: playerName(lastGameOverSpec.winnerNum)
+    });
+    const subtitle = lastGameOverSpec.legal8
+        ? t('pool.winner.clean8', 'Clean 8-ball pocket!')
+        : t('pool.winner.illegal8', 'Illegally pocketed 8-ball');
+    winnerText.innerHTML = `<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> `;
+    winnerText.appendChild(document.createTextNode(title));
+    if (winnerSub) winnerSub.textContent = subtitle;
+}
+
+function endGame(winnerNum, legal8) {
     clearBotTimers();
     writeInt(POOL_STATS.games, readInt(POOL_STATS.games) + 1);
     if (winnerNum === 1) {
@@ -1018,8 +1117,8 @@ function endGame(winnerNum, title, subtitle) {
         if (!isPvE) launchVictoryConfetti();
     }
 
-    winnerText.innerHTML = `<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> ${title}`;
-    if (winnerSub) winnerSub.textContent = subtitle || '';
+    lastGameOverSpec = { winnerNum, legal8 };
+    renderGameOverOverlay();
     gameOverOverlay.classList.add('active');
     gameOverOverlay.setAttribute('aria-hidden', 'false');
 }
@@ -1658,7 +1757,7 @@ canvas.addEventListener('pointerup', () => {
 
         if (power > 10) {
             if (cueBallInHand && !isPlacementValid(cueBall.x, cueBall.y)) {
-                setStatus('Place cue ball on open felt!');
+                setStatusState({ kind: 'placeCueBall' });
                 playSfx('hit');
                 isAiming = false;
                 updatePowerHUD(0);
@@ -1704,6 +1803,7 @@ function openMenuDrawer() {
     syncModeAndDifficultyUI();
     syncTrajectoryUI();
     syncDrawerAudioUI();
+    syncDrawerLangUI();
     syncDrawerThemeUI();
     syncFullscreenUI();
     poolMenuDrawer.classList.add('open');
@@ -1731,7 +1831,7 @@ function syncDrawerAudioUI() {
     if (soundIcon) {
         soundIcon.className = muted || vol === 0 ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
     }
-    if (soundLabel) soundLabel.textContent = muted || vol === 0 ? 'Muted' : 'On';
+    if (soundLabel) soundLabel.textContent = muted || vol === 0 ? t('shell.muted', 'Muted') : t('shell.on', 'On');
     if (slider) {
         slider.value = String(Math.round(vol * 100));
         slider.style.setProperty('--cg-vol-pct', `${pct}%`);
@@ -1758,8 +1858,9 @@ function buildDrawerThemeSwatches() {
         btn.type = 'button';
         btn.className = 'pool-theme-swatch';
         btn.dataset.poolTheme = key;
-        btn.title = info.label || key;
-        btn.setAttribute('aria-label', info.label || key);
+        const label = t(`shell.bg.${key}`, info.label || key);
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
         btn.style.background = info.swatch || info.bg0;
         btn.addEventListener('click', () => {
             if (window.CG && typeof CG.setTheme === 'function') {
@@ -1776,9 +1877,30 @@ function syncDrawerThemeUI() {
     const grid = document.getElementById('drawerThemeGrid');
     if (!grid) return;
     const currentBg = getTheme().bg;
+    const themes = window.CG && CG.THEMES ? CG.THEMES : null;
     grid.querySelectorAll('.pool-theme-swatch').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.poolTheme === currentBg);
+        const key = btn.dataset.poolTheme;
+        btn.classList.toggle('active', key === currentBg);
+        if (themes && themes[key]) {
+            const label = t(`shell.bg.${key}`, themes[key].label || key);
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
+        }
     });
+}
+
+function syncDrawerLangUI() {
+    const lang = window.CGI18n && typeof window.CGI18n.getLang === 'function' ? window.CGI18n.getLang() : 'en';
+    const enBtn = document.getElementById('drawerLangEn');
+    const bsBtn = document.getElementById('drawerLangBs');
+    if (enBtn) {
+        enBtn.classList.toggle('active', lang === 'en');
+        enBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    }
+    if (bsBtn) {
+        bsBtn.classList.toggle('active', lang === 'bs');
+        bsBtn.setAttribute('aria-pressed', String(lang === 'bs'));
+    }
 }
 
 function syncFullscreenUI() {
@@ -1790,7 +1912,7 @@ function syncFullscreenUI() {
     fsBtn.hidden = !supported;
     const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     if (fsIcon) fsIcon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-    if (fsLabel) fsLabel.textContent = isFs ? 'Exit Full' : 'Fullscreen';
+    if (fsLabel) fsLabel.textContent = isFs ? t('pool.drawer.exitFullscreen', 'Exit Full') : t('pool.drawer.fullscreen', 'Fullscreen');
 }
 
 if (poolMenuBtn) {
@@ -1817,6 +1939,21 @@ const drawerTrajLong = document.getElementById('drawerTrajLong');
 const drawerTrajShort = document.getElementById('drawerTrajShort');
 if (drawerTrajLong) drawerTrajLong.addEventListener('click', () => setTrajectoryMode(true));
 if (drawerTrajShort) drawerTrajShort.addEventListener('click', () => setTrajectoryMode(false));
+
+const drawerLangEn = document.getElementById('drawerLangEn');
+const drawerLangBs = document.getElementById('drawerLangBs');
+if (drawerLangEn) {
+    drawerLangEn.addEventListener('click', () => {
+        if (window.CGI18n) window.CGI18n.setLang('en');
+        playSfx('click');
+    });
+}
+if (drawerLangBs) {
+    drawerLangBs.addEventListener('click', () => {
+        if (window.CGI18n) window.CGI18n.setLang('bs');
+        playSfx('click');
+    });
+}
 
 const drawerSoundBtn = document.getElementById('drawerSoundBtn');
 const drawerVolSlider = document.getElementById('drawerVolSlider');
@@ -1913,8 +2050,8 @@ function closeModal(id) {
 function refreshStatsModal() {
     const wEl = document.getElementById('stat-pool-wins');
     const gEl = document.getElementById('stat-pool-games');
-    if (wEl) wEl.textContent = String(readInt(POOL_STATS.wins));
-    if (gEl) gEl.textContent = String(readInt(POOL_STATS.games));
+    if (wEl) wEl.textContent = fmtNum(readInt(POOL_STATS.wins));
+    if (gEl) gEl.textContent = fmtNum(readInt(POOL_STATS.games));
 }
 
 document.getElementById('statsCloseBtn').addEventListener('click', () => closeModal('statsOverlay'));
@@ -1923,7 +2060,7 @@ document.getElementById('statsResetBtn').addEventListener('click', () => {
     writeInt(POOL_STATS.games, 0);
     refreshStatsModal();
     playSfx('click');
-    showToast('Pool stats reset');
+    showToast(t('pool.toast.statsReset', 'Pool stats reset'));
 });
 document.getElementById('helpCloseBtn').addEventListener('click', () => closeModal('helpOverlay'));
 
@@ -1942,7 +2079,7 @@ if (window.CG) {
         extraButtons: [
             {
                 id: 'pool-restart-btn',
-                title: 'Re-rack Table',
+                title: t('pool.action.rerack', 'Re-rack Table'),
                 iconHtml: '<i class="fa-solid fa-rotate-right"></i>',
                 onClick: () => {
                     playSfx('click');
@@ -1951,7 +2088,7 @@ if (window.CG) {
             },
             {
                 id: 'pool-stats-btn',
-                title: 'Stats',
+                title: t('pool.action.stats', 'Stats'),
                 iconHtml: '<i class="fa-solid fa-chart-simple"></i>',
                 onClick: () => {
                     refreshStatsModal();
@@ -1960,12 +2097,46 @@ if (window.CG) {
             },
             {
                 id: 'pool-help-btn',
-                title: 'How to Play',
+                title: t('pool.action.howToPlay', 'How to Play'),
                 iconHtml: '<i class="fa-regular fa-circle-question"></i>',
                 onClick: () => openModal('helpOverlay')
             }
         ]
     });
+
+    const syncTopbarActionI18n = () => {
+        const specs = [
+            ['pool-restart-btn', 'pool.action.rerack', 'Re-rack Table'],
+            ['pool-stats-btn', 'pool.action.stats', 'Stats'],
+            ['pool-help-btn', 'pool.action.howToPlay', 'How to Play']
+        ];
+        specs.forEach(([id, key, fb]) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const txt = t(key, fb);
+            btn.title = txt;
+            btn.setAttribute('aria-label', txt);
+        });
+    };
+    syncTopbarActionI18n();
+
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => {
+            syncTopbarActionI18n();
+            syncModeAndDifficultyUI();
+            syncTrajectoryUI();
+            syncDrawerAudioUI();
+            syncDrawerLangUI();
+            syncDrawerThemeUI();
+            syncFullscreenUI();
+            updateSpinUI();
+            updateUI();
+            if (lastStatusSpec) statusMsg.textContent = renderStatusMessage(lastStatusSpec);
+            if (lastGameOverSpec) renderGameOverOverlay();
+            refreshStatsModal();
+            scheduleLayoutUpdate();
+        });
+    }
 
     CG.onThemeChange(() => {
         tableCacheKey = '';
@@ -1980,6 +2151,7 @@ buildDrawerThemeSwatches();
 syncModeAndDifficultyUI();
 syncTrajectoryUI();
 syncDrawerAudioUI();
+syncDrawerLangUI();
 syncFullscreenUI();
 
 // ---- Main Loop ----

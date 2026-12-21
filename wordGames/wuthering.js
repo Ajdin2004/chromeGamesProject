@@ -261,11 +261,41 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
+const GAME_ID = 'wuthering';
+const I18N = window.DleI18n;
+let dataLoaded = false;
+let lastToastState = { type: 'key', key: 'fandom.wuthering.loadingToast', fallback: 'Loading resonator data...', params: null };
+
+function setToast(key, fallback, params) {
+    lastToastState = { type: 'key', key, fallback, params: params || null };
+    if (toastEl) toastEl.textContent = I18N.t(key, fallback, params);
+}
+
+function setToastGuessesLeft(n) {
+    lastToastState = { type: 'guessesLeft', n };
+    if (toastEl) toastEl.textContent = I18N.guessesLeft(n);
+}
+
+function refreshToast() {
+    if (!toastEl || !lastToastState) return;
+    if (lastToastState.type === 'guessesLeft') {
+        toastEl.textContent = I18N.guessesLeft(lastToastState.n);
+    } else if (lastToastState.type === 'key') {
+        toastEl.textContent = I18N.t(lastToastState.key, lastToastState.fallback, lastToastState.params);
+    }
+}
+
 function buildShareText(won) {
     const lines = [];
-    const header = gameMode === 'endless'
-        ? `Wutherdle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Wutherdle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
+    const header = I18N.formatShareHeader({
+        gameName: 'Wutherdle',
+        mode: gameMode,
+        dateStr: TODAY_DATE_STR,
+        round: endlessRound,
+        guesses: guessesHistory.length,
+        maxGuesses: MAX_GUESSES,
+        won
+    });
     lines.push(header);
     lines.push('');
     lines.push(...getEmojiGridRows());
@@ -292,11 +322,11 @@ async function shareResults(btn, won) {
         document.body.removeChild(textarea);
     }
     btn.classList.add('copied');
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
-    if (window.CG) window.CG.toast('Share grid copied to clipboard!');
+    btn.innerHTML = I18N.shareBtnHtml(true);
+    if (window.CG) window.CG.toast(I18N.t('fandom.toast.copied', 'Share grid copied to clipboard!'));
     setTimeout(() => {
         btn.classList.remove('copied');
-        btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+        btn.innerHTML = I18N.shareBtnHtml(false);
     }, 2000);
 }
 
@@ -418,9 +448,9 @@ window.AtelierMedia.initMusic({
     audio: bgMusic,
     baseScale: 0.14,
     fallbackScale: 0.08,
-    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery resonator!"; },
-    onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
-    onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
+    onPlaying: () => { setToast('fandom.wuthering.dailyPrompt', "Guess today's mystery resonator!"); },
+    onBlocked: () => { setToast('fandom.toast.audioBlocked', 'Click anywhere on the page to enable audio.'); },
+    onError: () => { setToast('fandom.toast.musicError', 'Background music failed to load.'); }
 });
 
 // --- Stats Modal ---
@@ -460,16 +490,16 @@ function setGameMode(mode) {
         btnEndlessMode.classList.remove('active');
         endlessCounterEl.classList.remove('visible');
         if (countdownBar) countdownBar.style.display = 'flex';
-        inputEl.placeholder = "Enter resonator name...";
-        toastEl.textContent = "Guess today's mystery resonator!";
+        inputEl.placeholder = I18N.t('fandom.wuthering.placeholder', 'Enter resonator name...');
+        setToast('fandom.wuthering.dailyPrompt', "Guess today's mystery resonator!");
         resetToDaily();
     } else {
         btnEndlessMode.classList.add('active');
         btnDailyMode.classList.remove('active');
         endlessCounterEl.classList.add('visible');
         if (countdownBar) countdownBar.style.display = 'none';
-        inputEl.placeholder = "Enter resonator name...";
-        toastEl.textContent = "Endless mode! Guess the mystery resonator!";
+        inputEl.placeholder = I18N.t('fandom.wuthering.placeholder', 'Enter resonator name...');
+        setToast('fandom.wuthering.endlessPrompt', 'Endless mode! Guess the mystery resonator!');
         startEndlessRound();
     }
 }
@@ -499,7 +529,7 @@ function startEndlessRound() {
     resetBoard();
     TARGET_RESONATOR = RESONATORS[Math.floor(Math.random() * RESONATORS.length)];
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery resonator!`;
+    setToast('fandom.wuthering.endlessRound', 'Endless Round {round}! Guess the mystery resonator!', { round: endlessRound });
 }
 
 function resetToDaily() {
@@ -509,7 +539,7 @@ function resetToDaily() {
     TARGET_RESONATOR = RESONATORS[seed % RESONATORS.length];
     restoreProgress();
     if (!gameOver) {
-        toastEl.textContent = "Guess today's mystery resonator!";
+        setToast('fandom.wuthering.dailyPrompt', "Guess today's mystery resonator!");
     }
 }
 
@@ -557,8 +587,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 function normalizeName(name) {
-    if (!name) return '';
-    return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return I18N.normalizeName(name);
 }
 
 async function fetchResonatorsData() {
@@ -590,15 +619,16 @@ async function fetchResonatorsData() {
         const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
         TARGET_RESONATOR = RESONATORS[seed % RESONATORS.length];
 
-        inputEl.placeholder = "Enter resonator name...";
-        toastEl.textContent = "Guess today's mystery resonator!";
+        dataLoaded = true;
+        inputEl.placeholder = I18N.t('fandom.wuthering.placeholder', 'Enter resonator name...');
+        setToast('fandom.wuthering.dailyPrompt', "Guess today's mystery resonator!");
         updateStatsDisplay();
         updateCountdown();
         setInterval(updateCountdown, 1000);
         restoreProgress();
     } catch (err) {
         console.error('Failed to load resonators from:', RESONATORS_URL, err);
-        toastEl.textContent = "Error loading resonator data. Serve over HTTP/S to play.";
+        setToast('fandom.toast.loadError', 'Error loading resonator data. Serve over HTTP/S to play.');
         inputEl.disabled = true;
         btnGuess.disabled = true;
     }
@@ -631,7 +661,7 @@ function getVersionDirection(guessVersion, targetVersion) {
 }
 
 function handleAutocomplete() {
-    const val = inputEl.value.toLowerCase().trim();
+    const val = I18N.fold(inputEl.value.trim());
     suggestionsEl.innerHTML = '';
 
     if (!val || RESONATORS.length === 0) {
@@ -641,7 +671,7 @@ function handleAutocomplete() {
     }
 
     currentMatches = RESONATORS.filter(c =>
-        c.name.toLowerCase().startsWith(val) && !guessesHistory.includes(c.name)
+        I18N.fold(c.name).startsWith(val) && !guessesHistory.includes(c.name)
     )
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 8);
@@ -771,7 +801,7 @@ function updateTraitHelper() {
         { key: 'faction', label: 'Faction' }
     ];
     const confirmed = new Map();
-    const eliminated = new Set();
+    const eliminated = new Map();
     let minVer = null;
     let maxVer = null;
 
@@ -780,8 +810,8 @@ function updateTraitHelper() {
         if (!r) return;
         keys.forEach(({ key, label }) => {
             const st = compareAttribute(r[key], TARGET_RESONATOR[key]);
-            if (st === 'correct') confirmed.set(key, `${label}: ${r[key]}`);
-            else if (st === 'wrong') eliminated.add(r[key]);
+            if (st === 'correct') confirmed.set(key, `${I18N.tLabel(key, label)}: ${I18N.tAttr(GAME_ID, key, r[key])}`);
+            else if (st === 'wrong') eliminated.set(`${key}:${r[key]}`, { key, val: r[key] });
         });
         const dir = getVersionDirection(r.releaseVersion, TARGET_RESONATOR.releaseVersion);
         const vNum = parseVersion(r.releaseVersion);
@@ -806,13 +836,13 @@ function updateTraitHelper() {
         chip.className = 'trait-chip range';
         const lo = minVer ? `>${minVer.str}` : '';
         const hi = maxVer ? `<${maxVer.str}` : '';
-        chip.textContent = `Ver ${[lo, hi].filter(Boolean).join(' & ')}`;
+        chip.textContent = `${I18N.tLabel('releaseVersion', 'Ver')} ${[lo, hi].filter(Boolean).join(' & ')}`;
         traitHelperEl.appendChild(chip);
     }
-    Array.from(eliminated).slice(0, 8).forEach((val) => {
+    Array.from(eliminated.values()).slice(0, 8).forEach(({ key, val }) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip eliminated';
-        chip.textContent = val;
+        chip.textContent = I18N.tAttr(GAME_ID, key, val);
         traitHelperEl.appendChild(chip);
     });
     traitHelperEl.classList.toggle('visible', traitHelperEl.children.length > 0);
@@ -832,9 +862,9 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
-        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${TARGET_RESONATOR.role}</strong> · ${TARGET_RESONATOR.weapon}`;
+        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${I18N.tAttr(GAME_ID, 'role', TARGET_RESONATOR.role)}</strong> · ${I18N.tAttr(GAME_ID, 'weapon', TARGET_RESONATOR.weapon)}`;
     } else {
-        c1.innerHTML = `<i class="fa-solid fa-lock"></i> Forte &amp; Weapon (${3 - n} left)`;
+        c1.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.forteWeapon', 'Forte & Weapon')} (${I18N.clueLeft(3 - n)})`;
     }
     hintBox.appendChild(c1);
 
@@ -842,9 +872,10 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
     if (n >= 5) {
         const firstLetter = TARGET_RESONATOR.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>v${TARGET_RESONATOR.releaseVersion}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_RESONATOR.name.length} chars)`;
+        const verDisp = TARGET_RESONATOR.releaseVersion === 'Unknown' ? I18N.tAttr(GAME_ID, 'releaseVersion', 'Unknown') : `v${TARGET_RESONATOR.releaseVersion}`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${verDisp}</strong> · ${I18N.t('fandom.clue.startsWith', "Starts '<strong>{letter}</strong>'", { letter: firstLetter })} (${I18N.charsCount(TARGET_RESONATOR.name.length)})`;
     } else {
-        c2.innerHTML = `<i class="fa-solid fa-lock"></i> Version &amp; Initial (${5 - n} left)`;
+        c2.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.versionInitial', 'Version & Initial')} (${I18N.clueLeft(5 - n)})`;
     }
     hintBox.appendChild(c2);
 
@@ -854,16 +885,16 @@ function checkHintState() {
         if (TARGET_RESONATOR.image) {
             const img = document.createElement('img');
             img.src = TARGET_RESONATOR.image;
-            img.alt = 'Resonator silhouette';
+            img.alt = I18N.t('fandom.clue.silhouette', 'Silhouette');
             img.className = 'clue-silhouette';
             img.onerror = () => { img.style.display = 'none'; };
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Faction:</strong> ${TARGET_RESONATOR.faction}`;
+        span.innerHTML = `<strong>${I18N.t('fandom.col.faction', 'Faction')}:</strong> ${I18N.tAttr(GAME_ID, 'faction', TARGET_RESONATOR.faction)}`;
         c3.appendChild(span);
     } else {
-        c3.innerHTML = `<i class="fa-solid fa-lock"></i> Faction &amp; Silhouette (${7 - n} left)`;
+        c3.innerHTML = `<i class="fa-solid fa-lock"></i> ${I18N.t('fandom.clue.factionSilhouette', 'Faction & Silhouette')} (${I18N.clueLeft(7 - n)})`;
     }
     hintBox.appendChild(c3);
 
@@ -876,27 +907,28 @@ function submitGuess() {
 
     const val = inputEl.value.trim();
     if (!val) {
-        toastEl.textContent = 'Please enter a resonator name.';
+        setToast('fandom.wuthering.enterPrompt', 'Please enter a resonator name.');
         triggerShake();
         return;
     }
 
+    const foldedVal = I18N.fold(val);
     let guessedResonator = RESONATORS.find(r => normalizeName(r.name) === normalizeName(val));
-    if (!guessedResonator) guessedResonator = RESONATORS.find(r => r.name.toLowerCase() === val.toLowerCase());
-    if (!guessedResonator) guessedResonator = RESONATORS.find(r => r.name.toLowerCase().startsWith(val.toLowerCase()) || r.name.toLowerCase().includes(val.toLowerCase()));
+    if (!guessedResonator) guessedResonator = RESONATORS.find(r => I18N.fold(r.name) === foldedVal);
+    if (!guessedResonator) guessedResonator = RESONATORS.find(r => I18N.fold(r.name).startsWith(foldedVal) || I18N.fold(r.name).includes(foldedVal));
     if (!guessedResonator && currentMatches.length > 0) {
         const idx = suggestionActiveIndex >= 0 ? suggestionActiveIndex : 0;
         guessedResonator = currentMatches[idx];
     }
 
     if (!guessedResonator) {
-        toastEl.textContent = "Resonator not found!";
+        setToast('fandom.wuthering.notFound', 'Resonator not found!');
         triggerShake();
         return;
     }
 
     if (guessesHistory.includes(guessedResonator.name)) {
-        toastEl.textContent = "Already Guessed!";
+        setToast('fandom.toast.alreadyGuessed', 'Already Guessed!');
         triggerShake();
         return;
     }
@@ -914,7 +946,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = true;
         Sound.win();
-        toastEl.textContent = `Splendid! Wutherdle Solved!`;
+        setToast('fandom.wuthering.solved', 'Splendid! Wutherdle Solved!');
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -931,7 +963,7 @@ function submitGuess() {
         gameOver = true;
         lastGameWon = false;
         Sound.lose();
-        toastEl.textContent = `Game Over! Resonator was: ${TARGET_RESONATOR.name}`;
+        setToast('fandom.wuthering.gameOver', 'Game Over! Resonator was: {name}', { name: TARGET_RESONATOR.name });
         inputEl.disabled = true;
         btnGuess.disabled = true;
 
@@ -945,7 +977,7 @@ function submitGuess() {
         updateTraitHelper();
         triggerGameOverModal(TARGET_RESONATOR);
     } else {
-        toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
+        setToastGuessesLeft(MAX_GUESSES - guessesHistory.length);
         checkHintState();
         updateTraitHelper();
         if (gameMode === 'daily') saveProgress(false);
@@ -986,7 +1018,7 @@ function renderRowUI(resonator, shouldAnimate = false) {
         const status = compareAttribute(f.val, TARGET_RESONATOR[f.key]);
         const box = document.createElement('div');
         box.className = 'attribute-box ' + status;
-        box.setAttribute('data-label', f.label || f.key);
+        box.setAttribute('data-label', I18N.tLabel(f.key, f.label));
         if (animate) {
             box.classList.add('animate-flip');
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
@@ -997,7 +1029,7 @@ function renderRowUI(resonator, shouldAnimate = false) {
         box.appendChild(icon);
 
         const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
+        valueSpan.textContent = I18N.tAttr(GAME_ID, f.key, f.val);
         box.appendChild(valueSpan);
 
         if (f.key === 'releaseVersion') {
@@ -1005,12 +1037,12 @@ function renderRowUI(resonator, shouldAnimate = false) {
             if (direction === 'higher') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-up attr-dir';
-                dirIcon.title = `Target released in a newer version`;
+                dirIcon.title = I18N.t('fandom.dir.newerVersion', 'Target released in a newer version');
                 box.appendChild(dirIcon);
             } else if (direction === 'lower') {
                 const dirIcon = document.createElement('i');
                 dirIcon.className = 'fa-solid fa-arrow-down attr-dir';
-                dirIcon.title = `Target released in an older version`;
+                dirIcon.title = I18N.t('fandom.dir.olderVersion', 'Target released in an older version');
                 box.appendChild(dirIcon);
             }
         }
@@ -1025,18 +1057,22 @@ function renderRowUI(resonator, shouldAnimate = false) {
     guessesContainer.insertBefore(row, guessesContainer.firstChild);
 }
 
+function populateVictoryFields(resonator) {
+    if (!resonator) return;
+    winAvatar.src = resonator.image || '';
+    winName.textContent = resonator.name || I18N.t('fandom.col.resonator', 'Resonator');
+    winElement.textContent = I18N.tAttr(GAME_ID, 'element', resonator.element || 'Unknown');
+    winWeapon.textContent = I18N.tAttr(GAME_ID, 'weapon', resonator.weapon || 'Unknown');
+    winRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', resonator.rarity || 'Unknown');
+    winRole.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', resonator.releaseVersion || 'Unknown');
+    winFaction.textContent = I18N.tAttr(GAME_ID, 'faction', resonator.faction || 'Unknown');
+    winGender.textContent = I18N.tAttr(GAME_ID, 'gender', resonator.gender || 'Unknown');
+}
+
 function triggerVictoryModal(resonator) {
     if (!resonator) return;
 
-    winAvatar.src = resonator.image || '';
-    winName.textContent = resonator.name || 'Resonator';
-    winElement.textContent = resonator.element || 'Unknown';
-    winWeapon.textContent = resonator.weapon || 'Unknown';
-    winRarity.textContent = resonator.rarity || 'Unknown';
-    winRole.textContent = resonator.releaseVersion || 'Unknown';
-    winFaction.textContent = resonator.faction || 'Unknown';
-    winGender.textContent = resonator.gender || 'Unknown';
-
+    populateVictoryFields(resonator);
     renderEmojiGridPreview(winEmojiGrid);
 
     const stats = getStats();
@@ -1046,18 +1082,22 @@ function triggerVictoryModal(resonator) {
     runConfetti();
 }
 
+function populateGameOverFields(resonator) {
+    if (!resonator) return;
+    loseAvatar.src = resonator.image || '';
+    loseName.textContent = resonator.name || I18N.t('fandom.col.resonator', 'Resonator');
+    loseElement.textContent = I18N.tAttr(GAME_ID, 'element', resonator.element || 'Unknown');
+    loseWeapon.textContent = I18N.tAttr(GAME_ID, 'weapon', resonator.weapon || 'Unknown');
+    loseRarity.textContent = I18N.tAttr(GAME_ID, 'rarity', resonator.rarity || 'Unknown');
+    loseRole.textContent = I18N.tAttr(GAME_ID, 'releaseVersion', resonator.releaseVersion || 'Unknown');
+    loseFaction.textContent = I18N.tAttr(GAME_ID, 'faction', resonator.faction || 'Unknown');
+    loseGender.textContent = I18N.tAttr(GAME_ID, 'gender', resonator.gender || 'Unknown');
+}
+
 function triggerGameOverModal(resonator) {
     if (!resonator) return;
 
-    loseAvatar.src = resonator.image || '';
-    loseName.textContent = resonator.name || 'Resonator';
-    loseElement.textContent = resonator.element || 'Unknown';
-    loseWeapon.textContent = resonator.weapon || 'Unknown';
-    loseRarity.textContent = resonator.rarity || 'Unknown';
-    loseRole.textContent = resonator.releaseVersion || 'Unknown';
-    loseFaction.textContent = resonator.faction || 'Unknown';
-    loseGender.textContent = resonator.gender || 'Unknown';
-
+    populateGameOverFields(resonator);
     renderEmojiGridPreview(loseEmojiGrid);
 
     showModal(gameoverModal);
@@ -1086,9 +1126,9 @@ function restoreProgress() {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Wutherdle Solved!`;
+            setToast('fandom.wuthering.dailySolved', 'Daily Wutherdle Solved!');
         } else {
-            toastEl.textContent = `Mystery Resonator was: ${TARGET_RESONATOR.name}`;
+            setToast('fandom.wuthering.mysteryWas', 'Mystery Resonator was: {name}', { name: TARGET_RESONATOR.name });
         }
     }
 }
@@ -1101,6 +1141,26 @@ function saveProgress(passed = false) {
         passed: passed
     }));
 }
+
+I18N.onLangChange(() => {
+    if (dataLoaded) {
+        inputEl.placeholder = I18N.t('fandom.wuthering.placeholder', 'Enter resonator name...');
+    }
+    if (TARGET_RESONATOR) {
+        guessesContainer.innerHTML = '';
+        guessesHistory.forEach(resonatorName => {
+            const resonator = RESONATORS.find(r => r.name === resonatorName);
+            if (resonator) renderRowUI(resonator, false);
+        });
+        updateTraitHelper();
+        checkHintState();
+        populateVictoryFields(TARGET_RESONATOR);
+        populateGameOverFields(TARGET_RESONATOR);
+    }
+    if (!btnShare.classList.contains('copied')) btnShare.innerHTML = I18N.shareBtnHtml(false);
+    if (!btnShareLose.classList.contains('copied')) btnShareLose.innerHTML = I18N.shareBtnHtml(false);
+    refreshToast();
+});
 
 // Start Game
 fetchResonatorsData();

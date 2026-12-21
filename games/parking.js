@@ -56,6 +56,105 @@ function playSfx(name, opts) {
     if (window.CG) window.CG.sfx(name, opts);
 }
 
+// ----- I18N HELPERS -----
+function t(key, fallback, params) {
+    if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+        return window.CGI18n.t(key, fallback, params);
+    }
+    let out = fallback !== undefined ? String(fallback) : String(key);
+    if (params && typeof params === 'object') {
+        out = out.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    }
+    return out;
+}
+
+function fmtNum(n) {
+    if (window.CGI18n && typeof window.CGI18n.formatNumber === 'function') {
+        return window.CGI18n.formatNumber(n);
+    }
+    return String(n);
+}
+
+function pluralCoins(n) {
+    const formatted = fmtNum(n);
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} COIN',
+            enOther: '{n} COINS',
+            one: t('parking.coin.one', '{n} COIN'),
+            few: t('parking.coin.few', '{n} COINS'),
+            other: t('parking.coin.other', '{n} COINS')
+        }, { n: formatted });
+    }
+    return `${formatted} ${n === 1 ? 'COIN' : 'COINS'}`;
+}
+
+function pluralScratches(n) {
+    const formatted = fmtNum(n);
+    if (window.CGI18n && typeof window.CGI18n.plural === 'function') {
+        return window.CGI18n.plural(n, {
+            enOne: '{n} Scratch',
+            enOther: '{n} Scratches',
+            one: t('parking.scratch.one', '{n} Scratch'),
+            few: t('parking.scratch.few', '{n} Scratches'),
+            other: t('parking.scratch.other', '{n} Scratches')
+        }, { n: formatted });
+    }
+    return `${formatted} Scratch${n === 1 ? '' : 'es'}`;
+}
+
+function getLevelDisplayName(idx) {
+    if (idx < LEVELS.length) {
+        return t(`parking.level.${idx + 1}.name`, LEVELS[idx].name);
+    }
+    return t('parking.levels.masterLot', 'Master Lot {n}', { n: idx + 1 });
+}
+
+function getLevelDisplayTip(idx, revRequired = false) {
+    if (idx < LEVELS.length) {
+        return t(`parking.level.${idx + 1}.tip`, LEVELS[idx].tip || '');
+    }
+    return revRequired
+        ? t('parking.level.gen.revTip', 'Back cleanly into the highlighted stall.')
+        : t('parking.level.gen.fwdTip', 'Park cleanly inside the highlighted stall.');
+}
+
+function getTagLabel(tag) {
+    if (!tag) return '';
+    return t(`parking.tag.${tag}`, tag);
+}
+
+function localizeSpotLabel(lbl) {
+    if (!lbl) return 'P';
+    if (lbl === 'REV') return t('parking.canvas.spotRev', 'REV');
+    if (lbl === '2·REV') return t('parking.canvas.spot2Rev', '2·REV');
+    return lbl;
+}
+
+function getVehicleName(v) {
+    return t(`parking.car.${v.id}`, v.name);
+}
+
+function getVehicleTypeLabel(type) {
+    return t(`parking.vtype.${type}`, type);
+}
+
+function getColorName(c) {
+    return t(`parking.color.${c.id}`, c.name);
+}
+
+function getAlignHintText(state) {
+    if (state === 'wrongWay') return t('parking.canvas.alignWrongWay', 'TURN AROUND · REVERSE IN');
+    if (state === 'straighten') return t('parking.canvas.alignStraighten', 'STRAIGHTEN WHEEL');
+    if (state === 'stop') return t('parking.canvas.alignStop', 'STOP TO LOCK');
+    if (state === 'locking') {
+        return bayList.length > 1
+            ? t('parking.canvas.alignLockingBay', 'LOCKING BAY {idx}/{total}...', { idx: activeBayIndex + 1, total: bayList.length })
+            : t('parking.canvas.alignLocking', 'LOCKING IN...');
+    }
+    return '';
+}
+
 // ----- STORAGE HELPERS -----
 function safeGetStorage(key, fallback = null) {
     try { return localStorage.getItem(key); } catch (e) { return fallback; }
@@ -389,11 +488,11 @@ function saveData() {
     safeSetStorage('parking_level', maxUnlocked);
     safeSetStorage('parking_highscore', highScore);
     safeSetStorage('parking_stars', JSON.stringify(levelStars));
-    if (currencySpan) currencySpan.textContent = String(currency);
-    if (garageCurrencySpan) garageCurrencySpan.textContent = String(currency);
-    if (bestSpan) bestSpan.textContent = String(highScore);
-    if (menuBestDisplay) menuBestDisplay.textContent = String(highScore);
-    if (menuCoinsDisplay) menuCoinsDisplay.textContent = String(currency);
+    if (currencySpan) currencySpan.textContent = fmtNum(currency);
+    if (garageCurrencySpan) garageCurrencySpan.textContent = fmtNum(currency);
+    if (bestSpan) bestSpan.textContent = fmtNum(highScore);
+    if (menuBestDisplay) menuBestDisplay.textContent = fmtNum(highScore);
+    if (menuCoinsDisplay) menuCoinsDisplay.textContent = fmtNum(currency);
     const ts = totalCampaignStars();
     if (totalStarsLabel) totalStarsLabel.textContent = `★ ${ts} / ${LEVELS.length * 3}`;
     if (menuStarsMeta) menuStarsMeta.textContent = `★ ${ts}/${LEVELS.length * 3}`;
@@ -418,7 +517,11 @@ function checkAchievements() {
             ach.unlocked = true;
             if (!unlockedAchievements.includes(key)) unlockedAchievements.push(key);
             newUnlock = true;
-            if (window.CG) window.CG.toast(`🏆 ${ach.name}: ${ach.desc}`, 'fa-trophy');
+            if (window.CG) {
+                const aName = t(`parking.ach.${key}.name`, ach.name);
+                const aDesc = t(`parking.ach.${key}.desc`, ach.desc);
+                window.CG.toast(`🏆 ${aName}: ${aDesc}`, 'fa-trophy');
+            }
         }
     }
     if (newUnlock) {
@@ -545,6 +648,7 @@ let levelIndex = 0;
 let levelName = '';
 let levelTag = '';
 let levelTip = '';
+let levelIsRev = false;
 let parTime = 25;
 let totalScore = 0;
 let levelScore = 0;
@@ -553,6 +657,7 @@ let scratches = 0;
 let elapsed = 0;
 let holdTimer = 0;
 let aligned = false;
+let alignState = '';
 let alignHint = '';
 let lastTickStep = 0;
 let lastResult = null;
@@ -1017,8 +1122,8 @@ function syncGearUI() {
         tGearBtn.textContent = car.gear;
         tGearBtn.classList.toggle('is-reverse', isRev);
     }
-    if (tBrakeLabel) tBrakeLabel.textContent = car.manualRev ? 'BRK' : 'BRK/R';
-    if (tGasLabel) tGasLabel.textContent = car.manualRev ? 'REV' : 'GAS';
+    if (tBrakeLabel) tBrakeLabel.textContent = car.manualRev ? t('parking.touch.brk', 'BRK') : t('parking.touch.brkRev', 'BRK/R');
+    if (tGasLabel) tGasLabel.textContent = car.manualRev ? t('parking.touch.rev', 'REV') : t('parking.touch.gas', 'GAS');
 }
 
 function setGear(nextGear, playClick = true, isManual = false) {
@@ -1036,8 +1141,8 @@ function toggleGear() {
 
 function updateHUD() {
     if (levelSpan) levelSpan.textContent = String(levelIndex + 1);
-    if (bestSpan) bestSpan.textContent = String(highScore);
-    if (currencySpan) currencySpan.textContent = String(currency);
+    if (bestSpan) bestSpan.textContent = fmtNum(highScore);
+    if (currencySpan) currencySpan.textContent = fmtNum(currency);
     if (timerSpan) timerSpan.textContent = `${elapsed.toFixed(1)}s`;
     if (starsSpan) starsSpan.textContent = formatStars(computeLiveStars(100));
     if (steerGaugeThumb) {
@@ -1054,9 +1159,10 @@ function buildLevel(idx) {
     levelIndex = idx;
     syncVehicle();
     const def = idx < LEVELS.length ? LEVELS[idx] : genLevel(idx + 1);
-    levelName = def.name;
+    levelIsRev = Boolean(def.spots && def.spots[0] && def.spots[0].requireFacing);
+    levelName = getLevelDisplayName(idx);
     levelTag = def.tag || '';
-    levelTip = def.tip || '';
+    levelTip = getLevelDisplayTip(idx, levelIsRev);
     parTime = def.par;
     isNightLot = Boolean(def.night);
     lamps = (def.lamps || []).map(l => ({ ...l }));
@@ -1097,6 +1203,7 @@ function buildLevel(idx) {
     elapsed = 0;
     holdTimer = 0;
     aligned = false;
+    alignState = '';
     alignHint = '';
     lastTickStep = 0;
     particles = [];
@@ -1128,7 +1235,7 @@ function setPaused(val) {
     pauseOverlay.classList.toggle('open', paused && !mobileMenuOverlay.classList.contains('open') && !garageOverlay.classList.contains('open') && !levelOverlay.classList.contains('open') && !helpOverlay.classList.contains('open'));
     const pBtn = document.getElementById('pauseBtn');
     if (pBtn) pBtn.classList.toggle('active', paused);
-    if (menuPauseText) menuPauseText.textContent = paused ? 'Resume' : 'Pause';
+    if (menuPauseText) menuPauseText.textContent = paused ? t('parking.menu.resume', 'Resume') : t('parking.menu.pause', 'Pause');
     syncMasterVolume();
 }
 
@@ -1393,7 +1500,7 @@ function knockCone(ob) {
         scratches++;
         damageCooldown = 18;
         if (motionOn()) shakeMag = 2.5;
-        addCallout(ob.x, ob.y - 12, 'CONE!', '#fb923c');
+        addCallout(ob.x, ob.y - 12, t('parking.canvas.cone', 'CONE!'), '#fb923c');
     }
     addSparks(ob.x, ob.y, 4);
 }
@@ -1611,7 +1718,7 @@ function updateCar(dt60) {
             damageCooldown = 26;
             Sound.scrape(impactSpeed);
             if (motionOn()) shakeMag = Math.min(9, 2.5 + impactSpeed * 2.4);
-            addCallout(contactX, contactY - 12, isTraffic ? 'CRASH!' : (impactSpeed > 1.2 ? 'BUMP!' : 'SCRATCH!'), '#f87171');
+            addCallout(contactX, contactY - 12, isTraffic ? t('parking.canvas.crash', 'CRASH!') : (impactSpeed > 1.2 ? t('parking.canvas.bump', 'BUMP!') : t('parking.canvas.scratch', 'SCRATCH!')), '#f87171');
             if (damage >= 100) failLevel();
         }
     }
@@ -1702,11 +1809,12 @@ function checkParking(dt) {
     const st = parkingState();
     aligned = st.posOK && st.angleOK;
 
-    if (st.wrongWay) alignHint = 'TURN AROUND · REVERSE IN';
-    else if (st.posOK && !st.angleOK) alignHint = 'STRAIGHTEN WHEEL';
-    else if (st.posOK && st.angleOK && !st.stopped) alignHint = 'STOP TO LOCK';
-    else if (st.ok) alignHint = bayList.length > 1 ? `LOCKING BAY ${activeBayIndex + 1}/${bayList.length}...` : 'LOCKING IN...';
-    else alignHint = '';
+    if (st.wrongWay) alignState = 'wrongWay';
+    else if (st.posOK && !st.angleOK) alignState = 'straighten';
+    else if (st.posOK && st.angleOK && !st.stopped) alignState = 'stop';
+    else if (st.ok) alignState = 'locking';
+    else alignState = '';
+    alignHint = getAlignHintText(alignState);
 
     if (st.ok) {
         holdTimer += dt;
@@ -1725,7 +1833,7 @@ function checkParking(dt) {
                 lastTickStep = 0;
                 aligned = false;
                 Sound.bayLock();
-                addCallout(car.x, car.y - 26, `BAY ${activeBayIndex}/${bayList.length} LOCKED!`, '#4ade80');
+                addCallout(car.x, car.y - 26, t('parking.canvas.bayLocked', 'BAY {idx}/{total} LOCKED!', { idx: activeBayIndex, total: bayList.length }), '#4ade80');
                 addSparks(car.x, car.y, 12);
             } else {
                 completeLevel(st);
@@ -1873,7 +1981,7 @@ function drawSpot() {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.font = '800 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`BAY ${i + 1}`, 0, 4);
+        ctx.fillText(t('parking.canvas.bayPreview', 'BAY {n}', { n: i + 1 }), 0, 4, b.w - 6);
         ctx.restore();
     }
 
@@ -1923,7 +2031,7 @@ function drawSpot() {
     ctx.fillStyle = aligned ? 'rgba(74, 222, 128, 0.72)' : 'rgba(56, 189, 248, 0.42)';
     ctx.font = '800 22px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(spot.label || 'P', 0, 7);
+    ctx.fillText(localizeSpotLabel(spot.label), 0, 7, SW - 8);
 
     if (spot.requireFacing) {
         // Draw nose-direction chevron pointing toward local -Y (front of bay)
@@ -2489,25 +2597,33 @@ function drawInLotHUD() {
         ctx.fillStyle = dmg === 0 ? '#86efac' : '#f8fafc';
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(dmg === 0 ? 'NO SCRATCH' : `DMG ${Math.round(damage)}%`, bx, by - 3);
+        ctx.fillText(
+            dmg === 0 ? t('parking.hud.noScratch', 'NO SCRATCH') : t('parking.hud.dmg', 'DMG {pct}%', { pct: Math.round(damage) }),
+            bx, by - 3, 106
+        );
 
         // Stage badge top-right of lot
-        const rightText = `${levelName.toUpperCase()} · PAR ${parTime}s`;
+        const curLevelName = getLevelDisplayName(levelIndex);
+        const curLevelTip = getLevelDisplayTip(levelIndex, levelIsRev);
+        const rightText = `${curLevelName.toUpperCase()} · ${t('parking.hud.par', 'PAR {par}s', { par: parTime })}`;
         ctx.font = '700 10.5px "JetBrains Mono", monospace';
-        const tw = ctx.measureText(rightText).width;
+        const maxRightBoxW = LOT_W - 156;
+        const measuredTw = ctx.measureText(rightText).width;
+        const rightBoxW = Math.min(maxRightBoxW, measuredTw + 16);
         ctx.fillStyle = 'rgba(10, 16, 28, 0.72)';
         ctx.beginPath();
-        ctx.roundRect(LOT_W - 22 - tw - 12, by - 14, tw + 16, 24, 6);
+        ctx.roundRect(LOT_W - 18 - rightBoxW, by - 14, rightBoxW, 24, 6);
         ctx.fill();
         ctx.textAlign = 'right';
         ctx.fillStyle = elapsed > parTime ? '#f87171' : '#e2e8f0';
-        ctx.fillText(rightText, LOT_W - 26, by + 2);
+        ctx.fillText(rightText, LOT_W - 26, by + 2, rightBoxW - 16);
 
         // Alignment guidance or initial subtle tip at bottom of lot
-        const bottomMsg = alignHint || (elapsed < 4.2 ? levelTip : '');
+        const curAlignHint = getAlignHintText(alignState);
+        const bottomMsg = curAlignHint || (elapsed < 4.2 ? curLevelTip : '');
         if (bottomMsg) {
-            const isLock = alignHint.includes('LOCKING');
-            const isWarn = alignHint.includes('TURN AROUND') || alignHint.includes('STRAIGHTEN');
+            const isLock = alignState === 'locking';
+            const isWarn = alignState === 'wrongWay' || alignState === 'straighten';
             ctx.font = '700 11.5px "JetBrains Mono", monospace';
             const mw = Math.min(LOT_W - 44, ctx.measureText(bottomMsg).width + 22);
             ctx.fillStyle = isLock ? 'rgba(20, 83, 45, 0.88)' : isWarn ? 'rgba(120, 53, 15, 0.88)' : 'rgba(10, 16, 28, 0.8)';
@@ -2527,13 +2643,18 @@ function drawInLotHUD() {
             ctx.textAlign = 'center';
             ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
             ctx.fillStyle = theme.accent;
-            ctx.fillText('PARKING MANIA', LOT_W / 2, 210);
+            ctx.fillText('PARKING MANIA', LOT_W / 2, 210, LOT_W - 88);
 
-            const def = selectLevel - 1 < LEVELS.length ? LEVELS[selectLevel - 1] : { name: `Master Lot ${selectLevel}`, tag: 'LOT', tip: '' };
+            const selIdx = selectLevel - 1;
+            const selName = getLevelDisplayName(selIdx);
+            const selTip = selIdx < LEVELS.length ? getLevelDisplayTip(selIdx, false) : '';
             const prevStars = levelStars[String(selectLevel)] || 0;
             ctx.font = '800 15px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.ink;
-            ctx.fillText(`◀  LVL ${selectLevel} · ${def.name.toUpperCase()}  ▶`, LOT_W / 2, 250);
+            ctx.fillText(
+                t('parking.modal.lvlHeader', '◀  LVL {n} · {name}  ▶', { n: selectLevel, name: selName.toUpperCase() }),
+                LOT_W / 2, 250, LOT_W - 88
+            );
 
             ctx.font = '700 16px Inter, sans-serif';
             ctx.fillStyle = '#facc15';
@@ -2541,8 +2662,8 @@ function drawInLotHUD() {
 
             ctx.font = '600 12px Inter, sans-serif';
             ctx.fillStyle = theme.inkMuted;
-            ctx.fillText(def.tip || 'Ackermann steering · Reverse assist · 3-Star mastery', LOT_W / 2, 310, 320);
-            ctx.fillText('W/S Gas & Reverse · A/D Steer · Space Handbrake', LOT_W / 2, 334, 320);
+            ctx.fillText(selTip || t('parking.modal.defaultTip', 'Ackermann steering · Reverse assist · 3-Star mastery'), LOT_W / 2, 310, 320);
+            ctx.fillText(t('parking.modal.controlsTip', 'W/S Gas & Reverse · A/D Steer · Space Handbrake'), LOT_W / 2, 334, 320);
 
             // Start pill button visual
             ctx.fillStyle = theme.accent;
@@ -2551,14 +2672,14 @@ function drawInLotHUD() {
             ctx.fill();
             ctx.font = '800 13.5px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.accentFg || '#ffffff';
-            ctx.fillText('START SHIFT  (SPACE / TAP)', LOT_W / 2, 388);
+            ctx.fillText(t('parking.modal.startBtn', 'START SHIFT  (SPACE / TAP)'), LOT_W / 2, 388, 204);
         });
     } else if (gameState === STATE_COMPLETE && lastResult) {
         drawModalCard(136, 322, () => {
             ctx.textAlign = 'center';
             ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
             ctx.fillStyle = '#22c55e';
-            ctx.fillText('PARKED!', LOT_W / 2, 188);
+            ctx.fillText(t('parking.modal.parkedTitle', 'PARKED!'), LOT_W / 2, 188, LOT_W - 88);
 
             ctx.font = '800 28px Inter, sans-serif';
             ctx.fillStyle = '#facc15';
@@ -2566,23 +2687,31 @@ function drawInLotHUD() {
 
             ctx.font = '800 16px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.ink;
-            ctx.fillText(`SCORE ${levelScore}   ·   +${lastResult.reward} COINS`, LOT_W / 2, 260);
+            ctx.fillText(
+                t('parking.modal.scoreCoins', 'SCORE {score}   ·   +{coins}', { score: fmtNum(levelScore), coins: pluralCoins(lastResult.reward) }),
+                LOT_W / 2, 260, LOT_W - 88
+            );
 
             // 3-star breakdown pills
             ctx.font = '700 11.5px "JetBrains Mono", monospace';
             const rows = [
-                [`${lastResult.underPar ? '✓' : '✗'} Time ${elapsed.toFixed(1)}s / ${parTime}s`, lastResult.underPar ? '#4ade80' : '#f87171'],
-                [`${lastResult.accuracy >= 70 ? '✓' : '✗'} Alignment Accuracy ${lastResult.accuracy}%`, lastResult.accuracy >= 70 ? '#4ade80' : '#fbbf24'],
-                [`${lastResult.noDmg ? '✓' : '✗'} ${lastResult.noDmg ? 'Zero Scratches (+120)' : `${scratches} Scratch${scratches > 1 ? 'es' : ''} (${Math.round(damage)}% dmg)`}`, lastResult.noDmg ? '#4ade80' : '#f87171']
+                [t('parking.modal.timeRow', '{mark} Time {elapsed}s / {par}s', { mark: lastResult.underPar ? '✓' : '✗', elapsed: elapsed.toFixed(1), par: parTime }), lastResult.underPar ? '#4ade80' : '#f87171'],
+                [t('parking.modal.accRow', '{mark} Alignment Accuracy {acc}%', { mark: lastResult.accuracy >= 70 ? '✓' : '✗', acc: lastResult.accuracy }), lastResult.accuracy >= 70 ? '#4ade80' : '#fbbf24'],
+                [
+                    lastResult.noDmg
+                        ? t('parking.modal.noDmgRow', '{mark} Zero Scratches (+120)', { mark: '✓' })
+                        : t('parking.modal.dmgRow', '{mark} {scratches} ({dmg}% dmg)', { mark: '✗', scratches: pluralScratches(scratches), dmg: Math.round(damage) }),
+                    lastResult.noDmg ? '#4ade80' : '#f87171'
+                ]
             ];
             rows.forEach(([txt, col], idx) => {
                 ctx.fillStyle = col;
-                ctx.fillText(txt, LOT_W / 2, 294 + idx * 24);
+                ctx.fillText(txt, LOT_W / 2, 294 + idx * 24, LOT_W - 88);
             });
 
             ctx.font = '600 11.5px Inter, sans-serif';
             ctx.fillStyle = theme.inkMuted;
-            ctx.fillText(`Best High Score: ${highScore}`, LOT_W / 2, 376);
+            ctx.fillText(t('parking.modal.bestScore', 'Best High Score: {best}', { best: fmtNum(highScore) }), LOT_W / 2, 376, LOT_W - 88);
 
             // Next Level button visual
             ctx.fillStyle = theme.accent;
@@ -2591,22 +2720,22 @@ function drawInLotHUD() {
             ctx.fill();
             ctx.font = '800 13px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.accentFg || '#ffffff';
-            ctx.fillText('NEXT LOT  (SPACE / TAP)', LOT_W / 2, 421);
+            ctx.fillText(t('parking.modal.nextBtn', 'NEXT LOT  (SPACE / TAP)'), LOT_W / 2, 421, 210);
         });
     } else if (gameState === STATE_FAILED) {
         drawModalCard(196, 206, () => {
             ctx.textAlign = 'center';
             ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
             ctx.fillStyle = '#ef4444';
-            ctx.fillText('WRECKED', LOT_W / 2, 250);
+            ctx.fillText(t('parking.modal.wreckedTitle', 'WRECKED'), LOT_W / 2, 250, LOT_W - 88);
 
             ctx.font = '700 14px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.ink;
-            ctx.fillText('Damage reached 100%', LOT_W / 2, 286);
+            ctx.fillText(t('parking.modal.damageFull', 'Damage reached 100%'), LOT_W / 2, 286, LOT_W - 88);
 
             ctx.font = '600 12px Inter, sans-serif';
             ctx.fillStyle = theme.inkMuted;
-            ctx.fillText('Use Reverse guide arcs & sonar beeps on tight corners.', LOT_W / 2, 314, 320);
+            ctx.fillText(t('parking.modal.wreckedTip', 'Use Reverse guide arcs & sonar beeps on tight corners.'), LOT_W / 2, 314, 320);
 
             ctx.fillStyle = theme.accent;
             ctx.beginPath();
@@ -2614,7 +2743,7 @@ function drawInLotHUD() {
             ctx.fill();
             ctx.font = '800 13px "JetBrains Mono", monospace';
             ctx.fillStyle = theme.accentFg || '#ffffff';
-            ctx.fillText('RETRY LOT  (R / TAP)', LOT_W / 2, 363);
+            ctx.fillText(t('parking.modal.retryBtn', 'RETRY LOT  (R / TAP)'), LOT_W / 2, 363, 186);
         });
     }
 
@@ -2795,10 +2924,11 @@ function draw() {
         ctx.globalAlpha = Math.max(0, Math.min(1, c.life / 24));
         ctx.font = '800 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
+        const cx = Math.max(56, Math.min(LOT_W - 56, c.x));
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
-        ctx.fillText(c.text, c.x + 1, c.y + 1);
+        ctx.fillText(c.text, cx + 1, c.y + 1, 160);
         ctx.fillStyle = c.color;
-        ctx.fillText(c.text, c.x, c.y);
+        ctx.fillText(c.text, cx, c.y, 160);
         ctx.restore();
     }
 
@@ -2829,34 +2959,36 @@ function renderGarage() {
         const div = document.createElement('div');
         div.className = 'vehicle-card';
         const swatchStyle = swatch ? item.color : '#475569';
+        const displayName = kind === 'veh' ? getVehicleName(item) : getColorName(item);
+        const typeLabel = kind === 'veh' ? getVehicleTypeLabel(item.type) : '';
         div.innerHTML = `
             <div class="info">
                 <div class="color-dot" style="background:${swatchStyle}"></div>
                 <div>
-                    <div class="name">${item.name}${kind === 'veh' ? ` <span style="font-size:0.7em; opacity:0.7; text-transform:capitalize;">(${item.type})</span>` : ''}</div>
-                    <div class="price">${item.price === 0 ? 'Free' : `<i class="fa-solid fa-coins" style="color:#facc15;"></i> ${item.price}`}</div>
+                    <div class="name">${displayName}${kind === 'veh' ? ` <span style="font-size:0.7em; opacity:0.7; text-transform:capitalize;">(${typeLabel})</span>` : ''}</div>
+                    <div class="price">${item.price === 0 ? t('parking.garage.free', 'Free') : `<i class="fa-solid fa-coins" style="color:#facc15;"></i> ${fmtNum(item.price)}`}</div>
                 </div>
             </div>
             <div>
-                ${equipped ? '<button type="button" class="buy-btn equipped">✓ Equipped</button>' :
-                 owned ? `<button type="button" class="buy-btn owned" data-kind="${kind}" data-id="${item.id}">Equip</button>` :
-                 `<button type="button" class="buy-btn" data-kind="${kind}" data-id="${item.id}" data-price="${item.price}">Buy</button>`}
+                ${equipped ? `<button type="button" class="buy-btn equipped">${t('parking.garage.equipped', '✓ Equipped')}</button>` :
+                 owned ? `<button type="button" class="buy-btn owned" data-kind="${kind}" data-id="${item.id}">${t('parking.garage.equip', 'Equip')}</button>` :
+                 `<button type="button" class="buy-btn" data-kind="${kind}" data-id="${item.id}" data-price="${item.price}">${t('parking.garage.buy', 'Buy')}</button>`}
             </div>
         `;
         garageList.appendChild(div);
     };
 
-    const mkHeader = (title, subtitle) => {
+    const mkHeader = (text) => {
         const h = document.createElement('div');
         h.className = 'section-header';
-        h.textContent = `${title} — ${subtitle}`;
+        h.textContent = text;
         garageList.appendChild(h);
     };
 
-    mkHeader('Vehicles', 'changes size, turning lock & speed');
+    mkHeader(t('parking.garage.vehiclesHeader', 'Vehicles — changes size, turning lock & speed'));
     VEHICLES.forEach(v => mkCard(v, 'veh', ownedVehicles, equippedVehicle, false));
 
-    mkHeader('Paint', 'custom finish');
+    mkHeader(t('parking.garage.paintHeader', 'Paint — custom finish'));
     CAR_COLORS.forEach(c => mkCard(c, 'col', ownedColors, equippedColor, true));
 
     garageList.querySelectorAll('.buy-btn[data-id]').forEach(btn => {
@@ -2884,7 +3016,7 @@ function renderGarage() {
                 Sound.coin();
                 checkAchievements();
             } else if (window.CG) {
-                window.CG.toast('Not enough coins!');
+                window.CG.toast(t('parking.garage.notEnoughCoins', 'Not enough coins!'));
             }
         });
     });
@@ -2906,17 +3038,18 @@ function renderLevelSelect() {
     for (let lvl = 1; lvl <= totalShown; lvl++) {
         const unlocked = lvl <= maxUnlocked;
         const stars = levelStars[String(lvl)] || 0;
-        const def = lvl <= LEVELS.length ? LEVELS[lvl - 1] : { name: `Master Lot ${lvl}`, tag: 'ENDLESS' };
+        const tagCode = lvl <= LEVELS.length ? LEVELS[lvl - 1].tag : 'ENDLESS';
+        const lvlDisplayName = getLevelDisplayName(lvl - 1);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'lvl-tile' + (lvl === levelIndex + 1 ? ' current' : '');
         btn.disabled = !unlocked;
         btn.innerHTML = `
             <div class="lvl-top">
-                <span class="lvl-num">${unlocked ? `LVL ${lvl}` : '<i class="fa-solid fa-lock"></i>'}</span>
-                ${def.tag ? `<span class="lvl-tag ${tagClass(def.tag)}">${def.tag}</span>` : ''}
+                <span class="lvl-num">${unlocked ? t('parking.levels.lvlShort', 'LVL {n}', { n: lvl }) : '<i class="fa-solid fa-lock"></i>'}</span>
+                ${tagCode ? `<span class="lvl-tag ${tagClass(tagCode)}">${getTagLabel(tagCode)}</span>` : ''}
             </div>
-            <div class="lvl-name">${unlocked ? def.name : 'Locked Lot'}</div>
+            <div class="lvl-name">${unlocked ? lvlDisplayName : t('parking.levels.lockedLot', 'Locked Lot')}</div>
             <div class="lvl-stars">${unlocked ? formatStars(stars) : '☆☆☆'}</div>
         `;
         if (unlocked) {
@@ -2990,7 +3123,7 @@ function openHelp(open) {
 function syncMobileMenuSound() {
     const muted = isMuted();
     if (menuSoundIcon) menuSoundIcon.className = muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-    if (menuSoundText) menuSoundText.textContent = muted ? 'Sound: Off' : 'Sound: On';
+    if (menuSoundText) menuSoundText.textContent = muted ? t('parking.menu.soundOff', 'Sound: Off') : t('parking.menu.soundOn', 'Sound: On');
 }
 
 function openMobileMenu(open) {
@@ -3002,7 +3135,7 @@ function openMobileMenu(open) {
         }
         saveData();
         syncMobileMenuSound();
-        if (menuPauseText) menuPauseText.textContent = gameState === STATE_PLAYING ? 'Resume Shift' : 'Close Menu';
+        if (menuPauseText) menuPauseText.textContent = gameState === STATE_PLAYING ? t('parking.menu.resumeShift', 'Resume Shift') : t('parking.menu.closeMenu', 'Close Menu');
         mobileMenuOverlay.classList.add('open');
         if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
         playSfx('open');
@@ -3283,37 +3416,68 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ----- DESKTOP TOPBAR ACTIONS & SHELL LISTENERS -----
+function syncLocalizedUI() {
+    levelName = getLevelDisplayName(levelIndex);
+    levelTip = getLevelDisplayTip(levelIndex, levelIsRev);
+    alignHint = getAlignHintText(alignState);
+    syncGearUI();
+    syncMobileMenuSound();
+    if (menuPauseText) {
+        menuPauseText.textContent = mobileMenuOverlay.classList.contains('open')
+            ? (gameState === STATE_PLAYING ? t('parking.menu.resumeShift', 'Resume Shift') : t('parking.menu.closeMenu', 'Close Menu'))
+            : (paused ? t('parking.menu.resume', 'Resume') : t('parking.menu.pause', 'Pause'));
+    }
+    const topbarMap = [
+        ['restartBtn', 'parking.topbar.restart', 'Restart Level (R)'],
+        ['shopToggle', 'parking.topbar.garage', 'Garage'],
+        ['levelSelectBtn', 'parking.topbar.levels', 'Select Lot'],
+        ['pauseBtn', 'parking.topbar.pause', 'Pause (P)'],
+        ['helpBtn', 'parking.topbar.help', 'Driving Guide']
+    ];
+    topbarMap.forEach(([id, key, fb]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const lbl = t(key, fb);
+        el.title = lbl;
+        el.setAttribute('aria-label', lbl);
+    });
+    saveData();
+    updateHUD();
+    if (garageOverlay.classList.contains('open')) renderGarage();
+    if (levelOverlay.classList.contains('open')) renderLevelSelect();
+}
+
 if (window.CG) {
     CG.mountActions({
         hubHref: '../index.html',
         extraButtons: [
             {
                 id: 'restartBtn',
-                title: 'Restart Level (R)',
+                title: t('parking.topbar.restart', 'Restart Level (R)'),
                 iconHtml: '<i class="fa-solid fa-rotate-right"></i>',
                 onClick: () => startLevel(levelIndex)
             },
             {
                 id: 'shopToggle',
-                title: 'Garage',
+                title: t('parking.topbar.garage', 'Garage'),
                 iconHtml: '<i class="fa-solid fa-warehouse"></i>',
                 onClick: () => openGarage(!garageOverlay.classList.contains('open'))
             },
             {
                 id: 'levelSelectBtn',
-                title: 'Select Lot',
+                title: t('parking.topbar.levels', 'Select Lot'),
                 iconHtml: '<i class="fa-solid fa-map"></i>',
                 onClick: () => openLevelSelect(!levelOverlay.classList.contains('open'))
             },
             {
                 id: 'pauseBtn',
-                title: 'Pause (P)',
+                title: t('parking.topbar.pause', 'Pause (P)'),
                 iconHtml: '<i class="fa-solid fa-pause"></i>',
                 onClick: () => setPaused(!paused)
             },
             {
                 id: 'helpBtn',
-                title: 'Driving Guide',
+                title: t('parking.topbar.help', 'Driving Guide'),
                 iconHtml: '<i class="fa-solid fa-circle-question"></i>',
                 onClick: () => openHelp(!helpOverlay.classList.contains('open'))
             }
@@ -3335,12 +3499,19 @@ if (window.CG) {
     }
 }
 
+if (window.CGI18n) {
+    const langHost = document.getElementById('menuLangHost');
+    if (langHost && typeof window.CGI18n.createSwitcher === 'function' && !langHost.querySelector('.cg-lang-switcher')) {
+        langHost.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'inline' }));
+    }
+    window.CGI18n.onLangChange(syncLocalizedUI);
+}
+
 // ----- INIT -----
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 selectLevel = Math.min(Math.max(1, maxUnlocked), LEVELS.length);
 buildLevel(selectLevel - 1);
 gameState = STATE_START;
-saveData();
-syncMobileMenuSound();
+syncLocalizedUI();
 requestAnimationFrame(gameLoop);

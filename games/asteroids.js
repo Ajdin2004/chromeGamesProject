@@ -23,6 +23,13 @@
     const touchWarpBtn = document.getElementById('touchWarpBtn');
     const touchFireBtn = document.getElementById('touchFireBtn');
 
+    function i18nT(key, fallback, params) {
+        if (window.CGI18n && typeof window.CGI18n.t === 'function') {
+            return window.CGI18n.t(key, fallback, params);
+        }
+        return fallback !== undefined ? fallback : key;
+    }
+
     // Dynamic viewport-filling logical space (min side = 620 logical units)
     let LOGICAL_W = 800;
     let LOGICAL_H = 620;
@@ -146,7 +153,7 @@
     const keys = {};
 
     let shake = { x: 0, y: 0, power: 0 };
-    let waveBanner = { text: '', sub: '', timer: 0 };
+    let waveBanner = { textKey: '', textFallback: '', textParams: null, subKey: '', subFallback: '', subParams: null, timer: 0 };
 
     let stars = [];
     function generateStars() {
@@ -189,9 +196,9 @@
         livesSpan.textContent = lives > 0 ? '❤️'.repeat(Math.min(5, lives)) : '💀';
 
         let activePu = null;
-        if (ship.shieldTimer > 0) activePu = { label: '🛡️ SHIELD', pct: ship.shieldTimer / 360 };
-        else if (ship.tripleShotTimer > 0) activePu = { label: '⚡ TRIPLE', pct: ship.tripleShotTimer / 360 };
-        else if (ship.rapidFireTimer > 0) activePu = { label: '🔥 RAPID', pct: ship.rapidFireTimer / 360 };
+        if (ship.shieldTimer > 0) activePu = { label: i18nT('asteroids.pu.shield', '🛡️ SHIELD'), pct: ship.shieldTimer / 360 };
+        else if (ship.tripleShotTimer > 0) activePu = { label: i18nT('asteroids.pu.triple', '⚡ TRIPLE'), pct: ship.tripleShotTimer / 360 };
+        else if (ship.rapidFireTimer > 0) activePu = { label: i18nT('asteroids.pu.rapid', '🔥 RAPID'), pct: ship.rapidFireTimer / 360 };
 
         if (activePu && gameState === STATE_PLAYING) {
             powerupPill.classList.add('show');
@@ -269,6 +276,18 @@
         });
         pauseBtnEl = document.getElementById('pauseBtn');
         helpBtnEl = document.getElementById('helpBtn');
+        if (pauseBtnEl) {
+            pauseBtnEl.setAttribute('data-i18n-title', 'arcade.pauseTitle');
+            pauseBtnEl.setAttribute('data-i18n-aria', 'arcade.pauseAria');
+            pauseBtnEl.setAttribute('data-am-label-i18n', 'arcade.pause');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(pauseBtnEl);
+        }
+        if (helpBtnEl) {
+            helpBtnEl.setAttribute('data-i18n-title', 'asteroids.btnManualTitle');
+            helpBtnEl.setAttribute('data-i18n-aria', 'asteroids.btnManualTitle');
+            helpBtnEl.setAttribute('data-am-label-i18n', 'mobile.controls');
+            if (window.CGI18n && window.CGI18n.applyDOM) window.CGI18n.applyDOM(helpBtnEl);
+        }
     }
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
@@ -398,7 +417,15 @@
         enemyShip = null;
         enemySpawnTimer = 300;
         shake.power = 0;
-        waveBanner = { text: 'WAVE 1', sub: 'Clear all asteroids', timer: 80 };
+        waveBanner = {
+            textKey: 'asteroids.waveTitle',
+            textFallback: 'WAVE {wave}',
+            textParams: { wave: 1 },
+            subKey: 'asteroids.waveStartSub',
+            subFallback: 'Clear all asteroids',
+            subParams: null,
+            timer: 80
+        };
         touchState.joystick.active = false;
         touchState.fire.active = false;
         createWave();
@@ -681,13 +708,17 @@
             ship.invulnerableTimer = 70;
             createWave();
             waveBanner = {
-                text: `WAVE ${wave}`,
-                sub: `Accuracy ${accuracy}% · +${bonus} Bonus`,
+                textKey: 'asteroids.waveTitle',
+                textFallback: 'WAVE {wave}',
+                textParams: { wave },
+                subKey: 'asteroids.waveBonusSub',
+                subFallback: 'Accuracy {acc}% · +{bonus} Bonus',
+                subParams: { acc: accuracy, bonus },
                 timer: 110
             };
             if (window.CG) {
                 window.CG.sfx('levelup');
-                window.CG.toast(`Wave ${wave - 1} Clear! Accuracy ${accuracy}% (+${bonus})`);
+                window.CG.toast(i18nT('asteroids.waveClearToast', 'Wave {wave} Clear! Accuracy {acc}% (+{bonus})', { wave: wave - 1, acc: accuracy, bonus }));
             }
             updateHud();
         }
@@ -878,16 +909,17 @@
         }
 
         // Wave banner
+        const maxFullW = Math.max(240, LOGICAL_W - 32);
         if (waveBanner.timer > 0) {
             ctx.globalAlpha = Math.min(1, waveBanner.timer / 24);
             ctx.textAlign = 'center';
             ctx.fillStyle = theme.accent;
             ctx.font = '700 34px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText(waveBanner.text, LOGICAL_W / 2, LOGICAL_H * 0.34);
-            if (waveBanner.sub) {
+            ctx.fillText(i18nT(waveBanner.textKey, waveBanner.textFallback, waveBanner.textParams), LOGICAL_W / 2, LOGICAL_H * 0.34, maxFullW);
+            if (waveBanner.subKey) {
                 ctx.fillStyle = pal.textMain;
                 ctx.font = '700 15px "JetBrains Mono", monospace';
-                ctx.fillText(waveBanner.sub, LOGICAL_W / 2, LOGICAL_H * 0.34 + 34);
+                ctx.fillText(i18nT(waveBanner.subKey, waveBanner.subFallback, waveBanner.subParams), LOGICAL_W / 2, LOGICAL_H * 0.34 + 34, maxFullW);
             }
             ctx.globalAlpha = 1;
         }
@@ -899,39 +931,41 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 40px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('ASTEROIDS', LOGICAL_W / 2, LOGICAL_H / 2 - 36);
+            ctx.fillText('ASTEROIDS', LOGICAL_W / 2, LOGICAL_H / 2 - 36, maxFullW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 16px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Launch', LOGICAL_W / 2, LOGICAL_H / 2 + 18);
+            ctx.fillText(i18nT('asteroids.startPrompt', 'Press Space or Tap to Launch'), LOGICAL_W / 2, LOGICAL_H / 2 + 18, maxFullW);
             ctx.fillStyle = theme.accent;
             ctx.font = '600 13px "JetBrains Mono", monospace';
-            ctx.fillText('Rotate: ←/→ · Thrust: ↑ · Fire: Space · Warp: Shift', LOGICAL_W / 2, LOGICAL_H / 2 + 52);
+            ctx.fillText(i18nT('asteroids.startControls', 'Rotate: ←/→ · Thrust: ↑ · Fire: Space · Warp: Shift'), LOGICAL_W / 2, LOGICAL_H / 2 + 52, maxFullW);
         } else if (gameState === STATE_GAMEOVER) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+            const cardW = Math.min(340, LOGICAL_W - 24);
             ctx.fillStyle = pal.cardBg;
             ctx.strokeStyle = theme.line;
             ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.roundRect(LOGICAL_W / 2 - 170, LOGICAL_H / 2 - 115, 340, 230, 12);
+            ctx.roundRect(LOGICAL_W / 2 - cardW / 2, LOGICAL_H / 2 - 115, cardW, 230, 12);
             ctx.fill();
             ctx.stroke();
 
+            const maxCardW = Math.max(180, cardW - 28);
             ctx.textAlign = 'center';
             ctx.fillStyle = pal.danger;
             ctx.font = '700 28px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('SHIP DESTROYED', LOGICAL_W / 2, LOGICAL_H / 2 - 58);
+            ctx.fillText(i18nT('asteroids.shipDestroyed', 'SHIP DESTROYED'), LOGICAL_W / 2, LOGICAL_H / 2 - 58, maxCardW);
 
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 17px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, LOGICAL_H / 2 - 12);
+            ctx.fillText(i18nT('arcade.scoreBest', 'Score: {score}   Best: {best}', { score, best: highScore }), LOGICAL_W / 2, LOGICAL_H / 2 - 12, maxCardW);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 14px Inter, sans-serif';
-            ctx.fillText(`Wave ${wave} · Survived ${formatTime(Math.floor(survivalFrames / 60))}`, LOGICAL_W / 2, LOGICAL_H / 2 + 22);
+            ctx.fillText(i18nT('asteroids.gameOverSub', 'Wave {wave} · Survived {time}', { wave, time: formatTime(Math.floor(survivalFrames / 60)) }), LOGICAL_W / 2, LOGICAL_H / 2 + 22, maxCardW);
 
             ctx.fillStyle = theme.accent;
             ctx.font = '700 15px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Relaunch', LOGICAL_W / 2, LOGICAL_H / 2 + 76);
+            ctx.fillText(i18nT('asteroids.relaunchPrompt', 'Press Space or Tap to Relaunch'), LOGICAL_W / 2, LOGICAL_H / 2 + 76, maxCardW);
         }
 
         ctx.restore();
@@ -1094,6 +1128,9 @@
         requestAnimationFrame(loop);
     }
 
+    if (window.CGI18n && typeof window.CGI18n.onLangChange === 'function') {
+        window.CGI18n.onLangChange(() => { updateHud(); });
+    }
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 100));
     resize();

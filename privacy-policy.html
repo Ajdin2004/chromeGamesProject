@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-i18n-no-auto-switcher>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy | Chromium Games</title>
-    <meta name="description" content="Privacy Policy for Chromium Games — how we handle your data, local storage, third-party services, and your GDPR rights.">
+    <title data-i18n="legal.privacy.metaTitle">Privacy Policy | Chromium Games</title>
+    <meta name="description" content="Privacy Policy for Chromium Games — how we handle your data, local storage, third-party services, and your GDPR rights." data-i18n-attr="content:legal.privacy.metaDesc">
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
+    <script src="shared/cg-i18n.js"></script>
+    <script src="shared/locales/shell.bs.js"></script>
+    <script src="shared/locales/legal.bs.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -39,6 +42,15 @@
             margin: 0 auto;
         }
 
+        .legal-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
         .back-link {
             display: inline-flex;
             align-items: center;
@@ -46,11 +58,26 @@
             color: var(--accent-cyan);
             text-decoration: none;
             font-weight: 600;
-            margin-bottom: 1.5rem;
             transition: transform 0.2s ease;
         }
 
         .back-link:hover { transform: translateX(-4px); }
+
+        .legal-topbar .cg-lang-switcher {
+            background: rgba(22, 27, 46, 0.85);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            box-shadow: none;
+            height: 36px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn {
+            color: var(--text-muted);
+            border-radius: 7px;
+        }
+        .legal-topbar .cg-lang-switcher .cg-lang-btn.active {
+            background: var(--accent-cyan);
+            color: #060607;
+        }
 
         .legal-card {
             background: var(--card-bg);
@@ -140,56 +167,60 @@
 </head>
 <body>
     <div class="legal-container">
-        <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Chromium Games</a>
+        <div class="legal-topbar">
+            <a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="legal.back">Back to Chromium Games</span></a>
+            <div id="legal-lang-slot"></div>
+        </div>
 
         <main class="legal-card">
-            <h1><i class="fa-solid fa-shield-halved"></i> Privacy Policy</h1>
-            <p class="last-updated">Last updated: August 22, 2026</p>
+            <h1><i class="fa-solid fa-shield-halved"></i> <span data-i18n="legal.privacy.h1">Privacy Policy</span></h1>
+            <p class="last-updated" data-i18n="legal.lastUpdated">Last updated: August 22, 2026</p>
 
-            <h2><i class="fa-solid fa-user"></i> 1. Who We Are (Data Controller)</h2>
-            <p>
+            <h2><i class="fa-solid fa-user"></i> <span data-i18n="legal.privacy.s1.h">1. Who We Are (Data Controller)</span></h2>
+            <p data-i18n-html="legal.privacy.s1.p">
                 Chromium Games ("we", "us", "the Site") is a free browser games portal operated by
                 <strong>Ajdin</strong>. For any privacy-related questions or requests, you can contact us at:
                 <a href="mailto:ajdin.hasic56@gmail.com">ajdin.hasic56@gmail.com</a>.
             </p>
 
-            <h2><i class="fa-solid fa-database"></i> 2. Data We Store (Local Storage Only)</h2>
-            <p>
+            <h2><i class="fa-solid fa-database"></i> <span data-i18n="legal.privacy.s2.h">2. Data We Store (Local Storage Only)</span></h2>
+            <p data-i18n-html="legal.privacy.s2.p1">
                 Chromium Games does <strong>not</strong> require an account and does <strong>not</strong> store
                 personal data on our servers. All of your data is stored locally in your own browser using
                 <code>localStorage</code>, and it never leaves your device through us. This includes:
             </p>
             <ul>
-                <li><strong>Favorites</strong> — which games you starred (<code>favorite_games</code>)</li>
-                <li><strong>Recently played</strong> games and timestamps (<code>recently_played</code>, <code>last_played_times</code>)</li>
-                <li><strong>Play counts</strong> per game (<code>play_counts</code>)</li>
-                <li><strong>Theme preference</strong> (<code>selected_theme</code>)</li>
-                <li><strong>High scores</strong> and game progress (e.g. <code>wordle_streak</code>, <code>snake_highscore</code>)</li>
-                <li><strong>Banner dismissal & consent choices</strong> (<code>dev_banner_dismissed</code>, <code>cookie_consent</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li1"><strong>Favorites</strong> — which games you starred (<code>favorite_games</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li2"><strong>Recently played</strong> games and timestamps (<code>recently_played</code>, <code>last_played_times</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li3"><strong>Play counts</strong> per game (<code>play_counts</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li4"><strong>Theme, personalization &amp; audio</strong> (<code>cg_personal</code>, <code>cg_volume</code>, <code>sfx_muted</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li5"><strong>Language preference</strong> — English or Bosnian (<code>cg_lang</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li6"><strong>High scores</strong> and game progress (e.g. <code>wordle_streak</code>, <code>snake_highscore</code>)</li>
+                <li data-i18n-html="legal.privacy.s2.li7"><strong>Banner dismissal &amp; consent choices</strong> (<code>dev_banner_dismissed</code>, <code>cookie_consent</code>)</li>
             </ul>
-            <p>
+            <p data-i18n="legal.privacy.s2.p2">
                 This storage is used to provide core functionality you interact with (saving favorites, scores,
                 preferences). You may decline non-essential storage via the consent banner; the site will still
                 work, but preferences and scores will not persist between visits.
             </p>
 
-            <h2><i class="fa-solid fa-server"></i> 3. Third-Party Services</h2>
-            <p>
+            <h2><i class="fa-solid fa-server"></i> <span data-i18n="legal.privacy.s3.h">3. Third-Party Services</span></h2>
+            <p data-i18n="legal.privacy.s3.p1">
                 When you load this site, your browser connects to the following third parties. These providers
                 receive technical data such as your IP address as part of any web request:
             </p>
             <ul>
-                <li><strong>Google Fonts</strong> (fonts.googleapis.com) — used to load the "Outfit" typeface.</li>
-                <li><strong>cdnjs / Cloudflare</strong> (cdnjs.cloudflare.com) — used to load Font Awesome icons.</li>
-                <li><strong>iTunes Search API</strong> (via Apple) — queried by the Songless game to fetch short music previews.</li>
-                <li><strong>Netlify</strong> — hosts the website and its serverless functions.</li>
+                <li data-i18n-html="legal.privacy.s3.li1"><strong>Google Fonts</strong> (fonts.googleapis.com) — used to load the "Inknut Antiqua", "Inter", "JetBrains Mono", and "Outfit" typefaces.</li>
+                <li data-i18n-html="legal.privacy.s3.li2"><strong>cdnjs / Cloudflare</strong> (cdnjs.cloudflare.com) — used to load Font Awesome icons.</li>
+                <li data-i18n-html="legal.privacy.s3.li3"><strong>iTunes Search API</strong> (via Apple) — queried by the Songless game to fetch short music previews.</li>
+                <li data-i18n-html="legal.privacy.s3.li4"><strong>Netlify</strong> — hosts the website and its serverless functions.</li>
             </ul>
-            <p>
+            <p data-i18n="legal.privacy.s3.p2">
                 We do not use advertising networks, analytics trackers, or social media pixels.
             </p>
 
-            <h2><i class="fa-solid fa-envelope"></i> 4. Feedback Emails</h2>
-            <p>
+            <h2><i class="fa-solid fa-envelope"></i> <span data-i18n="legal.privacy.s4.h">4. Feedback Emails</span></h2>
+            <p data-i18n-html="legal.privacy.s4.p">
                 The "Report a Bug" and "Suggest a Game" features open your own email client with a pre-filled
                 message addressed to us. The pre-filled body includes the message you write, plus your
                 <strong>browser user-agent string</strong> and the current date/time, to help us reproduce bugs.
@@ -197,49 +228,60 @@
                 your email address and message solely to respond to your feedback.
             </p>
 
-            <h2><i class="fa-solid fa-scale-balanced"></i> 5. Your Rights (GDPR)</h2>
-            <p>If you are located in the European Economic Area (EEA), you have the following rights:</p>
+            <h2><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="legal.privacy.s5.h">5. Your Rights (GDPR)</span></h2>
+            <p data-i18n="legal.privacy.s5.p1">If you are located in the European Economic Area (EEA), you have the following rights:</p>
             <ol>
-                <li><strong>Right of access</strong> — you can view everything we store about you directly in your browser's developer tools (Application → Local Storage), since all data is stored locally on your device.</li>
-                <li><strong>Right to erasure</strong> — you can delete all stored data at any time using the button below, or by clearing your browser's site data.</li>
-                <li><strong>Right to rectification & objection</strong> — since data is local, editing or deleting it in your browser exercises these rights instantly.</li>
-                <li><strong>Right to withdraw consent</strong> — you can change or revoke your storage consent choice at any time by clearing the <code>cookie_consent</code> entry or contacting us.</li>
-                <li><strong>Right to lodge a complaint</strong> — with your local data protection authority.</li>
+                <li data-i18n-html="legal.privacy.s5.li1"><strong>Right of access</strong> — you can view everything we store about you directly in your browser's developer tools (Application → Local Storage), since all data is stored locally on your device.</li>
+                <li data-i18n-html="legal.privacy.s5.li2"><strong>Right to erasure</strong> — you can delete all stored data at any time using the button below, or by clearing your browser's site data.</li>
+                <li data-i18n-html="legal.privacy.s5.li3"><strong>Right to rectification &amp; objection</strong> — since data is local, editing or deleting it in your browser exercises these rights instantly.</li>
+                <li data-i18n-html="legal.privacy.s5.li4"><strong>Right to withdraw consent</strong> — you can change or revoke your storage consent choice at any time by clearing the <code>cookie_consent</code> entry or contacting us.</li>
+                <li data-i18n-html="legal.privacy.s5.li5"><strong>Right to lodge a complaint</strong> — with your local data protection authority.</li>
             </ol>
 
-            <button id="clear-data-btn" class="clear-data-btn"><i class="fa-solid fa-trash-can"></i> Clear My Data</button>
-            <p style="margin-top:0.75rem;">This permanently removes all locally stored favorites, play history, high scores, theme preference, and consent choices for this site.</p>
+            <button id="clear-data-btn" class="clear-data-btn"><i class="fa-solid fa-trash-can"></i> <span data-i18n="legal.privacy.clearBtn">Clear My Data</span></button>
+            <p style="margin-top:0.75rem;" data-i18n="legal.privacy.clearDesc">This permanently removes all locally stored favorites, play history, high scores, theme preference, and consent choices for this site.</p>
 
-            <h2><i class="fa-solid fa-child-reaching"></i> 6. Children's Privacy</h2>
-            <p>
+            <h2><i class="fa-solid fa-child-reaching"></i> <span data-i18n="legal.privacy.s6.h">6. Children's Privacy</span></h2>
+            <p data-i18n="legal.privacy.s6.p">
                 The Site is suitable for general audiences and does not knowingly collect any personal
                 information from anyone, including children under 16. Since no accounts exist and no data is
                 transmitted to us, no processing of children's data takes place.
             </p>
 
-            <h2><i class="fa-solid fa-clock-rotate-left"></i> 7. Changes to This Policy</h2>
-            <p>
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="legal.privacy.s7.h">7. Changes to This Policy</span></h2>
+            <p data-i18n="legal.privacy.s7.p">
                 We may update this Privacy Policy from time to time. Changes will be posted on this page with an
                 updated "Last updated" date. Continued use of the Site after changes constitutes acceptance of
                 the revised policy.
             </p>
         </main>
 
-        <p class="footer-note">Chromium Games · <a href="terms-of-service.html" style="color:var(--accent-cyan);">Terms of Service</a> · <a href="disclaimer.html" style="color:var(--accent-cyan);">Disclaimer</a></p>
+        <p class="footer-note">Chromium Games · <a href="terms-of-service.html" style="color:var(--accent-cyan);" data-i18n="legal.link.terms">Terms of Service</a> · <a href="disclaimer.html" style="color:var(--accent-cyan);" data-i18n="legal.link.disclaimer">Disclaimer</a></p>
     </div>
 
     <script>
-        document.getElementById('clear-data-btn').addEventListener('click', () => {
-            if (!confirm('This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, theme, consent). Continue?')) return;
-            try {
-                const keys = [];
-                for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-                keys.forEach(k => localStorage.removeItem(k));
-                alert('All locally stored data has been deleted.');
-            } catch (e) {
-                alert('Could not clear data: ' + e.message);
+        (function () {
+            var slot = document.getElementById('legal-lang-slot');
+            if (slot && window.CGI18n && typeof window.CGI18n.createSwitcher === 'function') {
+                slot.appendChild(window.CGI18n.createSwitcher({ compact: true, variant: 'inline' }));
             }
-        });
+            var t = function (key, fallback, params) {
+                return window.CGI18n ? window.CGI18n.t(key, fallback, params) : fallback;
+            };
+            document.getElementById('clear-data-btn').addEventListener('click', function () {
+                if (!confirm(t('legal.privacy.confirmClear', 'This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, theme, consent). Continue?'))) return;
+                try {
+                    var keys = [];
+                    for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+                    keys.forEach(function (k) {
+                        if (k !== 'cg_lang') localStorage.removeItem(k);
+                    });
+                    alert(t('legal.privacy.alertCleared', 'All locally stored data has been deleted.'));
+                } catch (e) {
+                    alert(t('legal.privacy.alertError', 'Could not clear data: {message}', { message: e.message }));
+                }
+            });
+        })();
     </script>
 </body>
 </html>
