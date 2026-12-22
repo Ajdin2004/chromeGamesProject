@@ -350,6 +350,30 @@
     }
 
     function checkWinner() {
+        if (window.CGMP && CGMP.isActive()) {
+            if (mpPong.mode === 'coop') {
+                if (mpPong.coopLives <= 0) {
+                    isGameOver = true;
+                    winnerText = 'Co-op Over';
+                    CGMP.send('end', { outcome: 'coop-loss', rally: bestRally, target: mpPong.coopTarget });
+                    CGMP.showResult({
+                        outcome: 'coop-loss',
+                        title: 'Out of Lives!',
+                        subtitle: `Best rally: ${bestRally} / ${mpPong.coopTarget}`,
+                        stats: [{ label: 'Best Rally', value: bestRally }, { label: 'Goal', value: mpPong.coopTarget }]
+                    });
+                }
+                return;
+            }
+            if (player1.score >= WINNING_SCORE || player2.score >= WINNING_SCORE) {
+                isGameOver = true;
+                const hostWon = player1.score >= WINNING_SCORE;
+                winnerText = hostWon ? 'Host Wins!' : 'Guest Wins!';
+                CGMP.send('end', { hostWon, s1: player1.score, s2: player2.score, bestRally });
+                mpPongShow1v1End(hostWon, player1.score, player2.score, bestRally);
+            }
+            return;
+        }
         if (player1.score >= WINNING_SCORE) {
             winnerText = 'Player 1 Wins!';
             isGameOver = true;
@@ -393,9 +417,26 @@
 
         if (isGameOver || paused) return;
 
+        const mpOn = window.CGMP && CGMP.isActive();
+
         // Track paddle velocities for English/spin
         player1.prevY = player1.y;
         player2.prevY = player2.y;
+
+        // Guest online: predict own right paddle locally and skip physics simulation (host is authoritative)
+        if (mpOn && !CGMP.isHost()) {
+            if (keys['w'] || keys['W'] || keys['ArrowUp']) {
+                player2.y = Math.max(0, player2.y - player2.speed);
+            }
+            if (keys['s'] || keys['S'] || keys['ArrowDown']) {
+                player2.y = Math.min(VIRTUAL_H - player2.h, player2.y + player2.speed);
+            }
+            mpPong.frameTick++;
+            if (mpPong.frameTick % 2 === 0) {
+                CGMP.send('p2', { y: Math.round(player2.y) });
+            }
+            return;
+        }
 
         if (player1.bigTimer > 0) {
             player1.bigTimer--;
@@ -406,16 +447,18 @@
             if (player2.bigTimer === 0) player2.h = BASE_PADDLE_H;
         }
 
-        // P1 movement (W/S, or ArrowUp/Down in 1P mode)
-        if (keys['w'] || keys['W'] || (gameMode === 'ai' && keys['ArrowUp'])) {
+        // P1 movement (W/S, or ArrowUp/Down in 1P / Online Host mode)
+        if (keys['w'] || keys['W'] || ((gameMode === 'ai' || mpOn) && keys['ArrowUp'])) {
             player1.y = Math.max(0, player1.y - player1.speed);
         }
-        if (keys['s'] || keys['S'] || (gameMode === 'ai' && keys['ArrowDown'])) {
+        if (keys['s'] || keys['S'] || ((gameMode === 'ai' || mpOn) && keys['ArrowDown'])) {
             player1.y = Math.min(VIRTUAL_H - player1.h, player1.y + player1.speed);
         }
 
         // P2 / AI movement
-        if (gameMode === 'pvp') {
+        if (mpOn) {
+            player2.y = Math.max(0, Math.min(VIRTUAL_H - player2.h, mpPong.remoteP2Y));
+        } else if (gameMode === 'pvp') {
             if (keys['ArrowUp']) player2.y = Math.max(0, player2.y - player2.speed);
             if (keys['ArrowDown']) player2.y = Math.min(VIRTUAL_H - player2.h, player2.y + player2.speed);
         } else {
@@ -511,13 +554,31 @@
                 bestRally = Math.max(bestRally, rallyCount);
                 syncHud();
 
+                if (mpOn && mpPong.mode === 'coop' && rallyCount >= mpPong.coopTarget) {
+                    isGameOver = true;
+                    winnerText = 'Co-op Rally Cleared!';
+                    CGMP.send('end', { outcome: 'coop-win', rally: rallyCount, target: mpPong.coopTarget });
+                    CGMP.showResult({
+                        outcome: 'coop-win',
+                        title: `${rallyCount}-Hit Co-op Rally!`,
+                        subtitle: `Team hit the ${mpPong.coopTarget}-hit goal!`,
+                        stats: [{ label: 'Rally', value: rallyCount }, { label: 'Lives Left', value: mpPong.coopLives }]
+                    });
+                    return;
+                }
+
                 if (window.CG) window.CG.sfx('hit');
                 emitSparks(ball.x, ball.y, paddleColor, 10);
             }
 
             // Scoring
             if (ball.x + ball.radius < 0) {
-                player2.score++;
+                if (mpOn && mpPong.mode === 'coop') {
+                    mpPong.coopLives--;
+                    rallyCount = 0;
+                } else {
+                    player2.score++;
+                }
                 if (theme.motion === 'on') shakePower = 9;
                 emitSparks(8, ball.y, pal.p2, 16);
                 if (window.CG) window.CG.sfx('score');
@@ -526,8 +587,13 @@
                 if (!isGameOver && balls.length === 0) resetBall(1);
                 else syncHud();
             } else if (ball.x - ball.radius > VIRTUAL_W) {
-                player1.score++;
-                if (gameMode === 'ai') {
+                if (mpOn && mpPong.mode === 'coop') {
+                    mpPong.coopLives--;
+                    rallyCount = 0;
+                } else {
+                    player1.score++;
+                }
+                if (!mpOn && gameMode === 'ai') {
                     aiMatchPoints += 10 + Math.min(20, rallyCount * 2);
                     syncHighScore(aiMatchPoints);
                 }
@@ -538,6 +604,25 @@
                 checkWinner();
                 if (!isGameOver && balls.length === 0) resetBall(-1);
                 else syncHud();
+            }
+        }
+
+        // Host online: stream 30Hz snapshot to guest
+        if (mpOn && CGMP.isHost()) {
+            mpPong.frameTick++;
+            if (mpPong.frameTick % 2 === 0) {
+                CGMP.send('snap', {
+                    p1y: Math.round(player1.y),
+                    p1h: player1.h,
+                    p2h: player2.h,
+                    s1: player1.score,
+                    s2: player2.score,
+                    rally: rallyCount,
+                    lives: mpPong.coopLives,
+                    balls: balls.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), t: b.turboTimer > 0 ? 1 : 0 })),
+                    orbs: powerOrbs.map((o) => ({ x: Math.round(o.x), y: Math.round(o.y), type: o.type, color: o.color, symbol: o.symbol, r: o.r }))
+                });
+                mpPongRefreshHud();
             }
         }
     }
@@ -733,7 +818,10 @@
             const touch = e.touches[i];
             const gx = ((touch.clientX - rect.left) / rect.width) * VIRTUAL_W;
             const gy = ((touch.clientY - rect.top) / rect.height) * VIRTUAL_H;
-            if (gx < VIRTUAL_W / 2) {
+            if (window.CGMP && CGMP.isActive()) {
+                if (CGMP.isHost()) player1.y = Math.max(0, Math.min(VIRTUAL_H - player1.h, gy - player1.h / 2));
+                else player2.y = Math.max(0, Math.min(VIRTUAL_H - player2.h, gy - player2.h / 2));
+            } else if (gx < VIRTUAL_W / 2) {
                 player1.y = Math.max(0, Math.min(VIRTUAL_H - player1.h, gy - player1.h / 2));
             } else if (gameMode === 'pvp') {
                 player2.y = Math.max(0, Math.min(VIRTUAL_H - player2.h, gy - player2.h / 2));
@@ -780,7 +868,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && !isGameOver && !paused) {
+        if (document.hidden && !isGameOver && !paused && !(window.CGMP && CGMP.isActive())) {
             setPaused(true);
         }
     });
@@ -825,4 +913,120 @@
     resize();
     resetGame();
     requestAnimationFrame(loop);
+
+    // ----- MULTIPLAYER ADAPTER (1v1 Online Pong + Co-op Rally) -----
+    const mpPong = {
+        mode: '1v1',
+        remoteP2Y: VIRTUAL_H / 2 - BASE_PADDLE_H / 2,
+        frameTick: 0,
+        coopTarget: 15,
+        coopLives: 3
+    };
+
+    function mpPongRefreshHud() {
+        if (!window.CGMP || !CGMP.isActive()) return;
+        const players = CGMP.getPlayers();
+        if (mpPong.mode === '1v1') {
+            CGMP.setHud({
+                localLabel: `${players.local.name} (${CGMP.isHost() ? 'Left' : 'Right'})`,
+                localValue: CGMP.isHost() ? player1.score : player2.score,
+                peerLabel: `${players.peer ? players.peer.name : 'Rival'} (${CGMP.isHost() ? 'Right' : 'Left'})`,
+                peerValue: CGMP.isHost() ? player2.score : player1.score,
+                status: `First to ${WINNING_SCORE} · Rally ${rallyCount}`
+            });
+        } else {
+            CGMP.setHud({
+                localLabel: 'Rally',
+                localValue: `${rallyCount}/${mpPong.coopTarget}`,
+                peerLabel: 'Team Lives',
+                peerValue: '♥'.repeat(Math.max(0, mpPong.coopLives)),
+                status: 'Keep the volley alive together!'
+            });
+        }
+    }
+
+    function mpPongShow1v1End(hostWon, s1, s2, topRally) {
+        const players = CGMP.getPlayers();
+        const localWon = CGMP.isHost() ? hostWon : !hostWon;
+        CGMP.showResult({
+            outcome: localWon ? 'win' : 'loss',
+            title: localWon ? 'You Won Pong!' : `${players.peer ? players.peer.name : 'Opponent'} Won!`,
+            subtitle: `Best rally: ${topRally} hits`,
+            stats: [
+                { label: players.local.name, value: CGMP.isHost() ? s1 : s2 },
+                { label: players.peer ? players.peer.name : 'Opponent', value: CGMP.isHost() ? s2 : s1 }
+            ]
+        });
+    }
+
+    if (window.CGMP) {
+        CGMP.register({
+            id: 'pong',
+            name: 'Neon Pong',
+            href: 'games/pong.html',
+            modes: [
+                { id: '1v1', label: '1v1 Online Pong', desc: 'Real-time paddle duel with optional Power-Up Orbs' },
+                { id: 'coop', label: '1v1 Co-op Rally', desc: 'Work together to reach a target volley streak with 3 shared lives' }
+            ],
+            options: [
+                { id: 'limit', label: 'Score / Goal', choices: [
+                    { value: '5', label: '5 pts / 15 rally' },
+                    { value: '7', label: '7 pts / 25 rally' }
+                ], default: '5' },
+                { id: 'orbs', label: 'Power Orbs', choices: [
+                    { value: '1', label: 'On' },
+                    { value: '0', label: 'Off' }
+                ], default: '1' }
+            ],
+            onStart(ctx) {
+                mpPong.mode = ctx.mode;
+                mpPong.frameTick = 0;
+                mpPong.remoteP2Y = VIRTUAL_H / 2 - BASE_PADDLE_H / 2;
+                mpPong.coopLives = 3;
+                mpPong.coopTarget = ctx.options.limit === '7' ? 25 : 15;
+                WINNING_SCORE = parseInt(ctx.options.limit || '5', 10) || 5;
+                orbsEnabled = ctx.mode === '1v1' && ctx.options.orbs !== '0';
+                orbsToggleBtn.classList.toggle('active', orbsEnabled);
+                gameMode = 'pvp';
+                resetGame();
+                mpPongRefreshHud();
+            },
+            onMessage(type, payload) {
+                if (type === 'p2' && CGMP.isHost() && payload && typeof payload.y === 'number') {
+                    mpPong.remoteP2Y = payload.y;
+                } else if (type === 'snap' && !CGMP.isHost() && payload) {
+                    player1.y = payload.p1y;
+                    player1.h = payload.p1h || BASE_PADDLE_H;
+                    player2.h = payload.p2h || BASE_PADDLE_H;
+                    player1.score = payload.s1 || 0;
+                    player2.score = payload.s2 || 0;
+                    rallyCount = payload.rally || 0;
+                    mpPong.coopLives = payload.lives ?? mpPong.coopLives;
+                    balls = (payload.balls || []).map((b) => ({
+                        x: b.x, y: b.y, radius: 8, speed: 6, dx: 0, dy: 0,
+                        turboTimer: b.t ? 10 : 0, trail: []
+                    }));
+                    powerOrbs = payload.orbs || [];
+                    syncHud();
+                    mpPongRefreshHud();
+                } else if (type === 'end' && !CGMP.isHost() && payload) {
+                    isGameOver = true;
+                    if (mpPong.mode === 'coop') {
+                        CGMP.showResult({
+                            outcome: payload.outcome,
+                            title: payload.outcome === 'coop-win' ? `${payload.rally}-Hit Co-op Rally!` : 'Out of Lives!',
+                            subtitle: `Goal was ${payload.target} hits`,
+                            stats: [{ label: 'Rally', value: payload.rally }]
+                        });
+                    } else {
+                        mpPongShow1v1End(payload.hostWon, payload.s1, payload.s2, payload.bestRally || rallyCount);
+                    }
+                }
+            },
+            onExit() {
+                gameMode = 'ai';
+                resetGame();
+            }
+        });
+    }
 })();

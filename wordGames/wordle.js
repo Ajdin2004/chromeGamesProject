@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    WORDLE — Daily & Endless 5-letter word puzzle
    Preserves: wordle_stats, wordle_streak, wordle_save_${TODAY},
               wordle_wordlist_v1, wordle_wallpaper
@@ -351,7 +351,7 @@ function restoreDailyProgress() {
 }
 
 function saveDailyProgress(passed) {
-    if (gameMode !== 'daily') return;
+    if (gameMode !== 'daily' || (window.CGMP && CGMP.isActive())) return;
     const data = {
         date: TODAY_DATE_STR,
         length: WORD_LENGTH,
@@ -530,6 +530,10 @@ function validateHardMode(guess) {
 async function handleKey(key) {
     if (gameOver || isSubmitting || isRevealing) return;
     if (statsModal.classList.contains('active') || helpModal.classList.contains('active')) return;
+    if (window.CGMP && CGMP.isActive() && !mpWordleCanType()) {
+        if (key === 'ENTER') showToast("Wait for your partner's guess!");
+        return;
+    }
 
     if (key === 'ENTER') {
         if (currentGuess.length === WORD_LENGTH) {
@@ -640,6 +644,11 @@ function submitGuess() {
 
     setTimeout(() => {
         isRevealing = false;
+        const mpOn = window.CGMP && CGMP.isActive();
+        if (mpOn) {
+            mpWordleAfterRow(guess, letterStates, rowIndex, guess === targetWord, rowIndex === MAX_ATTEMPTS - 1);
+            return;
+        }
         if (guess === targetWord) {
             gameOver = true;
             lastWinAttempt = rowIndex + 1;
@@ -928,3 +937,212 @@ document.addEventListener('click', function (e) {
 });
 
 initBoard();
+
+// ---- Multiplayer Adapter (1v1 Color-Grid Race + Co-op Shared Board) ----
+const mpWordle = {
+    mode: '1v1',
+    localDone: false,
+    localSolved: false,
+    localAttempts: 0,
+    peerDone: false,
+    peerSolved: false,
+    peerAttempts: 0,
+    peerRows: [],
+    coopTurn: 0,
+    receivingRemote: false
+};
+
+function mpWordleCanType() {
+    if (!window.CGMP || !CGMP.isActive()) return true;
+    if (mpWordle.mode === '1v1') return !mpWordle.localDone;
+    const isHostTurn = (mpWordle.coopTurn % 2) === 0;
+    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+}
+
+function mpBuildMiniRowsHtml(rows) {
+    if (!rows.length) return '';
+    return '<div class="cgmp-mini-rows">' + rows.map(r =>
+        '<div class="cgmp-mini-row">' + r.map(c => `<span class="cgmp-mini-cell ${c}"></span>`).join('') + '</div>'
+    ).join('') + '</div>';
+}
+
+function mpWordleRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    if (mpWordle.mode === '1v1') {
+        CGMP.setHud({
+            localLabel: players.local.name,
+            localValue: mpWordle.localDone ? (mpWordle.localSolved ? `${mpWordle.localAttempts}/6 ✓` : 'X/6') : `${boardStateHistory.length}/6`,
+            peerLabel: players.peer ? players.peer.name : 'Rival',
+            peerValue: mpWordle.peerDone ? (mpWordle.peerSolved ? `${mpWordle.peerAttempts}/6 ✓` : 'X/6') : `${mpWordle.peerRows.length}/6`,
+            status: mpWordle.localDone && !mpWordle.peerDone ? 'Waiting for rival…' : `${WORD_LENGTH}-letter race`,
+            extraHtml: mpBuildMiniRowsHtml(mpWordle.peerRows)
+        });
+    } else {
+        const myTurn = mpWordleCanType();
+        CGMP.setHud({
+            localLabel: 'Guesses',
+            localValue: `${boardStateHistory.length}/${MAX_ATTEMPTS}`,
+            peerLabel: 'Turn',
+            peerValue: myTurn ? 'Yours' : (players.peer ? players.peer.name : 'Partner'),
+            status: myTurn ? 'Your turn to guess!' : `Waiting for ${players.peer ? players.peer.name : 'partner'}…`,
+            turn: myTurn ? 'local' : 'peer'
+        });
+    }
+}
+
+function mpWordleCheckRaceEnd() {
+    if (!mpWordle.localDone || !mpWordle.peerDone) return;
+    const players = CGMP.getPlayers();
+    let outcome = 'draw';
+    let title = 'Tie Game!';
+    if (mpWordle.localSolved && !mpWordle.peerSolved) { outcome = 'win'; title = 'You Won the Race!'; }
+    else if (!mpWordle.localSolved && mpWordle.peerSolved) { outcome = 'loss'; title = `${players.peer ? players.peer.name : 'Rival'} Won!`; }
+    else if (mpWordle.localSolved && mpWordle.peerSolved) {
+        if (mpWordle.localAttempts < mpWordle.peerAttempts) { outcome = 'win'; title = 'You Won (Fewer Guesses)!'; }
+        else if (mpWordle.localAttempts > mpWordle.peerAttempts) { outcome = 'loss'; title = `${players.peer ? players.peer.name : 'Rival'} Won!`; }
+        else { outcome = 'draw'; title = `Dead Heat (${mpWordle.localAttempts}/6)!`; }
+    } else {
+        outcome = 'draw';
+        title = 'Both Stumped!';
+    }
+    CGMP.showResult({
+        outcome,
+        title,
+        subtitle: `Secret word was ${targetWord}`,
+        stats: [
+            { label: players.local.name, value: mpWordle.localSolved ? `${mpWordle.localAttempts}/6` : 'X/6' },
+            { label: players.peer ? players.peer.name : 'Rival', value: mpWordle.peerSolved ? `${mpWordle.peerAttempts}/6` : 'X/6' }
+        ]
+    });
+}
+
+function mpWordleAfterRow(guess, letterStates, rowIndex, solved, outOfTries) {
+    const codes = letterStates.map(s => s === 'correct' ? 'g' : s === 'present' ? 'y' : 'x');
+    if (mpWordle.mode === '1v1') {
+        CGMP.send('row', { codes, solved, outOfTries, attempts: rowIndex + 1 });
+        if (solved || outOfTries) {
+            gameOver = true;
+            mpWordle.localDone = true;
+            mpWordle.localSolved = solved;
+            mpWordle.localAttempts = rowIndex + 1;
+            if (solved) { launchConfetti(); playSfx('win'); showToast(`Solved in ${rowIndex + 1}/6!`); }
+            else { playSfx('fail'); showToast(`Word was ${targetWord}`); }
+            mpWordleRefreshHud();
+            mpWordleCheckRaceEnd();
+        } else {
+            mpWordleRefreshHud();
+        }
+    } else {
+        if (!mpWordle.receivingRemote) {
+            CGMP.send('coop_guess', { guess });
+        }
+        mpWordle.coopTurn++;
+        if (solved) {
+            gameOver = true;
+            launchConfetti();
+            playSfx('win');
+            CGMP.showResult({
+                outcome: 'coop-win',
+                title: 'Team Solved It!',
+                subtitle: `Word was ${targetWord}`,
+                stats: [{ label: 'Team Guesses', value: `${rowIndex + 1}/${MAX_ATTEMPTS}` }]
+            });
+        } else if (outOfTries) {
+            gameOver = true;
+            playSfx('fail');
+            CGMP.showResult({
+                outcome: 'coop-loss',
+                title: 'Out of Guesses!',
+                subtitle: `Secret word was ${targetWord}`,
+                stats: [{ label: 'Guesses', value: `${MAX_ATTEMPTS}/${MAX_ATTEMPTS}` }]
+            });
+        } else {
+            mpWordleRefreshHud();
+        }
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'wordle',
+        name: 'Wordle',
+        href: 'wordGames/wordle.html',
+        modes: [
+            { id: '1v1', label: '1v1 Word Race', desc: 'Same secret word — fewest guesses wins with live rival mini-board' },
+            { id: 'coop', label: '1v1 Co-op Board', desc: 'Share one 6-row board and alternate guesses together' }
+        ],
+        options: [
+            { id: 'len', label: 'Letters', choices: [
+                { value: '5', label: '5 Letters' },
+                { value: '4', label: '4 Letters' },
+                { value: '6', label: '6 Letters' }
+            ], default: '5' },
+            { id: 'hard', label: 'Hard Mode', choices: [
+                { value: '0', label: 'Off' },
+                { value: '1', label: 'On' }
+            ], default: '0' }
+        ],
+        onStart(ctx) {
+            const len = parseInt(ctx.options.len || '5', 10) || 5;
+            WORD_LENGTH = len;
+            lengthButtons.forEach((b, idx) => b.classList.toggle('active', idx + 4 === len));
+            hardMode = ctx.options.hard === '1';
+            syncHardButton();
+            gameMode = 'endless';
+            modeDailyBtn.classList.remove('active');
+            modeEndlessBtn.classList.add('active');
+            loadCachedWordList();
+            fetchWordList();
+
+            const pool = TARGET_WORDS_BY_LENGTH[WORD_LENGTH] || TARGET_WORDS_BY_LENGTH[5];
+            targetWord = ctx.rng.pick(pool);
+            mpWordle.mode = ctx.mode;
+            mpWordle.localDone = false;
+            mpWordle.localSolved = false;
+            mpWordle.localAttempts = 0;
+            mpWordle.peerDone = false;
+            mpWordle.peerSolved = false;
+            mpWordle.peerAttempts = 0;
+            mpWordle.peerRows = [];
+            mpWordle.coopTurn = 0;
+            mpWordle.receivingRemote = false;
+
+            currentAttempt = 0;
+            currentGuess = '';
+            gameOver = false;
+            isSubmitting = false;
+            isRevealing = false;
+            boardStateHistory = [];
+            buildBoardGrid();
+            resetKeyboardUI();
+            endlessBanner.classList.remove('visible');
+            mpWordleRefreshHud();
+            showToast(ctx.mode === 'coop' ? (ctx.isHost ? 'Co-op started — you guess first!' : 'Co-op started — partner guesses first!') : '1v1 Wordle Race started!');
+        },
+        onMessage(type, payload) {
+            if (type === 'row' && payload) {
+                if (Array.isArray(payload.codes)) mpWordle.peerRows.push(payload.codes);
+                if (payload.solved || payload.outOfTries) {
+                    mpWordle.peerDone = true;
+                    mpWordle.peerSolved = Boolean(payload.solved);
+                    mpWordle.peerAttempts = payload.attempts || mpWordle.peerRows.length;
+                }
+                mpWordleRefreshHud();
+                mpWordleCheckRaceEnd();
+            } else if (type === 'coop_guess' && payload && payload.guess && !gameOver) {
+                mpWordle.receivingRemote = true;
+                currentGuess = String(payload.guess).toUpperCase();
+                updateRowUI();
+                submitGuess();
+                mpWordle.receivingRemote = false;
+            }
+        },
+        onExit() {
+            gameMode = 'daily';
+            modeDailyBtn.classList.add('active');
+            modeEndlessBtn.classList.remove('active');
+            initBoard();
+        }
+    });
+}

@@ -1257,3 +1257,21 @@ fetchChampionsData();
 
 inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
+
+if (window.AtelierDleMP) {
+    AtelierDleMP.attach({
+        id: 'loldle', name: 'Loldle', href: 'wordGames/loldle.html',
+        inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
+        getPool: () => CHAMPIONS,
+        getTarget: () => TARGET_CHAMP,
+        getHistory: () => guessesHistory,
+        getMaxGuesses: () => MAX_GUESSES,
+        startOnlineRound(picked) {
+            setGameMode('endless');
+            resetBoard();
+            TARGET_CHAMP = picked;
+        },
+        submitName(name) { inputEl.value = name; submitGuess(); },
+        exitOnline() { setGameMode('daily'); }
+    });
+}

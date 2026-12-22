@@ -263,7 +263,8 @@ function startClockIfEnabled() {
                 gameOver = true;
                 statusEl.textContent = "Time Out! Black Wins!";
                 playSfx(gameMode === 'ai' ? 'fail' : 'win');
-                recordOutcome('loss');
+                if (window.CGMP && CGMP.isActive()) mpShowChessEnd('Black', 'Time Out');
+                else recordOutcome('loss');
                 renderClocks();
                 autoSaveGame();
                 return;
@@ -275,13 +276,15 @@ function startClockIfEnabled() {
                 gameOver = true;
                 statusEl.textContent = "Time Out! White Wins!";
                 playSfx('win');
-                recordOutcome('win');
+                if (window.CGMP && CGMP.isActive()) mpShowChessEnd('White', 'Time Out');
+                else recordOutcome('win');
                 renderClocks();
                 autoSaveGame();
                 return;
             }
         }
         renderClocks();
+        if (window.CGMP && CGMP.isActive()) mpRefreshChessHud();
     }, 1000);
 }
 
@@ -363,8 +366,9 @@ function restoreSnapshot(snap) {
 }
 
 function updateActionButtons() {
-    btnUndo.disabled = undoStack.length === 0 || isAnimating;
-    btnHint.disabled = gameOver || isAnimating || (gameMode === 'ai' && turn === 'b');
+    const mpOn = window.CGMP && CGMP.isActive();
+    btnUndo.disabled = mpOn || undoStack.length === 0 || isAnimating;
+    btnHint.disabled = mpOn || gameOver || isAnimating || (gameMode === 'ai' && turn === 'b');
 }
 
 // --- Board Initialization ---
@@ -490,7 +494,8 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
 
     if (!isMotionOn() || !fromSq || !toSq || !pieceEl) {
         makeMove(fromR, fromC, toR, toC, promoPiece);
-        if (gameMode === 'ai' && turn === 'b' && !gameOver) {
+        const mpOn = window.CGMP && CGMP.isActive();
+        if (gameMode === 'ai' && turn === 'b' && !gameOver && (!mpOn || CGMP.isHost())) {
             aiTimeoutId = setTimeout(triggerAiMove, 180);
         }
         return;
@@ -513,7 +518,8 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
         isAnimating = false;
         updateActionButtons();
 
-        if (gameMode === 'ai' && turn === 'b' && !gameOver) {
+        const mpOn = window.CGMP && CGMP.isActive();
+        if (gameMode === 'ai' && turn === 'b' && !gameOver && (!mpOn || CGMP.isHost())) {
             aiTimeoutId = setTimeout(triggerAiMove, 220);
         }
     }, 185);
@@ -539,6 +545,9 @@ function openPromotionPicker(fromR, fromC, toR, toC, side) {
             promoOverlay.classList.remove('open');
             if (p) {
                 playSfx('click');
+                if (window.CGMP && CGMP.isActive()) {
+                    CGMP.send('move', { fromR: p.fromR, fromC: p.fromC, toR: p.toR, toC: p.toC, promo: ch.code, whiteTime, blackTime });
+                }
                 animateAndMove(p.fromR, p.fromC, p.toR, p.toC, ch.code);
             }
         });
@@ -549,6 +558,11 @@ function openPromotionPicker(fromR, fromC, toR, toC, side) {
 
 function handleSquareClick(r, c) {
     if (isAnimating || gameOver || pendingPromotion) return;
+    const mpOn = window.CGMP && CGMP.isActive();
+    if (mpOn && !mpCanChessAct()) {
+        showToast("Wait for your turn!", 'fa-hourglass-half');
+        return;
+    }
     if (gameMode === 'ai' && turn === 'b') return;
 
     const piece = boardState[r][c];
@@ -570,6 +584,11 @@ function handleSquareClick(r, c) {
             selectedSquare = null;
             validMoves = [];
             hintMove = null;
+            const movingPiece = boardState[fromR][fromC];
+            const willPromote = (movingPiece === 'P' && r === 0) || (movingPiece === 'p' && r === 7);
+            if (mpOn && !willPromote) {
+                CGMP.send('move', { fromR, fromC, toR: r, toC: c, promo: null, whiteTime, blackTime });
+            }
             animateAndMove(fromR, fromC, r, c);
         } else {
             selectedSquare = null;
@@ -691,6 +710,9 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     }
 
     turn = turn === 'w' ? 'b' : 'w';
+    if (window.CGMP && CGMP.isActive() && mpChess.mode === 'coop' && turn === 'b') {
+        mpChess.coopTurn++;
+    }
 
     const opponent = turn;
     const inCheck = isInCheck(boardState, opponent);
@@ -702,14 +724,15 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         if (inCheck) {
             const winner = opponent === 'w' ? 'Black' : 'White';
             statusEl.textContent = `Checkmate! ${winner} Wins!`;
-            const playerWon = (gameMode === 'ai' && winner === 'White') || (gameMode === 'local' && winner === 'White');
             playSfx(gameMode === 'ai' && winner === 'Black' ? 'fail' : 'win');
-            recordOutcome(winner === 'White' ? 'win' : 'loss');
+            if (!(window.CGMP && CGMP.isActive())) recordOutcome(winner === 'White' ? 'win' : 'loss');
             spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 20);
+            if (window.CGMP && CGMP.isActive()) mpShowChessEnd(winner, 'Checkmate');
         } else {
             statusEl.textContent = "Stalemate! It's a Draw!";
             playSfx('click');
-            recordOutcome('draw');
+            if (!(window.CGMP && CGMP.isActive())) recordOutcome('draw');
+            if (window.CGMP && CGMP.isActive()) mpShowChessEnd(null, 'Stalemate');
         }
         renderBoard();
         renderMaterialAndStrips();
@@ -723,7 +746,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         stopClock();
         statusEl.textContent = "Draw - Insufficient Material!";
         playSfx('click');
-        recordOutcome('draw');
+        if (!(window.CGMP && CGMP.isActive())) recordOutcome('draw');
+        if (window.CGMP && CGMP.isActive()) mpShowChessEnd(null, 'Insufficient Material');
         renderBoard();
         renderMaterialAndStrips();
         updateActionButtons();
@@ -735,7 +759,8 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
         stopClock();
         statusEl.textContent = "Draw - 50 Move Rule!";
         playSfx('click');
-        recordOutcome('draw');
+        if (!(window.CGMP && CGMP.isActive())) recordOutcome('draw');
+        if (window.CGMP && CGMP.isActive()) mpShowChessEnd(null, '50-Move Rule');
         renderBoard();
         renderMaterialAndStrips();
         updateActionButtons();
@@ -752,6 +777,7 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     renderMaterialAndStrips();
     updateActionButtons();
     autoSaveGame();
+    if (window.CGMP && CGMP.isActive()) mpRefreshChessHud();
 }
 
 // --- Attack / Check Detection ---
@@ -1026,6 +1052,9 @@ function triggerAiMove() {
         }
         if (allMoves.length > 0) {
             const mv = allMoves[Math.floor(Math.random() * allMoves.length)];
+            if (window.CGMP && CGMP.isActive() && CGMP.isHost()) {
+                CGMP.send('ai_move', { fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC, promo: 'q' });
+            }
             animateAndMove(mv.fromR, mv.fromC, mv.toR, mv.toC);
         }
         return;
@@ -1033,6 +1062,9 @@ function triggerAiMove() {
 
     const result = minimax(boardState, config.depth, true, -Infinity, Infinity);
     if (result.move) {
+        if (window.CGMP && CGMP.isActive() && CGMP.isHost()) {
+            CGMP.send('ai_move', { fromR: result.move.fromR, fromC: result.move.fromC, toR: result.move.toR, toC: result.move.toC, promo: 'q' });
+        }
         animateAndMove(result.move.fromR, result.move.fromC, result.move.toR, result.move.toC);
     }
 }
@@ -1093,7 +1125,7 @@ function showHint() {
 
 // --- Save / Load ---
 function autoSaveGame() {
-    if (gameMode !== 'ai' && gameMode !== 'local') return;
+    if ((gameMode !== 'ai' && gameMode !== 'local') || (window.CGMP && CGMP.isActive())) return;
     const saveState = {
         boardState, turn, moveLog, lastMove, aiDifficulty,
         gameMode, castlingRights, enPassantTarget, halfmoveClock,
@@ -1333,3 +1365,128 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
 renderStatsModal();
 syncModeUI(gameMode);
 initBoard();
+
+// --- Multiplayer Adapter (1v1 + Co-op) ---
+const mpChess = { mode: '1v1', localSide: 'w', coopTurn: 0 };
+
+function mpCanChessAct() {
+    if (!window.CGMP || !CGMP.isActive()) return true;
+    if (mpChess.mode === '1v1') return turn === mpChess.localSide;
+    if (turn !== 'w') return false;
+    const isHostTurn = (mpChess.coopTurn % 2) === 0;
+    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+}
+
+function mpShowChessEnd(winner, reason) {
+    const players = CGMP.getPlayers();
+    if (mpChess.mode === '1v1') {
+        const localWon = (winner === 'White' && mpChess.localSide === 'w') || (winner === 'Black' && mpChess.localSide === 'b');
+        const outcome = winner === null ? 'draw' : (localWon ? 'win' : 'loss');
+        CGMP.showResult({
+            outcome,
+            title: winner === null ? `Draw (${reason})` : (localWon ? 'You Won!' : `${players.peer ? players.peer.name : 'Opponent'} Won!`),
+            subtitle: `${reason} · ${moveLog.length} half-moves`,
+            stats: [
+                { label: 'Result', value: winner ? `${winner} Wins` : 'Draw' },
+                { label: 'Moves', value: Math.ceil(moveLog.length / 2) }
+            ]
+        });
+    } else {
+        const teamWon = winner === 'White';
+        const outcome = winner === null ? 'draw' : (teamWon ? 'coop-win' : 'coop-loss');
+        CGMP.showResult({
+            outcome,
+            title: winner === null ? `Draw (${reason})` : (teamWon ? 'Team Checkmate!' : 'AI Won'),
+            subtitle: `Co-op vs AI (Lvl ${aiDifficulty}) · ${reason}`,
+            stats: [{ label: 'Moves', value: Math.ceil(moveLog.length / 2) }]
+        });
+    }
+}
+
+function mpRefreshChessHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const myTurn = mpCanChessAct();
+    const inCheck = isInCheck(boardState, turn);
+    const chk = inCheck ? ' · CHECK!' : '';
+    if (mpChess.mode === '1v1') {
+        const myLbl = mpChess.localSide === 'w' ? 'White' : 'Black';
+        const peerLbl = mpChess.localSide === 'w' ? 'Black' : 'White';
+        statusEl.textContent = (myTurn ? `Your Turn (${myLbl})` : `${players.peer ? players.peer.name : 'Opponent'}'s Turn (${peerLbl})`) + chk;
+        CGMP.setHud({
+            localLabel: `${players.local.name} (${myLbl})`,
+            localValue: clockBaseSeconds > 0 ? formatClock(mpChess.localSide === 'w' ? whiteTime : blackTime) : myLbl,
+            peerLabel: `${players.peer ? players.peer.name : 'Peer'} (${peerLbl})`,
+            peerValue: clockBaseSeconds > 0 ? formatClock(mpChess.localSide === 'w' ? blackTime : whiteTime) : peerLbl,
+            status: (myTurn ? 'Your move' : 'Waiting…') + chk,
+            turn: myTurn ? 'local' : 'peer'
+        });
+    } else {
+        const st = (turn === 'b' ? 'AI Thinking…' : (myTurn ? 'Your Move (Team White)' : `${players.peer ? players.peer.name : 'Partner'}'s Move`)) + chk;
+        statusEl.textContent = st;
+        CGMP.setHud({
+            localLabel: 'Team White',
+            localValue: `Move ${Math.floor(moveLog.length / 2) + 1}`,
+            peerLabel: 'AI Black',
+            peerValue: `Lvl ${aiDifficulty}`,
+            status: st,
+            turn: turn === 'w' ? (myTurn ? 'local' : 'peer') : null
+        });
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'chess',
+        name: 'Chess',
+        href: 'games/chess.html',
+        modes: [
+            { id: '1v1', label: '1v1 Chess', desc: 'Online head-to-head with optional Blitz/Rapid clocks' },
+            { id: 'coop', label: '1v1 Co-op vs AI', desc: 'Alternate White moves together against the Chess AI' }
+        ],
+        options: [
+            { id: 'clock', label: 'Clock (1v1)', choices: [
+                { value: '0', label: 'No Clock' },
+                { value: '180', label: '3 min' },
+                { value: '300', label: '5 min' },
+                { value: '600', label: '10 min' }
+            ], default: '300' },
+            { id: 'aiLevel', label: 'Co-op AI', choices: [
+                { value: '2', label: 'Easy' },
+                { value: '3', label: 'Medium' },
+                { value: '4', label: 'Hard' }
+            ], default: '3' }
+        ],
+        onStart(ctx) {
+            mpChess.mode = ctx.mode;
+            mpChess.localSide = ctx.isHost ? 'w' : 'b';
+            mpChess.coopTurn = 0;
+            gameMode = ctx.mode === 'coop' ? 'ai' : 'local';
+            clockBaseSeconds = ctx.mode === '1v1' ? (parseInt(ctx.options.clock || '0', 10) || 0) : 0;
+            clockSelect.value = String(clockBaseSeconds);
+            aiDifficulty = parseInt(ctx.options.aiLevel || '3', 10) || 3;
+            diffSlider.value = aiDifficulty;
+            diffVal.textContent = aiDifficulty;
+            syncModeUI(gameMode);
+            boardFlipped = (ctx.mode === '1v1' && !ctx.isHost);
+            boardEl.classList.toggle('flipped', boardFlipped);
+            initBoard();
+            mpRefreshChessHud();
+        },
+        onMessage(type, payload) {
+            if ((type === 'move' || type === 'ai_move') && payload && !gameOver) {
+                if (typeof payload.whiteTime === 'number') whiteTime = payload.whiteTime;
+                if (typeof payload.blackTime === 'number') blackTime = payload.blackTime;
+                renderClocks();
+                animateAndMove(payload.fromR, payload.fromC, payload.toR, payload.toC, payload.promo || null);
+            }
+        },
+        onExit() {
+            boardFlipped = false;
+            boardEl.classList.remove('flipped', false);
+            gameMode = 'ai';
+            syncModeUI(gameMode);
+            initBoard();
+        }
+    });
+}

@@ -456,7 +456,10 @@
         if (window.CG) window.CG.sfx('explosion');
         addExplosion(player.x + player.w / 2, player.y + player.h / 2, pal.player, 20);
         if (theme.motion === 'on') shake.power = 7;
-        if (lives <= 0) gameState = STATE_GAMEOVER;
+        if (lives <= 0) {
+            gameState = STATE_GAMEOVER;
+            if (window.CGMP && CGMP.isActive()) mpInvadersOnGameOver();
+        }
         updateHud();
     }
 
@@ -480,6 +483,23 @@
         if (waveBanner.timer > 0) waveBanner.timer--;
 
         if (gameState !== STATE_PLAYING || paused) return;
+
+        const mpOn = window.CGMP && CGMP.isActive();
+        // Guest in Co-op: send own cannon position & fire input, skip host sim
+        if (mpOn && mpInv.mode === 'coop' && !CGMP.isHost()) {
+            if ((keys['ArrowLeft'] || keys['a'] || keys['A']) && mpInv.p2.x > 10) mpInv.p2.x -= player.speed;
+            if ((keys['ArrowRight'] || keys['d'] || keys['D']) && mpInv.p2.x < LOGICAL_W - player.w - 10) mpInv.p2.x += player.speed;
+            if (touchState.active && touchState.targetX !== null) {
+                const target = Math.max(10, Math.min(LOGICAL_W - player.w - 10, touchState.targetX - player.w / 2));
+                mpInv.p2.x += (target - mpInv.p2.x) * 0.36;
+            }
+            const wantFire = Boolean((touchState.active && touchState.firing && autoFireOnTouch) || keys[' '] || keys['Space']);
+            mpInv.tick++;
+            if (mpInv.tick % 2 === 0 || wantFire) {
+                CGMP.send('p2', { x: Math.round(mpInv.p2.x), fire: wantFire });
+            }
+            return;
+        }
 
         animationFrame++;
         const pal = getPalette();
@@ -517,6 +537,35 @@
 
         if ((touchState.active && touchState.firing && autoFireOnTouch) || keys[' '] || keys['Space']) {
             fireBullet();
+        }
+
+        // Host Co-op: fire guest cannon bullets & broadcast 20Hz snapshot
+        if (mpOn && mpInv.mode === 'coop' && CGMP.isHost()) {
+            if (mpInv.p2.wantFire && Date.now() - mpInv.p2.lastShot >= 190) {
+                mpInv.p2.lastShot = Date.now();
+                bullets.push({ x: mpInv.p2.x + player.w / 2, y: player.y });
+                if (window.CG) window.CG.sfx('shoot');
+            }
+            mpInv.tick++;
+            if (mpInv.tick % 3 === 0) {
+                CGMP.send('snap', {
+                    p1x: Math.round(player.x),
+                    p2x: Math.round(mpInv.p2.x),
+                    score, wave, lives,
+                    inv: invaders.map((v) => v.alive ? [Math.round(v.x), Math.round(v.y), v.type, v.colorIdx] : null).filter(Boolean),
+                    bul: bullets.map((b) => [Math.round(b.x), Math.round(b.y)]),
+                    ebul: enemyBullets.map((b) => [Math.round(b.x), Math.round(b.y)]),
+                    bunk: bunkers.map((b) => b.hp),
+                    boss: boss ? [Math.round(boss.x), Math.round(boss.y), boss.hp, boss.maxHp] : null
+                });
+                mpInvRefreshHud();
+            }
+        } else if (mpOn && mpInv.mode === '1v1') {
+            mpInv.tick++;
+            if (mpInv.tick % 20 === 0) {
+                CGMP.send('race', { score, wave, lives, alive: true });
+                mpInvRefreshHud();
+            }
         }
 
         if (player.tripleShotTimer > 0) {
@@ -777,6 +826,28 @@
             ctx.fill();
         }
         ctx.restore();
+
+        // Draw 2nd Co-op Cannon
+        if (window.CGMP && CGMP.isActive() && mpInv.mode === 'coop') {
+            ctx.save();
+            ctx.translate(mpInv.p2.x, player.y);
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(w / 2, 0);
+            ctx.lineTo(w - 4, 18);
+            ctx.lineTo(w, 24);
+            ctx.lineTo(w - 8, 28);
+            ctx.lineTo(8, 28);
+            ctx.lineTo(0, 24);
+            ctx.lineTo(4, 18);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(w / 2, 11, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
     }
 
     function drawInvaderShip(inv, pal, frame) {
@@ -1107,7 +1178,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && gameState === STATE_PLAYING && !paused) {
+        if (document.hidden && gameState === STATE_PLAYING && !paused && !(window.CGMP && CGMP.isActive())) {
             setPaused(true);
         }
     });
@@ -1154,4 +1225,142 @@
     createBunkers();
     updateHud();
     requestAnimationFrame(loop);
+
+    // ----- MULTIPLAYER ADAPTER (2-Ship Co-op Defense + 1v1 Score Race) -----
+    const mpInv = {
+        mode: 'coop',
+        tick: 0,
+        p2: { x: LOGICAL_W * 0.68, wantFire: false, lastShot: 0 },
+        peerScore: 0,
+        peerWave: 1,
+        peerAlive: true,
+        localAlive: true
+    };
+
+    function mpInvRefreshHud() {
+        if (!window.CGMP || !CGMP.isActive()) return;
+        const players = CGMP.getPlayers();
+        if (mpInv.mode === 'coop') {
+            CGMP.setHud({
+                localLabel: 'Team Score',
+                localValue: score.toLocaleString(),
+                peerLabel: `Wave ${wave}`,
+                peerValue: '♥'.repeat(Math.max(0, lives)),
+                status: CGMP.isHost() ? 'You: Accent Ship · Partner: Blue' : 'You: Blue Ship · Partner: Accent'
+            });
+        } else {
+            CGMP.setHud({
+                localLabel: players.local.name,
+                localValue: `${score.toLocaleString()}${mpInv.localAlive ? '' : ' ✕'}`,
+                peerLabel: players.peer ? players.peer.name : 'Rival',
+                peerValue: `${mpInv.peerScore.toLocaleString()}${mpInv.peerAlive ? '' : ' ✕'}`,
+                status: `Wave ${wave} vs Wave ${mpInv.peerWave}`
+            });
+        }
+    }
+
+    function mpInvadersOnGameOver() {
+        mpInv.localAlive = false;
+        const players = CGMP.getPlayers();
+        if (mpInv.mode === 'coop') {
+            if (CGMP.isHost()) CGMP.send('coop_end', { score, wave });
+            CGMP.showResult({
+                outcome: wave >= 3 ? 'coop-win' : 'coop-loss',
+                title: wave >= 3 ? `Defended to Wave ${wave}!` : 'Earth Breached!',
+                subtitle: '2-Ship Co-op Space Invaders',
+                stats: [{ label: 'Team Score', value: score.toLocaleString() }, { label: 'Wave Reached', value: wave }]
+            });
+        } else {
+            CGMP.send('race_dead', { score, wave });
+            mpInvRefreshHud();
+            if (!mpInv.peerAlive) mpInvShowRaceResult();
+        }
+    }
+
+    function mpInvShowRaceResult() {
+        const players = CGMP.getPlayers();
+        const outcome = score > mpInv.peerScore ? 'win' : (score < mpInv.peerScore ? 'loss' : 'draw');
+        CGMP.showResult({
+            outcome,
+            title: outcome === 'win' ? 'You Outscored Your Rival!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Score!'),
+            subtitle: '1v1 Space Invaders Score Race',
+            stats: [
+                { label: players.local.name, value: score.toLocaleString() },
+                { label: players.peer ? players.peer.name : 'Rival', value: mpInv.peerScore.toLocaleString() }
+            ]
+        });
+    }
+
+    if (window.CGMP) {
+        CGMP.register({
+            id: 'spaceinvaders',
+            name: 'Space Invaders',
+            href: 'games/spaceinvaders.html',
+            modes: [
+                { id: 'coop', label: '1v1 Co-op Defense', desc: 'Two ships side-by-side defending the same invader waves & bosses' },
+                { id: '1v1', label: '1v1 Score Race', desc: 'Survive waves simultaneously — highest score wins' }
+            ],
+            onStart(ctx) {
+                mpInv.mode = ctx.mode;
+                mpInv.tick = 0;
+                mpInv.p2 = { x: LOGICAL_W * 0.68, wantFire: false, lastShot: 0 };
+                mpInv.peerScore = 0;
+                mpInv.peerWave = 1;
+                mpInv.peerAlive = true;
+                mpInv.localAlive = true;
+                resetGame();
+                if (ctx.mode === 'coop') {
+                    player.x = LOGICAL_W * 0.25;
+                    lives = 5;
+                    updateHud();
+                }
+                mpInvRefreshHud();
+            },
+            onMessage(type, payload) {
+                if (type === 'p2' && CGMP.isHost() && payload) {
+                    mpInv.p2.x = payload.x;
+                    mpInv.p2.wantFire = Boolean(payload.fire);
+                } else if (type === 'snap' && !CGMP.isHost() && mpInv.mode === 'coop' && payload) {
+                    player.x = payload.p1x;
+                    score = payload.score || 0;
+                    wave = payload.wave || 1;
+                    lives = payload.lives ?? lives;
+                    invaders = (payload.inv || []).map((v) => ({ x: v[0], y: v[1], w: 30, h: 24, type: v[2], colorIdx: v[3], alive: true, hp: 1, flash: 0, points: 10 }));
+                    bullets = (payload.bul || []).map((b) => ({ x: b[0], y: b[1] }));
+                    enemyBullets = (payload.ebul || []).map((b) => ({ x: b[0], y: b[1], vy: 4 }));
+                    if (Array.isArray(payload.bunk)) {
+                        bunkers.forEach((bk, idx) => { if (payload.bunk[idx] !== undefined) bk.hp = payload.bunk[idx]; });
+                    }
+                    boss = payload.boss ? { x: payload.boss[0], y: payload.boss[1], w: 120, h: 48, hp: payload.boss[2], maxHp: payload.boss[3], flash: 0 } : null;
+                    updateHud();
+                    mpInvRefreshHud();
+                } else if (type === 'coop_end' && !CGMP.isHost() && payload) {
+                    gameState = STATE_GAMEOVER;
+                    score = payload.score || score;
+                    wave = payload.wave || wave;
+                    CGMP.showResult({
+                        outcome: wave >= 3 ? 'coop-win' : 'coop-loss',
+                        title: wave >= 3 ? `Defended to Wave ${wave}!` : 'Earth Breached!',
+                        subtitle: '2-Ship Co-op Space Invaders',
+                        stats: [{ label: 'Team Score', value: score.toLocaleString() }, { label: 'Wave Reached', value: wave }]
+                    });
+                } else if (type === 'race' && payload) {
+                    mpInv.peerScore = payload.score || 0;
+                    mpInv.peerWave = payload.wave || 1;
+                    mpInvRefreshHud();
+                } else if (type === 'race_dead' && payload) {
+                    mpInv.peerScore = payload.score || mpInv.peerScore;
+                    mpInv.peerWave = payload.wave || mpInv.peerWave;
+                    mpInv.peerAlive = false;
+                    mpInvRefreshHud();
+                    if (!mpInv.localAlive) mpInvShowRaceResult();
+                }
+            },
+            onExit() {
+                gameState = STATE_START;
+                resetGame();
+                gameState = STATE_START;
+            }
+        });
+    }
 })();

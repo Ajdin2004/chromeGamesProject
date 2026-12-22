@@ -690,8 +690,9 @@ function initGame() {
         }
     }
 
+    const shufRand = (window.CGMP && CGMP.isActive() && mpSol.rng) ? mpSol.rng : Math.random;
     for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(shufRand() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
     }
 
@@ -748,6 +749,7 @@ function saveState() {
     if (history.length > 60) history.shift();
     updateHUD();
     checkWin();
+    if (window.CGMP && CGMP.isActive()) mpSolSyncProgress();
 }
 
 function undo() {
@@ -1603,3 +1605,141 @@ document.fonts.ready.then(() => {
     resize();
     initGame();
 });
+
+// ---- Multiplayer Adapter (1v1 Same-Deck Race + Co-op Combined Foundations) ----
+const mpSol = {
+    mode: '1v1',
+    rng: null,
+    peerCards: 0,
+    peerScore: 0,
+    coopTarget: 52,
+    ended: false
+};
+
+function mpSolCountFoundations() {
+    return foundations.reduce((sum, f) => sum + f.length, 0);
+}
+
+function mpSolRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const myCards = mpSolCountFoundations();
+    if (mpSol.mode === '1v1') {
+        CGMP.setHud({
+            localLabel: players.local.name,
+            localValue: `${myCards}/52 (${score})`,
+            peerLabel: players.peer ? players.peer.name : 'Rival',
+            peerValue: `${mpSol.peerCards}/52 (${mpSol.peerScore})`,
+            status: 'Same-Deck Klondike Race'
+        });
+    } else {
+        CGMP.setHud({
+            localLabel: 'Team Cards',
+            localValue: `${myCards + mpSol.peerCards}/${mpSol.coopTarget}`,
+            peerLabel: players.peer ? players.peer.name : 'Partner',
+            peerValue: `${mpSol.peerCards} stacked`,
+            status: 'Stack combined foundation cards!'
+        });
+    }
+}
+
+function mpSolSyncProgress() {
+    if (mpSol.ended) return;
+    const myCards = mpSolCountFoundations();
+    CGMP.send('progress', { cards: myCards, score, won: myCards === 52, time: elapsedSeconds });
+    mpSolRefreshHud();
+    if (mpSol.mode === '1v1' && myCards === 52) {
+        mpSol.ended = true;
+        closeModal('win-overlay');
+        const players = CGMP.getPlayers();
+        CGMP.showResult({
+            outcome: 'win',
+            title: 'You Won the Solitaire Race!',
+            subtitle: `Cleared all 52 cards in ${formatTime(elapsedSeconds)}`,
+            stats: [
+                { label: players.local.name, value: `52/52 (${score})` },
+                { label: players.peer ? players.peer.name : 'Rival', value: `${mpSol.peerCards}/52` }
+            ]
+        });
+    } else if (mpSol.mode === 'coop' && (myCards + mpSol.peerCards) >= mpSol.coopTarget) {
+        mpSol.ended = true;
+        CGMP.send('coop_win', { total: myCards + mpSol.peerCards, time: elapsedSeconds });
+        CGMP.showResult({
+            outcome: 'coop-win',
+            title: 'Co-op Foundation Goal Cleared!',
+            subtitle: `Team stacked ${myCards + mpSol.peerCards} cards in ${formatTime(elapsedSeconds)}`,
+            stats: [
+                { label: 'Your Cards', value: myCards },
+                { label: 'Partner Cards', value: mpSol.peerCards }
+            ]
+        });
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'solitaire',
+        name: 'Solitaire',
+        href: 'games/solitaire.html',
+        mountTarget: '#topbar-actions',
+        modes: [
+            { id: '1v1', label: '1v1 Same-Deck Race', desc: 'Identical seeded Klondike shuffle — first to 52 foundation cards wins' },
+            { id: 'coop', label: '1v1 Co-op Stack', desc: 'Race together to stack 52 combined foundation cards across both tables' }
+        ],
+        options: [
+            { id: 'draw', label: 'Draw Mode', choices: [
+                { value: '1', label: 'Draw 1' },
+                { value: '3', label: 'Draw 3' }
+            ], default: '1' }
+        ],
+        onStart(ctx) {
+            mpSol.mode = ctx.mode;
+            mpSol.rng = CGMP.createRng(ctx.seed);
+            mpSol.peerCards = 0;
+            mpSol.peerScore = 0;
+            mpSol.coopTarget = 52;
+            mpSol.ended = false;
+            drawCount = ctx.options.draw === '3' ? 3 : 1;
+            vegasMode = false;
+            initGame();
+            mpSolRefreshHud();
+        },
+        onMessage(type, payload) {
+            if (type === 'progress' && payload) {
+                mpSol.peerCards = payload.cards || 0;
+                mpSol.peerScore = payload.score || 0;
+                mpSolRefreshHud();
+                if (mpSol.mode === '1v1' && payload.won && !mpSol.ended) {
+                    mpSol.ended = true;
+                    const players = CGMP.getPlayers();
+                    CGMP.showResult({
+                        outcome: 'loss',
+                        title: `${players.peer ? players.peer.name : 'Rival'} Finished First!`,
+                        subtitle: `Completed in ${formatTime(payload.time || 0)}`,
+                        stats: [
+                            { label: players.local.name, value: `${mpSolCountFoundations()}/52` },
+                            { label: players.peer ? players.peer.name : 'Rival', value: `52/52 (${mpSol.peerScore})` }
+                        ]
+                    });
+                } else if (mpSol.mode === 'coop' && (mpSolCountFoundations() + mpSol.peerCards) >= mpSol.coopTarget && !mpSol.ended) {
+                    mpSolSyncProgress();
+                }
+            } else if (type === 'coop_win' && !mpSol.ended) {
+                mpSol.ended = true;
+                CGMP.showResult({
+                    outcome: 'coop-win',
+                    title: 'Co-op Foundation Goal Cleared!',
+                    subtitle: `Team stacked ${payload.total || mpSol.coopTarget} cards`,
+                    stats: [
+                        { label: 'Your Cards', value: mpSolCountFoundations() },
+                        { label: 'Partner Cards', value: mpSol.peerCards }
+                    ]
+                });
+            }
+        },
+        onExit() {
+            mpSol.rng = null;
+            initGame();
+        }
+    });
+}

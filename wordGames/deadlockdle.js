@@ -1094,3 +1094,21 @@ fetchHeroesData();
 
 inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
+
+if (window.AtelierDleMP) {
+    AtelierDleMP.attach({
+        id: 'deadlockdle', name: 'Deadlockdle', href: 'wordGames/deadlockdle.html',
+        inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
+        getPool: () => HEROES,
+        getTarget: () => TARGET_HERO,
+        getHistory: () => guessesHistory,
+        getMaxGuesses: () => MAX_GUESSES,
+        startOnlineRound(picked) {
+            setGameMode('endless');
+            resetBoard();
+            TARGET_HERO = picked;
+        },
+        submitName(name) { inputEl.value = name; submitGuess(); },
+        exitOnline() { setGameMode('daily'); }
+    });
+}

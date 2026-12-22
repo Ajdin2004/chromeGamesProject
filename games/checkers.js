@@ -329,20 +329,27 @@ function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = nu
 }
 
 function afterMoveDispatch(toR, toC) {
+    const mpOn = window.CGMP && CGMP.isActive();
     if (multiJumpPiece) {
         selectedSquare = { r: toR, c: toC };
         validMoves = getCaptureMovesForPiece(toR, toC, boardState);
         renderBoard();
 
         if (gameMode === 'ai' && turn === 'r' && !gameOver) {
-            aiTimeoutId = setTimeout(triggerAiMove, 230);
+            if (!mpOn || CGMP.isHost()) {
+                aiTimeoutId = setTimeout(triggerAiMove, 230);
+            }
         }
+        if (mpOn) mpRefreshCheckersHud();
         return;
     }
 
     if (gameMode === 'ai' && turn === 'r' && !gameOver) {
-        aiTimeoutId = setTimeout(triggerAiMove, 230);
+        if (!mpOn || CGMP.isHost()) {
+            aiTimeoutId = setTimeout(triggerAiMove, 230);
+        }
     }
+    if (mpOn) mpRefreshCheckersHud();
 }
 
 // --- Move Generation ---
@@ -471,6 +478,11 @@ function initBoard() {
 
 function handleSquareClick(r, c) {
     if (isAnimating || gameOver) return;
+    const mpOn = window.CGMP && CGMP.isActive();
+    if (mpOn && !mpCanCheckersAct()) {
+        showToast("Wait for your turn!", 'fa-hourglass-half');
+        return;
+    }
     if (gameMode === 'ai' && turn === 'r') return;
 
     const piece = boardState[r][c];
@@ -492,6 +504,7 @@ function handleSquareClick(r, c) {
                 selectedSquare = null;
                 validMoves = [];
                 hintMove = null;
+                if (mpOn) CGMP.send('move', { fromR, fromC, toR: r, toC: c, capturedR: targetMove.capturedR, capturedC: targetMove.capturedC });
                 animateAndMove(fromR, fromC, r, c, targetMove.capturedR, targetMove.capturedC);
                 return;
             }
@@ -515,6 +528,7 @@ function handleSquareClick(r, c) {
             selectedSquare = null;
             validMoves = [];
             hintMove = null;
+            if (mpOn) CGMP.send('move', { fromR, fromC, toR: r, toC: c, capturedR: targetMove.capturedR, capturedC: targetMove.capturedC });
             animateAndMove(fromR, fromC, r, c, targetMove.capturedR, targetMove.capturedC);
         } else {
             selectedSquare = null;
@@ -592,6 +606,9 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     multiJumpCount = 0;
 
     turn = turn === 'r' ? 'b' : 'r';
+    if (window.CGMP && CGMP.isActive() && mpCheckers.mode === 'coop' && turn === 'r') {
+        mpCheckers.coopTurn++;
+    }
 
     const opponent = turn;
     const opponentMoves = getAllMovesForSide(boardState, opponent);
@@ -615,6 +632,36 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
 
 function handleGameEnd(winner) {
     gameOver = true;
+    if (window.CGMP && CGMP.isActive()) {
+        hudTurnEl.textContent = 'Done';
+        renderBoard();
+        updateActionButtons();
+        const players = CGMP.getPlayers();
+        if (mpCheckers.mode === '1v1') {
+            const localWon = (winner === 'White' && mpCheckers.localSide === 'b') || (winner === 'Dark' && mpCheckers.localSide === 'r');
+            const outcome = winner === null ? 'draw' : (localWon ? 'win' : 'loss');
+            statusEl.textContent = winner === null ? 'Draw!' : `${winner} Wins!`;
+            CGMP.showResult({
+                outcome,
+                title: winner === null ? 'Draw (40-Move Rule)' : (localWon ? 'You Won!' : `${players.peer ? players.peer.name : 'Opponent'} Won!`),
+                subtitle: `${moveLog.length} total moves`,
+                stats: [
+                    { label: 'Moves', value: moveLog.length },
+                    { label: 'Winner', value: winner || 'Draw' }
+                ]
+            });
+        } else {
+            const teamWon = winner === 'White';
+            const outcome = winner === null ? 'draw' : (teamWon ? 'coop-win' : 'coop-loss');
+            CGMP.showResult({
+                outcome,
+                title: winner === null ? 'Draw!' : (teamWon ? 'Team Victory!' : 'AI Won'),
+                subtitle: `Co-op Tag-Team vs AI (Lvl ${aiDifficulty})`,
+                stats: [{ label: 'Moves', value: moveLog.length }]
+            });
+        }
+        return;
+    }
     const stats = loadStats();
 
     if (winner === null) {
@@ -834,6 +881,16 @@ function triggerAiMove() {
     }
 
     if (finalMove) {
+        if (window.CGMP && CGMP.isActive() && CGMP.isHost()) {
+            CGMP.send('ai_move', {
+                fromR: finalMove.fromR,
+                fromC: finalMove.fromC,
+                toR: finalMove.toR,
+                toC: finalMove.toC,
+                capturedR: finalMove.capturedR ?? null,
+                capturedC: finalMove.capturedC ?? null
+            });
+        }
         animateAndMove(finalMove.fromR, finalMove.fromC, finalMove.toR, finalMove.toC, finalMove.capturedR, finalMove.capturedC);
     }
 }
@@ -909,6 +966,7 @@ function renderLog() {
 
 // --- Save / Load ---
 function autoSaveGame() {
+    if (window.CGMP && CGMP.isActive()) return;
     const saveState = { boardState, turn, moveLog, lastMove, aiDifficulty, gameMode, gameOver, noCaptureCount, multiJumpPiece, multiJumpFrom };
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
@@ -1070,3 +1128,104 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
 // --- Init ---
 updateScoreboard();
 initBoard();
+
+// --- Multiplayer Adapter (1v1 + Co-op) ---
+const mpCheckers = { mode: '1v1', localSide: 'b', coopTurn: 0 };
+
+function mpCanCheckersAct() {
+    if (!window.CGMP || !CGMP.isActive()) return true;
+    if (mpCheckers.mode === '1v1') return turn === mpCheckers.localSide;
+    if (turn !== 'b') return false;
+    const isHostTurn = (mpCheckers.coopTurn % 2) === 0;
+    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+}
+
+function mpCountPieces() {
+    let w = 0, d = 0;
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            if (isBluePiece(boardState[r][c])) w++;
+            else if (isRedPiece(boardState[r][c])) d++;
+        }
+    }
+    return { w, d };
+}
+
+function mpRefreshCheckersHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const counts = mpCountPieces();
+    const myTurn = mpCanCheckersAct();
+    if (mpCheckers.mode === '1v1') {
+        const myLabel = mpCheckers.localSide === 'b' ? 'White' : 'Dark';
+        const peerLabel = mpCheckers.localSide === 'b' ? 'Dark' : 'White';
+        statusEl.textContent = myTurn ? `Your Turn (${myLabel})` : `${players.peer ? players.peer.name : 'Opponent'}'s Turn (${peerLabel})`;
+        CGMP.setHud({
+            localLabel: `${players.local.name} (${myLabel})`,
+            localValue: mpCheckers.localSide === 'b' ? counts.w : counts.d,
+            peerLabel: `${players.peer ? players.peer.name : 'Peer'} (${peerLabel})`,
+            peerValue: mpCheckers.localSide === 'b' ? counts.d : counts.w,
+            status: multiJumpPiece ? 'Multi-jump chain!' : (myTurn ? 'Your move' : 'Opponent moving…'),
+            turn: myTurn ? 'local' : 'peer'
+        });
+    } else {
+        const st = turn === 'r' ? 'AI Thinking…' : (myTurn ? 'Your Move (Team White)' : `${players.peer ? players.peer.name : 'Partner'}'s Move`);
+        statusEl.textContent = st;
+        CGMP.setHud({
+            localLabel: 'Team White',
+            localValue: counts.w,
+            peerLabel: 'AI Dark',
+            peerValue: counts.d,
+            status: st,
+            turn: turn === 'b' ? (myTurn ? 'local' : 'peer') : null
+        });
+    }
+    btnUndo.disabled = true;
+    btnHint.disabled = true;
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'checkers',
+        name: 'Checkers',
+        href: 'games/checkers.html',
+        modes: [
+            { id: '1v1', label: '1v1 Checkers', desc: 'Online head-to-head with live multi-jumps' },
+            { id: 'coop', label: '1v1 Co-op vs AI', desc: 'Tag-team White pieces against the Checkers AI' }
+        ],
+        options: [
+            { id: 'aiLevel', label: 'Co-op AI', choices: [
+                { value: '2', label: 'Easy' },
+                { value: '3', label: 'Medium' },
+                { value: '4', label: 'Hard' }
+            ], default: '3' }
+        ],
+        onStart(ctx) {
+            mpCheckers.mode = ctx.mode;
+            mpCheckers.localSide = ctx.isHost ? 'b' : 'r';
+            mpCheckers.coopTurn = 0;
+            gameMode = ctx.mode === 'coop' ? 'ai' : '2p';
+            aiDifficulty = parseInt(ctx.options.aiLevel || '3', 10) || 3;
+            diffSlider.value = aiDifficulty;
+            diffVal.textContent = aiDifficulty;
+            btnVsAi.classList.toggle('active', gameMode === 'ai');
+            btn2p.classList.toggle('active', gameMode === '2p');
+            document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
+            boardFlipped = (ctx.mode === '1v1' && !ctx.isHost);
+            boardEl.classList.toggle('flipped', boardFlipped);
+            initBoard();
+            mpRefreshCheckersHud();
+        },
+        onMessage(type, payload) {
+            if ((type === 'move' || type === 'ai_move') && payload && !gameOver) {
+                animateAndMove(payload.fromR, payload.fromC, payload.toR, payload.toC, payload.capturedR ?? null, payload.capturedC ?? null);
+            }
+        },
+        onExit() {
+            boardFlipped = false;
+            boardEl.classList.remove('flipped', false);
+            gameMode = 'ai';
+            initBoard();
+        }
+    });
+}

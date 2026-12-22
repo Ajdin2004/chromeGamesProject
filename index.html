@@ -1305,6 +1305,9 @@
                 <button id="continue-btn" class="continue-btn hidden" title="Resume your last game">
                     <i class="fa-solid fa-play"></i> Continue
                 </button>
+                <button id="open-join-room-btn" class="continue-btn" title="Join a friend's 4-character room code">
+                    <i class="fa-solid fa-users"></i> Join Room
+                </button>
                 <button id="sfx-toggle-btn" class="icon-btn" title="Toggle sound effects" aria-pressed="true">
                     <i class="fa-solid fa-volume-high"></i>
                 </button>
@@ -1345,6 +1348,7 @@
             </div>
             <div class="category-tags">
                 <button class="category-btn active" data-category="all">All</button>
+                <button class="category-btn" data-category="multiplayer"><i class="fa-solid fa-users"></i> Multiplayer</button>
                 <button id="recent-category-btn" class="category-btn hidden" data-category="recent">Recently Played</button>
                 <button class="category-btn" data-category="favorites">★ Favorites</button>
                 <button class="category-btn" data-category="word">Word Games</button>
@@ -1442,6 +1446,25 @@
             </div>
             <div id="creator-hub-grid" class="creator-hub-grid"></div>
         </section>
+
+        <!-- Join Room Modal (4-char P2P invite code) -->
+        <div id="join-room-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="join-room-title">
+            <div class="modal-card" style="max-width: 420px;">
+                <div class="modal-header">
+                    <h2 id="join-room-title"><i class="fa-solid fa-users"></i> Join Multiplayer Room</h2>
+                    <button id="close-join-room-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p style="color: var(--ink-muted); font-size: 0.84rem; margin: 0 0 1rem; line-height: 1.5;">
+                    Enter a friend's <strong>4-character room code</strong> to jump straight into their 1v1 or Co-op lobby.
+                </p>
+                <div style="display:flex; gap:0.55rem; margin-bottom:0.85rem;">
+                    <input id="hub-room-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="K7M2"
+                        style="flex:1; padding:0.65rem; border-radius:var(--r-sm); border:var(--b-w) solid var(--line); background:var(--bg-0); color:var(--ink); font:800 1.25rem var(--font-mono); letter-spacing:0.28em; text-align:center; text-transform:uppercase; outline:none;">
+                    <button id="hub-room-join-submit" type="button" class="studio-btn primary">Join</button>
+                </div>
+                <div id="hub-room-status" style="font-size:0.78rem; color:var(--ink-muted); min-height:1.2rem;"></div>
+            </div>
+        </div>
 
         <!-- Leaderboard Modal -->
         <div id="leaderboard-modal" class="modal-overlay hidden">
@@ -2504,6 +2527,13 @@ function syncSegBtns() {
             endfieldle: 'https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE',
             silverpalacedle: 'https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30'
         };
+        const MULTIPLAYER_SLUGS = new Set([
+            'tictactoe', 'checkers', 'chess', 'darts',
+            'wordle', 'riddler', 'boggle', 'typingrush', 'flagguessr',
+            'deadlockdle', 'endfieldle', 'genshindle', 'loldle',
+            'silverpalacedle', 'starraildle', 'wuthering', 'zenlessdle',
+            'pong', 'snake', 'flappybird', 'minesweeper', 'solitaire', 'spaceinvaders'
+        ]);
         const GAMES = [
             ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Daily word puzzle'],
             ['Riddler', 'wordGames/riddler.html', 'fa-question', 'word', 'Daily riddles and brain teasers'],
@@ -2550,12 +2580,16 @@ function syncSegBtns() {
             ['Pool', 'games/pool.html', 'fa-circle', 'arcade', 'Line up the perfect shot']
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
+            const isMp = MULTIPLAYER_SLUGS.has(slug);
+            const cats = game[3].split(' ');
+            if (isMp) cats.push('multiplayer');
             return {
                 name: game[0],
                 href: game[1],
                 icon: game[2],
-                categories: game[3].split(' '),
+                categories: cats,
                 tag: game[3].split(' ')[0],
+                multiplayer: isMp,
                 desc: game[4],
                 added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
@@ -2566,6 +2600,7 @@ function syncSegBtns() {
             };
         });
         const SHELVES = [
+            { title: '1v1 & Co-op Multiplayer', icon: 'fa-users', match: game => game.multiplayer },
             { title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
             { title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
             { title: 'Arcade Floor', icon: 'fa-gamepad', match: game => game.categories.includes('arcade') },
@@ -2591,7 +2626,8 @@ function syncSegBtns() {
             tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
             const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
+            const mpBadge = game.multiplayer ? '<span class="badge new">1v1 · Co-op</span>' : '';
+            tile.innerHTML = `${mpBadge}<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
             const previewVideo = tile.querySelector('video');
             if (previewVideo) {
                 tile.addEventListener('mouseenter', () => previewVideo.play().catch(() => {}));
@@ -3303,6 +3339,52 @@ function syncSegBtns() {
         updateCardMeta(); 
         updateStats(); 
         filterGames();
+
+        // Homepage Join Room modal (4-character P2P room code lookup)
+        const joinRoomModal = document.getElementById('join-room-modal');
+        const openJoinRoomBtn = document.getElementById('open-join-room-btn');
+        const closeJoinRoomBtn = document.getElementById('close-join-room-btn');
+        const hubRoomInput = document.getElementById('hub-room-code-input');
+        const hubRoomSubmit = document.getElementById('hub-room-join-submit');
+        const hubRoomStatus = document.getElementById('hub-room-status');
+
+        if (openJoinRoomBtn && joinRoomModal) {
+            const closeJoinModal = () => { joinRoomModal.classList.add('hidden'); sfx('close'); };
+            openJoinRoomBtn.addEventListener('click', () => {
+                hubRoomStatus.textContent = '';
+                joinRoomModal.classList.remove('hidden');
+                sfx('open');
+                setTimeout(() => hubRoomInput && hubRoomInput.focus(), 50);
+            });
+            closeJoinRoomBtn.addEventListener('click', closeJoinModal);
+            joinRoomModal.addEventListener('click', (e) => { if (e.target === joinRoomModal) closeJoinModal(); });
+            hubRoomInput.addEventListener('input', () => {
+                hubRoomInput.value = hubRoomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+            });
+            const lookupAndJoin = () => {
+                const code = hubRoomInput.value.trim().toUpperCase();
+                if (code.length !== 4) {
+                    hubRoomStatus.textContent = 'Enter a 4-character room code (e.g. K7M2).';
+                    return;
+                }
+                if (!window.CGMP || typeof CGMP.probeRoom !== 'function') {
+                    hubRoomStatus.textContent = 'Multiplayer module still loading…';
+                    return;
+                }
+                hubRoomSubmit.disabled = true;
+                hubRoomStatus.textContent = `Looking up room ${code}…`;
+                CGMP.probeRoom(code).then(info => {
+                    hubRoomStatus.textContent = `Found ${info.name || info.game} hosted by ${info.hostName || 'Host'}! Joining…`;
+                    window.location.href = `${info.href}?room=${encodeURIComponent(code)}`;
+                }).catch(err => {
+                    hubRoomSubmit.disabled = false;
+                    hubRoomStatus.textContent = err && err.message ? err.message : `Room ${code} was not found.`;
+                });
+            };
+            hubRoomSubmit.addEventListener('click', lookupAndJoin);
+            hubRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') lookupAndJoin(); });
+        }
     </script>
+    <script src="shared/cg-mp.js"></script>
 </body>
 </html>

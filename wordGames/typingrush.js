@@ -248,10 +248,11 @@ function renderWord() {
 function pickWord() {
     const bucket = (WORD_TIERS && WORD_TIERS[tier - 1]) || FALLBACK_TIERS[tier - 1];
     if (!bucket || bucket.length === 0) return 'type';
+    const randFn = (window.CGMP && CGMP.isActive() && mpTyping.rng) ? mpTyping.rng : Math.random;
     let w = '';
     let guard = 0;
     do {
-        w = bucket[Math.floor(Math.random() * bucket.length)];
+        w = bucket[Math.floor(randFn() * bucket.length)];
         guard++;
     } while (w === currentWord && bucket.length > 1 && guard < 20);
     return w.toLowerCase();
@@ -347,6 +348,7 @@ function resumeGame() {
 // ---- Input Handling ----
 function handleChar(ch) {
     if (state !== 'playing' || lock) return;
+    if (window.CGMP && CGMP.isActive() && mpTyping.mode === 'coop' && !mpTyping.hasBaton) return;
     if (!/^[a-z]$/.test(ch)) return;
 
     totalKeys++;
@@ -442,6 +444,24 @@ function wordComplete() {
     }
 
     clearTimeout(transitionTimer);
+    if (window.CGMP && CGMP.isActive()) {
+        const { wpm } = computeLiveMetrics();
+        if (mpTyping.mode === '1v1') {
+            CGMP.send('progress', { score, words: wordsCompleted, wpm, tier });
+            mpTypingRefreshHud();
+        } else {
+            // Pass the baton to partner in Co-op Relay
+            mpTyping.hasBaton = false;
+            const nextW = pickWord();
+            CGMP.send('relay_pass', { score, words: wordsCompleted, tier, wordsInTier, nextWord: nextW });
+            currentWord = nextW;
+            renderWord();
+            showFeedback('Baton passed! Partner is typing…');
+            mpTypingRefreshHud();
+            lock = false;
+            return;
+        }
+    }
     transitionTimer = setTimeout(() => {
         lock = false;
         if (state === 'playing') startWord();
@@ -553,6 +573,10 @@ function endGame() {
     els.pauseOverlay.classList.remove('active');
 
     const { wpm, acc } = computeLiveMetrics();
+    if (window.CGMP && CGMP.isActive()) {
+        mpTypingFinish(wpm, acc);
+        return;
+    }
     const isNewBest = score > startBest;
     try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     saveStats(wpm, acc);
@@ -624,7 +648,7 @@ function resetToMenu() {
 
 // ---- Visibility Auto-Pause ----
 document.addEventListener('visibilitychange', () => {
-    if (state === 'playing' && document.hidden) {
+    if (state === 'playing' && document.hidden && !(window.CGMP && CGMP.isActive())) {
         pauseGame();
     }
 });
@@ -767,3 +791,142 @@ renderModeTag();
 renderHearts();
 renderHUD();
 ensureWords();
+
+// ---- Multiplayer Adapter (1v1 Speed Race + Co-op Word Relay) ----
+const mpTyping = {
+    mode: '1v1',
+    rng: null,
+    peerScore: 0,
+    peerWords: 0,
+    peerWpm: 0,
+    peerDone: false,
+    hasBaton: true,
+    coopTarget: 2000
+};
+
+function mpTypingRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const { wpm } = computeLiveMetrics();
+    if (mpTyping.mode === '1v1') {
+        CGMP.setHud({
+            localLabel: players.local.name,
+            localValue: `${score.toLocaleString()} (${wpm} wpm)`,
+            peerLabel: players.peer ? players.peer.name : 'Rival',
+            peerValue: `${mpTyping.peerScore.toLocaleString()} (${mpTyping.peerWpm} wpm)`,
+            status: `${wordsCompleted} words · Tier ${tier}`
+        });
+    } else {
+        CGMP.setHud({
+            localLabel: 'Team Score',
+            localValue: `${score.toLocaleString()}/${mpTyping.coopTarget.toLocaleString()}`,
+            peerLabel: 'Baton',
+            peerValue: mpTyping.hasBaton ? 'YOUR TURN' : (players.peer ? players.peer.name : 'Partner'),
+            status: mpTyping.hasBaton ? 'Type the word!' : 'Partner typing…',
+            turn: mpTyping.hasBaton ? 'local' : 'peer'
+        });
+    }
+}
+
+function mpTypingShow1v1Result(wpm) {
+    const players = CGMP.getPlayers();
+    const outcome = score > mpTyping.peerScore ? 'win' : (score < mpTyping.peerScore ? 'loss' : 'draw');
+    CGMP.showResult({
+        outcome,
+        title: outcome === 'win' ? 'You Won Typing Rush!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Score!'),
+        subtitle: `Same seeded word stream`,
+        stats: [
+            { label: players.local.name, value: `${score.toLocaleString()} (${wpm} wpm)` },
+            { label: players.peer ? players.peer.name : 'Rival', value: `${mpTyping.peerScore.toLocaleString()} (${mpTyping.peerWpm} wpm)` }
+        ]
+    });
+}
+
+function mpTypingFinish(wpm) {
+    if (mpTyping.mode === '1v1') {
+        CGMP.send('done', { score, words: wordsCompleted, wpm });
+        if (mpTyping.peerDone) mpTypingShow1v1Result(wpm);
+        else {
+            showFeedback('Finished! Waiting for rival…');
+            setTimeout(() => { if (CGMP.isActive() && state === 'over') mpTypingShow1v1Result(wpm); }, 2500);
+        }
+    } else {
+        const won = score >= mpTyping.coopTarget;
+        CGMP.showResult({
+            outcome: won ? 'coop-win' : 'coop-loss',
+            title: won ? 'Relay Target Cleared!' : 'Time Up!',
+            subtitle: `Team cleared ${wordsCompleted} words in 60s`,
+            stats: [
+                { label: 'Team Score', value: score.toLocaleString() },
+                { label: 'Target', value: mpTyping.coopTarget.toLocaleString() }
+            ]
+        });
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'typingrush',
+        name: 'Typing Rush',
+        href: 'wordGames/typingrush.html',
+        modes: [
+            { id: '1v1', label: '1v1 Speed Race', desc: 'Identical word stream — race for the highest score & WPM' },
+            { id: 'coop', label: '1v1 Co-op Relay', desc: 'Pass the baton word-by-word on a shared 60s clock' }
+        ],
+        options: [
+            { id: 'format', label: 'Format (1v1)', choices: [
+                { value: 'zen', label: '60s Sprint' },
+                { value: 'sudden', label: 'Sudden Death' }
+            ], default: 'zen' }
+        ],
+        onStart(ctx) {
+            mpTyping.mode = ctx.mode;
+            mpTyping.rng = CGMP.createRng(ctx.seed);
+            mpTyping.peerScore = 0;
+            mpTyping.peerWords = 0;
+            mpTyping.peerWpm = 0;
+            mpTyping.peerDone = false;
+            mpTyping.hasBaton = ctx.mode === '1v1' ? true : ctx.isHost;
+            mpTyping.coopTarget = 1800;
+
+            const chosenMode = ctx.mode === 'coop' ? 'zen' : (ctx.options.format === 'sudden' ? 'sudden' : 'zen');
+            startGame(chosenMode).then(() => {
+                if (ctx.mode === 'coop') {
+                    showFeedback(ctx.isHost ? 'Relay started — YOUR turn to type!' : 'Relay started — partner types first!');
+                }
+                mpTypingRefreshHud();
+            });
+        },
+        onMessage(type, payload) {
+            if (type === 'progress' && payload) {
+                mpTyping.peerScore = payload.score || 0;
+                mpTyping.peerWords = payload.words || 0;
+                mpTyping.peerWpm = payload.wpm || 0;
+                mpTypingRefreshHud();
+            } else if (type === 'done' && payload) {
+                mpTyping.peerScore = payload.score || mpTyping.peerScore;
+                mpTyping.peerWords = payload.words || mpTyping.peerWords;
+                mpTyping.peerWpm = payload.wpm || mpTyping.peerWpm;
+                mpTyping.peerDone = true;
+                if (state === 'over') mpTypingShow1v1Result(computeLiveMetrics().wpm);
+            } else if (type === 'relay_pass' && payload && state === 'playing') {
+                score = payload.score || score;
+                wordsCompleted = payload.words || wordsCompleted;
+                tier = payload.tier || tier;
+                wordsInTier = payload.wordsInTier || 0;
+                currentWord = payload.nextWord || pickWord();
+                mpTyping.hasBaton = true;
+                lock = false;
+                renderWord();
+                renderHUD();
+                playSfx('pop');
+                showFeedback('Your turn! Type fast!');
+                focusInput();
+                mpTypingRefreshHud();
+            }
+        },
+        onExit() {
+            resetToMenu();
+        }
+    });
+}

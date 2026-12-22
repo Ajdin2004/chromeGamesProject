@@ -371,7 +371,9 @@ function anyModalOpen() {
 
 function primaryAction() {
     if (anyModalOpen()) return;
+    if (window.CGMP && CGMP.isActive() && !mpDartsCanThrow()) return;
     if (mode === 'start' || mode === 'over') {
+        if (window.CGMP && CGMP.isActive()) return;
         beginAiming();
         return;
     }
@@ -396,11 +398,18 @@ function throwDart() {
     const jitterX = (Math.random() * 2 - 1) * scatter;
     const jitterY = (Math.random() * 2 - 1) * scatter;
     const target = { x: lockedX + jitterX, y: lockedY + jitterY };
+    if (window.CGMP && CGMP.isActive()) {
+        CGMP.send('dart', { x: target.x, y: target.y });
+    }
     flyDart = { from: { x: CX, y: SIZE }, to: target, t: 0 };
     mode = 'fly';
 }
 
 function landDart() {
+    if (window.CGMP && CGMP.isActive()) {
+        mpHandleDartLand();
+        return;
+    }
     const tx = flyDart.to.x;
     const ty = flyDart.to.y;
     const hit = scoreAt(tx, ty);
@@ -869,3 +878,279 @@ if (window.CG) {
 // ----- Init -----
 resetGame(true);
 requestAnimationFrame(frame);
+
+// ----- Multiplayer Adapter (1v1 + Co-op) -----
+const mpDarts = {
+    mode: '1v1',
+    turn: 'host',       // 'host' | 'guest'
+    hostRem: 501,
+    guestRem: 501,
+    hostClock: 1,
+    guestClock: 1,
+    sharedDartsBudget: 24,
+    visitStart: 501
+};
+
+function mpDartsCanThrow() {
+    if (!window.CGMP || !CGMP.isActive()) return true;
+    const myRole = CGMP.isHost() ? 'host' : 'guest';
+    return mpDarts.turn === myRole && (mode === 'aim-h' || mode === 'aim-v');
+}
+
+function mpDartsRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const myRole = CGMP.isHost() ? 'host' : 'guest';
+    const myTurn = mpDarts.turn === myRole;
+    if (mpDarts.mode === '1v1') {
+        const myVal = gameVariant === 'clock'
+            ? (myRole === 'host' ? (mpDarts.hostClock === 25 ? 'Bull' : mpDarts.hostClock) : (mpDarts.guestClock === 25 ? 'Bull' : mpDarts.guestClock))
+            : (myRole === 'host' ? mpDarts.hostRem : mpDarts.guestRem);
+        const peerVal = gameVariant === 'clock'
+            ? (myRole === 'host' ? (mpDarts.guestClock === 25 ? 'Bull' : mpDarts.guestClock) : (mpDarts.hostClock === 25 ? 'Bull' : mpDarts.hostClock))
+            : (myRole === 'host' ? mpDarts.guestRem : mpDarts.hostRem);
+        remainingEl.textContent = String(myVal);
+        CGMP.setHud({
+            localLabel: players.local.name,
+            localValue: myVal,
+            peerLabel: players.peer ? players.peer.name : 'Peer',
+            peerValue: peerVal,
+            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${players.peer ? players.peer.name : 'Peer'} throwing…`,
+            turn: myTurn ? 'local' : 'peer'
+        });
+    } else {
+        const left = Math.max(0, mpDarts.sharedDartsBudget - dartsUsed);
+        remainingEl.textContent = gameVariant === 'clock' ? (clockTarget === 25 ? 'Bull' : String(clockTarget)) : String(remaining);
+        CGMP.setHud({
+            localLabel: gameVariant === 'clock' ? 'Target' : 'Team Left',
+            localValue: remainingEl.textContent,
+            peerLabel: 'Darts Left',
+            peerValue: left,
+            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${players.peer ? players.peer.name : 'Partner'} throwing…`,
+            turn: myTurn ? 'local' : 'peer'
+        });
+    }
+}
+
+function mpDartsNextVisit() {
+    stuckDarts = [];
+    dartsInVisit = 0;
+    visitThrows = [];
+    mpDarts.turn = mpDarts.turn === 'host' ? 'guest' : 'host';
+    if (mpDarts.mode === '1v1') {
+        mpDarts.visitStart = mpDarts.turn === 'host' ? mpDarts.hostRem : mpDarts.guestRem;
+        remaining = mpDarts.visitStart;
+    } else {
+        mpDarts.visitStart = remaining;
+    }
+    setTimeout(() => {
+        if (!CGMP.isActive() || mode === 'over') return;
+        renderPips();
+        renderVisitLog();
+        updateCheckoutUI();
+        const myRole = CGMP.isHost() ? 'host' : 'guest';
+        if (mpDarts.turn === myRole) {
+            aimPos = -1;
+            aimDir = 1;
+            mode = 'aim-h';
+        } else {
+            mode = 'wait';
+        }
+        mpDartsRefreshHud();
+    }, 850);
+}
+
+function mpHandleDartLand() {
+    const tx = flyDart.to.x;
+    const ty = flyDart.to.y;
+    const hit = scoreAt(tx, ty);
+    stuckDarts.push({ x: tx, y: ty });
+    flyDart = null;
+    dartsUsed++;
+    dartsInVisit++;
+    visitThrows.push(hit);
+    lastThrowEl.textContent = hit.label;
+    dartsUsedEl.textContent = String(dartsUsed);
+    renderPips();
+
+    if (motionOn()) shakeMag = hit.points > 0 ? 3.5 : 1.5;
+    if (hit.points === 0) { playSfx('fail'); addPopup(tx, ty - 10, 'MISS', '#ef4444'); }
+    else if (hit.label === 'BULL' || hit.mult === 3) { playSfx('combo', { step: 3 }); spawnConfetti(tx, ty, 14); addPopup(tx, ty - 12, hit.label, theme.accent); }
+    else { playSfx('hit'); addPopup(tx, ty - 10, hit.label, theme.ink); }
+
+    const players = CGMP.getPlayers();
+    const myRole = CGMP.isHost() ? 'host' : 'guest';
+    const shooterIsLocal = mpDarts.turn === myRole;
+
+    if (mpDarts.mode === '1v1') {
+        if (gameVariant === 'clock') {
+            let curT = mpDarts.turn === 'host' ? mpDarts.hostClock : mpDarts.guestClock;
+            const targetHit = curT <= 20 ? (hit.seg === curT) : (hit.seg === 25);
+            if (targetHit) {
+                playSfx('score');
+                if (curT === 25) {
+                    mode = 'over';
+                    CGMP.showResult({
+                        outcome: shooterIsLocal ? 'win' : 'loss',
+                        title: shooterIsLocal ? 'Game Shot! You Win!' : `${players.peer ? players.peer.name : 'Opponent'} Wins!`,
+                        subtitle: 'Around the Clock 1v1',
+                        stats: [{ label: 'Total Darts', value: dartsUsed }]
+                    });
+                    return;
+                }
+                curT = curT < 20 ? curT + 1 : 25;
+                if (mpDarts.turn === 'host') mpDarts.hostClock = curT;
+                else mpDarts.guestClock = curT;
+            }
+        } else {
+            const curRem = mpDarts.turn === 'host' ? mpDarts.hostRem : mpDarts.guestRem;
+            const nextRem = curRem - hit.points;
+            if (nextRem < 0 || nextRem === 1) {
+                if (mpDarts.turn === 'host') mpDarts.hostRem = mpDarts.visitStart;
+                else mpDarts.guestRem = mpDarts.visitStart;
+                playSfx('fail');
+                renderVisitLog('BUST!');
+                mpDartsRefreshHud();
+                mpDartsNextVisit();
+                return;
+            }
+            if (mpDarts.turn === 'host') mpDarts.hostRem = nextRem;
+            else mpDarts.guestRem = nextRem;
+            if (nextRem === 0) {
+                mode = 'over';
+                spawnConfetti(CX, CY, 44);
+                CGMP.showResult({
+                    outcome: shooterIsLocal ? 'win' : 'loss',
+                    title: shooterIsLocal ? 'Game Shot! You Win!' : `${players.peer ? players.peer.name : 'Opponent'} Wins!`,
+                    subtitle: `${gameVariant} 1v1 Match`,
+                    stats: [
+                        { label: players.local.name, value: myRole === 'host' ? mpDarts.hostRem : mpDarts.guestRem },
+                        { label: players.peer ? players.peer.name : 'Opponent', value: myRole === 'host' ? mpDarts.guestRem : mpDarts.hostRem }
+                    ]
+                });
+                return;
+            }
+        }
+    } else {
+        // Co-op shared score & dart budget
+        if (gameVariant === 'clock') {
+            const targetHit = clockTarget <= 20 ? (hit.seg === clockTarget) : (hit.seg === 25);
+            if (targetHit) {
+                playSfx('score');
+                if (clockTarget === 25) {
+                    mode = 'over';
+                    spawnConfetti(CX, CY, 44);
+                    CGMP.showResult({
+                        outcome: 'coop-win',
+                        title: 'Team Cleared the Clock!',
+                        subtitle: `Finished in ${dartsUsed}/${mpDarts.sharedDartsBudget} darts`,
+                        stats: [{ label: 'Darts Used', value: dartsUsed }]
+                    });
+                    return;
+                }
+                clockTarget = clockTarget < 20 ? clockTarget + 1 : 25;
+            }
+        } else {
+            const nextRem = remaining - hit.points;
+            if (nextRem < 0 || nextRem === 1) {
+                remaining = mpDarts.visitStart;
+                playSfx('fail');
+                renderVisitLog('BUST!');
+                if (dartsUsed >= mpDarts.sharedDartsBudget) {
+                    mode = 'over';
+                    CGMP.showResult({ outcome: 'coop-loss', title: 'Out of Darts!', subtitle: `${remaining} points left`, stats: [{ label: 'Remaining', value: remaining }] });
+                    return;
+                }
+                mpDartsRefreshHud();
+                mpDartsNextVisit();
+                return;
+            }
+            remaining = nextRem;
+            if (remaining === 0) {
+                mode = 'over';
+                spawnConfetti(CX, CY, 44);
+                CGMP.showResult({
+                    outcome: 'coop-win',
+                    title: 'Team Checkout!',
+                    subtitle: `${gameVariant} cleared in ${dartsUsed}/${mpDarts.sharedDartsBudget} darts`,
+                    stats: [{ label: 'Darts Used', value: dartsUsed }]
+                });
+                return;
+            }
+        }
+        if (dartsUsed >= mpDarts.sharedDartsBudget) {
+            mode = 'over';
+            CGMP.showResult({
+                outcome: 'coop-loss',
+                title: 'Out of Darts!',
+                subtitle: gameVariant === 'clock' ? `Reached ${clockTarget === 25 ? 'Bull' : clockTarget}` : `${remaining} remaining`,
+                stats: [{ label: 'Darts Used', value: dartsUsed }]
+            });
+            return;
+        }
+    }
+
+    renderVisitLog();
+    mpDartsRefreshHud();
+    if (dartsInVisit >= 3) {
+        mpDartsNextVisit();
+    } else {
+        setTimeout(() => {
+            if (!CGMP.isActive() || mode === 'over') return;
+            if (mpDarts.turn === myRole) {
+                aimPos = -1;
+                aimDir = 1;
+                mode = 'aim-h';
+            } else {
+                mode = 'wait';
+            }
+        }, 480);
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'darts',
+        name: 'Neon Darts',
+        href: 'games/darts.html',
+        modes: [
+            { id: '1v1', label: '1v1 Darts', desc: 'Alternating 3-dart visits — first to finish wins' },
+            { id: 'coop', label: '1v1 Co-op Checkout', desc: 'Share one score & beat the team dart budget together' }
+        ],
+        options: [
+            { id: 'variant', label: 'Format', choices: [
+                { value: '301', label: '301' },
+                { value: '501', label: '501' },
+                { value: 'clock', label: 'Clock' }
+            ], default: '301' }
+        ],
+        onStart(ctx) {
+            gameVariant = ctx.options.variant || '301';
+            mpDarts.mode = ctx.mode;
+            mpDarts.turn = 'host';
+            const startVal = gameVariant === '501' ? 501 : 301;
+            mpDarts.hostRem = startVal;
+            mpDarts.guestRem = startVal;
+            mpDarts.hostClock = 1;
+            mpDarts.guestClock = 1;
+            mpDarts.visitStart = startVal;
+            mpDarts.sharedDartsBudget = gameVariant === '501' ? 24 : (gameVariant === 'clock' ? 30 : 15);
+            resetGame(false);
+            remaining = startVal;
+            clockTarget = 1;
+            mode = ctx.isHost ? 'aim-h' : 'wait';
+            aimPos = -1;
+            aimDir = 1;
+            mpDartsRefreshHud();
+        },
+        onMessage(type, payload) {
+            if (type === 'dart' && payload && typeof payload.x === 'number' && typeof payload.y === 'number') {
+                flyDart = { from: { x: CX, y: SIZE }, to: { x: payload.x, y: payload.y }, t: 0 };
+                mode = 'fly';
+            }
+        },
+        onExit() {
+            resetGame(true);
+        }
+    });
+}

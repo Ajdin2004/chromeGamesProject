@@ -1109,3 +1109,21 @@ fetchAgentsData();
 
 inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
+
+if (window.AtelierDleMP) {
+    AtelierDleMP.attach({
+        id: 'zenlessdle', name: 'Zenlessdle', href: 'wordGames/zenlessdle.html',
+        inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
+        getPool: () => AGENTS,
+        getTarget: () => TARGET_AGENT,
+        getHistory: () => guessesHistory,
+        getMaxGuesses: () => MAX_GUESSES,
+        startOnlineRound(picked) {
+            setGameMode('endless');
+            resetBoard();
+            TARGET_AGENT = picked;
+        },
+        submitName(name) { inputEl.value = name; submitGuess(); },
+        exitOnline() { setGameMode('daily'); }
+    });
+}

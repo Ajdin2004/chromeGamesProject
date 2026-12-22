@@ -1343,3 +1343,21 @@ inputEl.addEventListener('focus', () => {
     }
 });
 btnGuess.addEventListener('click', submitGuess);
+
+if (window.AtelierDleMP) {
+    AtelierDleMP.attach({
+        id: 'endfieldle', name: 'Endfieldle', href: 'wordGames/endfieldle.html',
+        inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
+        getPool: () => CHARACTERS,
+        getTarget: () => TARGET_CHARACTER,
+        getHistory: () => guessesHistory,
+        getMaxGuesses: () => MAX_GUESSES,
+        startOnlineRound(picked) {
+            setGameMode('endless');
+            resetBoard();
+            TARGET_CHARACTER = picked;
+        },
+        submitName(name) { inputEl.value = name; submitGuess(); },
+        exitOnline() { setGameMode('daily'); }
+    });
+}

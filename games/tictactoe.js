@@ -295,8 +295,9 @@ function restoreSnapshot(snap) {
 }
 
 function updateActionButtons() {
-    btnUndo.disabled = undoStack.length === 0 || isAiThinking;
-    btnHint.disabled = gameOver || isAiThinking || (gameMode === 'ai' && currentPlayer !== X);
+    const mpOn = window.CGMP && CGMP.isActive();
+    btnUndo.disabled = mpOn || undoStack.length === 0 || isAiThinking;
+    btnHint.disabled = mpOn || gameOver || isAiThinking || (gameMode === 'ai' && currentPlayer !== X);
 }
 
 // --- Game Flow ---
@@ -324,6 +325,15 @@ function initBoard(customBoard = null) {
 function handleCellClick(i) {
     if (gameOver || isAiThinking) return;
     if (board[i] !== EMPTY) return;
+    if (window.CGMP && CGMP.isActive()) {
+        if (!mpCanLocalMove()) {
+            showToast("Wait for your turn!", 'fa-hourglass-half');
+            return;
+        }
+        makeMove(i, currentPlayer);
+        CGMP.send('move', { cell: i, player: board[i] });
+        return;
+    }
     if (gameMode === 'ai' && currentPlayer !== X) return;
 
     makeMove(i, currentPlayer);
@@ -373,14 +383,24 @@ function makeMove(i, player) {
     autoSaveGame();
 
     if (gameMode === 'ai' && currentPlayer === O && !gameOver) {
-        isAiThinking = true;
-        updateActionButtons();
-        statusEl.textContent = "AI Thinking...";
-        aiTimeoutId = setTimeout(triggerAiMove, 320);
+        const mpOn = window.CGMP && CGMP.isActive();
+        if (!mpOn || CGMP.isHost()) {
+            isAiThinking = true;
+            updateActionButtons();
+            statusEl.textContent = "AI Thinking...";
+            aiTimeoutId = setTimeout(triggerAiMove, 320);
+        } else {
+            statusEl.textContent = "AI Thinking...";
+        }
     }
+    if (window.CGMP && CGMP.isActive()) mpRefreshHud();
 }
 
 function handleGameEnd(winner) {
+    if (window.CGMP && CGMP.isActive()) {
+        mpHandleRoundEnd(winner);
+        return;
+    }
     const stats = loadStats();
 
     if (winner === null) {
@@ -582,6 +602,9 @@ function triggerAiMove() {
 
     isAiThinking = false;
     if (move !== undefined && !gameOver) {
+        if (window.CGMP && CGMP.isActive() && CGMP.isHost()) {
+            CGMP.send('ai_move', { cell: move });
+        }
         makeMove(move, O);
     } else {
         updateActionButtons();
@@ -675,7 +698,7 @@ function renderLog() {
 
 // --- Save / Load ---
 function autoSaveGame() {
-    if (gameMode === 'puzzle') return;
+    if (gameMode === 'puzzle' || (window.CGMP && CGMP.isActive())) return;
     const saveState = { board, currentPlayer, gameMode, variant, aiDifficulty, moveLog, xQueue, oQueue, gameOver, winningLine };
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(saveState)); } catch (e) { /* ignore */ }
 }
@@ -878,3 +901,195 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
 updateScoreboard();
 syncModeUI();
 initBoard();
+
+// --- Multiplayer Adapter (1v1 + Co-op) ---
+let mpState = {
+    mode: '1v1',
+    localMark: X,
+    coopTurnIndex: 0,
+    round: 1,
+    targetWins: 2,
+    localWins: 0,
+    peerWins: 0,
+    coopWins: 0,
+    coopLosses: 0
+};
+
+function mpCanLocalMove() {
+    if (!window.CGMP || !CGMP.isActive()) return true;
+    if (mpState.mode === '1v1') return currentPlayer === mpState.localMark;
+    if (currentPlayer !== X) return false;
+    const isHostTurn = (mpState.coopTurnIndex % 2) === 0;
+    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+}
+
+function mpRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const myTurn = mpCanLocalMove();
+    if (mpState.mode === '1v1') {
+        const turnMark = currentPlayer;
+        statusEl.textContent = myTurn ? `Your Turn (${mpState.localMark})` : `${players.peer ? players.peer.name : 'Opponent'}'s Turn (${turnMark})`;
+        CGMP.setHud({
+            localLabel: `${players.local.name} (${mpState.localMark})`,
+            localValue: mpState.localWins,
+            peerLabel: `${players.peer ? players.peer.name : 'Peer'} (${mpState.localMark === X ? O : X})`,
+            peerValue: mpState.peerWins,
+            status: `Round ${mpState.round} · First to ${mpState.targetWins}`,
+            turn: myTurn ? 'local' : 'peer'
+        });
+    } else {
+        const turnText = currentPlayer === O ? 'AI Thinking…' : (myTurn ? 'Your Turn (Team X)' : `${players.peer ? players.peer.name : 'Partner'}'s Turn (Team X)`);
+        statusEl.textContent = turnText;
+        CGMP.setHud({
+            localLabel: 'Team Wins',
+            localValue: mpState.coopWins,
+            peerLabel: 'AI Wins',
+            peerValue: mpState.coopLosses,
+            status: turnText,
+            turn: currentPlayer === X ? (myTurn ? 'local' : 'peer') : null
+        });
+    }
+}
+
+function mpStartRound(starterMark) {
+    initBoard();
+    currentPlayer = starterMark || X;
+    if (mpState.mode === 'coop') mpState.coopTurnIndex = 0;
+    updateStatus();
+    mpRefreshHud();
+}
+
+function mpHandleRoundEnd(winner) {
+    const players = CGMP.getPlayers();
+    if (mpState.mode === '1v1') {
+        if (winner === mpState.localMark) {
+            mpState.localWins++;
+            playSfx('win');
+            spawnConfetti();
+        } else if (winner !== null) {
+            mpState.peerWins++;
+            playSfx('fail');
+        } else {
+            playSfx('click');
+        }
+        mpRefreshHud();
+        if (mpState.localWins >= mpState.targetWins || mpState.peerWins >= mpState.targetWins) {
+            const won = mpState.localWins > mpState.peerWins;
+            CGMP.showResult({
+                outcome: won ? 'win' : 'loss',
+                title: won ? 'You Won the Match!' : `${players.peer ? players.peer.name : 'Opponent'} Won!`,
+                subtitle: `${variant === 'infinite' ? 'Infinite 3-Piece' : 'Classic 3×3'} · First to ${mpState.targetWins}`,
+                stats: [
+                    { label: players.local.name, value: mpState.localWins },
+                    { label: players.peer ? players.peer.name : 'Opponent', value: mpState.peerWins }
+                ]
+            });
+            return;
+        }
+        statusEl.textContent = winner ? `${winner === mpState.localMark ? 'You' : (players.peer ? players.peer.name : 'Opponent')} took Round ${mpState.round}! Next round…` : `Round ${mpState.round} Draw! Next round…`;
+        setTimeout(() => {
+            if (!CGMP.isActive()) return;
+            mpState.round++;
+            const nextStarter = (mpState.round % 2 === 1) ? X : O;
+            mpStartRound(nextStarter);
+        }, 1250);
+    } else {
+        if (winner === X) {
+            mpState.coopWins++;
+            playSfx('win');
+            spawnConfetti();
+        } else if (winner === O) {
+            mpState.coopLosses++;
+            playSfx('fail');
+        }
+        mpRefreshHud();
+        if (mpState.coopWins >= mpState.targetWins || mpState.coopLosses >= mpState.targetWins) {
+            const won = mpState.coopWins >= mpState.targetWins;
+            CGMP.showResult({
+                outcome: won ? 'coop-win' : 'coop-loss',
+                title: won ? 'Team Victory!' : 'AI Defeated the Team',
+                subtitle: `Co-op vs AI (Lvl ${aiDifficulty})`,
+                stats: [
+                    { label: 'Team Wins', value: mpState.coopWins },
+                    { label: 'AI Wins', value: mpState.coopLosses }
+                ]
+            });
+            return;
+        }
+        statusEl.textContent = winner === X ? 'Team took the round! Next round…' : (winner === O ? 'AI took the round! Next round…' : 'Draw! Next round…');
+        setTimeout(() => {
+            if (!CGMP.isActive()) return;
+            mpState.round++;
+            mpStartRound(X);
+        }, 1250);
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'tictactoe',
+        name: 'Tic-Tac-Toe',
+        href: 'games/tictactoe.html',
+        modes: [
+            { id: '1v1', label: '1v1 Versus', desc: 'Head-to-head match (Classic or Infinite 3-Piece)' },
+            { id: 'coop', label: '1v1 Co-op vs AI', desc: 'Alternate Team X moves together against the AI' }
+        ],
+        options: [
+            { id: 'variant', label: 'Rules', choices: [
+                { value: 'infinite', label: 'Infinite 3-Piece' },
+                { value: 'classic', label: 'Classic 3×3' }
+            ], default: 'infinite' },
+            { id: 'target', label: 'First To', choices: [
+                { value: '1', label: '1 Win' },
+                { value: '2', label: '2 Wins (Bo3)' },
+                { value: '3', label: '3 Wins (Bo5)' }
+            ], default: '2' }
+        ],
+        onStart(ctx) {
+            mpState.mode = ctx.mode;
+            mpState.localMark = ctx.isHost ? X : O;
+            mpState.round = 1;
+            mpState.targetWins = parseInt(ctx.options.target || '2', 10) || 2;
+            mpState.localWins = 0;
+            mpState.peerWins = 0;
+            mpState.coopWins = 0;
+            mpState.coopLosses = 0;
+            mpState.coopTurnIndex = 0;
+            variant = ctx.options.variant === 'classic' ? 'classic' : 'infinite';
+            gameMode = ctx.mode === 'coop' ? 'ai' : '2p';
+            aiDifficulty = 4;
+            diffSlider.value = aiDifficulty;
+            diffVal.textContent = aiDifficulty;
+            syncModeUI();
+            mpStartRound(X);
+        },
+        onMessage(type, payload) {
+            if (type === 'move' && payload && typeof payload.cell === 'number') {
+                if (!gameOver && board[payload.cell] === EMPTY) {
+                    if (mpState.mode === 'coop') mpState.coopTurnIndex++;
+                    makeMove(payload.cell, currentPlayer);
+                }
+            } else if (type === 'ai_move' && payload && typeof payload.cell === 'number') {
+                if (!gameOver && board[payload.cell] === EMPTY && currentPlayer === O) {
+                    makeMove(payload.cell, O);
+                }
+            }
+        },
+        onExit() {
+            gameMode = 'ai';
+            syncModeUI();
+            initBoard();
+        }
+    });
+}
+// Advance coop turn index on local X moves
+const _origMakeMoveTtt = makeMove;
+makeMove = function (i, player) {
+    const wasLocalMpCoop = window.CGMP && CGMP.isActive() && mpState.mode === 'coop' && player === X && mpCanLocalMove();
+    _origMakeMoveTtt(i, player);
+    if (wasLocalMpCoop) {
+        mpState.coopTurnIndex++;
+        mpRefreshHud();
+    }
+};

@@ -182,14 +182,15 @@ function initBoard() {
     renderBoard();
 }
 
-function placeMines(safeRow, safeCol) {
+function placeMines(safeRow, safeCol, rngOverride = null) {
     const config = DIFFICULTIES[difficulty];
     const { rows, cols, mines } = config;
+    const rand = rngOverride || Math.random;
 
     let placed = 0;
     while (placed < mines) {
-        const r = Math.floor(Math.random() * rows);
-        const c = Math.floor(Math.random() * cols);
+        const r = Math.floor(rand() * rows);
+        const c = Math.floor(rand() * cols);
         if (board[r][c].mine) continue;
         if (Math.abs(r - safeRow) <= 1 && Math.abs(c - safeCol) <= 1) continue;
         board[r][c].mine = true;
@@ -456,6 +457,10 @@ function openSummaryModal(won) {
 }
 
 function triggerLose(hitR, hitC) {
+    if (window.CGMP && CGMP.isActive()) {
+        mpMineHandleHit(hitR, hitC);
+        return;
+    }
     gameOver = true;
     board[hitR][hitC].revealed = true;
     clearInterval(timerInterval);
@@ -477,6 +482,12 @@ function triggerWin() {
     gameWon = true;
     clearInterval(timerInterval);
     markWinningCells();
+    if (window.CGMP && CGMP.isActive()) {
+        playSfx('win');
+        spawnConfetti();
+        mpMineHandleWin();
+        return;
+    }
     statusEl.textContent = `Board Cleared in ${elapsedTime}s!`;
     resetBtn.innerHTML = '<i class="fa-solid fa-face-grin-stars"></i> <span>Play Again</span>';
     playSfx('win');
@@ -529,6 +540,12 @@ function handleCellClick(r, c) {
         playSfx('pop');
     }
 
+    if (window.CGMP && CGMP.isActive() && !mpMine.receivingRemote) {
+        if (mpMine.mode === 'coop') CGMP.send('op', { op: 'reveal', r, c });
+        else mpMineBroadcastProgress();
+        mpMineRefreshHud();
+    }
+
     if (checkWin()) {
         triggerWin();
     }
@@ -571,6 +588,11 @@ function chordCell(r, c) {
     if (revealedTotal > 0) {
         clickActions++;
         playSfx('combo', { step: Math.min(9, Math.max(1, Math.floor(revealedTotal / 4))) });
+        if (window.CGMP && CGMP.isActive() && !mpMine.receivingRemote) {
+            if (mpMine.mode === 'coop') CGMP.send('op', { op: 'chord', r, c });
+            else mpMineBroadcastProgress();
+            mpMineRefreshHud();
+        }
         if (checkWin()) {
             triggerWin();
         }
@@ -601,6 +623,9 @@ function handleCellRightClick(r, c) {
     const config = DIFFICULTIES[difficulty];
     mineCounterEl.textContent = config.mines - flagsPlaced;
     updateCellDisplay(r, c, 0, false);
+    if (window.CGMP && CGMP.isActive() && mpMine.mode === 'coop' && !mpMine.receivingRemote) {
+        CGMP.send('op', { op: 'flag', r, c, flagged: data.flagged });
+    }
 }
 
 function revealCell(r, c, originR = r, originC = c) {
@@ -815,3 +840,206 @@ window.addEventListener('resize', () => {
 // --- Init ---
 updateScoreboard();
 initBoard();
+
+// --- Multiplayer Adapter (1v1 Speed Race + Co-op Shared Board) ---
+const mpMine = {
+    mode: '1v1',
+    coopLives: 3,
+    penalties: 0,
+    peerPct: 0,
+    peerDone: false,
+    peerTime: 0,
+    receivingRemote: false
+};
+
+function mpMineCalcPct() {
+    const cfg = DIFFICULTIES[difficulty];
+    const safeTotal = cfg.rows * cfg.cols - cfg.mines;
+    let rev = 0;
+    for (let r = 0; r < cfg.rows; r++) {
+        for (let c = 0; c < cfg.cols; c++) {
+            if (board[r][c].revealed && !board[r][c].mine) rev++;
+        }
+    }
+    return safeTotal > 0 ? Math.min(100, Math.round((rev / safeTotal) * 100)) : 0;
+}
+
+function mpMineBroadcastProgress() {
+    CGMP.send('progress', { pct: mpMineCalcPct(), time: elapsedTime + mpMine.penalties * 5 });
+}
+
+function mpMineRefreshHud() {
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const players = CGMP.getPlayers();
+    const myPct = mpMineCalcPct();
+    if (mpMine.mode === '1v1') {
+        CGMP.setHud({
+            localLabel: players.local.name,
+            localValue: `${myPct}%`,
+            peerLabel: players.peer ? players.peer.name : 'Rival',
+            peerValue: `${mpMine.peerPct}%`,
+            status: `Time ${elapsedTime + mpMine.penalties * 5}s` + (mpMine.penalties ? ` (+${mpMine.penalties * 5}s pen)` : '')
+        });
+    } else {
+        CGMP.setHud({
+            localLabel: 'Cleared',
+            localValue: `${myPct}%`,
+            peerLabel: 'Team Lives',
+            peerValue: '♥'.repeat(Math.max(0, mpMine.coopLives)),
+            status: `Shared ${DIFFICULTIES[difficulty].name} Board`
+        });
+    }
+}
+
+function mpMineHandleHit(hitR, hitC) {
+    const cell = board[hitR][hitC];
+    playSfx('explosion');
+    triggerExplosionShake();
+    if (mpMine.mode === '1v1') {
+        mpMine.penalties++;
+        if (!cell.flagged) {
+            cell.flagged = true;
+            flagsPlaced++;
+            mineCounterEl.textContent = DIFFICULTIES[difficulty].mines - flagsPlaced;
+            updateCellDisplay(hitR, hitC, 0, false);
+        }
+        showToast('Mine hit! Auto-flagged (+5s penalty)', 'fa-bomb');
+        mpMineBroadcastProgress();
+        mpMineRefreshHud();
+    } else {
+        mpMine.coopLives--;
+        if (!cell.flagged) {
+            cell.flagged = true;
+            flagsPlaced++;
+            mineCounterEl.textContent = DIFFICULTIES[difficulty].mines - flagsPlaced;
+            updateCellDisplay(hitR, hitC, 0, false);
+        }
+        if (!mpMine.receivingRemote) CGMP.send('coop_mine', { r: hitR, c: hitC, lives: mpMine.coopLives });
+        mpMineRefreshHud();
+        if (mpMine.coopLives <= 0) {
+            gameOver = true;
+            clearInterval(timerInterval);
+            revealAllMines(hitR, hitC);
+            CGMP.showResult({
+                outcome: 'coop-loss',
+                title: 'All 3 Team Lives Lost!',
+                subtitle: `Cleared ${mpMineCalcPct()}% in ${elapsedTime}s`,
+                stats: [{ label: 'Cleared', value: `${mpMineCalcPct()}%` }, { label: 'Time', value: `${elapsedTime}s` }]
+            });
+        } else {
+            showToast(`Mine hit! ${mpMine.coopLives} team lives left`, 'fa-heart-crack');
+        }
+    }
+}
+
+function mpMineHandleWin() {
+    const players = CGMP.getPlayers();
+    const myTotalTime = elapsedTime + mpMine.penalties * 5;
+    if (mpMine.mode === '1v1') {
+        CGMP.send('won', { time: myTotalTime });
+        CGMP.showResult({
+            outcome: 'win',
+            title: 'You Cleared It First!',
+            subtitle: `${DIFFICULTIES[difficulty].name} Same-Board Race`,
+            stats: [
+                { label: 'Your Time', value: `${myTotalTime}s` },
+                { label: players.peer ? players.peer.name : 'Rival', value: `${mpMine.peerPct}%` }
+            ]
+        });
+    } else {
+        CGMP.send('coop_win', { time: elapsedTime });
+        CGMP.showResult({
+            outcome: 'coop-win',
+            title: 'Team Cleared the Minefield!',
+            subtitle: `${DIFFICULTIES[difficulty].name} Co-op`,
+            stats: [
+                { label: 'Time', value: `${elapsedTime}s` },
+                { label: 'Lives Left', value: `${mpMine.coopLives}/3` }
+            ]
+        });
+    }
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'minesweeper',
+        name: 'Minesweeper',
+        href: 'games/minesweeper.html',
+        modes: [
+            { id: '1v1', label: '1v1 Speed Race', desc: 'Identical seeded minefield — first to clear 100% wins (+5s mine penalty)' },
+            { id: 'coop', label: '1v1 Co-op Sweep', desc: 'Sweep ONE shared board live together with 3 shared team lives' }
+        ],
+        options: [
+            { id: 'diff', label: 'Board Size', choices: [
+                { value: 'beginner', label: '9×9 (10)' },
+                { value: 'intermediate', label: '16×16 (40)' }
+            ], default: 'beginner' }
+        ],
+        onStart(ctx) {
+            mpMine.mode = ctx.mode;
+            mpMine.coopLives = 3;
+            mpMine.penalties = 0;
+            mpMine.peerPct = 0;
+            mpMine.peerDone = false;
+            mpMine.receivingRemote = false;
+            difficulty = ctx.options.diff === 'intermediate' ? 'intermediate' : 'beginner';
+            btnBeginner.classList.toggle('active', difficulty === 'beginner');
+            btnIntermediate.classList.toggle('active', difficulty === 'intermediate');
+            btnExpert.classList.remove('active');
+            initBoard();
+            const cfg = DIFFICULTIES[difficulty];
+            const midR = Math.floor(cfg.rows / 2);
+            const midC = Math.floor(cfg.cols / 2);
+            firstClick = false;
+            placeMines(midR, midC, ctx.rng);
+            revealCell(midR, midC, midR, midC);
+            startTimer();
+            statusEl.textContent = ctx.mode === 'coop' ? 'Co-op sweep in progress!' : '1v1 Race in progress!';
+            mpMineRefreshHud();
+        },
+        onMessage(type, payload) {
+            if (type === 'progress' && payload) {
+                mpMine.peerPct = payload.pct || 0;
+                mpMineRefreshHud();
+            } else if (type === 'won' && payload && !gameWon) {
+                gameOver = true;
+                clearInterval(timerInterval);
+                const players = CGMP.getPlayers();
+                CGMP.showResult({
+                    outcome: 'loss',
+                    title: `${players.peer ? players.peer.name : 'Rival'} Cleared It First!`,
+                    subtitle: `Finished in ${payload.time}s`,
+                    stats: [
+                        { label: 'Your Progress', value: `${mpMineCalcPct()}%` },
+                        { label: 'Winner Time', value: `${payload.time}s` }
+                    ]
+                });
+            } else if (type === 'op' && payload && mpMine.mode === 'coop' && !gameOver && !gameWon) {
+                mpMine.receivingRemote = true;
+                try {
+                    if (payload.op === 'reveal') handleCellClick(payload.r, payload.c);
+                    else if (payload.op === 'chord') chordCell(payload.r, payload.c);
+                    else if (payload.op === 'flag') {
+                        const cell = board[payload.r][payload.c];
+                        if (!cell.revealed && cell.flagged !== Boolean(payload.flagged)) {
+                            cell.flagged = Boolean(payload.flagged);
+                            cell.question = false;
+                            flagsPlaced += cell.flagged ? 1 : -1;
+                            mineCounterEl.textContent = DIFFICULTIES[difficulty].mines - flagsPlaced;
+                            updateCellDisplay(payload.r, payload.c, 0, false);
+                        }
+                    }
+                } finally {
+                    mpMine.receivingRemote = false;
+                    mpMineRefreshHud();
+                }
+            } else if (type === 'coop_mine' && payload && mpMine.mode === 'coop' && !gameOver) {
+                mpMine.receivingRemote = true;
+                try { mpMineHandleHit(payload.r, payload.c); } finally { mpMine.receivingRemote = false; }
+            }
+        },
+        onExit() {
+            initBoard();
+        }
+    });
+}

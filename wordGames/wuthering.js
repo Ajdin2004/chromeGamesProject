@@ -1107,3 +1107,21 @@ fetchResonatorsData();
 
 inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
+
+if (window.AtelierDleMP) {
+    AtelierDleMP.attach({
+        id: 'wuthering', name: 'Wuthering Waves', href: 'wordGames/wuthering.html',
+        inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
+        getPool: () => RESONATORS,
+        getTarget: () => TARGET_RESONATOR,
+        getHistory: () => guessesHistory,
+        getMaxGuesses: () => MAX_GUESSES,
+        startOnlineRound(picked) {
+            setGameMode('endless');
+            resetBoard();
+            TARGET_RESONATOR = picked;
+        },
+        submitName(name) { inputEl.value = name; submitGuess(); },
+        exitOnline() { setGameMode('daily'); }
+    });
+}
