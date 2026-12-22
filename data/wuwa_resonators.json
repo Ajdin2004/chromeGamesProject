@@ -669,5 +669,27 @@
     "gender": "Female",
     "releaseVersion": "3.8",
     "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Resonator_Lily.png/revision/latest?cb=20261107075823"
+  },
+  "Anna": {
+    "name": "Anna",
+    "element": "Fusion",
+    "weapon": "Rectifier",
+    "rarity": "5★",
+    "role": "Sub-DPS",
+    "faction": "New Federation",
+    "gender": "Female",
+    "releaseVersion": "4.0",
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0a/Resonator_Anna.png/revision/latest?cb=20261119035107"
+  },
+  "Lucielle": {
+    "name": "Lucielle",
+    "element": "Spectro",
+    "weapon": "Pistols",
+    "rarity": "5★",
+    "role": "Sub-DPS",
+    "faction": "New Federation",
+    "gender": "Female",
+    "releaseVersion": "4.0",
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/08/Resonator_Lucielle.png/revision/latest?cb=20261119052951"
   }
 }
