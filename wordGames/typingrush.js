@@ -128,6 +128,22 @@ let transitionTimer = null;
 let lastKeyProcess = 0;
 let WORD_TIERS = null;
 
+// ---- Multiplayer State (declared before boot init to avoid TDZ) ----
+const mpTyping = {
+    mode: '1v1',
+    rng: null,
+    localId: 'local',
+    playerIndex: 0,
+    playerCount: 2,
+    roster: [],
+    byId: {},
+    relayTurn: 0,
+    hasBaton: true,
+    coopTarget: 1800,
+    resultShown: false,
+    finishTimer: null
+};
+
 // ---- Offline fallback word bank ----
 const FALLBACK_TIERS = [
     ['the', 'and', 'you', 'for', 'not', 'all', 'can', 'get', 'new', 'now', 'one', 'out', 'say', 'see', 'two', 'way', 'who', 'why', 'cat', 'dog', 'sun', 'red', 'box', 'key', 'top', 'map', 'sky', 'hat', 'cup', 'bug'],
@@ -414,7 +430,7 @@ function wordComplete() {
     const gain = Math.round((base * tierMult * comboMult + timeBonus) * modeMult);
     score += gain;
 
-    if (score > bestScore) {
+    if (!(window.CGMP && CGMP.isActive()) && score > bestScore) {
         bestScore = score;
         try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     }
@@ -446,17 +462,33 @@ function wordComplete() {
     clearTimeout(transitionTimer);
     if (window.CGMP && CGMP.isActive()) {
         const { wpm } = computeLiveMetrics();
+        const me = mpTypingEnsurePlayer(mpTyping.localId);
         if (mpTyping.mode === '1v1') {
+            me.score = score;
+            me.words = wordsCompleted;
+            me.wpm = wpm;
             CGMP.send('progress', { score, words: wordsCompleted, wpm, tier });
             mpTypingRefreshHud();
         } else {
-            // Pass the baton to partner in Co-op Relay
-            mpTyping.hasBaton = false;
+            // Pass the baton round-robin in 2–4P Co-op Relay
+            me.words += 1;
+            me.score += gain;
+            mpTyping.relayTurn++;
+            const nextP = mpTypingGetBatonPlayer();
+            mpTyping.hasBaton = Boolean(nextP && nextP.id === mpTyping.localId);
             const nextW = pickWord();
-            CGMP.send('relay_pass', { score, words: wordsCompleted, tier, wordsInTier, nextWord: nextW });
+            CGMP.send('relay_pass', {
+                score,
+                words: wordsCompleted,
+                tier,
+                wordsInTier,
+                nextWord: nextW,
+                relayTurn: mpTyping.relayTurn,
+                gain
+            });
             currentWord = nextW;
             renderWord();
-            showFeedback('Baton passed! Partner is typing…');
+            showFeedback(mpTyping.hasBaton ? 'Keep typing!' : `Baton passed to ${nextP ? nextP.name : 'teammate'}!`);
             mpTypingRefreshHud();
             lock = false;
             return;
@@ -492,6 +524,7 @@ function onTimeout() {
 
 function skipWord() {
     if (state !== 'playing' || lock) return;
+    if (window.CGMP && CGMP.isActive() && mpTyping.mode === 'coop' && !mpTyping.hasBaton) return;
     mistakeThisWord = true;
     combo = 0;
     renderHUD();
@@ -756,7 +789,7 @@ window.addEventListener('keydown', e => {
 
     if (els.statsModal.classList.contains('active') || els.helpModal.classList.contains('active')) return;
 
-    if (k === 'Enter' && (state === 'idle' || state === 'over')) {
+    if (k === 'Enter' && (state === 'idle' || state === 'over') && !(window.CGMP && CGMP.isActive())) {
         startGame(mode);
         return;
     }
@@ -792,70 +825,172 @@ renderHearts();
 renderHUD();
 ensureWords();
 
-// ---- Multiplayer Adapter (1v1 Speed Race + Co-op Word Relay) ----
-const mpTyping = {
-    mode: '1v1',
-    rng: null,
-    peerScore: 0,
-    peerWords: 0,
-    peerWpm: 0,
-    peerDone: false,
-    hasBaton: true,
-    coopTarget: 2000
-};
+// ---- Multiplayer Adapter (2–4P Speed Race + 2–4P Round-Robin Co-op Word Relay) ----
+function mpTypingGetRoster(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const pl = window.CGMP && typeof CGMP.getPlayers === 'function' ? CGMP.getPlayers() : null;
+    if (pl && Array.isArray(pl.all) && pl.all.length) {
+        return pl.all.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const out = [];
+    if (pl && pl.local) out.push({ id: (ctx && ctx.localId) || 'local', name: pl.local.name || 'You', index: (ctx && typeof ctx.playerIndex === 'number') ? ctx.playerIndex : 0 });
+    if (pl && pl.peer) out.push({ id: 'peer', name: pl.peer.name || 'Rival', index: (ctx && ctx.isHost) ? 1 : 0 });
+    return out.sort((a, b) => a.index - b.index);
+}
+
+function mpTypingEnsurePlayer(id, name) {
+    if (!mpTyping.byId[id]) {
+        mpTyping.byId[id] = { id, name: name || 'Player', score: 0, words: 0, wpm: 0, done: false, left: false };
+    } else if (name) {
+        mpTyping.byId[id].name = name;
+    }
+    return mpTyping.byId[id];
+}
+
+function mpTypingGetBatonPlayer() {
+    if (!mpTyping.roster.length) return null;
+    const idx = mpTyping.relayTurn % Math.max(1, mpTyping.playerCount);
+    return mpTyping.roster.find(p => p.index === idx) || mpTyping.roster[idx % mpTyping.roster.length];
+}
+
+function mpTypingSortedStandings() {
+    return mpTyping.roster
+        .map(p => mpTypingEnsurePlayer(p.id, p.name))
+        .sort((a, b) => {
+            if (a.left !== b.left) return a.left ? 1 : -1;
+            if (b.score !== a.score) return b.score - a.score;
+            return b.wpm - a.wpm;
+        });
+}
 
 function mpTypingRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
-    const players = CGMP.getPlayers();
     const { wpm } = computeLiveMetrics();
+    const me = mpTypingEnsurePlayer(mpTyping.localId);
     if (mpTyping.mode === '1v1') {
-        CGMP.setHud({
-            localLabel: players.local.name,
-            localValue: `${score.toLocaleString()} (${wpm} wpm)`,
-            peerLabel: players.peer ? players.peer.name : 'Rival',
-            peerValue: `${mpTyping.peerScore.toLocaleString()} (${mpTyping.peerWpm} wpm)`,
-            status: `${wordsCompleted} words · Tier ${tier}`
-        });
+        me.score = score;
+        me.words = wordsCompleted;
+        me.wpm = wpm;
+        const ranked = mpTypingSortedStandings();
+        if (typeof CGMP.setStandings === 'function' && mpTyping.playerCount > 2) {
+            CGMP.setStandings(
+                ranked.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    value: p.left ? 'Left' : `${p.score.toLocaleString()} (${p.wpm}wpm)`,
+                    active: p.id === mpTyping.localId && !p.done,
+                    dead: p.left || (p.done && mode === 'sudden')
+                })),
+                `${wordsCompleted} words · Tier ${tier}`
+            );
+        } else {
+            const rival = ranked.find(p => p.id !== mpTyping.localId);
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: `${score.toLocaleString()} (${wpm} wpm)`,
+                peerLabel: rival ? rival.name : 'Rival',
+                peerValue: rival ? `${rival.score.toLocaleString()} (${rival.wpm} wpm)` : '0 (0 wpm)',
+                status: `${wordsCompleted} words · Tier ${tier}`
+            });
+        }
     } else {
-        CGMP.setHud({
-            localLabel: 'Team Score',
-            localValue: `${score.toLocaleString()}/${mpTyping.coopTarget.toLocaleString()}`,
-            peerLabel: 'Baton',
-            peerValue: mpTyping.hasBaton ? 'YOUR TURN' : (players.peer ? players.peer.name : 'Partner'),
-            status: mpTyping.hasBaton ? 'Type the word!' : 'Partner typing…',
-            turn: mpTyping.hasBaton ? 'local' : 'peer'
-        });
+        const batonP = mpTypingGetBatonPlayer();
+        const batonName = batonP ? batonP.name : 'Partner';
+        if (typeof CGMP.setStandings === 'function' && mpTyping.playerCount > 2) {
+            CGMP.setStandings(
+                mpTyping.roster.map(p => {
+                    const entry = mpTypingEnsurePlayer(p.id, p.name);
+                    const hasIt = batonP && p.id === batonP.id;
+                    return {
+                        id: p.id,
+                        name: p.name,
+                        value: hasIt ? 'TYPING' : `${entry.words}w`,
+                        active: Boolean(hasIt)
+                    };
+                }),
+                `Team ${score.toLocaleString()}/${mpTyping.coopTarget.toLocaleString()} · ${mpTyping.hasBaton ? 'YOUR TURN!' : batonName + ' typing…'}`
+            );
+        } else {
+            CGMP.setHud({
+                localLabel: 'Team Score',
+                localValue: `${score.toLocaleString()}/${mpTyping.coopTarget.toLocaleString()}`,
+                peerLabel: 'Baton',
+                peerValue: mpTyping.hasBaton ? 'YOUR TURN' : batonName,
+                status: mpTyping.hasBaton ? 'Type the word!' : `${batonName} typing…`,
+                turn: mpTyping.hasBaton ? 'local' : 'peer'
+            });
+        }
     }
 }
 
-function mpTypingShow1v1Result(wpm) {
-    const players = CGMP.getPlayers();
-    const outcome = score > mpTyping.peerScore ? 'win' : (score < mpTyping.peerScore ? 'loss' : 'draw');
+function mpTypingShowVersusResult() {
+    if (mpTyping.resultShown) return;
+    mpTyping.resultShown = true;
+    clearTimeout(mpTyping.finishTimer);
+    const ranked = mpTypingSortedStandings();
+    const active = ranked.filter(p => !p.left);
+    const topScore = active.length ? active[0].score : score;
+    const winners = active.filter(p => p.score === topScore);
+    const iWon = winners.some(p => p.id === mpTyping.localId);
+    let outcome = 'loss';
+    let title = winners.length === 1 ? `${winners[0].name} Won Typing Rush!` : `${winners.map(w => w.name).join(' & ')} Tied!`;
+    if (iWon && winners.length === 1) { outcome = 'win'; title = 'You Won Typing Rush!'; }
+    else if (iWon) { outcome = 'draw'; title = `Tied for 1st (${topScore.toLocaleString()})!`; }
     CGMP.showResult({
         outcome,
-        title: outcome === 'win' ? 'You Won Typing Rush!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Score!'),
-        subtitle: `Same seeded word stream`,
-        stats: [
-            { label: players.local.name, value: `${score.toLocaleString()} (${wpm} wpm)` },
-            { label: players.peer ? players.peer.name : 'Rival', value: `${mpTyping.peerScore.toLocaleString()} (${mpTyping.peerWpm} wpm)` }
-        ]
+        title,
+        subtitle: `Same seeded word stream · ${mpTyping.playerCount}P`,
+        stats: ranked.map(p => ({
+            label: p.name + (p.id === mpTyping.localId ? ' (You)' : ''),
+            value: p.left ? 'Left' : `${p.score.toLocaleString()} (${p.wpm} wpm)`
+        }))
     });
+}
+
+function mpTypingCheckAllDone() {
+    if (state !== 'over' || mpTyping.mode !== '1v1' || mpTyping.resultShown) return;
+    const active = mpTyping.roster.map(p => mpTypingEnsurePlayer(p.id, p.name)).filter(p => !p.left);
+    if (active.length && active.every(p => p.done)) {
+        mpTypingShowVersusResult();
+    }
 }
 
 function mpTypingFinish(wpm) {
     if (mpTyping.mode === '1v1') {
+        const me = mpTypingEnsurePlayer(mpTyping.localId);
+        me.score = score;
+        me.words = wordsCompleted;
+        me.wpm = wpm;
+        me.done = true;
         CGMP.send('done', { score, words: wordsCompleted, wpm });
-        if (mpTyping.peerDone) mpTypingShow1v1Result(wpm);
-        else {
-            showFeedback('Finished! Waiting for rival…');
-            setTimeout(() => { if (CGMP.isActive() && state === 'over') mpTypingShow1v1Result(wpm); }, 2500);
+        mpTypingRefreshHud();
+        mpTypingCheckAllDone();
+        if (!mpTyping.resultShown) {
+            showFeedback('Finished! Waiting for other players…');
+            if (mode === 'zen') {
+                clearTimeout(mpTyping.finishTimer);
+                mpTyping.finishTimer = setTimeout(() => {
+                    if (CGMP.isActive() && state === 'over') mpTypingShowVersusResult();
+                }, 2500);
+            }
         }
-    } else {
+    } else if (!mpTyping.resultShown) {
+        mpTyping.resultShown = true;
         const won = score >= mpTyping.coopTarget;
         CGMP.showResult({
             outcome: won ? 'coop-win' : 'coop-loss',
             title: won ? 'Relay Target Cleared!' : 'Time Up!',
-            subtitle: `Team cleared ${wordsCompleted} words in 60s`,
+            subtitle: `Team cleared ${wordsCompleted} words in 60s (${mpTyping.playerCount}P)`,
             stats: [
                 { label: 'Team Score', value: score.toLocaleString() },
                 { label: 'Target', value: mpTyping.coopTarget.toLocaleString() }
@@ -869,63 +1004,112 @@ if (window.CGMP) {
         id: 'typingrush',
         name: 'Typing Rush',
         href: 'wordGames/typingrush.html',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Speed Race', desc: 'Identical word stream — race for the highest score & WPM' },
-            { id: 'coop', label: '1v1 Co-op Relay', desc: 'Pass the baton word-by-word on a shared 60s clock' }
+            { id: '1v1', label: '2–4P Speed Race', desc: 'Identical word stream — race for the highest score & WPM' },
+            { id: 'coop', label: '2–4P Co-op Relay', desc: 'Pass the baton round-robin word-by-word on a shared 60s clock' }
         ],
         options: [
-            { id: 'format', label: 'Format (1v1)', choices: [
+            { id: 'format', label: 'Format (Race)', choices: [
                 { value: 'zen', label: '60s Sprint' },
                 { value: 'sudden', label: 'Sudden Death' }
             ], default: 'zen' }
         ],
         onStart(ctx) {
+            clearTimeout(mpTyping.finishTimer);
             mpTyping.mode = ctx.mode;
             mpTyping.rng = CGMP.createRng(ctx.seed);
-            mpTyping.peerScore = 0;
-            mpTyping.peerWords = 0;
-            mpTyping.peerWpm = 0;
-            mpTyping.peerDone = false;
-            mpTyping.hasBaton = ctx.mode === '1v1' ? true : ctx.isHost;
-            mpTyping.coopTarget = 1800;
+            mpTyping.roster = mpTypingGetRoster(ctx);
+            mpTyping.localId = ctx.localId || (ctx.isHost ? 'host' : 'local');
+            mpTyping.playerIndex = typeof ctx.playerIndex === 'number' ? ctx.playerIndex : (ctx.isHost ? 0 : 1);
+            mpTyping.playerCount = ctx.playerCount || mpTyping.roster.length || 2;
+            mpTyping.byId = {};
+            mpTyping.roster.forEach(p => mpTypingEnsurePlayer(p.id, p.name));
+            mpTypingEnsurePlayer(mpTyping.localId, ctx.localPlayer ? ctx.localPlayer.name : 'You');
+            mpTyping.relayTurn = 0;
+            mpTyping.hasBaton = ctx.mode === '1v1' ? true : (mpTyping.playerIndex === 0);
+            mpTyping.coopTarget = 1600 + mpTyping.playerCount * 150;
+            mpTyping.resultShown = false;
 
             const chosenMode = ctx.mode === 'coop' ? 'zen' : (ctx.options.format === 'sudden' ? 'sudden' : 'zen');
             startGame(chosenMode).then(() => {
                 if (ctx.mode === 'coop') {
-                    showFeedback(ctx.isHost ? 'Relay started — YOUR turn to type!' : 'Relay started — partner types first!');
+                    const firstP = mpTypingGetBatonPlayer();
+                    showFeedback(mpTyping.hasBaton ? 'Relay started — YOUR turn to type!' : `Relay started — ${firstP ? firstP.name : 'Host'} types first!`);
                 }
                 mpTypingRefreshHud();
             });
         },
-        onMessage(type, payload) {
+        onMessage(type, payload, ctx, fromPeerId) {
+            const sid = fromPeerId || 'peer';
             if (type === 'progress' && payload) {
-                mpTyping.peerScore = payload.score || 0;
-                mpTyping.peerWords = payload.words || 0;
-                mpTyping.peerWpm = payload.wpm || 0;
+                const p = mpTypingEnsurePlayer(sid);
+                p.score = payload.score || 0;
+                p.words = payload.words || 0;
+                p.wpm = payload.wpm || 0;
                 mpTypingRefreshHud();
             } else if (type === 'done' && payload) {
-                mpTyping.peerScore = payload.score || mpTyping.peerScore;
-                mpTyping.peerWords = payload.words || mpTyping.peerWords;
-                mpTyping.peerWpm = payload.wpm || mpTyping.peerWpm;
-                mpTyping.peerDone = true;
-                if (state === 'over') mpTypingShow1v1Result(computeLiveMetrics().wpm);
+                const p = mpTypingEnsurePlayer(sid);
+                p.score = payload.score || p.score;
+                p.words = payload.words || p.words;
+                p.wpm = payload.wpm || p.wpm;
+                p.done = true;
+                mpTypingRefreshHud();
+                mpTypingCheckAllDone();
             } else if (type === 'relay_pass' && payload && state === 'playing') {
+                const sender = mpTypingEnsurePlayer(sid);
+                sender.words += 1;
+                sender.score += (payload.gain || 0);
                 score = payload.score || score;
                 wordsCompleted = payload.words || wordsCompleted;
                 tier = payload.tier || tier;
                 wordsInTier = payload.wordsInTier || 0;
+                if (typeof payload.relayTurn === 'number') {
+                    mpTyping.relayTurn = payload.relayTurn;
+                } else {
+                    mpTyping.relayTurn++;
+                }
                 currentWord = payload.nextWord || pickWord();
-                mpTyping.hasBaton = true;
+                const batonP = mpTypingGetBatonPlayer();
+                mpTyping.hasBaton = Boolean(batonP && batonP.id === mpTyping.localId);
                 lock = false;
                 renderWord();
                 renderHUD();
                 playSfx('pop');
-                showFeedback('Your turn! Type fast!');
-                focusInput();
+                if (mpTyping.hasBaton) {
+                    showFeedback('Your turn! Type fast!');
+                    focusInput();
+                } else {
+                    showFeedback(`${batonP ? batonP.name : 'Teammate'} is typing…`);
+                }
                 mpTypingRefreshHud();
             }
         },
+        onPeerLeave(ctx) {
+            const nextRoster = mpTypingGetRoster(ctx);
+            const stillHere = new Set(nextRoster.map(p => p.id));
+            Object.keys(mpTyping.byId).forEach(id => {
+                if (!stillHere.has(id)) {
+                    mpTyping.byId[id].left = true;
+                    mpTyping.byId[id].done = true;
+                }
+            });
+            mpTyping.roster = nextRoster;
+            mpTyping.playerCount = (ctx && ctx.playerCount) || nextRoster.length || 1;
+            if (ctx && typeof ctx.playerIndex === 'number') mpTyping.playerIndex = ctx.playerIndex;
+            if (mpTyping.mode === 'coop' && state === 'playing') {
+                const batonP = mpTypingGetBatonPlayer();
+                mpTyping.hasBaton = Boolean(batonP && batonP.id === mpTyping.localId);
+                if (mpTyping.hasBaton) {
+                    showFeedback('Teammate left — your turn to type!');
+                    focusInput();
+                }
+            }
+            mpTypingRefreshHud();
+            mpTypingCheckAllDone();
+        },
         onExit() {
+            clearTimeout(mpTyping.finishTimer);
             resetToMenu();
         }
     });

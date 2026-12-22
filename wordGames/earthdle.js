@@ -157,9 +157,11 @@ function loadStats() {
     } catch (e) {}
 }
 function saveStats() {
+    if (typeof isMpActive === 'function' && isMpActive()) return;
     try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
 }
 function recordGame(won, guessesUsed) {
+    if (typeof isMpActive === 'function' && isMpActive()) return;
     stats.played++;
     if (won) {
         stats.wins++;
@@ -182,6 +184,7 @@ function loadAchievements() {
     } catch (e) { achievements = {}; }
 }
 function saveAchievements() {
+    if (typeof isMpActive === 'function' && isMpActive()) return;
     try { localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements)); } catch (e) {}
 }
 function unlockAchievement(id, name) {
@@ -385,6 +388,147 @@ let endlessStreak = 0;
 let endlessUsedCountries = new Set();
 let shareText = '';
 
+// --- Multiplayer State (CGMP 2-4P) ---
+const mpState = {
+    active: false,
+    ctx: null,
+    mode: 'versus',
+    localId: 'host',
+    playerIndex: 0,
+    players: [],
+    coopTurn: 0,
+    startedAt: 0,
+    matchEnded: false,
+    endTimer: null
+};
+
+function isMpActive() {
+    return mpState.active || Boolean(window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive());
+}
+
+function mpGetLocalId(ctx) {
+    if (ctx && ctx.localId) return ctx.localId;
+    return (ctx && ctx.isHost) ? 'host' : 'guest';
+}
+
+function mpGetPlayers(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, idx) => ({
+            id: p.id || (idx === 0 ? 'host' : `peer-${idx}`),
+            name: p.name || `Player ${idx + 1}`,
+            icon: p.icon || 'fa-gamepad'
+        }));
+    }
+    const localId = mpGetLocalId(ctx);
+    const peerId = localId === 'host' ? 'guest' : 'host';
+    const list = [{
+        id: localId,
+        name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You',
+        icon: (ctx && ctx.localPlayer && ctx.localPlayer.icon) || 'fa-gamepad'
+    }];
+    if (ctx && ctx.peerPlayer) {
+        list.push({
+            id: peerId,
+            name: ctx.peerPlayer.name || 'Friend',
+            icon: ctx.peerPlayer.icon || 'fa-gamepad'
+        });
+    }
+    if (ctx && !ctx.isHost && list.length === 2) list.reverse();
+    return list;
+}
+
+function mpGetActivePlayers() {
+    return mpState.players.filter(p => p.active);
+}
+
+function mpFindPlayer(id) {
+    return mpState.players.find(p => p.id === id) || null;
+}
+
+function mpGetCoopTurnPlayer() {
+    const active = mpGetActivePlayers();
+    if (!active.length) return null;
+    return active[mpState.coopTurn % active.length];
+}
+
+function mpIsMyCoopTurn() {
+    const cur = mpGetCoopTurnPlayer();
+    return Boolean(cur && cur.id === mpState.localId);
+}
+
+function mpSyncCoopTurnUI() {
+    if (!mpState.active || mpState.mode !== 'coop' || gameOver) return;
+    const cur = mpGetCoopTurnPlayer();
+    const myTurn = mpIsMyCoopTurn();
+    inputEl.disabled = !myTurn;
+    btnGuess.disabled = !myTurn;
+    if (myTurn) {
+        toastEl.textContent = `Your turn! Guess ${guessesHistory.length + 1}/${MAX_GUESSES} — click globe or type.`;
+    } else {
+        toastEl.textContent = `Waiting for ${cur ? cur.name : 'teammate'}'s guess (${guessesHistory.length}/${MAX_GUESSES})…`;
+    }
+}
+
+function mpUpdateStandings(statusOverride) {
+    if (!mpState.active || !window.CGMP || !CGMP.isActive()) return;
+    let rows;
+    let status;
+    if (mpState.mode === 'coop') {
+        const cur = mpGetCoopTurnPlayer();
+        rows = mpState.players.map(p => ({
+            id: p.id,
+            name: p.name,
+            value: !p.active ? 'left' : (cur && cur.id === p.id ? 'Active Turn' : 'Waiting'),
+            active: Boolean(cur && cur.id === p.id && !gameOver),
+            dead: !p.active
+        }));
+        const closest = guessesHistory.length ? Math.min(...guessesHistory.map(g => g.dist)) : null;
+        status = statusOverride || `Shared ${guessesHistory.length}/${MAX_GUESSES}${closest != null ? ` · Best ${closest.toLocaleString()}km` : ''}`;
+    } else {
+        const sorted = mpState.players.slice().sort((a, b) => {
+            if (a.active !== b.active) return a.active ? -1 : 1;
+            if (a.solved !== b.solved) return a.solved ? -1 : 1;
+            if (a.solved && b.solved) {
+                if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+                return (a.finishMs || 0) - (b.finishMs || 0);
+            }
+            const da = a.closestKm != null ? a.closestKm : 999999;
+            const db = b.closestKm != null ? b.closestKm : 999999;
+            return da - db;
+        });
+        rows = sorted.map(p => {
+            let val = `${p.attempts}/${MAX_GUESSES}`;
+            if (p.solved) val = `Solved (${p.attempts}/${MAX_GUESSES})`;
+            else if (p.failed) val = `X/${MAX_GUESSES}${p.closestKm != null ? ` · ${p.closestKm.toLocaleString()}km` : ''}`;
+            else if (p.closestKm != null) val = `${p.attempts}/${MAX_GUESSES} · ${p.closestKm.toLocaleString()}km`;
+            return {
+                id: p.id,
+                name: p.name,
+                value: val,
+                active: p.active && !p.solved && !p.failed,
+                dead: !p.active || p.failed
+            };
+        });
+        const me = mpFindPlayer(mpState.localId);
+        status = statusOverride || (me && (me.solved || me.failed) ? 'Waiting for others…' : `Globe Race · ${guessesHistory.length}/${MAX_GUESSES}`);
+    }
+
+    if (typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(rows, status);
+    } else if (typeof CGMP.setHud === 'function') {
+        const meRow = rows.find(r => r.id === mpState.localId) || rows[0];
+        const peerRow = rows.find(r => r.id !== mpState.localId) || rows[1];
+        CGMP.setHud({
+            localLabel: meRow ? meRow.name : 'You',
+            localValue: meRow ? meRow.value : '',
+            peerLabel: peerRow ? peerRow.name : 'Peer',
+            peerValue: peerRow ? peerRow.value : '',
+            status,
+            turn: mpState.mode === 'coop' ? (mpIsMyCoopTurn() ? 'local' : 'peer') : undefined
+        });
+    }
+}
+
 // --- DOM ---
 const inputEl = document.getElementById('country-input');
 const btnGuess = document.getElementById('btn-guess');
@@ -539,6 +683,11 @@ function handlePolygonHover(d) {
 
 function handlePolygonClick(d, event) {
     if (!d || gameOver || !TARGET_COUNTRY) return;
+    if (mpState.active && mpState.mode === 'coop' && !mpIsMyCoopTurn()) {
+        const cur = mpGetCoopTurnPlayer();
+        toastEl.textContent = `Wait for ${cur ? cur.name : 'teammate'}'s turn!`;
+        return;
+    }
     let dragDist = globeLastDragDist;
     if (globePointerDown && event && typeof event.clientX === 'number') {
         dragDist = Math.max(
@@ -867,10 +1016,10 @@ function handleAutocomplete() {
 }
 
 // --- Hints ---
-function useHint() {
+function useHint(fromRemote = false) {
     if (gameOver || !TARGET_COUNTRY) return;
     if (hintsUsed >= 2) {
-        toastEl.textContent = "No hints remaining!";
+        if (!fromRemote) toastEl.textContent = "No hints remaining!";
         return;
     }
     initAudio();
@@ -885,7 +1034,10 @@ function useHint() {
         const firstLetter = TARGET_COUNTRY.name[0];
         hintDisplayEl.textContent = `💡 Hint 2: The country starts with "${firstLetter}"`;
     }
-    if (currentMode === 'daily') saveProgress(false);
+    if (mpState.active && mpState.mode === 'coop' && !fromRemote) {
+        CGMP.send('coop_hint', { fromId: mpState.localId, hintsUsed });
+    }
+    if (!isMpActive() && currentMode === 'daily') saveProgress(false);
 }
 
 // --- Share ---
@@ -1038,6 +1190,10 @@ function startEndlessRound() {
 }
 
 function switchMode(mode) {
+    if (mpState.active) {
+        toastEl.textContent = 'Leave multiplayer match to switch solo modes.';
+        return;
+    }
     if (mode === currentMode) return;
     currentMode = mode;
     
@@ -1067,6 +1223,10 @@ function switchMode(mode) {
 }
 
 function switchDifficulty(diff) {
+    if (mpState.active) {
+        toastEl.textContent = 'Difficulty is locked during multiplayer matches.';
+        return;
+    }
     if (diff === currentDifficulty) return;
     currentDifficulty = diff;
     
@@ -1083,8 +1243,13 @@ function switchDifficulty(diff) {
     }
 }
 
-function handleGuess(countryObj = null) {
+function handleGuess(countryObj = null, fromRemote = false) {
     if (gameOver || !TARGET_COUNTRY) return;
+    if (mpState.active && mpState.mode === 'coop' && !fromRemote && !mpIsMyCoopTurn()) {
+        const cur = mpGetCoopTurnPlayer();
+        toastEl.textContent = `Wait for ${cur ? cur.name : 'teammate'}'s turn!`;
+        return;
+    }
     initAudio();
 
     let guessedCountry = null;
@@ -1096,12 +1261,20 @@ function handleGuess(countryObj = null) {
     }
 
     if (!guessedCountry) {
-        toastEl.textContent = "Unknown Country!";
+        if (!fromRemote) toastEl.textContent = "Unknown Country!";
         return;
     }
     if (guessesHistory.some(g => g.name === guessedCountry.name)) {
-        toastEl.textContent = `Already guessed ${guessedCountry.name}!`;
+        if (!fromRemote) toastEl.textContent = `Already guessed ${guessedCountry.name}!`;
         return;
+    }
+
+    if (mpState.active && mpState.mode === 'coop' && !fromRemote) {
+        CGMP.send('coop_guess', {
+            fromId: mpState.localId,
+            countryName: guessedCountry.name,
+            turn: mpState.coopTurn
+        });
     }
 
     const dist = calculateDistanceKM(guessedCountry.lat, guessedCountry.lon, TARGET_COUNTRY.lat, TARGET_COUNTRY.lon);
@@ -1118,6 +1291,99 @@ function handleGuess(countryObj = null) {
         inputEl.value = '';
     }
     suggestionsEl.style.display = 'none';
+
+    if (mpState.active) {
+        if (mpState.mode === 'coop') {
+            mpState.coopTurn++;
+            if (isCorrect) {
+                gameOver = true;
+                Sound.win();
+                toastEl.textContent = `Team solved it! ${TARGET_COUNTRY.name}!`;
+                inputEl.disabled = true;
+                btnGuess.disabled = true;
+                updateAllGuessesOnGlobe();
+                updateHoverPill(hoveredFeature);
+                launchConfetti();
+                if (worldGlobe) {
+                    worldGlobe.controls().autoRotate = true;
+                    worldGlobe.controls().autoRotateSpeed = 1.5;
+                    worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
+                }
+                btnFacts.style.display = 'block';
+                mpUpdateStandings('Solved!');
+                mpFinishCoop(true);
+            } else if (guessesHistory.length >= MAX_GUESSES) {
+                gameOver = true;
+                Sound.lose();
+                toastEl.textContent = `Out of guesses! Country was: ${TARGET_COUNTRY.name}`;
+                updateAllGuessesOnGlobe();
+                updateHoverPill(hoveredFeature);
+                if (worldGlobe) worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
+                inputEl.disabled = true;
+                btnGuess.disabled = true;
+                btnFacts.style.display = 'block';
+                mpUpdateStandings('Out of guesses');
+                mpFinishCoop(false);
+            } else {
+                mpSyncCoopTurnUI();
+                mpUpdateStandings();
+            }
+            return;
+        }
+
+        // Versus mode
+        const attempts = guessesHistory.length;
+        const closestKm = Math.min(...guessesHistory.map(g => g.dist));
+        const solved = isCorrect;
+        const failed = !isCorrect && attempts >= MAX_GUESSES;
+        const finishMs = (solved || failed) ? Math.max(1, Date.now() - mpState.startedAt) : null;
+        const me = mpFindPlayer(mpState.localId);
+        if (me) {
+            me.attempts = attempts;
+            me.closestKm = closestKm;
+            me.solved = solved;
+            me.failed = failed;
+            me.finishMs = finishMs;
+        }
+        CGMP.send('progress', {
+            fromId: mpState.localId,
+            attempts,
+            closestKm,
+            solved,
+            failed,
+            finishMs
+        });
+
+        if (solved) {
+            gameOver = true;
+            Sound.win();
+            toastEl.textContent = `Solved ${TARGET_COUNTRY.name} in ${attempts}/${MAX_GUESSES}! Waiting for others…`;
+            inputEl.disabled = true;
+            btnGuess.disabled = true;
+            updateAllGuessesOnGlobe();
+            updateHoverPill(hoveredFeature);
+            launchConfetti();
+            if (worldGlobe) {
+                worldGlobe.controls().autoRotate = true;
+                worldGlobe.controls().autoRotateSpeed = 1.5;
+                worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
+            }
+            btnFacts.style.display = 'block';
+        } else if (failed) {
+            gameOver = true;
+            Sound.lose();
+            toastEl.textContent = `Out of guesses (${TARGET_COUNTRY.name})! Waiting for others…`;
+            updateAllGuessesOnGlobe();
+            updateHoverPill(hoveredFeature);
+            if (worldGlobe) worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
+            inputEl.disabled = true;
+            btnGuess.disabled = true;
+            btnFacts.style.display = 'block';
+        }
+        mpUpdateStandings();
+        if (solved || failed) mpCheckVersusEnd(true);
+        return;
+    }
 
     if (isCorrect) {
         gameOver = true;
@@ -1208,7 +1474,7 @@ function renderRowUI(guess) {
 
 // --- Save / Restore ---
 function restoreProgress() {
-    if (currentMode !== 'daily') return;
+    if (isMpActive() || currentMode !== 'daily') return;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(`earthdle_3d_save_${TODAY_DATE_STR}`)); } catch (e) {}
     if (!saved) return;
@@ -1235,7 +1501,7 @@ function restoreProgress() {
 }
 
 function saveProgress(passed) {
-    if (currentMode !== 'daily') return;
+    if (isMpActive() || currentMode !== 'daily') return;
     try {
         localStorage.setItem(`earthdle_3d_save_${TODAY_DATE_STR}`, JSON.stringify({
             date: TODAY_DATE_STR,
@@ -1317,7 +1583,7 @@ function setupDynamicResize() {
 btnHelp.addEventListener('click', () => helpModal.classList.add('active'));
 btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('active'));
 
-btnHint.addEventListener('click', useHint);
+btnHint.addEventListener('click', () => useHint(false));
 
 btnStats.addEventListener('click', () => {
     updateStatsModal();
@@ -1397,6 +1663,7 @@ function updateCountdown() {
 // Detect the local date rollover and reset the daily game instantly at midnight,
 // even while the tab is left open (no reload needed).
 function checkMidnightReset() {
+    if (isMpActive()) return;
     const todayStr = getLocalDateStr();
     if (todayStr === TODAY_DATE_STR) return;
     TODAY_DATE_STR = todayStr;
@@ -1413,6 +1680,237 @@ setInterval(() => {
     updateCountdown();
 }, 1000);
 updateCountdown();
+
+// --- Multiplayer (CGMP 2-4P) ---
+function mpFinishCoop(won) {
+    if (!mpState.active || mpState.matchEnded) return;
+    if (mpState.endTimer) clearTimeout(mpState.endTimer);
+    mpState.endTimer = setTimeout(() => {
+        if (!mpState.active || mpState.matchEnded) return;
+        mpState.matchEnded = true;
+        const closest = guessesHistory.length ? Math.min(...guessesHistory.map(g => g.dist)) : null;
+        CGMP.showResult({
+            outcome: won ? 'coop-win' : 'coop-loss',
+            title: won ? 'Globe Conquered!' : 'Out of Guesses',
+            subtitle: won
+                ? `Your team found ${TARGET_COUNTRY.name} in ${guessesHistory.length}/${MAX_GUESSES} shared guesses!`
+                : `The mystery country was ${TARGET_COUNTRY.name}.`,
+            stats: [
+                { label: 'Target', value: TARGET_COUNTRY.name },
+                { label: 'Guesses Used', value: `${guessesHistory.length} / ${MAX_GUESSES}` },
+                { label: 'Closest Pin', value: closest != null ? `${closest.toLocaleString()} km` : '—' },
+                { label: 'Team Size', value: `${mpState.players.length} players` }
+            ]
+        });
+    }, 950);
+}
+
+function mpCheckVersusEnd(delayForReveal) {
+    if (!mpState.active || mpState.mode !== 'versus' || mpState.matchEnded) return;
+    const active = mpGetActivePlayers();
+    if (!active.length || !active.every(p => p.solved || p.failed)) return;
+
+    const finalize = () => {
+        if (!mpState.active || mpState.matchEnded) return;
+        mpState.matchEnded = true;
+        const solvers = active.filter(p => p.solved);
+        let winners = [];
+        if (solvers.length) {
+            solvers.sort((a, b) => {
+                if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+                return (a.finishMs || 0) - (b.finishMs || 0);
+            });
+            const best = solvers[0];
+            winners = solvers.filter(p =>
+                p.attempts === best.attempts &&
+                Math.abs((p.finishMs || 0) - (best.finishMs || 0)) <= 400
+            );
+        } else {
+            const ranked = active.slice().sort((a, b) => {
+                const da = a.closestKm != null ? a.closestKm : 999999;
+                const db = b.closestKm != null ? b.closestKm : 999999;
+                return da - db;
+            });
+            const bestDist = ranked[0].closestKm;
+            winners = ranked.filter(p => p.closestKm === bestDist);
+        }
+
+        const me = mpFindPlayer(mpState.localId);
+        const isWin = me && winners.some(w => w.id === me.id);
+        const outcome = isWin ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+        const title = outcome === 'win'
+            ? 'Globe Race Winner!'
+            : outcome === 'draw'
+                ? 'Dead Heat Draw!'
+                : `${winners[0] ? winners[0].name : 'Opponent'} Wins!`;
+        const stats = mpState.players.slice().sort((a, b) => {
+            if (a.solved !== b.solved) return a.solved ? -1 : 1;
+            if (a.solved && b.solved) return a.attempts - b.attempts || ((a.finishMs || 0) - (b.finishMs || 0));
+            return (a.closestKm ?? 999999) - (b.closestKm ?? 999999);
+        }).map(p => ({
+            label: p.name + (p.active ? '' : ' (left)'),
+            value: p.solved
+                ? `Solved in ${p.attempts}/6 (${((p.finishMs || 0) / 1000).toFixed(1)}s)`
+                : `Missed (${p.closestKm != null ? p.closestKm.toLocaleString() + ' km' : '—'})`
+        }));
+        CGMP.showResult({
+            outcome,
+            title,
+            subtitle: `Mystery Country: ${TARGET_COUNTRY ? TARGET_COUNTRY.name : 'Unknown'}`,
+            stats
+        });
+    };
+
+    if (mpState.endTimer) {
+        clearTimeout(mpState.endTimer);
+        mpState.endTimer = null;
+    }
+    if (delayForReveal) {
+        mpState.endTimer = setTimeout(finalize, 950);
+    } else {
+        finalize();
+    }
+}
+
+function mpStartMatch(ctx) {
+    if (mpState.endTimer) {
+        clearTimeout(mpState.endTimer);
+        mpState.endTimer = null;
+    }
+    const rawPlayers = mpGetPlayers(ctx);
+    const localId = mpGetLocalId(ctx);
+    const pIdx = (ctx && typeof ctx.playerIndex === 'number' && ctx.playerIndex >= 0)
+        ? ctx.playerIndex
+        : Math.max(0, rawPlayers.findIndex(p => p.id === localId));
+
+    mpState.active = true;
+    mpState.ctx = ctx;
+    mpState.mode = (ctx && ctx.mode) || 'versus';
+    mpState.localId = localId;
+    mpState.playerIndex = pIdx;
+    mpState.coopTurn = 0;
+    mpState.startedAt = Date.now();
+    mpState.matchEnded = false;
+    mpState.players = rawPlayers.map(p => ({
+        id: p.id,
+        name: p.name,
+        active: true,
+        attempts: 0,
+        closestKm: null,
+        solved: false,
+        failed: false,
+        finishMs: null
+    }));
+
+    currentDifficulty = 'normal';
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === 'normal'));
+    endlessScoreEl.style.display = 'none';
+    difficultySelectorEl.style.display = 'none';
+    dailyCountdownEl.style.display = 'none';
+    gameTitle.textContent = mpState.mode === 'coop' ? 'Co-op 3D Earthdle' : 'Earthdle Globe Race';
+
+    const rng = (ctx && ctx.rng) || (window.CGMP ? CGMP.createRng((ctx && ctx.seed) || 'earthdle') : Math.random);
+    const idx = Math.floor(rng() * COUNTRIES.length);
+    TARGET_COUNTRY = COUNTRIES[idx];
+
+    resetGameState();
+    if (mpState.mode === 'coop') {
+        mpSyncCoopTurnUI();
+    } else {
+        toastEl.textContent = 'Globe Race started! Find the mystery country in 6 guesses.';
+    }
+    mpUpdateStandings();
+}
+
+if (window.CGMP && typeof CGMP.register === 'function') {
+    CGMP.register({
+        id: 'earthdle',
+        name: 'Earthdle',
+        href: 'wordGames/earthdle.html',
+        mountTarget: '.header-actions',
+        maxPlayers: 4,
+        modes: [
+            { id: 'versus', label: '2-4P 3D Globe Race', desc: 'Same mystery country for everyone. Fewest guesses (or closest km) wins!' },
+            { id: 'coop', label: '2-4P Co-op Shared Globe', desc: 'Take turns pinpointing the mystery country together within 6 guesses.' }
+        ],
+        isAssetsReady: () => Array.isArray(COUNTRIES) && COUNTRIES.length > 0,
+        onStart: (ctx) => mpStartMatch(ctx),
+        onMessage: (type, payload, ctx, fromPeerId) => {
+            if (!mpState.active || !payload) return;
+            const senderId = fromPeerId || payload.fromId || (mpState.localId === 'host' ? 'guest' : 'host');
+            if (type === 'progress' && mpState.mode === 'versus') {
+                const p = mpFindPlayer(senderId);
+                if (p) {
+                    p.attempts = Number(payload.attempts) || 0;
+                    p.closestKm = payload.closestKm != null ? Number(payload.closestKm) : p.closestKm;
+                    p.solved = Boolean(payload.solved);
+                    p.failed = Boolean(payload.failed);
+                    p.finishMs = payload.finishMs != null ? Number(payload.finishMs) : p.finishMs;
+                }
+                mpUpdateStandings();
+                mpCheckVersusEnd(false);
+            } else if (type === 'coop_guess' && mpState.mode === 'coop') {
+                const country = COUNTRIES.find(c => c.name === payload.countryName);
+                if (country) handleGuess(country, true);
+            } else if (type === 'coop_hint' && mpState.mode === 'coop') {
+                if (hintsUsed < Number(payload.hintsUsed || hintsUsed + 1)) {
+                    useHint(true);
+                }
+            }
+        },
+        onPeerLeave: (ctx) => {
+            if (!mpState.active) return;
+            const remaining = new Set(mpGetPlayers(ctx).map(p => p.id));
+            mpState.players.forEach(p => {
+                if (p.id !== mpState.localId && !remaining.has(p.id)) p.active = false;
+            });
+            mpUpdateStandings('A player disconnected');
+            const active = mpGetActivePlayers();
+            if (active.length <= 1 && !mpState.matchEnded) {
+                mpState.matchEnded = true;
+                if (mpState.endTimer) { clearTimeout(mpState.endTimer); mpState.endTimer = null; }
+                CGMP.showResult({
+                    outcome: mpState.mode === 'coop' ? 'coop-loss' : 'win',
+                    title: mpState.mode === 'coop' ? 'Teammate Disconnected' : 'Victory by Forfeit',
+                    subtitle: `Target country: ${TARGET_COUNTRY ? TARGET_COUNTRY.name : '—'}`,
+                    stats: mpState.players.map(p => ({
+                        label: p.name,
+                        value: p.solved ? `Solved (${p.attempts}/6)` : `${p.attempts}/6`
+                    }))
+                });
+                return;
+            }
+            if (mpState.mode === 'versus') mpCheckVersusEnd(false);
+            else mpSyncCoopTurnUI();
+        },
+        onExit: () => {
+            if (mpState.endTimer) {
+                clearTimeout(mpState.endTimer);
+                mpState.endTimer = null;
+            }
+            mpState.active = false;
+            mpState.ctx = null;
+            mpState.matchEnded = false;
+            if (currentMode === 'daily') {
+                gameTitle.textContent = 'Daily Earthdle';
+                dailyCountdownEl.style.display = 'flex';
+                endlessScoreEl.style.display = 'none';
+                difficultySelectorEl.style.display = 'none';
+                resetGameState();
+                if (COUNTRIES.length) {
+                    setupDailyTarget();
+                    restoreProgress();
+                }
+            } else {
+                gameTitle.textContent = 'Endless Earthdle';
+                dailyCountdownEl.style.display = 'none';
+                endlessScoreEl.style.display = 'flex';
+                difficultySelectorEl.style.display = 'flex';
+                if (COUNTRIES.length) startEndlessRound();
+            }
+        }
+    });
+}
 
 // --- Init ---
 loadSettings();

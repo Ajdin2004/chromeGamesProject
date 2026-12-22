@@ -57,7 +57,33 @@ const Sound = {
 };
 
 function syncHubBestScore(val) {
+    if (isMpActive()) return;
     try { localStorage.setItem(STORAGE_HUB_BEST, String(Math.max(0, Number(val) || 0))); } catch (e) { /* ignore */ }
+}
+
+// ---------------- Multiplayer State (declared before boot/init to avoid TDZ) ----------------
+const mpState = {
+    active: false,
+    mode: 'versus',
+    ctx: null,
+    rng: null,
+    localId: 'host',
+    players: {},
+    playerOrder: [],
+    stageCache: {},
+    stagePromises: {},
+    waitingStageIdx: -1,
+    coopMaxLives: 5,
+    finished: false,
+    nextTimer: null
+};
+
+function isMpActive() {
+    return Boolean(mpState.active || (window.CGMP && typeof window.CGMP.isActive === 'function' && window.CGMP.isActive()));
+}
+
+function getMaxLives() {
+    return (mpState.active && mpState.mode === 'coop') ? mpState.coopMaxLives : MAX_LIVES;
 }
 
 // ---------------- State ----------------
@@ -151,6 +177,7 @@ function loadStats() {
 }
 
 function saveStats() {
+    if (isMpActive()) return;
     try { localStorage.setItem(STORAGE_STATS, JSON.stringify(stats)); } catch (e) { /* ignore */ }
     syncHubBestScore(stats.bestScore);
 }
@@ -198,8 +225,8 @@ async function ensureToken() {
     }
 }
 
-async function fetchQuestions(stage) {
-    const amount = stage.required + 3;
+async function fetchQuestions(stage, extraCount = 0) {
+    const amount = Math.max(stage.required + 3, extraCount || 0);
     let url = `${API_BASE}/api.php?amount=${amount}&category=${stage.id}&difficulty=${stage.difficulty}&type=multiple`;
     if (sessionToken) url += `&token=${encodeURIComponent(sessionToken)}`;
 
@@ -233,6 +260,95 @@ async function fetchQuestions(stage) {
     }));
 }
 
+// Curated fallback trivia bank per stage (prevents OpenTDB rate-limit/offline stalls in MP)
+const FALLBACK_STAGE_QUESTIONS = [
+    // Stage 0: General Knowledge (easy)
+    [
+        { question: 'What is the largest planet in our Solar System?', correct: 'Jupiter', incorrect: ['Saturn', 'Neptune', 'Earth'] },
+        { question: 'How many continents are there on Earth?', correct: '7', incorrect: ['5', '6', '8'] },
+        { question: 'Which chemical element has the symbol O?', correct: 'Oxygen', incorrect: ['Gold', 'Osmium', 'Oganesson'] },
+        { question: 'What is the capital city of France?', correct: 'Paris', incorrect: ['Lyon', 'Marseille', 'Brussels'] },
+        { question: 'Which ocean is the largest by surface area?', correct: 'Pacific Ocean', incorrect: ['Atlantic Ocean', 'Indian Ocean', 'Arctic Ocean'] },
+        { question: 'How many days are in a standard leap year?', correct: '366', incorrect: ['364', '365', '367'] },
+        { question: 'Which instrument has 88 keys on a standard full-size model?', correct: 'Piano', incorrect: ['Accordion', 'Harpsichord', 'Organ'] }
+    ],
+    // Stage 1: Video Games (easy)
+    [
+        { question: 'Which Italian plumber is Nintendo’s iconic mascot?', correct: 'Mario', incorrect: ['Sonic', 'Link', 'Kirby'] },
+        { question: 'In Minecraft, what material is needed to craft a Nether Portal frame?', correct: 'Obsidian', incorrect: ['Bedrock', 'Diamond', 'Cobblestone'] },
+        { question: 'What is the name of the protagonist in The Legend of Zelda series?', correct: 'Link', incorrect: ['Zelda', 'Ganon', 'Epona'] },
+        { question: 'Which battle royale game features the Storm and Battle Bus?', correct: 'Fortnite', incorrect: ['Apex Legends', 'PUBG', 'Overwatch'] },
+        { question: 'Which Sega mascot is a blue hedgehog?', correct: 'Sonic', incorrect: ['Tails', 'Knuckles', 'Shadow'] },
+        { question: 'What color is the ghost Blinky in Pac-Man?', correct: 'Red', incorrect: ['Pink', 'Cyan', 'Orange'] },
+        { question: 'Which studio developed Portal and Half-Life?', correct: 'Valve', incorrect: ['Bethesda', 'Ubisoft', 'Capcom'] }
+    ],
+    // Stage 2: Film (medium)
+    [
+        { question: 'Who directed the 1993 sci-fi classic Jurassic Park?', correct: 'Steven Spielberg', incorrect: ['James Cameron', 'Ridley Scott', 'George Lucas'] },
+        { question: 'Which 2019 South Korean film became the first non-English language Best Picture Oscar winner?', correct: 'Parasite', incorrect: ['Oldboy', 'Minari', 'Train to Busan'] },
+        { question: 'In The Matrix, which color pill does Neo swallow?', correct: 'Red', incorrect: ['Blue', 'Green', 'Gold'] },
+        { question: 'Who composed the iconic film scores for Star Wars and Indiana Jones?', correct: 'John Williams', incorrect: ['Hans Zimmer', 'Ennio Morricone', 'Howard Shore'] },
+        { question: 'Which animated Studio Ghibli film features the spirit No-Face?', correct: 'Spirited Away', incorrect: ['My Neighbor Totoro', 'Princess Mononoke', 'Howl’s Moving Castle'] },
+        { question: 'What is the name of the fictional African nation in Black Panther?', correct: 'Wakanda', incorrect: ['Genosha', 'Sokovia', 'Latveria'] },
+        { question: 'Who directed Inception and Interstellar?', correct: 'Christopher Nolan', incorrect: ['Denis Villeneuve', 'David Fincher', 'Martin Scorsese'] }
+    ],
+    // Stage 3: Science & Nature (medium)
+    [
+        { question: 'What is the powerhouse organelle of a eukaryotic cell?', correct: 'Mitochondria', incorrect: ['Ribosome', 'Golgi apparatus', 'Lysosome'] },
+        { question: 'Which gas makes up roughly 78% of Earth’s atmosphere?', correct: 'Nitrogen', incorrect: ['Oxygen', 'Argon', 'Carbon Dioxide'] },
+        { question: 'What is the hardest naturally occurring mineral on the Mohs scale?', correct: 'Diamond', incorrect: ['Quartz', 'Topaz', 'Corundum'] },
+        { question: 'Which planet in our Solar System rotates on its side at roughly 98 degrees?', correct: 'Uranus', incorrect: ['Venus', 'Mars', 'Mercury'] },
+        { question: 'What is the SI unit of electrical resistance?', correct: 'Ohm', incorrect: ['Watt', 'Volt', 'Ampere'] },
+        { question: 'How many bones are in an adult human body?', correct: '206', incorrect: ['186', '216', '256'] },
+        { question: 'What is the chemical symbol for Tungsten?', correct: 'W', incorrect: ['Tu', 'Tg', 'Tn'] }
+    ],
+    // Stage 4: Computers (hard)
+    [
+        { question: 'What is the worst-case time complexity of binary search on a sorted array of size n?', correct: 'O(log n)', incorrect: ['O(1)', 'O(n)', 'O(n log n)'] },
+        { question: 'Which port number is the default for HTTPS traffic?', correct: '443', incorrect: ['80', '22', '8080'] },
+        { question: 'Who is credited with writing the first algorithm intended for Charles Babbage’s Analytical Engine?', correct: 'Ada Lovelace', incorrect: ['Grace Hopper', 'Alan Turing', 'Margaret Hamilton'] },
+        { question: 'In TCP/IP networking, what does DNS stand for?', correct: 'Domain Name System', incorrect: ['Dynamic Network Service', 'Data Node Standard', 'Distributed Name Socket'] },
+        { question: 'Which data structure strictly follows Last-In, First-Out (LIFO) ordering?', correct: 'Stack', incorrect: ['Queue', 'Heap', 'Linked List'] },
+        { question: 'What hexadecimal value equals decimal 255?', correct: 'FF', incorrect: ['FE', 'F0', '100'] },
+        { question: 'Which Unix command changes file access permissions?', correct: 'chmod', incorrect: ['chown', 'grep', 'lsmod'] },
+        { question: 'Which sorting algorithm has guaranteed O(n log n) worst-case time complexity?', correct: 'Merge Sort', incorrect: ['Quick Sort', 'Bubble Sort', 'Insertion Sort'] }
+    ],
+    // Stage 5: Geography (medium)
+    [
+        { question: 'Which river flows through Cairo, Egypt?', correct: 'Nile', incorrect: ['Tigris', 'Congo', 'Zambezi'] },
+        { question: 'What is the capital city of Australia?', correct: 'Canberra', incorrect: ['Sydney', 'Melbourne', 'Brisbane'] },
+        { question: 'Which mountain range separates Europe from Asia?', correct: 'Ural Mountains', incorrect: ['Alps', 'Carpathians', 'Pyrenees'] },
+        { question: 'Which country has the longest coastline in the world?', correct: 'Canada', incorrect: ['Russia', 'Indonesia', 'Australia'] },
+        { question: 'Lake Baikal, the world’s deepest freshwater lake, is located in which country?', correct: 'Russia', incorrect: ['Mongolia', 'Kazakhstan', 'China'] },
+        { question: 'Which desert covers much of northern China and southern Mongolia?', correct: 'Gobi Desert', incorrect: ['Atacama Desert', 'Kalahari Desert', 'Sahara Desert'] },
+        { question: 'What is the smallest independent country in the world by land area?', correct: 'Vatican City', incorrect: ['Monaco', 'San Marino', 'Liechtenstein'] },
+        { question: 'Which strait separates Spain from Morocco?', correct: 'Strait of Gibraltar', incorrect: ['Strait of Hormuz', 'Bering Strait', 'Strait of Malacca'] }
+    ],
+    // Stage 6: Mythology (hard)
+    [
+        { question: 'In Norse mythology, what is the name of Odin’s eight-legged horse?', correct: 'Sleipnir', incorrect: ['Fenrir', 'Jormungandr', 'Huginn'] },
+        { question: 'Which Greek hero solved the riddle of the Sphinx?', correct: 'Oedipus', incorrect: ['Perseus', 'Theseus', 'Odysseus'] },
+        { question: 'In Egyptian mythology, who is the jackal-headed god of embalming and the dead?', correct: 'Anubis', incorrect: ['Horus', 'Osiris', 'Thoth'] },
+        { question: 'What is the name of the blacksmith god of fire and the forge in Greek mythology?', correct: 'Hephaestus', incorrect: ['Ares', 'Hermes', 'Dionysus'] },
+        { question: 'In Norse myth, what bridge connects Midgard to Asgard?', correct: 'Bifrost', incorrect: ['Yggdrasil', 'Valhalla', 'Gjallarhorn'] },
+        { question: 'Who was the Roman counterpart of the Greek goddess Athena?', correct: 'Minerva', incorrect: ['Juno', 'Diana', 'Venus'] },
+        { question: 'In Greek mythology, which river of the Underworld caused forgetfulness when drunk?', correct: 'Lethe', incorrect: ['Styx', 'Acheron', 'Phlegethon'] },
+        { question: 'Which Aztec feathered serpent deity was associated with wind and learning?', correct: 'Quetzalcoatl', incorrect: ['Tezcatlipoca', 'Huitzilopochtli', 'Tlaloc'] }
+    ],
+    // Stage 7: History (hard)
+    [
+        { question: 'In what year did the Western Roman Empire traditionally fall?', correct: '476 AD', incorrect: ['410 AD', '395 AD', '527 AD'] },
+        { question: 'Which treaty ended World War I between Germany and the Allied Powers in 1919?', correct: 'Treaty of Versailles', incorrect: ['Treaty of Westphalia', 'Treaty of Tordesillas', 'Treaty of Utrecht'] },
+        { question: 'Who was the first Emperor of a unified China?', correct: 'Qin Shi Huang', incorrect: ['Kublai Khan', 'Emperor Wu of Han', 'Sun Yat-sen'] },
+        { question: 'Which ancient library was famously located in Ptolemaic Egypt?', correct: 'Library of Alexandria', incorrect: ['Library of Pergamum', 'Library of Celsus', 'House of Wisdom'] },
+        { question: 'The Magna Carta was sealed by King John of England in which year?', correct: '1215', incorrect: ['1066', '1348', '1492'] },
+        { question: 'Which empire was ruled by Mansa Musa in the 14th century?', correct: 'Mali Empire', incorrect: ['Songhai Empire', 'Ottoman Empire', 'Inca Empire'] },
+        { question: 'Which battle in 1815 marked Napoleon Bonaparte’s final defeat?', correct: 'Battle of Waterloo', incorrect: ['Battle of Austerlitz', 'Battle of Trafalgar', 'Battle of Leipzig'] },
+        { question: 'Who invented the movable-type printing press in Europe around 1440?', correct: 'Johannes Gutenberg', incorrect: ['Galileo Galilei', 'Leonardo da Vinci', 'Isaac Newton'] },
+        { question: 'In which city was the Archduke Franz Ferdinand assassinated in 1914?', correct: 'Sarajevo', incorrect: ['Vienna', 'Belgrade', 'Prague'] }
+    ]
+];
+
 // ---------------- Run / Stage Flow ----------------
 function startRun() {
     Sound.click();
@@ -254,13 +370,15 @@ function startRun() {
     awaitingBonus = false;
     runUI.classList.remove('is-paused');
 
-    stats.played++;
-    saveStats();
+    if (!mpState.active) {
+        stats.played++;
+        saveStats();
+    }
 
     startScreen.style.display = 'none';
     runUI.style.display = 'flex';
     runHudPill.style.display = 'inline-flex';
-    btnPause.style.display = 'inline-flex';
+    btnPause.style.display = mpState.active ? 'none' : 'inline-flex';
 
     btnFifty.disabled = false;
     btnSkip.disabled = false;
@@ -294,6 +412,11 @@ async function beginStage(index) {
     setQuestionLoading(true);
     setTimeout(() => stageBanner.classList.remove('active'), 1500);
 
+    if (mpState.active) {
+        mpLoadStageForPlayer(index);
+        return;
+    }
+
     try {
         questionQueue = shuffleArray(await fetchQuestions(stage));
         setQuestionLoading(false);
@@ -318,21 +441,30 @@ function nextQuestion() {
     if (!runActive || isPaused || awaitingBonus) return;
 
     if (questionQueue.length === 0) {
-        setQuestionLoading(true);
-        fetchQuestions(STAGES[stageIdx])
-            .then(qs => {
-                setQuestionLoading(false);
-                questionQueue = shuffleArray(qs);
-                nextQuestion();
-            })
-            .catch(err => {
-                console.error(err);
-                setQuestionLoading(false);
-                feedbackEl.textContent = '⚠ Could not load more questions.';
-                feedbackEl.className = 'toast bad';
-                endRun(false);
-            });
-        return;
+        if (mpState.active) {
+            const cached = mpState.stageCache[stageIdx];
+            if (Array.isArray(cached) && cached.length) {
+                questionQueue = cached.slice();
+            } else {
+                questionQueue = buildFallbackStageQuestions(stageIdx, mpState.rng || Math.random);
+            }
+        } else {
+            setQuestionLoading(true);
+            fetchQuestions(STAGES[stageIdx])
+                .then(qs => {
+                    setQuestionLoading(false);
+                    questionQueue = shuffleArray(qs);
+                    nextQuestion();
+                })
+                .catch(err => {
+                    console.error(err);
+                    setQuestionLoading(false);
+                    feedbackEl.textContent = '⚠ Could not load more questions.';
+                    feedbackEl.className = 'toast bad';
+                    endRun(false);
+                });
+            return;
+        }
     }
 
     currentQuestion = questionQueue.shift();
@@ -348,7 +480,9 @@ function nextQuestion() {
     questionText.textContent = currentQuestion.question;
 
     answersGrid.innerHTML = '';
-    const answers = shuffleArray([currentQuestion.correct, ...currentQuestion.incorrect]);
+    const answers = Array.isArray(currentQuestion.choices) && currentQuestion.choices.length
+        ? currentQuestion.choices.slice()
+        : shuffleArray([currentQuestion.correct, ...currentQuestion.incorrect]);
     answers.forEach((answerText, idx) => {
         const btn = document.createElement('button');
         btn.className = 'answer-btn';
@@ -404,6 +538,7 @@ function updateTimerBar() {
 
 // ---------------- Pause Overlay (without leaking question) ----------------
 function togglePause(forceState = null) {
+    if (mpState.active) return;
     if (!runActive || awaitingBonus) return;
     const next = forceState !== null ? forceState : !isPaused;
     if (next === isPaused) return;
@@ -466,7 +601,8 @@ function handleAnswer(btn, isCorrect) {
         feedbackEl.className = 'toast good';
 
         updateHud();
-        setTimeout(() => {
+        if (mpState.active) mpReportLocalState(false);
+        mpState.nextTimer = setTimeout(() => {
             if (!runActive) return;
             if (stageCorrect >= stage.required) advanceStage();
             else nextQuestion();
@@ -494,17 +630,24 @@ function handleTimeout() {
 }
 
 function loseLife(message) {
-    lives--;
+    lives = Math.max(0, lives - 1);
     renderLives();
     triggerShake(qCard);
     feedbackEl.textContent = message;
     feedbackEl.className = 'toast bad';
 
+    if (mpState.active) {
+        if (mpState.mode === 'coop') {
+            mpSend('life_lost', { stage: stageIdx + 1, lives });
+        }
+        mpReportLocalState(false);
+    }
+
     if (lives <= 0) {
         runActive = false;
-        setTimeout(() => endRun(false), 1150);
+        mpState.nextTimer = setTimeout(() => endRun(false), 1150);
     } else {
-        setTimeout(() => nextQuestion(), 1450);
+        mpState.nextTimer = setTimeout(() => nextQuestion(), 1450);
     }
 }
 
@@ -525,14 +668,18 @@ function openStageBonusModal() {
     const clearedStage = STAGES[stageIdx];
     bonusSubtitleEl.textContent = `${clearedStage.name} cleared! Pick a reward before Stage ${stageIdx + 2}:`;
 
+    const maxL = getMaxLives();
     const options = [
         {
             icon: 'fa-heart',
-            text: lives < MAX_LIVES ? 'Restore +1 Heart' : '+200 Bonus Points (Full Hearts)',
+            text: lives < maxL ? (mpState.active && mpState.mode === 'coop' ? 'Restore +1 Team Heart' : 'Restore +1 Heart') : '+200 Bonus Points (Full Hearts)',
             apply: () => {
-                if (lives < MAX_LIVES) {
+                if (lives < maxL) {
                     lives++;
                     renderLives();
+                    if (mpState.active && mpState.mode === 'coop') {
+                        mpSend('life_gained', { lives });
+                    }
                 } else {
                     score += 200;
                 }
@@ -576,6 +723,7 @@ function openStageBonusModal() {
             Sound.click();
             opt.apply();
             updateHud();
+            if (mpState.active) mpReportLocalState(false);
             hideModal(stageBonusModal);
             beginStage(stageIdx + 1);
         };
@@ -618,6 +766,11 @@ function endRun(victory) {
     awaitingBonus = false;
     runUI.classList.remove('is-paused');
     btnPause.style.display = 'none';
+
+    if (mpState.active) {
+        mpHandleLocalEnd(victory);
+        return;
+    }
 
     const stageReached = victory ? STAGES.length : stageIdx + 1;
     stats.bestScore = Math.max(stats.bestScore, score);
@@ -670,7 +823,8 @@ function backToStart() {
 // ---------------- Rendering Helpers ----------------
 function renderLives() {
     livesRow.innerHTML = '';
-    for (let i = 0; i < MAX_LIVES; i++) {
+    const maxL = getMaxLives();
+    for (let i = 0; i < maxL; i++) {
         const heart = document.createElement('i');
         heart.className = 'fa-solid fa-heart heart' + (i < lives ? '' : ' lost');
         livesRow.appendChild(heart);
@@ -850,6 +1004,601 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
+
+// ---------------- Multiplayer (2-4P Host-Authoritative OpenTDB via CGMP) ----------------
+function mpSend(type, payload) {
+    if (!mpState.active) return false;
+    if (mpState.ctx && typeof mpState.ctx.send === 'function') {
+        return mpState.ctx.send(type, payload);
+    }
+    if (window.CGMP && typeof window.CGMP.send === 'function') {
+        return window.CGMP.send(type, payload);
+    }
+    return false;
+}
+
+function mpGetNormalizedPlayers(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, idx) => ({
+            id: p.id || (p.isLocal ? (ctx.localId || 'local') : `peer-${idx}`),
+            name: p.name || `Player ${idx + 1}`,
+            isLocal: Boolean(p.isLocal || p.id === ctx.localId)
+        }));
+    }
+    const localId = (ctx && ctx.localId) || (ctx && ctx.isHost ? 'host' : 'guest');
+    const peerId = ctx && ctx.isHost ? 'guest' : 'host';
+    const out = [{ id: localId, name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You', isLocal: true }];
+    if (ctx && ctx.peerPlayer) {
+        out.push({ id: peerId, name: ctx.peerPlayer.name || 'Friend', isLocal: false });
+    }
+    return out;
+}
+
+function mpResolveLocalId(ctx) {
+    if (ctx && ctx.localId) return ctx.localId;
+    if (ctx && Array.isArray(ctx.players)) {
+        const me = ctx.players.find(p => p.isLocal);
+        if (me && me.id) return me.id;
+    }
+    return ctx && ctx.isHost ? 'host' : 'guest';
+}
+
+function mpResolveSenderId(fromPeerId, ctx) {
+    if (fromPeerId) return fromPeerId;
+    return ctx && ctx.isHost ? 'guest' : 'host';
+}
+
+function shuffleWithRng(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = out[i];
+        out[i] = out[j];
+        out[j] = tmp;
+    }
+    return out;
+}
+
+function buildFallbackStageQuestions(stageIndex, rng) {
+    const stage = STAGES[stageIndex] || STAGES[0];
+    const bank = FALLBACK_STAGE_QUESTIONS[stageIndex] || FALLBACK_STAGE_QUESTIONS[0];
+    return shuffleWithRng(bank, rng).map(q => ({
+        question: q.question,
+        correct: q.correct,
+        incorrect: q.incorrect.slice(),
+        choices: shuffleWithRng([q.correct, ...q.incorrect], rng),
+        category: stage.name,
+        difficulty: stage.difficulty
+    }));
+}
+
+function mpFetchAuthoritativeStage(stageIndex) {
+    if (mpState.stageCache[stageIndex]) {
+        return Promise.resolve(mpState.stageCache[stageIndex]);
+    }
+    if (mpState.stagePromises[stageIndex]) {
+        return mpState.stagePromises[stageIndex];
+    }
+
+    const stage = STAGES[stageIndex];
+    const rng = mpState.rng || Math.random;
+    const task = (async () => {
+        let qs = [];
+        try {
+            const fetched = await fetchQuestions(stage, Math.max(stage.required + 4, 8));
+            qs = shuffleWithRng(fetched, rng).map(q => ({
+                question: q.question,
+                correct: q.correct,
+                incorrect: q.incorrect.slice(),
+                choices: shuffleWithRng([q.correct, ...q.incorrect], rng),
+                category: q.category,
+                difficulty: q.difficulty
+            }));
+        } catch (err) {
+            console.warn('[Gauntlet MP] OpenTDB fetch failed/rate-limited, using fallback bank:', err);
+        }
+
+        if (qs.length < stage.required + 2) {
+            const fb = buildFallbackStageQuestions(stageIndex, rng);
+            const seen = new Set(qs.map(q => q.question));
+            fb.forEach(q => {
+                if (!seen.has(q.question)) {
+                    qs.push(q);
+                    seen.add(q.question);
+                }
+            });
+        }
+
+        mpState.stageCache[stageIndex] = qs;
+        if (mpState.active) {
+            mpSend('stage_questions', { stageIndex, questions: qs });
+        }
+        return qs;
+    })();
+
+    mpState.stagePromises[stageIndex] = task;
+    return task.finally(() => {
+        delete mpState.stagePromises[stageIndex];
+    });
+}
+
+async function mpLoadStageForPlayer(index) {
+    mpState.waitingStageIdx = index;
+    if (Array.isArray(mpState.stageCache[index]) && mpState.stageCache[index].length) {
+        mpState.waitingStageIdx = -1;
+        questionQueue = mpState.stageCache[index].slice();
+        setQuestionLoading(false);
+        nextQuestion();
+        return;
+    }
+
+    if (mpState.ctx && mpState.ctx.isHost) {
+        questionText.textContent = `Loading Stage ${index + 1} questions…`;
+        const qs = await mpFetchAuthoritativeStage(index);
+        if (!mpState.active || !runActive || stageIdx !== index) return;
+        mpState.waitingStageIdx = -1;
+        questionQueue = qs.slice();
+        setQuestionLoading(false);
+        nextQuestion();
+    } else {
+        questionText.textContent = `Waiting for host to broadcast Stage ${index + 1}…`;
+        mpSend('request_stage', { stageIndex: index });
+    }
+}
+
+function mpTeamScoreTotal() {
+    return mpState.playerOrder.reduce((sum, id) => {
+        const p = mpState.players[id];
+        return sum + (p ? p.score : 0);
+    }, 0);
+}
+
+function mpRefreshStandings() {
+    if (!mpState.active || !window.CGMP || !window.CGMP.isActive()) return;
+    const list = mpState.playerOrder.map(id => mpState.players[id]).filter(Boolean);
+    list.sort((a, b) => {
+        if (mpState.mode === 'versus' && a.alive !== b.alive) return a.alive ? -1 : 1;
+        return b.score - a.score;
+    });
+
+    const rows = list.map(p => {
+        const suffix = mpState.mode === 'coop'
+            ? (p.conquered ? ' ★' : ` · S${p.stage}`)
+            : (!p.alive ? ' · Out' : (p.conquered ? ' ★' : ` · S${p.stage} ${p.lives}❤`));
+        return {
+            id: p.id,
+            name: p.name,
+            value: `${p.score} pts${suffix}`,
+            active: p.id === mpState.localId && p.alive && !p.finished,
+            dead: Boolean(p.left || (mpState.mode === 'versus' && !p.alive))
+        };
+    });
+
+    let statusText = '';
+    if (mpState.mode === 'coop') {
+        statusText = `Team Lives: ${lives}/${mpState.coopMaxLives} · Team: ${mpTeamScoreTotal()} pts`;
+    } else {
+        const aliveNum = list.filter(p => !p.left && p.alive).length;
+        statusText = `Survivors: ${aliveNum}/${list.length} · Stage ${stageIdx + 1}/${STAGES.length}`;
+    }
+
+    if (typeof window.CGMP.setStandings === 'function') {
+        window.CGMP.setStandings(rows, statusText);
+    } else if (typeof window.CGMP.setHud === 'function') {
+        const me = rows.find(r => r.id === mpState.localId) || rows[0];
+        const opp = rows.find(r => r.id !== mpState.localId) || rows[1];
+        window.CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: me ? me.value : '0 pts',
+            peerLabel: opp ? opp.name : 'Peer',
+            peerValue: opp ? opp.value : '0 pts',
+            status: statusText
+        });
+    }
+}
+
+function mpReportLocalState(conqueredFlag = false) {
+    if (!mpState.active) return;
+    const me = mpState.players[mpState.localId];
+    const alive = mpState.mode === 'coop' ? lives > 0 : lives > 0;
+    const conquered = Boolean(conqueredFlag || (me && me.conquered));
+    const finished = Boolean(!alive || conquered || (me && me.finished));
+    if (me) {
+        me.score = score;
+        me.lives = lives;
+        me.stage = conquered ? STAGES.length : (stageIdx + 1);
+        me.alive = alive;
+        me.conquered = conquered;
+        me.finished = finished;
+    }
+    mpSend('player_state', {
+        score,
+        lives,
+        stage: conquered ? STAGES.length : (stageIdx + 1),
+        alive,
+        conquered,
+        finished
+    });
+    mpRefreshStandings();
+}
+
+function mpFinishCoop(won, reason) {
+    if (!mpState.active || mpState.finished) return;
+    mpState.finished = true;
+    runActive = false;
+    stopTimer();
+    clearTimeout(mpState.nextTimer);
+    hideModal(stageBonusModal);
+    lockAnswers();
+
+    const teamScore = mpTeamScoreTotal();
+    const ranked = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score);
+
+    if (won) {
+        Sound.win();
+        runConfetti();
+    } else {
+        Sound.gameOver();
+    }
+
+    window.CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Gauntlet Conquered Together!' : 'Team Out of Lives',
+        subtitle: reason || (won
+            ? `Squad survived all ${STAGES.length} stages with ${lives} shared lives left!`
+            : `The squad ran out of shared lives at Stage ${stageIdx + 1}.`),
+        stats: [
+            { label: 'Team Score', value: `${teamScore} pts` },
+            { label: 'Shared Lives', value: `${lives}/${mpState.coopMaxLives}` }
+        ].concat(ranked.map(p => ({ label: p.name, value: `${p.score} pts (S${p.stage})` })))
+    });
+}
+
+function mpCheckFinish() {
+    if (!mpState.active || mpState.finished) return;
+    const list = mpState.playerOrder.map(id => mpState.players[id]).filter(Boolean);
+    const activeNonLeft = list.filter(p => !p.left);
+
+    if (mpState.mode === 'coop') {
+        if (lives <= 0) {
+            mpFinishCoop(false);
+            return;
+        }
+        if (activeNonLeft.length > 0 && activeNonLeft.every(p => p.conquered)) {
+            mpFinishCoop(true);
+        }
+        return;
+    }
+
+    // Versus survival finish logic:
+    // End if all non-left players are done (dead or conquered), OR if only 1 survivor remains and nobody conquered.
+    const stillPlaying = activeNonLeft.filter(p => p.alive && !p.finished);
+    const anyConquered = activeNonLeft.some(p => p.conquered);
+
+    if (stillPlaying.length > 1) return;
+    if (stillPlaying.length === 1 && anyConquered) return;
+
+    mpState.finished = true;
+    runActive = false;
+    stopTimer();
+    clearTimeout(mpState.nextTimer);
+    hideModal(stageBonusModal);
+    lockAnswers();
+
+    const me = mpState.players[mpState.localId] || { score, stage: stageIdx + 1, alive: false, conquered: false };
+    const ranked = list.slice().sort((a, b) => {
+        if (a.conquered !== b.conquered) return a.conquered ? -1 : 1;
+        if (a.alive !== b.alive) return a.alive ? -1 : 1;
+        if (b.score !== a.score) return b.score - a.score;
+        return b.stage - a.stage;
+    });
+
+    let outcome = 'loss';
+    let title = `${ranked[0] ? ranked[0].name : 'Rival'} Survives the Gauntlet!`;
+    if (stillPlaying.length === 1 && !anyConquered) {
+        const survivor = stillPlaying[0];
+        if (survivor.id === mpState.localId) {
+            outcome = 'win';
+            title = 'Last Survivor Standing!';
+            Sound.win();
+            runConfetti();
+        } else {
+            outcome = 'loss';
+            title = `${survivor.name} is the Last Survivor!`;
+            Sound.gameOver();
+        }
+    } else {
+        const top = ranked[0];
+        const tiedTop = ranked.filter(p =>
+            p.conquered === top.conquered &&
+            p.alive === top.alive &&
+            p.score === top.score
+        );
+        if (tiedTop.some(p => p.id === mpState.localId)) {
+            if (tiedTop.length === 1) {
+                outcome = 'win';
+                title = 'Gauntlet Champion!';
+                Sound.win();
+                runConfetti();
+            } else {
+                outcome = 'draw';
+                title = 'Gauntlet Draw!';
+            }
+        } else {
+            Sound.gameOver();
+        }
+    }
+
+    window.CGMP.showResult({
+        outcome,
+        title,
+        subtitle: `Your score: ${me.score} pts · Stage ${me.stage}/${STAGES.length}`,
+        stats: ranked.map((p, idx) => ({
+            label: `#${idx + 1} ${p.name}`,
+            value: `${p.score} pts · S${p.stage}${p.conquered ? ' ★' : (!p.alive ? ' ✗' : '')}`
+        }))
+    });
+}
+
+function mpHandleLocalEnd(victory) {
+    if (!mpState.active) return;
+    mpReportLocalState(Boolean(victory));
+    if (mpState.mode === 'coop') {
+        if (!victory) {
+            mpFinishCoop(false);
+        } else {
+            feedbackEl.textContent = '🏆 You cleared all 8 stages! Cheering on your squad…';
+            feedbackEl.className = 'toast good';
+            mpCheckFinish();
+        }
+        return;
+    }
+
+    feedbackEl.textContent = victory
+        ? '🏆 All 8 stages conquered! Waiting for other players…'
+        : '💀 Out of lives! Watching remaining survivors…';
+    feedbackEl.className = victory ? 'toast good' : 'toast bad';
+    mpCheckFinish();
+}
+
+function mpStartMatch(ctx) {
+    stopTimer();
+    clearTimeout(mpState.nextTimer);
+    hideModal(pauseModal);
+    hideModal(stageBonusModal);
+    hideModal(gameoverModal);
+    hideModal(victoryModal);
+    hideModal(statsModal);
+    hideModal(helpModal);
+
+    const normPlayers = mpGetNormalizedPlayers(ctx);
+    const localId = mpResolveLocalId(ctx);
+    const playerCount = (ctx && ctx.playerCount) || normPlayers.length || 2;
+    const rng = (ctx && typeof ctx.rng === 'function')
+        ? ctx.rng
+        : (window.CGMP && typeof window.CGMP.createRng === 'function' ? window.CGMP.createRng((ctx && ctx.seed) || 'gt') : Math.random);
+
+    mpState.active = true;
+    mpState.mode = (ctx && ctx.mode) || 'versus';
+    mpState.ctx = ctx;
+    mpState.rng = rng;
+    mpState.localId = localId;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.stageCache = {};
+    mpState.stagePromises = {};
+    mpState.waitingStageIdx = -1;
+    mpState.coopMaxLives = 3 + playerCount;
+    mpState.finished = false;
+
+    const startLives = mpState.mode === 'coop' ? mpState.coopMaxLives : MAX_LIVES;
+
+    normPlayers.forEach(p => {
+        mpState.players[p.id] = {
+            id: p.id,
+            name: p.name,
+            score: 0,
+            lives: startLives,
+            stage: 1,
+            alive: true,
+            conquered: false,
+            finished: false,
+            left: false
+        };
+        mpState.playerOrder.push(p.id);
+    });
+
+    lives = startLives;
+    score = 0;
+    streak = 0;
+    bestRunStreak = 0;
+    stageIdx = 0;
+    stageCorrect = 0;
+    questionQueue = [];
+    currentQuestion = null;
+    fiftyUsed = false;
+    skipUsed = false;
+    totalCorrectThisRun = 0;
+    totalAnsweredThisRun = 0;
+    runActive = true;
+    isPaused = false;
+    awaitingBonus = false;
+    runUI.classList.remove('is-paused');
+
+    startScreen.style.display = 'none';
+    runUI.style.display = 'flex';
+    runHudPill.style.display = 'inline-flex';
+    btnPause.style.display = 'none';
+    btnFifty.disabled = false;
+    btnSkip.disabled = false;
+
+    renderLives();
+    updateHud();
+    renderStageDots();
+    feedbackEl.textContent = '';
+    mpRefreshStandings();
+
+    beginStage(0);
+}
+
+function mpHandleMessage(type, payload, ctx, fromPeerId) {
+    if (!mpState.active || !payload) return;
+    const senderId = mpResolveSenderId(fromPeerId, ctx);
+    const sender = mpState.players[senderId];
+
+    if (type === 'stage_questions') {
+        const sIdx = Number(payload.stageIndex);
+        if (!Number.isInteger(sIdx) || !Array.isArray(payload.questions) || !payload.questions.length) return;
+        mpState.stageCache[sIdx] = payload.questions;
+        if (mpState.waitingStageIdx === sIdx && runActive && stageIdx === sIdx) {
+            mpState.waitingStageIdx = -1;
+            questionQueue = payload.questions.slice();
+            setQuestionLoading(false);
+            nextQuestion();
+        }
+        return;
+    }
+
+    if (type === 'request_stage') {
+        if (mpState.ctx && mpState.ctx.isHost) {
+            const sIdx = Number(payload.stageIndex);
+            if (!Number.isInteger(sIdx) || sIdx < 0 || sIdx >= STAGES.length) return;
+            if (mpState.stageCache[sIdx]) {
+                mpSend('stage_questions', { stageIndex: sIdx, questions: mpState.stageCache[sIdx] });
+            } else {
+                mpFetchAuthoritativeStage(sIdx);
+            }
+        }
+        return;
+    }
+
+    if (type === 'life_lost' && mpState.mode === 'coop' && !mpState.finished) {
+        lives = Math.max(0, lives - 1);
+        renderLives();
+        triggerShake(qCard);
+        const who = sender ? sender.name : 'Teammate';
+        feedbackEl.textContent = `💔 ${who} lost a shared team life! (${lives} left)`;
+        feedbackEl.className = 'toast bad';
+        mpRefreshStandings();
+        if (lives <= 0) {
+            mpFinishCoop(false, `${who} lost the final shared team life!`);
+        }
+        return;
+    }
+
+    if (type === 'life_gained' && mpState.mode === 'coop' && !mpState.finished) {
+        lives = Math.min(mpState.coopMaxLives, lives + 1);
+        renderLives();
+        const who = sender ? sender.name : 'Teammate';
+        feedbackEl.textContent = `❤️ ${who} restored +1 shared team heart! (${lives}/${mpState.coopMaxLives})`;
+        feedbackEl.className = 'toast good';
+        mpRefreshStandings();
+        return;
+    }
+
+    if (type === 'player_state') {
+        if (!mpState.players[senderId]) {
+            mpState.players[senderId] = {
+                id: senderId,
+                name: (ctx && ctx.peerPlayer && ctx.peerPlayer.name) || 'Player',
+                score: 0,
+                lives: MAX_LIVES,
+                stage: 1,
+                alive: true,
+                conquered: false,
+                finished: false,
+                left: false
+            };
+            mpState.playerOrder.push(senderId);
+        }
+        const p = mpState.players[senderId];
+        p.score = Number(payload.score) || 0;
+        p.lives = Number(payload.lives) || 0;
+        p.stage = Number(payload.stage) || 1;
+        p.alive = Boolean(payload.alive);
+        p.conquered = Boolean(payload.conquered);
+        p.finished = Boolean(payload.finished);
+        mpRefreshStandings();
+        mpCheckFinish();
+    }
+}
+
+function mpHandlePeerLeave(ctx) {
+    if (!mpState.active) return;
+    const remainingIds = new Set(mpGetNormalizedPlayers(ctx).map(p => p.id));
+    mpState.playerOrder.forEach(id => {
+        if (id !== mpState.localId && !remainingIds.has(id) && mpState.players[id]) {
+            mpState.players[id].left = true;
+            mpState.players[id].alive = false;
+            mpState.players[id].finished = true;
+        }
+    });
+    mpRefreshStandings();
+
+    const aliveNonLeft = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left);
+    if (aliveNonLeft.length < 2 && !mpState.finished) {
+        if (mpState.mode === 'coop') {
+            mpFinishCoop(false, 'All teammates disconnected from the gauntlet.');
+        } else {
+            mpState.finished = true;
+            runActive = false;
+            stopTimer();
+            clearTimeout(mpState.nextTimer);
+            window.CGMP.showResult({
+                outcome: 'win',
+                title: 'Victory by Disconnect',
+                subtitle: `All other contenders left. Your score: ${score} pts (Stage ${stageIdx + 1}).`,
+                stats: [{ label: 'Your Score', value: `${score} pts` }]
+            });
+        }
+        return;
+    }
+    mpCheckFinish();
+}
+
+function mpExitMatch() {
+    clearTimeout(mpState.nextTimer);
+    mpState.active = false;
+    mpState.ctx = null;
+    mpState.rng = null;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.stageCache = {};
+    mpState.stagePromises = {};
+    mpState.waitingStageIdx = -1;
+    mpState.finished = false;
+    lives = MAX_LIVES;
+    backToStart();
+    renderLives();
+}
+
+if (window.CGMP && typeof window.CGMP.register === 'function') {
+    window.CGMP.register({
+        id: 'gauntlet',
+        name: 'Category Gauntlet',
+        href: 'wordGames/gauntlet.html',
+        maxPlayers: 4,
+        modes: [
+            {
+                id: 'versus',
+                label: '2-4P Trivia Survival',
+                desc: 'Same OpenTDB stages! Last survivor or highest score wins.'
+            },
+            {
+                id: 'coop',
+                label: '2-4P Co-op Shared Lives',
+                desc: 'Shared squad hearts — survive all 8 trivia stages together!'
+            }
+        ],
+        onStart: mpStartMatch,
+        onMessage: mpHandleMessage,
+        onPeerLeave: mpHandlePeerLeave,
+        onExit: mpExitMatch
+    });
+}
 
 renderStagePreview();
 updateStatsBar();

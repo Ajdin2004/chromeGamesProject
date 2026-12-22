@@ -175,6 +175,17 @@
     let clouds = [];
     let bgStars = [];
 
+    // ----- MULTIPLAYER STATE (declared before boot calls) -----
+    const GHOST_COLORS = ['#22c55e', '#38bdf8', '#f59e0b', '#e879f9'];
+    const mpFlappy = {
+        mode: '1v1',
+        rng: null,
+        localAlive: true,
+        peers: {},      // peerId -> { id, name, index, y, rot, score, alive }
+        coopTarget: 20,
+        ended: false
+    };
+
     for (let i = 0; i < 6; i++) {
         clouds.push({
             x: Math.random() * LOGICAL_W,
@@ -812,19 +823,12 @@
                     CGMP.send('ghost', { y: Math.round(bird.y), rot: Number(bird.rotation.toFixed(2)), score, alive: true });
                     mpFlappyRefreshHud();
                 }
-                if (mpFlappy.mode === 'coop' && (score + mpFlappy.peerScore) >= mpFlappy.coopTarget && !mpFlappy.ended) {
+                const teamTotal = mpFlappyTeamTotal();
+                if (mpFlappy.mode === 'coop' && teamTotal >= mpFlappy.coopTarget && !mpFlappy.ended) {
                     mpFlappy.ended = true;
                     gameState = STATE_GAMEOVER;
-                    CGMP.send('coop_win', { total: score + mpFlappy.peerScore });
-                    CGMP.showResult({
-                        outcome: 'coop-win',
-                        title: 'Co-op Goal Cleared!',
-                        subtitle: `Team flew past ${mpFlappy.coopTarget} combined points!`,
-                        stats: [
-                            { label: 'Your Score', value: score },
-                            { label: 'Partner Score', value: mpFlappy.peerScore }
-                        ]
-                    });
+                    CGMP.send('coop_win', { total: teamTotal });
+                    mpFlappyShowCoopWin(teamTotal);
                 }
             }
         } else if (gameState === STATE_START && theme.motion === 'on') {
@@ -863,26 +867,32 @@
         drawBackground(pal, now);
         drawPipes(pal, now);
         drawGround(pal);
-        if (window.CGMP && CGMP.isActive() && mpFlappy.peerAlive) {
-            ctx.save();
-            ctx.globalAlpha = 0.45;
-            ctx.translate(bird.x, mpFlappy.peerY);
-            ctx.rotate(mpFlappy.peerRot);
-            ctx.beginPath();
-            ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fill();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.restore();
-            ctx.save();
-            ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#38bdf8';
-            const peerName = (CGMP.getPlayers().peer && CGMP.getPlayers().peer.name) || 'Peer';
-            ctx.fillText(peerName.slice(0, 10), bird.x, mpFlappy.peerY - 20);
-            ctx.restore();
+        if (window.CGMP && CGMP.isActive()) {
+            const peerList = Object.values(mpFlappy.peers);
+            for (let i = 0; i < peerList.length; i++) {
+                const gp = peerList[i];
+                if (!gp.alive) continue;
+                const col = GHOST_COLORS[gp.index % GHOST_COLORS.length];
+                const gx = bird.x - (gp.index % 3) * 6;
+                ctx.save();
+                ctx.globalAlpha = 0.48;
+                ctx.translate(gx, gp.y);
+                ctx.rotate(gp.rot || 0);
+                ctx.beginPath();
+                ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+                ctx.fillStyle = col;
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+                ctx.save();
+                ctx.font = '700 10px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = col;
+                ctx.fillText((gp.name || 'Peer').slice(0, 10), gx, gp.y - 20);
+                ctx.restore();
+            }
         }
         bird.draw(pal);
 
@@ -925,67 +935,120 @@
     resetGame(true);
     requestAnimationFrame(loop);
 
-    // ----- MULTIPLAYER ADAPTER (1v1 Ghost Survival Race + Co-op Combined Score) -----
-    const mpFlappy = {
-        mode: '1v1',
-        rng: null,
-        localAlive: true,
-        peerAlive: true,
-        peerY: LOGICAL_H * 0.42,
-        peerRot: 0,
-        peerScore: 0,
-        coopTarget: 20,
-        ended: false
-    };
+    // ----- MULTIPLAYER ADAPTER (2-4P Ghost Royale + Co-op Combined Flight) -----
+    function mpFlappyTeamTotal() {
+        let total = score;
+        const list = Object.values(mpFlappy.peers);
+        for (let i = 0; i < list.length; i++) total += list[i].score || 0;
+        return total;
+    }
+
+    function mpFlappyAllRows() {
+        const players = CGMP.getPlayers();
+        const myId = CGMP.getLocalId();
+        const rows = [];
+        for (let i = 0; i < players.all.length; i++) {
+            const p = players.all[i];
+            if (p.id === myId) {
+                rows.push({ id: p.id, name: p.name, index: p.index, score, alive: mpFlappy.localAlive });
+            } else {
+                const gp = mpFlappy.peers[p.id];
+                rows.push({
+                    id: p.id,
+                    name: p.name,
+                    index: p.index,
+                    score: gp ? gp.score : 0,
+                    alive: gp ? gp.alive : false
+                });
+            }
+        }
+        return rows;
+    }
+
+    function mpFlappyShowCoopWin(total) {
+        const rows = mpFlappyAllRows();
+        CGMP.showResult({
+            outcome: 'coop-win',
+            title: 'Co-op Goal Cleared!',
+            subtitle: `Team flew past ${mpFlappy.coopTarget} combined points!`,
+            stats: [{ label: 'Team Score', value: `${total}/${mpFlappy.coopTarget}` }, ...rows.map((r) => ({ label: r.name, value: r.score }))]
+        });
+    }
 
     function mpFlappyRefreshHud() {
         if (!window.CGMP || !CGMP.isActive()) return;
+        const rows = mpFlappyAllRows();
+        const anyPeerAlive = rows.some((r) => r.id !== CGMP.getLocalId() && r.alive);
+        if (rows.length > 2) {
+            const stRows = rows.map((r) => ({
+                id: r.id,
+                name: r.name,
+                value: `${r.score}${r.alive ? '' : ' ✕'}`,
+                active: r.id === CGMP.getLocalId() && r.alive,
+                dead: !r.alive,
+                color: GHOST_COLORS[r.index % GHOST_COLORS.length]
+            }));
+            const status = mpFlappy.mode === 'coop'
+                ? `Team ${mpFlappyTeamTotal()}/${mpFlappy.coopTarget}`
+                : (!mpFlappy.localAlive && anyPeerAlive ? 'Watching survivors…' : 'Ghost Royale');
+            CGMP.setStandings(stRows, status);
+            return;
+        }
         const players = CGMP.getPlayers();
+        const peerObj = Object.values(mpFlappy.peers)[0] || { score: 0, alive: false };
         if (mpFlappy.mode === '1v1') {
             CGMP.setHud({
                 localLabel: players.local.name,
                 localValue: `${score}${mpFlappy.localAlive ? '' : ' ✕'}`,
                 peerLabel: players.peer ? players.peer.name : 'Rival',
-                peerValue: `${mpFlappy.peerScore}${mpFlappy.peerAlive ? '' : ' ✕'}`,
-                status: !mpFlappy.localAlive && mpFlappy.peerAlive ? 'Crashed — watching rival…' : 'Same-Seed Ghost Race'
+                peerValue: `${peerObj.score}${peerObj.alive ? '' : ' ✕'}`,
+                status: !mpFlappy.localAlive && peerObj.alive ? 'Crashed — watching rival…' : 'Same-Seed Ghost Race'
             });
         } else {
             CGMP.setHud({
                 localLabel: 'Team Score',
-                localValue: `${score + mpFlappy.peerScore}/${mpFlappy.coopTarget}`,
+                localValue: `${score + peerObj.score}/${mpFlappy.coopTarget}`,
                 peerLabel: players.peer ? players.peer.name : 'Partner',
-                peerValue: `${mpFlappy.peerScore}${mpFlappy.peerAlive ? '' : ' ✕'}`,
+                peerValue: `${peerObj.score}${peerObj.alive ? '' : ' ✕'}`,
                 status: 'Combined Flight Goal'
             });
         }
     }
 
     function mpFlappyCheckEnd() {
-        if (mpFlappy.ended || mpFlappy.localAlive || mpFlappy.peerAlive) return;
+        if (mpFlappy.ended || mpFlappy.localAlive) return;
+        const peerList = Object.values(mpFlappy.peers);
+        if (peerList.some((p) => p.alive)) return;
         mpFlappy.ended = true;
-        const players = CGMP.getPlayers();
+        const rows = mpFlappyAllRows();
         if (mpFlappy.mode === 'coop') {
-            const total = score + mpFlappy.peerScore;
+            const total = mpFlappyTeamTotal();
             const won = total >= mpFlappy.coopTarget;
             CGMP.showResult({
                 outcome: won ? 'coop-win' : 'coop-loss',
-                title: won ? 'Co-op Goal Cleared!' : 'Both Birds Down!',
+                title: won ? 'Co-op Goal Cleared!' : 'All Birds Down!',
                 subtitle: `Team scored ${total} / ${mpFlappy.coopTarget}`,
-                stats: [
-                    { label: players.local.name, value: score },
-                    { label: players.peer ? players.peer.name : 'Partner', value: mpFlappy.peerScore }
-                ]
+                stats: rows.map((r) => ({ label: r.name, value: r.score }))
             });
         } else {
-            const outcome = score > mpFlappy.peerScore ? 'win' : (score < mpFlappy.peerScore ? 'loss' : 'draw');
+            const sorted = rows.slice().sort((a, b) => b.score - a.score);
+            const topScore = sorted[0] ? sorted[0].score : score;
+            const tied = sorted.filter((r) => r.score === topScore);
+            const myId = CGMP.getLocalId();
+            let outcome = 'loss';
+            let title = `${sorted[0] ? sorted[0].name : 'Rival'} Won!`;
+            if (tied.length > 1 && tied.some((r) => r.id === myId)) {
+                outcome = 'draw';
+                title = 'Tie Flight!';
+            } else if (sorted[0] && sorted[0].id === myId) {
+                outcome = 'win';
+                title = rows.length > 2 ? 'You Won Ghost Royale!' : 'You Outflew Your Rival!';
+            }
             CGMP.showResult({
                 outcome,
-                title: outcome === 'win' ? 'You Outflew Your Rival!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Flight!'),
+                title,
                 subtitle: 'Same-seed pipes & rings',
-                stats: [
-                    { label: players.local.name, value: score },
-                    { label: players.peer ? players.peer.name : 'Rival', value: mpFlappy.peerScore }
-                ]
+                stats: sorted.map((r) => ({ label: r.name, value: r.score }))
             });
         }
     }
@@ -995,9 +1058,10 @@
             id: 'flappybird',
             name: 'Flappy Bird',
             href: 'games/flappybird.html',
+            maxPlayers: 4,
             modes: [
-                { id: '1v1', label: '1v1 Ghost Race', desc: 'Identical seeded pipes & rings — outscore your rival ghost' },
-                { id: 'coop', label: '1v1 Co-op Flight', desc: 'Fly together to hit a combined score target before both crash' }
+                { id: '1v1', label: '2–4P Ghost Royale', desc: 'Identical seeded pipes & rings — outscore up to 3 rival ghosts' },
+                { id: 'coop', label: '2–4P Co-op Flight', desc: 'Fly together to hit a combined team score target before everyone crashes' }
             ],
             options: [
                 { id: 'diff', label: 'Difficulty', choices: [
@@ -1006,43 +1070,64 @@
                 ], default: 'normal' }
             ],
             onStart(ctx) {
-                currentDifficulty = ctx.options.diff === 'hard' ? 'hard' : 'normal';
+                difficulty = ctx.options.diff === 'hard' ? 'hard' : 'normal';
+                diffBtns.forEach((b) => b.classList.toggle('active', b.dataset.diff === difficulty));
                 mpFlappy.mode = ctx.mode;
                 mpFlappy.rng = CGMP.createRng(ctx.seed);
                 mpFlappy.localAlive = true;
-                mpFlappy.peerAlive = true;
-                mpFlappy.peerY = LOGICAL_H * 0.42;
-                mpFlappy.peerRot = 0;
-                mpFlappy.peerScore = 0;
-                mpFlappy.coopTarget = currentDifficulty === 'hard' ? 15 : 20;
+                mpFlappy.peers = {};
+                ctx.players.forEach((pl) => {
+                    if (pl.id !== ctx.localId) {
+                        mpFlappy.peers[pl.id] = {
+                            id: pl.id,
+                            name: pl.name,
+                            index: pl.index,
+                            y: LOGICAL_H * 0.42,
+                            rot: 0,
+                            score: 0,
+                            alive: true
+                        };
+                    }
+                });
+                mpFlappy.coopTarget = (difficulty === 'hard' ? 8 : 10) * ctx.playerCount;
                 mpFlappy.ended = false;
                 resetGame(false);
                 mpFlappyRefreshHud();
             },
-            onMessage(type, payload) {
-                if (type === 'ghost' && payload) {
-                    mpFlappy.peerY = payload.y;
-                    mpFlappy.peerRot = payload.rot || 0;
-                    mpFlappy.peerScore = payload.score || 0;
-                    mpFlappy.peerAlive = payload.alive !== false;
-                    mpFlappyRefreshHud();
-                } else if (type === 'dead' && payload) {
-                    mpFlappy.peerScore = payload.score || mpFlappy.peerScore;
-                    mpFlappy.peerAlive = false;
-                    mpFlappyRefreshHud();
-                    mpFlappyCheckEnd();
+            onMessage(type, payload, ctx, fromPeerId) {
+                if (type === 'ghost' && payload && fromPeerId) {
+                    const gp = mpFlappy.peers[fromPeerId];
+                    if (gp) {
+                        gp.y = payload.y;
+                        gp.rot = payload.rot || 0;
+                        gp.score = payload.score || 0;
+                        gp.alive = payload.alive !== false;
+                        mpFlappyRefreshHud();
+                    }
+                } else if (type === 'dead' && payload && fromPeerId) {
+                    const gp = mpFlappy.peers[fromPeerId];
+                    if (gp) {
+                        gp.score = payload.score ?? gp.score;
+                        gp.alive = false;
+                        mpFlappyRefreshHud();
+                        mpFlappyCheckEnd();
+                    }
                 } else if (type === 'coop_win' && !mpFlappy.ended) {
                     mpFlappy.ended = true;
                     gameState = STATE_GAMEOVER;
-                    CGMP.showResult({
-                        outcome: 'coop-win',
-                        title: 'Co-op Goal Cleared!',
-                        subtitle: `Team flew past ${mpFlappy.coopTarget} combined points!`,
-                        stats: [{ label: 'Team Score', value: payload.total || (score + mpFlappy.peerScore) }]
-                    });
+                    mpFlappyShowCoopWin(payload.total || mpFlappyTeamTotal());
+                }
+            },
+            onPeerLeave(ctx, leftId) {
+                if (leftId && mpFlappy.peers[leftId]) {
+                    mpFlappy.peers[leftId].alive = false;
+                    mpFlappyRefreshHud();
+                    mpFlappyCheckEnd();
                 }
             },
             onExit() {
+                mpFlappy.peers = {};
+                mpFlappy.rng = null;
                 resetGame(true);
             }
         });

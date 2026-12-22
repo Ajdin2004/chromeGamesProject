@@ -1455,7 +1455,7 @@
                     <button id="close-join-room-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <p style="color: var(--ink-muted); font-size: 0.84rem; margin: 0 0 1rem; line-height: 1.5;">
-                    Enter a friend's <strong>4-character room code</strong> to jump straight into their 1v1 or Co-op lobby.
+                    Enter a friend's <strong>4-character room code</strong> to jump straight into their 2–4P Versus or Co-op lobby.
                 </p>
                 <div style="display:flex; gap:0.55rem; margin-bottom:0.85rem;">
                     <input id="hub-room-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="K7M2"
@@ -2528,11 +2528,24 @@ function syncSegBtns() {
             silverpalacedle: 'https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30'
         };
         const MULTIPLAYER_SLUGS = new Set([
-            'tictactoe', 'checkers', 'chess', 'darts',
-            'wordle', 'riddler', 'boggle', 'typingrush', 'flagguessr',
-            'deadlockdle', 'endfieldle', 'genshindle', 'loldle',
-            'silverpalacedle', 'starraildle', 'wuthering', 'zenlessdle',
-            'pong', 'snake', 'flappybird', 'minesweeper', 'solitaire', 'spaceinvaders'
+            // 21 Word & Daily Games (all up to 4P)
+            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'panoguessr',
+            'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
+            'orbitallaunch', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
+            // 22 Arcade, Action, Puzzle & Strategy Games
+            'pong', 'pacman', 'asteroids', 'spaceinvaders', 'darts', 'highway', 'parking', 'jetfighter',
+            'dino', 'flappybird', 'snake', 'minesweeper', 'elementalsandbox', 'blockpuzzler', 'blockudoku',
+            'chess', 'checkers', 'tictactoe', 'solitaire', 'poker', 'blackjack', 'pool'
+        ]);
+        const MAX_4P_SLUGS = new Set([
+            // All 21 Word & Daily Games
+            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'panoguessr',
+            'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
+            'orbitallaunch', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
+            // 16 2–4P Arcade / Puzzle / Card Games (excluding 2P-only: chess, checkers, tictactoe, pong, spaceinvaders, pool)
+            'snake', 'flappybird', 'darts', 'minesweeper', 'solitaire',
+            'dino', 'parking', 'highway', 'jetfighter', 'blockudoku', 'blockpuzzler', 'elementalsandbox',
+            'pacman', 'asteroids', 'blackjack', 'poker'
         ]);
         const GAMES = [
             ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Daily word puzzle'],
@@ -2581,6 +2594,7 @@ function syncSegBtns() {
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
             const isMp = MULTIPLAYER_SLUGS.has(slug);
+            const maxPlayers = isMp ? (MAX_4P_SLUGS.has(slug) ? 4 : 2) : 1;
             const cats = game[3].split(' ');
             if (isMp) cats.push('multiplayer');
             return {
@@ -2590,6 +2604,7 @@ function syncSegBtns() {
                 categories: cats,
                 tag: game[3].split(' ')[0],
                 multiplayer: isMp,
+                maxPlayers,
                 desc: game[4],
                 added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
@@ -2600,7 +2615,7 @@ function syncSegBtns() {
             };
         });
         const SHELVES = [
-            { title: '1v1 & Co-op Multiplayer', icon: 'fa-users', match: game => game.multiplayer },
+            { title: 'Multiplayer & Co-op (2–4P)', icon: 'fa-users', match: game => game.multiplayer },
             { title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
             { title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
             { title: 'Arcade Floor', icon: 'fa-gamepad', match: game => game.categories.includes('arcade') },
@@ -2623,10 +2638,12 @@ function syncSegBtns() {
         function buildTile(game) {
             const tile = document.createElement('a');
             tile.href = game.href; tile.className = 'game-card tile';
-            tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
+            tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag} ${game.multiplayer ? (game.maxPlayers >= 4 ? '4p multiplayer co-op' : '1v1 multiplayer co-op') : ''}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
             const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            const mpBadge = game.multiplayer ? '<span class="badge new">1v1 · Co-op</span>' : '';
+            const mpBadge = game.multiplayer
+                ? (game.maxPlayers >= 4 ? '<span class="badge new">Up to 4P · Co-op</span>' : '<span class="badge new">1v1 · Co-op</span>')
+                : '';
             tile.innerHTML = `${mpBadge}<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
             const previewVideo = tile.querySelector('video');
             if (previewVideo) {
@@ -3374,7 +3391,8 @@ function syncSegBtns() {
                 hubRoomSubmit.disabled = true;
                 hubRoomStatus.textContent = `Looking up room ${code}…`;
                 CGMP.probeRoom(code).then(info => {
-                    hubRoomStatus.textContent = `Found ${info.name || info.game} hosted by ${info.hostName || 'Host'}! Joining…`;
+                    const slotNote = (info.playerCount && info.maxPlayers) ? ` (${info.playerCount}/${info.maxPlayers} players)` : '';
+                    hubRoomStatus.textContent = `Found ${info.name || info.game}${slotNote} hosted by ${info.hostName || 'Host'}! Joining…`;
                     window.location.href = `${info.href}?room=${encodeURIComponent(code)}`;
                 }).catch(err => {
                     hubRoomSubmit.disabled = false;

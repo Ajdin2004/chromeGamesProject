@@ -645,6 +645,26 @@ let resultShown = false;
 let gameOverMsg = '';
 let handHistory = [];
 
+// ---------------------------------------------------------------------------
+// 2-4P Multiplayer state (declared at top to avoid TDZ)
+// ---------------------------------------------------------------------------
+const mp = {
+    active: false,
+    mode: '1v1',
+    isHost: false,
+    localId: 'local',
+    playerCount: 1,
+    maxHands: 10,
+    coopTarget: 3000,
+    rng: null,
+    ended: false,
+    timers: [],
+    soloBackup: null,
+    privateHole: null, // { handId, cards: [{ suit, rank }] }
+    table: null,       // latest public table snapshot
+    host: null         // authoritative host state (never sent raw)
+};
+
 function makeSeat(name, isPlayer, personality) {
     return { name, isPlayer, personality, chips: 1000, bet: 0, totalBet: 0, folded: false, hand: [] };
 }
@@ -674,10 +694,12 @@ function getBestChips() {
 }
 
 function saveChips() {
+    if (mp.active || (typeof window !== 'undefined' && window.CGMP && window.CGMP.isActive())) return;
     try { localStorage.setItem('poker_chips', String(playerSeat().chips)); } catch (e) { /* ignore */ }
 }
 
 function saveBestChips() {
+    if (mp.active || (typeof window !== 'undefined' && window.CGMP && window.CGMP.isActive())) return;
     try {
         const best = parseInt(localStorage.getItem('poker_best_chips'), 10) || 0;
         if (playerSeat().chips > best) localStorage.setItem('poker_best_chips', String(playerSeat().chips));
@@ -695,13 +717,19 @@ function updateTopHUD() {
     const rebuyHud = document.getElementById('rebuy-hud-btn');
 
     if (cEl) cEl.textContent = String(playerSeat().chips);
-    if (bEl) bEl.textContent = String(Math.max(getBestChips(), playerSeat().chips));
+    if (bEl) bEl.textContent = mp.active ? String(getBestChips()) : String(Math.max(getBestChips(), playerSeat().chips));
     if (blEl) blEl.textContent = `${smallBlind}/${bigBlind}`;
     if (pEl) pEl.textContent = String(pot);
-    if (cashBtn) cashBtn.classList.toggle('active', tableFormat === 'cash');
-    if (tourBtn) tourBtn.classList.toggle('active', tableFormat === 'tourney');
+    if (cashBtn) {
+        cashBtn.classList.toggle('active', !mp.active && tableFormat === 'cash');
+        cashBtn.disabled = mp.active;
+    }
+    if (tourBtn) {
+        tourBtn.classList.toggle('active', !mp.active && tableFormat === 'tourney');
+        tourBtn.disabled = mp.active;
+    }
     if (rebuyHud) {
-        const canRebuy = tableFormat === 'cash' && playerSeat().chips <= 0 && mode !== 'dealing' && mode !== 'betting';
+        const canRebuy = !mp.active && tableFormat === 'cash' && playerSeat().chips <= 0 && mode !== 'dealing' && mode !== 'betting';
         rebuyHud.hidden = !canRebuy;
     }
 }
@@ -1323,64 +1351,66 @@ function update(now) {
     lastNow = now;
     const motionOn = getTheme().motion === 'on';
 
-    if (mode === 'dealing') {
-        dealingT += dt;
-        let allArrived = true;
-        for (const card of dealingCards) {
-            if (!card.arrived) {
-                if (dealingT >= card.dealDelay) {
-                    const t = Math.min(1, (dealingT - card.dealDelay) / card.dealDur);
-                    const e = motionOn ? (1 - Math.pow(1 - t, 3)) : 1;
-                    const from = layout().deck;
-                    card.x = from.x + (card.tx - from.x) * e;
-                    card.y = from.y + (card.ty - from.y) * e;
-                    if (t >= 1) { card.arrived = true; card.x = card.tx; card.y = card.ty; }
-                    else allArrived = false;
-                } else {
-                    allArrived = false;
+    if (!mp.active) {
+        if (mode === 'dealing') {
+            dealingT += dt;
+            let allArrived = true;
+            for (const card of dealingCards) {
+                if (!card.arrived) {
+                    if (dealingT >= card.dealDelay) {
+                        const t = Math.min(1, (dealingT - card.dealDelay) / card.dealDur);
+                        const e = motionOn ? (1 - Math.pow(1 - t, 3)) : 1;
+                        const from = layout().deck;
+                        card.x = from.x + (card.tx - from.x) * e;
+                        card.y = from.y + (card.ty - from.y) * e;
+                        if (t >= 1) { card.arrived = true; card.x = card.tx; card.y = card.ty; }
+                        else allArrived = false;
+                    } else {
+                        allArrived = false;
+                    }
                 }
             }
+            if (allArrived) {
+                mode = 'betting';
+                const sb = (dealerPos + 1) % 4;
+                const bb = (dealerPos + 2) % 4;
+                postBlind(sb, smallBlind);
+                postBlind(bb, bigBlind);
+                currentBet = bigBlind;
+                logAction(`Blinds: ${seats[sb].name} ${smallBlind} / ${seats[bb].name} ${bigBlind}`);
+                updateTopHUD();
+                startBettingRound((bb + 1) % 4);
+            }
         }
-        if (allArrived) {
-            mode = 'betting';
-            const sb = (dealerPos + 1) % 4;
-            const bb = (dealerPos + 2) % 4;
-            postBlind(sb, smallBlind);
-            postBlind(bb, bigBlind);
-            currentBet = bigBlind;
-            logAction(`Blinds: ${seats[sb].name} ${smallBlind} / ${seats[bb].name} ${bigBlind}`);
-            updateTopHUD();
-            startBettingRound((bb + 1) % 4);
+
+        if (mode === 'street' && now >= streetUntil) {
+            const cb = afterStreet;
+            afterStreet = null;
+            if (cb) cb();
         }
-    }
 
-    if (mode === 'street' && now >= streetUntil) {
-        const cb = afterStreet;
-        afterStreet = null;
-        if (cb) cb();
-    }
-
-    if (mode === 'betting' && pendingAIPlayer >= 0) {
-        if (now >= aiThinkUntil) {
-            const idx = pendingAIPlayer;
-            pendingAIPlayer = -1;
-            aiAct(idx);
+        if (mode === 'betting' && pendingAIPlayer >= 0) {
+            if (now >= aiThinkUntil) {
+                const idx = pendingAIPlayer;
+                pendingAIPlayer = -1;
+                aiAct(idx);
+            }
         }
-    }
 
-    if (mode === 'showdown' && now >= showdownUntil) {
-        computeWinnerAndAward();
-    }
+        if (mode === 'showdown' && now >= showdownUntil) {
+            computeWinnerAndAward();
+        }
 
-    if (mode === 'payout' && now >= payoutUntil) {
-        const cb = afterPayout;
-        afterPayout = null;
-        if (cb) cb();
+        if (mode === 'payout' && now >= payoutUntil) {
+            const cb = afterPayout;
+            afterPayout = null;
+            if (cb) cb();
+        }
     }
 
     const k = motionOn ? (1 - Math.exp(-dt * 0.014)) : 1;
     if (mode !== 'dealing') {
-        const allCards = [...seats.flatMap(s => s.hand), ...community];
+        const allCards = [...seats.flatMap(s => (s && !s.vacant ? s.hand : [])), ...community];
         for (const c of allCards) {
             const dx = c.tx - c.x, dy = c.ty - c.y;
             if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
@@ -1595,6 +1625,7 @@ function drawCommunity(L, now) {
 
 function drawSeat(idx, L) {
     const s = seats[idx];
+    if (!s || s.vacant) return;
     const pos = L.seats[idx];
     const isPlayer = idx === 0;
     const scale = seatCardScale(idx);
@@ -1630,7 +1661,7 @@ function drawSeat(idx, L) {
     if (acting) {
         ctx.fillStyle = theme.accent;
         ctx.font = `800 ${Math.max(9, Math.min(11, L.w * 0.014))}px JetBrains Mono, monospace`;
-        ctx.fillText(isPlayer ? 'YOUR TURN' : 'THINKING…', panelCenterX, panelY - 6);
+        ctx.fillText(isPlayer ? 'YOUR TURN' : (s.isHuman ? 'ACTING…' : 'THINKING…'), panelCenterX, panelY - 6);
     }
 
     const nameMax = infoWidth - 16;
@@ -1664,6 +1695,7 @@ function drawSeat(idx, L) {
 }
 
 function drawDealerButton(L, now) {
+    if (!seats[dealerPos] || seats[dealerPos].vacant) return;
     const pos = L.seats[dealerPos];
     const dims = cardSizeForSeat(dealerPos);
     const theme = getTheme();
@@ -1906,7 +1938,16 @@ function updateButtons() {
         : `Call ${Math.min(currentBet - seats[0].bet, seats[0].chips)}`;
 
     if (allInBtn) allInBtn.disabled = !canAct || seats[0].chips <= 0;
-    if (newGame) newGame.disabled = (mode === 'dealing' || mode === 'betting' || mode === 'street');
+    if (newGame) {
+        if (mp.active) {
+            const hostCanAdvance = mp.isHost && mp.host && (mp.host.street === 'showdown' || mp.host.street === 'hand_over') && !mp.ended;
+            newGame.disabled = !hostCanAdvance;
+            newGame.textContent = hostCanAdvance ? 'Next Hand' : 'MP Table';
+        } else {
+            newGame.disabled = (mode === 'dealing' || mode === 'betting' || mode === 'street');
+            newGame.textContent = 'New Hand';
+        }
+    }
 
     updateRaiseSlider();
     updateTopHUD();
@@ -1985,10 +2026,28 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
 
         resize();
 
-        document.getElementById('new-game').addEventListener('click', newHand);
-        document.getElementById('fold-btn').addEventListener('click', playerFoldAct);
-        document.getElementById('check-btn').addEventListener('click', playerCheckAct);
-        document.getElementById('call-btn').addEventListener('click', playerCallAct);
+        document.getElementById('new-game').addEventListener('click', () => {
+            if (mp.active) {
+                if (mp.isHost && mp.host && (mp.host.street === 'showdown' || mp.host.street === 'hand_over') && !mp.ended) {
+                    mpHostClearTimers();
+                    mpHostAfterHand();
+                }
+                return;
+            }
+            newHand();
+        });
+        document.getElementById('fold-btn').addEventListener('click', () => {
+            if (mp.active) { mpSendAction('fold', 0); return; }
+            playerFoldAct();
+        });
+        document.getElementById('check-btn').addEventListener('click', () => {
+            if (mp.active) { mpSendAction('check', 0); return; }
+            playerCheckAct();
+        });
+        document.getElementById('call-btn').addEventListener('click', () => {
+            if (mp.active) { mpSendAction('call', 0); return; }
+            playerCallAct();
+        });
 
         const raiseSlider = document.getElementById('raise-slider');
         const raiseSliderBtn = document.getElementById('raise-slider-btn');
@@ -1996,16 +2055,27 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
         const potBtn = document.getElementById('bet-pot-btn');
 
         if (raiseSlider) raiseSlider.addEventListener('input', updateRaiseSlider);
-        if (raiseSliderBtn) raiseSliderBtn.addEventListener('click', commitSliderRaise);
+        if (raiseSliderBtn) raiseSliderBtn.addEventListener('click', () => {
+            if (mp.active) {
+                const amt = Number(raiseSlider ? raiseSlider.value : 0);
+                if (Number.isFinite(amt)) mpSendAction('raise', amt);
+                return;
+            }
+            commitSliderRaise();
+        });
         if (halfBtn) halfBtn.addEventListener('click', () => setPresetRaise(0.5));
         if (potBtn) potBtn.addEventListener('click', () => setPresetRaise(1.0));
 
         document.getElementById('raise-all-btn').addEventListener('click', () => {
+            if (mp.active) {
+                mpSendAction('allin', seats[0].chips + seats[0].bet);
+                return;
+            }
             playerRaiseTo(seats[0].chips + seats[0].bet);
         });
 
         document.getElementById('mode-cash-btn').addEventListener('click', () => {
-            if (tableFormat === 'cash') return;
+            if (mp.active || tableFormat === 'cash') return;
             tableFormat = 'cash';
             playSfx('click');
             showToast('Cash Table · Blinds 10/20', 'fa-coins');
@@ -2013,7 +2083,7 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
         });
 
         document.getElementById('mode-tourney-btn').addEventListener('click', () => {
-            if (tableFormat === 'tourney') return;
+            if (mp.active || tableFormat === 'tourney') return;
             tableFormat = 'tourney';
             tourneyHands = 0;
             seats.forEach(s => s.chips = 1000);
@@ -2024,8 +2094,8 @@ if (typeof document !== 'undefined' && document.getElementById('gameCanvas')) {
             newHand();
         });
 
-        document.getElementById('rebuy-hud-btn').addEventListener('click', performRebuy);
-        document.getElementById('result-rebuy-btn').addEventListener('click', performRebuy);
+        document.getElementById('rebuy-hud-btn').addEventListener('click', () => { if (!mp.active) performRebuy(); });
+        document.getElementById('result-rebuy-btn').addEventListener('click', () => { if (!mp.active) performRebuy(); });
 
         const historyPanel = document.getElementById('history-panel');
         const historyClose = document.getElementById('history-close');
@@ -2090,6 +2160,7 @@ function repositionActiveCards() {
     if (!seats.length) return;
     const L = layout();
     seats.forEach((seat, seatIdx) => {
+        if (!seat || seat.vacant) return;
         seat.hand.forEach((card, cardIdx) => {
             const tgt = seatCardPos(seatIdx, cardIdx);
             card.tx = tgt.x;
@@ -2113,6 +2184,933 @@ function repositionActiveCards() {
             }
         });
     }
+}
+
+// ---------------------------------------------------------------------------
+// 2-4P Private Texas Hold'em Multiplayer (Host-Authoritative, Zero Card Leaks)
+// ---------------------------------------------------------------------------
+function mpHostClearTimers() {
+    while (mp.timers.length) clearTimeout(mp.timers.pop());
+}
+
+function mpHostSchedule(fn, ms) {
+    const id = setTimeout(() => {
+        mp.timers = mp.timers.filter(t => t !== id);
+        if (mp.active) fn();
+    }, ms);
+    mp.timers.push(id);
+}
+
+function mpGetRoster(mpCtx) {
+    if (mpCtx && Array.isArray(mpCtx.players) && mpCtx.players.length) return mpCtx.players;
+    const list = [];
+    const localId = (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+    if (mpCtx && mpCtx.localPlayer) list.push({ id: localId, name: mpCtx.localPlayer.name || 'You', isHost: !!mpCtx.isHost });
+    if (mpCtx && mpCtx.peerPlayer) list.push({ id: mpCtx.isHost ? 'guest-1' : 'host', name: mpCtx.peerPlayer.name || 'Rival', isHost: !mpCtx.isHost });
+    return list;
+}
+
+function mpGetLocalId(mpCtx) {
+    return (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+}
+
+function mpSetStandings(rows, statusText) {
+    if (typeof window === 'undefined' || !window.CGMP || !window.CGMP.isActive()) return;
+    if (typeof window.CGMP.setStandings === 'function') {
+        window.CGMP.setStandings(rows, statusText);
+    } else if (typeof window.CGMP.setHud === 'function') {
+        const me = rows.find(r => r.id === mp.localId) || rows[0];
+        const peer = rows.find(r => r.id !== mp.localId) || rows[1];
+        window.CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: me ? me.value : '',
+            peerLabel: peer ? peer.name : 'Peer',
+            peerValue: peer ? peer.value : '',
+            status: statusText || ''
+        });
+    }
+}
+
+function mpMakeShuffledDeck() {
+    const cards = [];
+    for (const suit of SUITS) for (const rank of RANKS) cards.push(new Card(suit, rank));
+    const rng = mp.rng || Math.random;
+    for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    return cards;
+}
+
+function mpSerializeCards(arr) {
+    return (arr || []).map(c => ({ suit: c.suit, rank: c.rank }));
+}
+
+function mpVisualSlotMap(totalSeats) {
+    if (totalSeats <= 2) return [0, 2];
+    if (totalSeats === 3) return [0, 1, 3];
+    return [0, 1, 2, 3];
+}
+
+function mpHostCanAct(s) {
+    return Boolean(s && !s.left && s.inHand && !s.folded && s.chips > 0);
+}
+
+function mpHostContenders() {
+    const h = mp.host;
+    return h ? h.seats.map((s, i) => i).filter(i => h.seats[i].inHand && !h.seats[i].folded) : [];
+}
+
+function mpHostBuildPublicTable(showdownCards = null) {
+    const h = mp.host;
+    return {
+        handId: h.handNum,
+        maxHands: h.maxHands,
+        street: h.street,
+        community: mpSerializeCards(h.community),
+        pot: h.pot,
+        currentBet: h.currentBet,
+        smallBlind: h.smallBlind,
+        bigBlind: h.bigBlind,
+        dealerIdx: h.dealerIdx,
+        activeIdx: h.activeIdx,
+        activePeerId: (h.activeIdx >= 0 && h.seats[h.activeIdx]) ? h.seats[h.activeIdx].peerId : null,
+        lastAction: h.lastAction,
+        winningKeys: h.winningKeys,
+        bestHandLabel: h.bestHandLabel,
+        coopTarget: h.coopTarget,
+        showdownCards,
+        seats: h.seats.map(s => ({
+            peerId: s.peerId,
+            name: s.name,
+            isHuman: s.isHuman,
+            isAI: s.isAI,
+            chips: s.chips,
+            bet: s.bet,
+            totalBet: s.totalBet,
+            folded: s.folded,
+            inHand: s.inHand,
+            left: s.left,
+            lastAct: s.lastAct
+        }))
+    };
+}
+
+function mpHostBroadcast(showdownCards = null) {
+    if (!mp.active || !mp.isHost || !mp.host) return;
+    const snap = mpHostBuildPublicTable(showdownCards);
+    window.CGMP.send('table', snap);
+    mpApplyPublicTable(snap);
+}
+
+function mpHostBuildQueueFrom(startIdx, excludeIdx = -1) {
+    const h = mp.host;
+    const n = h.seats.length;
+    const q = [];
+    for (let k = 0; k < n; k++) {
+        const idx = (startIdx + k) % n;
+        if (idx === excludeIdx) continue;
+        if (mpHostCanAct(h.seats[idx])) q.push(idx);
+    }
+    return q;
+}
+
+function mpHostDealNewHand() {
+    const h = mp.host;
+    if (!h || !mp.active || mp.ended) return;
+    mpHostClearTimers();
+
+    const eligible = h.seats.map((s, i) => i).filter(i => !h.seats[i].left && h.seats[i].chips > 0);
+    if (eligible.length < 2) {
+        mpHostFinishMatch();
+        return;
+    }
+
+    h.handNum++;
+    const lvl = Math.min(BLIND_LEVELS.length - 1, Math.floor((h.handNum - 1) / 3));
+    h.smallBlind = BLIND_LEVELS[lvl][0];
+    h.bigBlind = BLIND_LEVELS[lvl][1];
+    h.deck = mpMakeShuffledDeck();
+    h.community = [];
+    h.holeCards = {};
+    h.pot = 0;
+    h.currentBet = 0;
+    h.winningKeys = [];
+    h.bestHandLabel = '';
+    h.street = 'preflop';
+
+    // Rotate dealer button to next eligible seat
+    let nextDealer = eligible[0];
+    for (let k = 1; k <= h.seats.length; k++) {
+        const cand = (h.dealerIdx + k) % h.seats.length;
+        if (eligible.includes(cand)) { nextDealer = cand; break; }
+    }
+    h.dealerIdx = nextDealer;
+
+    // Reset per-hand fields and deal private hole cards (NEVER put in public state!)
+    h.seats.forEach((s, i) => {
+        s.bet = 0;
+        s.totalBet = 0;
+        s.lastAct = '';
+        if (!s.left && s.chips > 0) {
+            s.inHand = true;
+            s.folded = false;
+            h.holeCards[i] = [h.deck.pop(), h.deck.pop()];
+        } else {
+            s.inHand = false;
+            s.folded = true;
+            h.holeCards[i] = [];
+        }
+    });
+
+    // In 4-human Co-op (no AI bots), House injects a High-Roller Bonus into each pot
+    if (mp.mode === 'coop' && h.seats.every(s => s.isHuman)) {
+        h.pot += 150;
+    }
+
+    // Deliver private hole cards strictly to each respective human player ONLY
+    h.seats.forEach((s, i) => {
+        if (!s.isHuman || !s.inHand) return;
+        const priv = mpSerializeCards(h.holeCards[i]);
+        if (s.peerId === mp.localId) {
+            mp.privateHole = { handId: h.handNum, cards: priv };
+        } else {
+            window.CGMP.send('hole', { handId: h.handNum, cards: priv }, { to: s.peerId });
+        }
+    });
+
+    // Post blinds (Heads-up vs 3-4P rules)
+    const dPos = eligible.indexOf(h.dealerIdx);
+    const sbIdx = eligible.length === 2 ? h.dealerIdx : eligible[(dPos + 1) % eligible.length];
+    const bbIdx = eligible.length === 2 ? eligible[(dPos + 1) % eligible.length] : eligible[(dPos + 2) % eligible.length];
+    const firstActIdx = eligible.length === 2 ? sbIdx : eligible[(dPos + 3) % eligible.length];
+
+    const post = (idx, amt) => {
+        const s = h.seats[idx];
+        const paid = Math.min(amt, s.chips);
+        s.chips -= paid;
+        s.bet += paid;
+        s.totalBet += paid;
+        h.pot += paid;
+        return paid;
+    };
+    const sbPaid = post(sbIdx, h.smallBlind);
+    const bbPaid = post(bbIdx, h.bigBlind);
+    h.currentBet = Math.max(sbPaid, bbPaid);
+    h.lastAction = `Hand #${h.handNum}: Blinds ${h.seats[sbIdx].name} ${sbPaid} / ${h.seats[bbIdx].name} ${bbPaid}`;
+
+    h.toActQueue = mpHostBuildQueueFrom(firstActIdx);
+    mpHostRunNextActor();
+}
+
+function mpHostRunNextActor() {
+    const h = mp.host;
+    if (!h || !mp.active) return;
+
+    const contenders = mpHostContenders();
+    if (contenders.length === 1) {
+        mpHostAwardUncontested(contenders[0]);
+        return;
+    }
+    if (contenders.length === 0) {
+        mpHostAfterHand();
+        return;
+    }
+
+    while (h.toActQueue.length > 0 && !mpHostCanAct(h.seats[h.toActQueue[0]])) {
+        h.toActQueue.shift();
+    }
+
+    if (h.toActQueue.length === 0) {
+        mpHostAdvanceStreet();
+        return;
+    }
+
+    // If only 1 player can still bet and their bet already matches currentBet, skip to runout
+    const actorsLeft = h.seats.filter(mpHostCanAct);
+    if (actorsLeft.length === 1 && actorsLeft[0].bet >= h.currentBet) {
+        mpHostAdvanceStreet();
+        return;
+    }
+
+    h.activeIdx = h.toActQueue[0];
+    mpHostBroadcast(null);
+
+    const actor = h.seats[h.activeIdx];
+    if (actor && actor.isAI) {
+        mpHostSchedule(() => mpHostRunAI(h.activeIdx), 700);
+    }
+}
+
+function mpHostRunAI(seatIdx) {
+    const h = mp.host;
+    if (!h || h.activeIdx !== seatIdx) return;
+    const ai = h.seats[seatIdx];
+    if (!mpHostCanAct(ai)) { mpHostRunNextActor(); return; }
+
+    const hole = h.holeCards[seatIdx] || [];
+    const pers = AI_PERSONALITIES[ai.name] || AI_PERSONALITIES.Ace;
+    const toCall = Math.min(h.currentBet - ai.bet, ai.chips);
+    const rand = (mp.rng || Math.random)();
+
+    let strength01 = 0.35;
+    if (h.community.length === 0 && hole.length === 2) {
+        const h1 = hole[0].rankValue, h2 = hole[1].rankValue;
+        let score = (h1 === h2) ? 6 : 0;
+        const hi = Math.max(h1, h2);
+        score += hi >= 14 ? 4 : hi >= 12 ? 3 : hi >= 10 ? 2 : 0;
+        score += Math.abs(h1 - h2) <= 2 ? 2 : 0;
+        score += hole[0].suit === hole[1].suit ? 1 : 0;
+        strength01 = score / 12;
+    } else if (hole.length === 2) {
+        strength01 = evaluateCards([...hole, ...h.community]).rank / 9;
+    }
+
+    const potOdds = h.pot + toCall > 0 ? toCall / (h.pot + toCall) : 0;
+    if (toCall === 0) {
+        if (strength01 >= 0.58 || rand < pers.raiseAgg * 0.7) {
+            const target = Math.max(h.bigBlind, Math.floor(h.pot * (0.45 + rand * 0.5)));
+            mpHostApplyAction(seatIdx, 'raise', h.currentBet + target);
+        } else {
+            mpHostApplyAction(seatIdx, 'check', 0);
+        }
+        return;
+    }
+
+    if (strength01 >= 0.62 && rand < pers.raiseAgg * 0.6) {
+        const target = Math.max(h.bigBlind, Math.floor(h.pot * 0.6));
+        mpHostApplyAction(seatIdx, 'raise', h.currentBet + target);
+    } else if (strength01 >= 0.36 || (potOdds < 0.22 && rand < 0.65) || rand < pers.bluffFreq) {
+        mpHostApplyAction(seatIdx, 'call', 0);
+    } else if (rand < pers.foldTight) {
+        mpHostApplyAction(seatIdx, 'fold', 0);
+    } else {
+        mpHostApplyAction(seatIdx, 'call', 0);
+    }
+}
+
+function mpHostApplyAction(seatIdx, action, amount) {
+    const h = mp.host;
+    if (!h || !mp.active || h.activeIdx !== seatIdx) return;
+    if (h.street === 'showdown' || h.street === 'hand_over' || h.street === 'match_over') return;
+
+    const s = h.seats[seatIdx];
+    if (!mpHostCanAct(s)) return;
+
+    if (action === 'fold') {
+        s.folded = true;
+        s.lastAct = 'Fold';
+        h.lastAction = `${s.name} folds.`;
+        h.toActQueue.shift();
+        mpHostRunNextActor();
+        return;
+    }
+
+    if (action === 'check') {
+        if (s.bet < h.currentBet) return;
+        s.lastAct = 'Check';
+        h.lastAction = `${s.name} checks.`;
+        h.toActQueue.shift();
+        mpHostRunNextActor();
+        return;
+    }
+
+    if (action === 'call') {
+        const toCall = Math.min(Math.max(0, h.currentBet - s.bet), s.chips);
+        s.chips -= toCall;
+        s.bet += toCall;
+        s.totalBet += toCall;
+        h.pot += toCall;
+        s.lastAct = s.chips === 0 ? 'All-In' : `Call ${toCall}`;
+        h.lastAction = toCall === 0 ? `${s.name} checks.` : `${s.name} calls ${toCall}.`;
+        h.toActQueue.shift();
+        mpHostRunNextActor();
+        return;
+    }
+
+    if (action === 'raise' || action === 'allin') {
+        const maxTo = s.chips + s.bet;
+        const minTo = Math.min(maxTo, h.currentBet + h.bigBlind);
+        const target = action === 'allin'
+            ? maxTo
+            : Math.min(maxTo, Math.max(minTo, Math.floor(Number(amount) || minTo)));
+        if (target <= h.currentBet) {
+            mpHostApplyAction(seatIdx, 'call', 0);
+            return;
+        }
+        const diff = target - s.bet;
+        s.chips -= diff;
+        s.bet = target;
+        s.totalBet += diff;
+        h.pot += diff;
+        h.currentBet = target;
+        s.lastAct = s.chips === 0 ? `All-In ${target}` : `Raise ${target}`;
+        h.lastAction = s.chips === 0 ? `${s.name} goes All-In (${target})!` : `${s.name} raises to ${target}.`;
+        h.toActQueue = mpHostBuildQueueFrom((seatIdx + 1) % h.seats.length, seatIdx);
+        mpHostRunNextActor();
+    }
+}
+
+function mpHostAdvanceStreet() {
+    const h = mp.host;
+    if (!h || !mp.active) return;
+
+    const contenders = mpHostContenders();
+    if (contenders.length <= 1) {
+        if (contenders.length === 1) mpHostAwardUncontested(contenders[0]);
+        else mpHostAfterHand();
+        return;
+    }
+
+    h.seats.forEach(s => { s.bet = 0; s.lastAct = ''; });
+    h.currentBet = 0;
+
+    if (h.street === 'preflop') {
+        h.street = 'flop';
+        h.deck.pop(); // burn
+        h.community.push(h.deck.pop(), h.deck.pop(), h.deck.pop());
+        h.lastAction = 'Flop dealt.';
+    } else if (h.street === 'flop') {
+        h.street = 'turn';
+        h.deck.pop();
+        h.community.push(h.deck.pop());
+        h.lastAction = 'Turn dealt.';
+    } else if (h.street === 'turn') {
+        h.street = 'river';
+        h.deck.pop();
+        h.community.push(h.deck.pop());
+        h.lastAction = 'River dealt.';
+    } else {
+        mpHostShowdown();
+        return;
+    }
+
+    const actorsLeft = h.seats.filter(mpHostCanAct);
+    if (actorsLeft.length <= 1) {
+        // All-in runout: reveal next street cleanly with dramatic pause
+        h.activeIdx = -1;
+        h.toActQueue = [];
+        mpHostBroadcast(null);
+        mpHostSchedule(() => mpHostAdvanceStreet(), 950);
+        return;
+    }
+
+    const eligible = h.seats.map((s, i) => i).filter(i => h.seats[i].inHand && !h.seats[i].folded);
+    const firstPost = (h.dealerIdx + 1) % h.seats.length;
+    h.toActQueue = mpHostBuildQueueFrom(firstPost);
+    if (!h.toActQueue.length && eligible.length > 1) {
+        h.activeIdx = -1;
+        mpHostBroadcast(null);
+        mpHostSchedule(() => mpHostAdvanceStreet(), 900);
+        return;
+    }
+    mpHostRunNextActor();
+}
+
+function mpHostAwardUncontested(winnerIdx) {
+    const h = mp.host;
+    if (!h) return;
+    const amt = h.pot;
+    h.seats[winnerIdx].chips += amt;
+    h.pot = 0;
+    h.street = 'hand_over';
+    h.activeIdx = -1;
+    h.toActQueue = [];
+    h.winningKeys = [];
+    h.bestHandLabel = '';
+    h.lastAction = `${h.seats[winnerIdx].name} wins ${amt} chips (everyone folded).`;
+    mpHostBroadcast(null);
+    mpHostSchedule(() => mpHostAfterHand(), 2600);
+}
+
+function mpHostShowdown() {
+    const h = mp.host;
+    if (!h) return;
+    h.street = 'showdown';
+    h.activeIdx = -1;
+    h.toActQueue = [];
+
+    const contenders = mpHostContenders();
+    const evals = contenders.map(i => ({
+        i,
+        ev: evaluateCards([...h.holeCards[i], ...h.community])
+    }));
+    let bestE = evals[0].ev;
+    let bestList = [evals[0]];
+    for (const e2 of evals.slice(1)) {
+        const cmp = compareEval(e2.ev, bestE);
+        if (cmp > 0) { bestE = e2.ev; bestList = [e2]; }
+        else if (cmp === 0) bestList.push(e2);
+    }
+
+    // Side-pot payout across all seats
+    const contributors = h.seats.map((s, i) => ({ i, totalBet: s.totalBet, folded: s.folded }));
+    const levels = [...new Set(contributors.filter(c => c.totalBet > 0).map(c => c.totalBet))].sort((a, b) => a - b);
+    let prev = 0;
+    let distributed = 0;
+    for (const level of levels) {
+        const elig = contributors.filter(c => c.totalBet >= level);
+        const segment = (level - prev) * elig.length;
+        const eligibleContenders = elig.filter(c => !c.folded);
+        if (segment > 0 && eligibleContenders.length > 0) {
+            const subEvals = eligibleContenders.map(c => ({
+                i: c.i,
+                ev: evaluateCards([...h.holeCards[c.i], ...h.community])
+            }));
+            let b = subEvals[0].ev;
+            let winners = [subEvals[0]];
+            for (const e2 of subEvals.slice(1)) {
+                const cmp = compareEval(e2.ev, b);
+                if (cmp > 0) { b = e2.ev; winners = [e2]; }
+                else if (cmp === 0) winners.push(e2);
+            }
+            const share = Math.floor(segment / winners.length);
+            const rem = segment - share * winners.length;
+            winners.forEach((w, idx) => { h.seats[w.i].chips += share + (idx === 0 ? rem : 0); });
+            distributed += segment;
+        }
+        prev = level;
+    }
+    // Award any extra bonus chips (e.g. 4P co-op house bonus) to main showdown winners
+    const extraBonus = Math.max(0, h.pot - distributed);
+    if (extraBonus > 0 && bestList.length > 0) {
+        const share = Math.floor(extraBonus / bestList.length);
+        const rem = extraBonus - share * bestList.length;
+        bestList.forEach((w, idx) => { h.seats[w.i].chips += share + (idx === 0 ? rem : 0); });
+    }
+    h.pot = 0;
+
+    const showdownCards = {};
+    contenders.forEach(i => {
+        showdownCards[i] = mpSerializeCards(h.holeCards[i]);
+    });
+
+    h.winningKeys = (bestE.cards || []).map(c => c.key());
+    h.bestHandLabel = handLabel(bestE);
+    const winNames = bestList.map(w => h.seats[w.i].name).join(' & ');
+    h.lastAction = `${winNames} ${bestList.length > 1 ? 'split' : 'wins'} with ${h.bestHandLabel}!`;
+
+    mpHostBroadcast(showdownCards);
+    mpHostSchedule(() => mpHostAfterHand(), 3400);
+}
+
+function mpHostAfterHand() {
+    const h = mp.host;
+    if (!h || !mp.active || mp.ended) return;
+
+    const humans = h.seats.filter(s => s.isHuman);
+    const activeHumans = humans.filter(s => !s.left && s.chips > 0);
+    const teamChips = humans.reduce((sum, s) => sum + s.chips, 0);
+    const activeSeatsTotal = h.seats.filter(s => !s.left && s.chips > 0).length;
+
+    if (mp.mode === 'coop') {
+        if (teamChips >= h.coopTarget || activeHumans.length === 0 || activeSeatsTotal < 2 || h.handNum >= h.maxHands) {
+            mpHostFinishMatch();
+            return;
+        }
+    } else {
+        if (activeHumans.length <= 1 || h.handNum >= h.maxHands) {
+            mpHostFinishMatch();
+            return;
+        }
+    }
+    mpHostDealNewHand();
+}
+
+function mpHostFinishMatch() {
+    const h = mp.host;
+    if (!h || mp.ended) return;
+    mpHostClearTimers();
+    h.street = 'match_over';
+    h.activeIdx = -1;
+    const payload = {
+        mode: mp.mode,
+        handsPlayed: h.handNum,
+        coopTarget: h.coopTarget,
+        seats: h.seats.map(s => ({
+            peerId: s.peerId,
+            name: s.name,
+            isHuman: s.isHuman,
+            chips: s.chips,
+            left: s.left
+        }))
+    };
+    window.CGMP.send('match_over', payload);
+    mpShowMatchResult(payload);
+}
+
+function mpSendAction(action, amount) {
+    if (!mp.active || !mp.table) return;
+    if (mp.table.activePeerId !== mp.localId) return;
+    const msg = { handId: mp.table.handId, action, amount };
+    if (mp.isHost && mp.host) {
+        const myIdx = mp.host.seats.findIndex(s => s.peerId === mp.localId);
+        if (myIdx >= 0) mpHostApplyAction(myIdx, action, amount);
+    } else {
+        window.CGMP.send('action', msg, { toHostOnly: true });
+    }
+}
+
+function mpApplyPublicTable(tbl) {
+    if (!mp.active || !tbl || !Array.isArray(tbl.seats)) return;
+    mp.table = tbl;
+
+    const n = tbl.seats.length;
+    const localIdx = Math.max(0, tbl.seats.findIndex(s => s.peerId === mp.localId));
+    const slotMap = mpVisualSlotMap(n);
+
+    const nextSeats = [0, 1, 2, 3].map(() => ({
+        name: '', isPlayer: false, isHuman: false, personality: null,
+        chips: 0, bet: 0, totalBet: 0, folded: true, hand: [], vacant: true
+    }));
+
+    let mappedDealer = 0;
+    let mappedActive = -1;
+    const L = layout();
+
+    for (let offset = 0; offset < n; offset++) {
+        const tIdx = (localIdx + offset) % n;
+        const src = tbl.seats[tIdx];
+        const vIdx = slotMap[offset];
+        const isLocal = (offset === 0);
+        const sObj = {
+            name: isLocal ? `${src.name} (You)` : src.name,
+            isPlayer: isLocal,
+            isHuman: src.isHuman,
+            personality: null,
+            chips: src.chips,
+            bet: src.bet,
+            totalBet: src.totalBet,
+            folded: src.folded || !src.inHand,
+            hand: [],
+            vacant: false
+        };
+
+        if (isLocal && mp.privateHole && mp.privateHole.handId === tbl.handId && src.inHand) {
+            sObj.hand = mp.privateHole.cards.map(c => {
+                const card = new Card(c.suit, c.rank);
+                card.faceUp = true;
+                return card;
+            });
+        } else if (tbl.showdownCards && tbl.showdownCards[tIdx]) {
+            sObj.hand = tbl.showdownCards[tIdx].map(c => {
+                const card = new Card(c.suit, c.rank);
+                card.faceUp = true;
+                return card;
+            });
+        } else if (src.inHand && !src.folded) {
+            const c1 = new Card('spades', 'A'); c1.faceUp = false;
+            const c2 = new Card('hearts', 'K'); c2.faceUp = false;
+            sObj.hand = [c1, c2];
+        }
+
+        nextSeats[vIdx] = sObj;
+        if (tIdx === tbl.dealerIdx) mappedDealer = vIdx;
+        if (tIdx === tbl.activeIdx) mappedActive = vIdx;
+    }
+
+    seats = nextSeats;
+    dealerPos = mappedDealer;
+    pot = tbl.pot;
+    currentBet = tbl.currentBet;
+    smallBlind = tbl.smallBlind;
+    bigBlind = tbl.bigBlind;
+    handNumber = tbl.handId;
+    winningKeys = tbl.winningKeys || [];
+
+    const spacing = CARD_WIDTH + Math.max(5, CARD_WIDTH * 0.10);
+    const startX = L.community.x - ((Math.max(1, tbl.community.length) - 1) * spacing) / 2;
+    community = (tbl.community || []).map((c, idx) => {
+        const card = new Card(c.suit, c.rank);
+        card.faceUp = true;
+        card.x = startX + idx * spacing;
+        card.y = L.community.y;
+        card.tx = card.x;
+        card.ty = card.y;
+        return card;
+    });
+
+    repositionActiveCards();
+    seats.forEach(s => {
+        if (!s || s.vacant) return;
+        s.hand.forEach(c => { c.x = c.tx; c.y = c.ty; });
+    });
+
+    const streetName = tbl.street ? tbl.street.toUpperCase() : 'HOLD\'EM';
+    phaseLabel = `HAND ${tbl.handId}/${tbl.maxHands} · ${streetName}`;
+    mode = (tbl.street === 'showdown' || tbl.street === 'hand_over' || tbl.street === 'match_over') ? 'idle' : 'betting';
+    playerTurn = (mode === 'betting' && tbl.activePeerId === mp.localId);
+    pendingAIPlayer = (mode === 'betting' && !playerTurn && mappedActive > 0) ? mappedActive : -1;
+
+    if (tbl.lastAction) {
+        const prev = actionFeed[actionFeed.length - 1];
+        if (!prev || prev.text !== tbl.lastAction) logAction(tbl.lastAction);
+    }
+
+    // Update CGMP standings
+    const humanSeats = tbl.seats.filter(s => s.isHuman);
+    const rows = [...humanSeats].sort((a, b) => b.chips - a.chips).map(s => ({
+        id: s.peerId,
+        name: s.peerId === mp.localId ? `${s.name} (You)` : s.name,
+        value: `${s.chips.toLocaleString()} chips${s.lastAct ? ' · ' + s.lastAct : ''}`,
+        active: tbl.activePeerId === s.peerId && mode === 'betting',
+        dead: s.left || s.chips <= 0
+    }));
+    let statusText = `Hand ${tbl.handId}/${tbl.maxHands} · Pot ${tbl.pot}`;
+    if (mp.mode === 'coop') {
+        const teamChips = humanSeats.reduce((sum, s) => sum + s.chips, 0);
+        statusText = `Hand ${tbl.handId}/${tbl.maxHands} · Team ${teamChips.toLocaleString()} / ${tbl.coopTarget.toLocaleString()}`;
+    } else if (tbl.activeIdx >= 0 && tbl.seats[tbl.activeIdx]) {
+        statusText = tbl.activePeerId === mp.localId
+            ? `Your turn! (Hand ${tbl.handId}/${tbl.maxHands})`
+            : `${tbl.seats[tbl.activeIdx].name}'s turn`;
+    }
+    mpSetStandings(rows, statusText);
+    hideOverlay();
+    updateButtons();
+}
+
+function mpShowMatchResult(payload) {
+    if (!mp.active || mp.ended || !payload) return;
+    mp.ended = true;
+    const humans = (payload.seats || []).filter(s => s.isHuman);
+    const sorted = [...humans].sort((a, b) => b.chips - a.chips);
+
+    if (payload.mode === 'coop') {
+        const teamChips = humans.reduce((sum, s) => sum + s.chips, 0);
+        const target = payload.coopTarget || mp.coopTarget;
+        const won = teamChips >= target;
+        window.CGMP.showResult({
+            outcome: won ? 'coop-win' : 'coop-loss',
+            title: won ? 'High-Roller Target Hit!' : 'Table Target Missed',
+            subtitle: `Team finished with ${teamChips.toLocaleString()} / ${target.toLocaleString()} chips over ${payload.handsPlayed} hands.`,
+            stats: [
+                { label: 'Team Chips', value: teamChips.toLocaleString() },
+                ...sorted.map(s => ({ label: s.name, value: `${s.chips.toLocaleString()} chips` }))
+            ]
+        });
+        return;
+    }
+
+    const topChips = sorted.length ? sorted[0].chips : 0;
+    const leaders = sorted.filter(s => s.chips === topChips);
+    const me = humans.find(s => s.peerId === mp.localId);
+    const myChips = me ? me.chips : 0;
+    let outcome = 'loss';
+    let title = sorted[0] ? `${sorted[0].name} Wins the Table!` : 'Match Complete';
+    if (myChips === topChips && leaders.length === 1) {
+        outcome = 'win';
+        title = 'Poker Champion!';
+    } else if (myChips === topChips && leaders.length > 1) {
+        outcome = 'draw';
+        title = 'Split Title!';
+    }
+    window.CGMP.showResult({
+        outcome,
+        title,
+        subtitle: outcome === 'win'
+            ? `You dominated the table with ${myChips.toLocaleString()} chips!`
+            : outcome === 'draw'
+                ? `Tied at ${topChips.toLocaleString()} chips.`
+                : `Finished with ${myChips.toLocaleString()} vs ${topChips.toLocaleString()} chips.`,
+        stats: sorted.map((s, idx) => ({
+            label: `#${idx + 1} ${s.name}`,
+            value: `${s.chips.toLocaleString()} chips`
+        }))
+    });
+}
+
+if (typeof window !== 'undefined' && window.CGMP && typeof window.CGMP.register === 'function') {
+    window.CGMP.register({
+        id: 'poker',
+        name: "Texas Hold'em",
+        href: 'games/poker.html',
+        mountTarget: '#topbar-actions',
+        maxPlayers: 4,
+        modes: [
+            {
+                id: '1v1',
+                label: "Private Hold'em (2–4P)",
+                desc: 'Host deals private hole cards to each seat. Win all chips or lead after the hand limit!'
+            },
+            {
+                id: 'coop',
+                label: 'Co-op High-Roller (2–4P)',
+                desc: 'Sit together vs AI sharks and reach the shared team chip target!'
+            }
+        ],
+        options: [
+            {
+                id: 'hands',
+                label: 'Hand Limit',
+                default: '10',
+                choices: [
+                    { value: '8', label: '8 Hands' },
+                    { value: '10', label: '10 Hands' },
+                    { value: '15', label: '15 Hands' }
+                ]
+            }
+        ],
+        onStart(mpCtx) {
+            mpHostClearTimers();
+            if (!mp.active) {
+                mp.soloBackup = {
+                    tableFormat,
+                    chips: seats[0] ? seats[0].chips : loadChips()
+                };
+            }
+            const roster = mpGetRoster(mpCtx);
+            mp.active = true;
+            mp.mode = (mpCtx && mpCtx.mode) || '1v1';
+            mp.isHost = Boolean(mpCtx && mpCtx.isHost);
+            mp.localId = mpGetLocalId(mpCtx);
+            mp.playerCount = Math.max(2, (mpCtx && mpCtx.playerCount) || roster.length);
+            mp.maxHands = parseInt(mpCtx && mpCtx.options && mpCtx.options.hands, 10) || 10;
+            mp.rng = (mpCtx && typeof mpCtx.rng === 'function') ? mpCtx.rng : window.CGMP.createRng((mpCtx && mpCtx.seed) || 'poker');
+            mp.ended = false;
+            mp.privateHole = null;
+            mp.table = null;
+            mp.host = null;
+            hideOverlay();
+            actionFeed = [];
+            confetti = [];
+            floatingChips = [];
+
+            if (mp.isHost) {
+                const tableSeats = roster.map(p => ({
+                    peerId: p.id,
+                    name: p.name || 'Player',
+                    isHuman: true,
+                    isAI: false,
+                    chips: 1000,
+                    bet: 0,
+                    totalBet: 0,
+                    folded: false,
+                    inHand: true,
+                    left: false,
+                    lastAct: ''
+                }));
+                let aiCount = 0;
+                if (mp.mode === 'coop') {
+                    const aiNames = ['Sage', 'Viper', 'Ace'];
+                    while (tableSeats.length < 4) {
+                        const name = aiNames[aiCount % aiNames.length];
+                        aiCount++;
+                        tableSeats.push({
+                            peerId: `ai-${aiCount}`,
+                            name,
+                            isHuman: false,
+                            isAI: true,
+                            chips: 1000,
+                            bet: 0,
+                            totalBet: 0,
+                            folded: false,
+                            inHand: true,
+                            left: false,
+                            lastAct: ''
+                        });
+                    }
+                }
+                mp.coopTarget = aiCount > 0
+                    ? roster.length * 1000 + Math.min(aiCount * 600, 1000)
+                    : roster.length * 1000 + 600;
+
+                mp.host = {
+                    handNum: 0,
+                    maxHands: mp.maxHands,
+                    coopTarget: mp.coopTarget,
+                    street: 'preflop',
+                    deck: [],
+                    community: [],
+                    holeCards: {},
+                    pot: 0,
+                    currentBet: 0,
+                    smallBlind: 10,
+                    bigBlind: 20,
+                    dealerIdx: -1,
+                    activeIdx: -1,
+                    toActQueue: [],
+                    winningKeys: [],
+                    bestHandLabel: '',
+                    lastAction: '',
+                    seats: tableSeats
+                };
+                mpHostDealNewHand();
+            } else {
+                phaseLabel = 'CONNECTING TO TABLE…';
+                updateButtons();
+            }
+        },
+        onMessage(type, payload, mpCtx, fromPeerId) {
+            if (!mp.active || !payload) return;
+            if (type === 'hole') {
+                mp.privateHole = { handId: payload.handId, cards: payload.cards || [] };
+                if (mp.table && mp.table.handId === payload.handId) {
+                    mpApplyPublicTable(mp.table);
+                }
+            } else if (type === 'table' && !mp.isHost) {
+                mpApplyPublicTable(payload);
+            } else if (type === 'action' && mp.isHost && mp.host) {
+                const senderId = fromPeerId || 'guest-1';
+                if (payload.handId !== mp.host.handNum) return;
+                const sIdx = mp.host.seats.findIndex(s => s.peerId === senderId);
+                if (sIdx >= 0 && mp.host.activeIdx === sIdx) {
+                    mpHostApplyAction(sIdx, payload.action, payload.amount);
+                }
+            } else if (type === 'match_over' && !mp.isHost) {
+                mpShowMatchResult(payload);
+            }
+        },
+        onPeerLeave(mpCtx) {
+            if (!mp.active) return;
+            if (mp.isHost && mp.host) {
+                const remainingIds = new Set(mpGetRoster(mpCtx).map(p => p.id));
+                remainingIds.add(mp.localId);
+                let activeLeftIdx = -1;
+                mp.host.seats.forEach((s, idx) => {
+                    if (s.isHuman && !remainingIds.has(s.peerId) && !s.left) {
+                        s.left = true;
+                        s.folded = true;
+                        s.lastAct = 'Left';
+                        if (mp.host.activeIdx === idx) activeLeftIdx = idx;
+                    }
+                });
+                const humansLeft = mp.host.seats.filter(s => s.isHuman && !s.left).length;
+                if (humansLeft <= 1 && mp.mode !== 'coop') {
+                    mpHostFinishMatch();
+                } else if (activeLeftIdx >= 0) {
+                    mp.host.toActQueue.shift();
+                    mpHostRunNextActor();
+                } else {
+                    mpHostBroadcast(null);
+                }
+            }
+        },
+        onExit() {
+            mpHostClearTimers();
+            mp.active = false;
+            mp.ended = false;
+            mp.privateHole = null;
+            mp.table = null;
+            mp.host = null;
+            mp.rng = null;
+            seats = [
+                makeSeat('You', true, null),
+                makeSeat('Sage', false, AI_PERSONALITIES.Sage),
+                makeSeat('Viper', false, AI_PERSONALITIES.Viper),
+                makeSeat('Ace', false, AI_PERSONALITIES.Ace)
+            ];
+            tableFormat = (mp.soloBackup && mp.soloBackup.tableFormat) || 'cash';
+            playerSeat().chips = (mp.soloBackup && mp.soloBackup.chips > 0) ? mp.soloBackup.chips : loadChips();
+            mp.soloBackup = null;
+            dealerPos = 0;
+            mode = 'idle';
+            playerTurn = false;
+            pendingAIPlayer = -1;
+            updateTopHUD();
+            newHand();
+        }
+    });
 }
 
 // ---------------------------------------------------------------------------

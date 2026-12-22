@@ -220,6 +220,19 @@
             background: rgba(56, 189, 248, 0.12);
         }
 
+        .header-actions .cgmp-trigger-btn {
+            height: 32px;
+            padding: 0 0.62rem;
+            border-radius: 10px;
+            font-size: 0.76rem;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.22);
+        }
+
+        .pieces-row.mp-waiting {
+            opacity: 0.55;
+            pointer-events: none;
+        }
+
         /* --- HUD Stat Pills --- */
         .top-panels {
             width: 100%;
@@ -665,6 +678,7 @@
     <canvas id="dragCanvas" aria-hidden="true"></canvas>
 
     <script src="block-fx.js"></script>
+    <script src="../shared/cg-mp.js"></script>
     <script src="blockudoku.js"></script>
 </body>
 </html>

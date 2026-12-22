@@ -149,6 +149,14 @@
     let winnerText = '';
     const keys = {};
 
+    const mpPong = {
+        mode: '1v1',
+        remoteP2Y: VIRTUAL_H / 2 - BASE_PADDLE_H / 2,
+        frameTick: 0,
+        coopTarget: 15,
+        coopLives: 3
+    };
+
     // ----- HUD & TOPBAR -----
     function syncHud() {
         highSpan.textContent = pongHighScore;
@@ -794,7 +802,7 @@
         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
         if (isGameOver && (e.code === 'Space' || e.key === ' ')) {
             e.preventDefault();
-            resetGame();
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
         }
     });
 
@@ -803,14 +811,14 @@
     });
 
     canvas.addEventListener('click', () => {
-        if (isGameOver && !helpOpen) resetGame();
+        if (isGameOver && !helpOpen && !(window.CGMP && CGMP.isActive())) resetGame();
     });
 
     function handleTouchMove(e) {
         e.preventDefault();
         if (paused || helpOpen) return;
         if (isGameOver) {
-            resetGame();
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
             return;
         }
         const rect = canvas.getBoundingClientRect();
@@ -830,8 +838,9 @@
     }
     canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
     canvas.addEventListener('touchstart', (e) => {
-        if (isGameOver) resetGame();
-        else handleTouchMove(e);
+        if (isGameOver) {
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
+        } else handleTouchMove(e);
     }, { passive: false });
 
     modeBtns.forEach((btn) => {
@@ -915,14 +924,6 @@
     requestAnimationFrame(loop);
 
     // ----- MULTIPLAYER ADAPTER (1v1 Online Pong + Co-op Rally) -----
-    const mpPong = {
-        mode: '1v1',
-        remoteP2Y: VIRTUAL_H / 2 - BASE_PADDLE_H / 2,
-        frameTick: 0,
-        coopTarget: 15,
-        coopLives: 3
-    };
-
     function mpPongRefreshHud() {
         if (!window.CGMP || !CGMP.isActive()) return;
         const players = CGMP.getPlayers();

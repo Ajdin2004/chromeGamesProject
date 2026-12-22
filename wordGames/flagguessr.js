@@ -165,6 +165,20 @@ let quizTimerId = null;
 let quizTimeLeft = 10;
 const QUIZ_BLITZ_SECONDS = 10;
 
+// --- Multiplayer State (declared before boot fetchFlagsData to avoid TDZ) ---
+const mpFlag = {
+    mode: '1v1',
+    quizRounds: [],
+    localId: 'local',
+    playerIndex: 0,
+    playerCount: 2,
+    roster: [],
+    byId: {},
+    coopTurn: 0,
+    receivingRemote: false,
+    resultShown: false
+};
+
 // DOM Elements
 const inputEl = document.getElementById('country-input');
 const inputWrapper = document.getElementById('input-wrapper');
@@ -284,6 +298,7 @@ function updateStatsDisplay() {
 }
 
 function recordGameResult(won, guessesUsed) {
+    if (window.CGMP && CGMP.isActive()) return;
     const stats = getStats();
     const today = TODAY_DATE_STR;
 
@@ -759,6 +774,15 @@ function handleQuizTimeout() {
     mcFeedback.textContent = `⏰ Time's up! It was ${TARGET_COUNTRY.name}`;
     Sound.wrong();
 
+    if (window.CGMP && CGMP.isActive() && mpFlag.mode === '1v1') {
+        const me = mpFlagEnsurePlayer(mpFlag.localId);
+        me.round = quizRound;
+        me.score = quizScore;
+        me.points = quizPoints;
+        CGMP.send('quiz_progress', { round: quizRound, score: quizScore, points: quizPoints });
+        mpFlagRefreshHud();
+    }
+
     setTimeout(() => {
         if (gameMode !== 'quiz') return;
         quizRound++;
@@ -805,6 +829,10 @@ function handleQuizAnswer(country, btn) {
     }
 
     if (window.CGMP && CGMP.isActive() && mpFlag.mode === '1v1') {
+        const me = mpFlagEnsurePlayer(mpFlag.localId);
+        me.round = quizRound;
+        me.score = quizScore;
+        me.points = quizPoints;
         CGMP.send('quiz_progress', { round: quizRound, score: quizScore, points: quizPoints });
         mpFlagRefreshHud();
     }
@@ -823,11 +851,17 @@ function handleQuizAnswer(country, btn) {
 function endQuizGame() {
     stopQuizTimer();
     if (window.CGMP && CGMP.isActive() && mpFlag.mode === '1v1') {
-        mpFlag.localDone = true;
+        const me = mpFlagEnsurePlayer(mpFlag.localId);
+        me.score = quizScore;
+        me.points = quizPoints;
+        me.round = quizTotal;
+        me.done = true;
         CGMP.send('quiz_done', { score: quizScore, points: quizPoints });
         mpFlagRefreshHud();
-        if (mpFlag.peerDone) mpFlagShowQuizResult();
-        else mcFeedback.textContent = `Finished (${quizPoints} pts)! Waiting for rival…`;
+        mpFlagCheckQuizEnd();
+        if (!mpFlag.resultShown) {
+            mcFeedback.textContent = `Finished (${quizPoints} pts)! Waiting for other players…`;
+        }
         return;
     }
     mcFeedback.textContent = `Quiz Complete! ${quizScore}/${quizTotal} (${quizPoints} pts)`;
@@ -892,6 +926,9 @@ function useHint() {
 
     hintBox.style.display = 'block';
     hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${renderHintContent(hintsUsed)}`;
+    if (window.CGMP && CGMP.isActive() && mpFlag.mode === 'coop') {
+        CGMP.send('coop_hint', { level: hintsUsed });
+    }
     if (gameMode === 'daily') saveProgress(false);
 }
 
@@ -1017,7 +1054,8 @@ function normalizeName(name) {
 function submitGuess() {
     if (gameOver || !TARGET_COUNTRY) return;
     if (window.CGMP && CGMP.isActive() && mpFlag.mode === 'coop' && !mpFlag.receivingRemote && !mpFlagCanCoopGuess()) {
-        toastEl.textContent = "Wait for your partner's guess!";
+        const activeP = mpFlagGetTurnPlayer();
+        toastEl.textContent = `Wait for ${activeP ? activeP.name : 'teammate'}'s guess!`;
         triggerShake();
         return;
     }
@@ -1298,7 +1336,7 @@ function restoreProgress() {
 }
 
 function saveProgress(passed) {
-    if (gameMode !== 'daily') return;
+    if (gameMode !== 'daily' || (window.CGMP && CGMP.isActive())) return;
     try {
         localStorage.setItem(`flagguessr_save_${TODAY_DATE_STR}`, JSON.stringify({
             date: TODAY_DATE_STR,
@@ -1385,60 +1423,140 @@ async function fetchFlagsData() {
 // --- Init ---
 fetchFlagsData();
 
-// --- Multiplayer Adapter (1v1 10-Round Quiz Blitz + Co-op Shared Flag-dle) ---
-const mpFlag = {
-    mode: '1v1',
-    quizRounds: [],
-    localDone: false,
-    peerDone: false,
-    peerScore: 0,
-    peerPoints: 0,
-    peerRound: 0,
-    coopTurn: 0,
-    receivingRemote: false
-};
+// --- Multiplayer Adapter (2–4P 10-Round Quiz Blitz + 2–4P Co-op Shared Flag-dle) ---
+function mpFlagGetRoster(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const pl = window.CGMP && typeof CGMP.getPlayers === 'function' ? CGMP.getPlayers() : null;
+    if (pl && Array.isArray(pl.all) && pl.all.length) {
+        return pl.all.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const out = [];
+    if (pl && pl.local) out.push({ id: (ctx && ctx.localId) || 'local', name: pl.local.name || 'You', index: (ctx && typeof ctx.playerIndex === 'number') ? ctx.playerIndex : 0 });
+    if (pl && pl.peer) out.push({ id: 'peer', name: pl.peer.name || 'Rival', index: (ctx && ctx.isHost) ? 1 : 0 });
+    return out.sort((a, b) => a.index - b.index);
+}
+
+function mpFlagEnsurePlayer(id, name) {
+    if (!mpFlag.byId[id]) {
+        mpFlag.byId[id] = { id, name: name || 'Player', score: 0, points: 0, round: 0, done: false, left: false };
+    } else if (name) {
+        mpFlag.byId[id].name = name;
+    }
+    return mpFlag.byId[id];
+}
+
+function mpFlagGetTurnPlayer() {
+    if (!mpFlag.roster.length) return null;
+    const idx = mpFlag.coopTurn % Math.max(1, mpFlag.playerCount);
+    return mpFlag.roster.find(p => p.index === idx) || mpFlag.roster[idx % mpFlag.roster.length];
+}
 
 function mpFlagCanCoopGuess() {
     if (!window.CGMP || !CGMP.isActive()) return true;
-    const isHostTurn = (mpFlag.coopTurn % 2) === 0;
-    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+    return mpFlag.playerIndex === (mpFlag.coopTurn % Math.max(1, mpFlag.playerCount));
+}
+
+function mpFlagSortedStandings() {
+    return mpFlag.roster
+        .map(p => mpFlagEnsurePlayer(p.id, p.name))
+        .sort((a, b) => {
+            if (a.left !== b.left) return a.left ? 1 : -1;
+            if (b.points !== a.points) return b.points - a.points;
+            return b.score - a.score;
+        });
 }
 
 function mpFlagRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
-    const players = CGMP.getPlayers();
+    const me = mpFlagEnsurePlayer(mpFlag.localId);
     if (mpFlag.mode === '1v1') {
-        CGMP.setHud({
-            localLabel: players.local.name,
-            localValue: `${quizPoints} pts (${quizScore}/${quizTotal})`,
-            peerLabel: players.peer ? players.peer.name : 'Rival',
-            peerValue: `${mpFlag.peerPoints} pts (${mpFlag.peerScore}/${quizTotal})`,
-            status: mpFlag.localDone && !mpFlag.peerDone ? 'Waiting for rival…' : `Round ${Math.min(quizRound, quizTotal)}/${quizTotal}`
-        });
+        me.score = quizScore;
+        me.points = quizPoints;
+        const ranked = mpFlagSortedStandings();
+        const pending = ranked.filter(p => !p.left && !p.done).length;
+        const statusText = me.done && pending > 0
+            ? `Waiting for ${pending} player(s)…`
+            : `Round ${Math.min(quizRound, quizTotal)}/${quizTotal}`;
+        if (typeof CGMP.setStandings === 'function' && mpFlag.playerCount > 2) {
+            CGMP.setStandings(
+                ranked.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    value: p.left ? 'Left' : `${p.points} pts (${p.score}/${quizTotal})${p.done ? ' ✓' : ''}`,
+                    active: p.id === mpFlag.localId && !p.done,
+                    dead: p.left
+                })),
+                statusText
+            );
+        } else {
+            const rival = ranked.find(p => p.id !== mpFlag.localId);
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: `${quizPoints} pts (${quizScore}/${quizTotal})`,
+                peerLabel: rival ? rival.name : 'Rival',
+                peerValue: rival ? `${rival.points} pts (${rival.score}/${quizTotal})` : `0 pts (0/${quizTotal})`,
+                status: statusText
+            });
+        }
     } else {
         const myTurn = mpFlagCanCoopGuess();
-        CGMP.setHud({
-            localLabel: 'Guesses',
-            localValue: `${guessesHistory.length}/${MAX_GUESSES}`,
-            peerLabel: 'Turn',
-            peerValue: myTurn ? 'Yours' : (players.peer ? players.peer.name : 'Partner'),
-            status: myTurn ? 'Your turn to guess the flag!' : `Waiting for ${players.peer ? players.peer.name : 'partner'}…`,
-            turn: myTurn ? 'local' : 'peer'
-        });
+        const activeP = mpFlagGetTurnPlayer();
+        const activeName = activeP ? activeP.name : 'Partner';
+        if (typeof CGMP.setStandings === 'function' && mpFlag.playerCount > 2) {
+            CGMP.setStandings(
+                mpFlag.roster.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    value: activeP && p.id === activeP.id ? 'GUESSING' : 'Wait',
+                    active: Boolean(activeP && p.id === activeP.id)
+                })),
+                `${myTurn ? 'Your turn!' : activeName + "'s turn"} · ${guessesHistory.length}/${MAX_GUESSES}`
+            );
+        } else {
+            CGMP.setHud({
+                localLabel: 'Guesses',
+                localValue: `${guessesHistory.length}/${MAX_GUESSES}`,
+                peerLabel: 'Turn',
+                peerValue: myTurn ? 'Yours' : activeName,
+                status: myTurn ? 'Your turn to guess the flag!' : `Waiting for ${activeName}…`,
+                turn: myTurn ? 'local' : 'peer'
+            });
+        }
     }
 }
 
-function mpFlagShowQuizResult() {
-    const players = CGMP.getPlayers();
-    const outcome = quizPoints > mpFlag.peerPoints ? 'win' : (quizPoints < mpFlag.peerPoints ? 'loss' : 'draw');
+function mpFlagCheckQuizEnd() {
+    if (mpFlag.mode !== '1v1' || mpFlag.resultShown) return;
+    const active = mpFlag.roster.map(p => mpFlagEnsurePlayer(p.id, p.name)).filter(p => !p.left);
+    if (!active.length || active.some(p => !p.done)) return;
+    mpFlag.resultShown = true;
+
+    const ranked = mpFlagSortedStandings();
+    const topPts = active.reduce((m, p) => Math.max(m, p.points), -1);
+    const winners = active.filter(p => p.points === topPts);
+    const iWon = winners.some(p => p.id === mpFlag.localId);
+    let outcome = 'loss';
+    let title = winners.length === 1 ? `${winners[0].name} Won Flag Blitz!` : `${winners.map(w => w.name).join(' & ')} Tied!`;
+    if (iWon && winners.length === 1) { outcome = 'win'; title = 'You Won Flag Blitz!'; }
+    else if (iWon) { outcome = 'draw'; title = `Tied for 1st (${topPts} pts)!`; }
     CGMP.showResult({
         outcome,
-        title: outcome === 'win' ? 'You Won Flag Blitz!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Score!'),
-        subtitle: `${quizTotal} identical flags`,
-        stats: [
-            { label: players.local.name, value: `${quizPoints} pts (${quizScore}/${quizTotal})` },
-            { label: players.peer ? players.peer.name : 'Rival', value: `${mpFlag.peerPoints} pts (${mpFlag.peerScore}/${quizTotal})` }
-        ]
+        title,
+        subtitle: `${quizTotal} identical flags · ${mpFlag.playerCount}P`,
+        stats: ranked.map(p => ({
+            label: p.name + (p.id === mpFlag.localId ? ' (You)' : ''),
+            value: p.left ? 'Left' : `${p.points} pts (${p.score}/${quizTotal})`
+        }))
     });
 }
 
@@ -1447,12 +1565,13 @@ if (window.CGMP) {
         id: 'flagguessr',
         name: 'Flagguessr',
         href: 'wordGames/flagguessr.html',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Flag Blitz', desc: '10 identical flags — speed + accuracy score duel' },
-            { id: 'coop', label: '1v1 Co-op Flag-dle', desc: 'Share 6 guesses & distance clues to identify one flag' }
+            { id: '1v1', label: '2–4P Flag Blitz', desc: '10 identical flags — speed + accuracy score showdown' },
+            { id: 'coop', label: '2–4P Co-op Flag-dle', desc: 'Share 6 guesses & distance clues around the table' }
         ],
         options: [
-            { id: 'blitz', label: '10s Timer (1v1)', choices: [
+            { id: 'blitz', label: '10s Timer (Blitz)', choices: [
                 { value: '1', label: 'Blitz On' },
                 { value: '0', label: 'Relaxed' }
             ], default: '1' }
@@ -1460,13 +1579,16 @@ if (window.CGMP) {
         isAssetsReady: () => Array.isArray(COUNTRIES) && COUNTRIES.length > 0,
         onStart(ctx) {
             mpFlag.mode = ctx.mode;
-            mpFlag.localDone = false;
-            mpFlag.peerDone = false;
-            mpFlag.peerScore = 0;
-            mpFlag.peerPoints = 0;
-            mpFlag.peerRound = 0;
+            mpFlag.roster = mpFlagGetRoster(ctx);
+            mpFlag.localId = ctx.localId || (ctx.isHost ? 'host' : 'local');
+            mpFlag.playerIndex = typeof ctx.playerIndex === 'number' ? ctx.playerIndex : (ctx.isHost ? 0 : 1);
+            mpFlag.playerCount = ctx.playerCount || mpFlag.roster.length || 2;
+            mpFlag.byId = {};
+            mpFlag.roster.forEach(p => mpFlagEnsurePlayer(p.id, p.name));
+            mpFlagEnsurePlayer(mpFlag.localId, ctx.localPlayer ? ctx.localPlayer.name : 'You');
             mpFlag.coopTurn = 0;
             mpFlag.receivingRemote = false;
+            mpFlag.resultShown = false;
             hideModal(victoryModal);
             hideModal(gameoverModal);
 
@@ -1499,30 +1621,64 @@ if (window.CGMP) {
                 inputEl.disabled = false;
                 btnGuess.disabled = false;
                 setFlag(TARGET_COUNTRY);
-                toastEl.textContent = ctx.isHost ? 'Co-op started — you guess first!' : 'Co-op started — partner guesses first!';
+                const firstP = mpFlagGetTurnPlayer();
+                toastEl.textContent = mpFlagCanCoopGuess()
+                    ? 'Co-op started — you guess first!'
+                    : `Co-op started — ${firstP ? firstP.name : 'Host'} guesses first!`;
             }
             mpFlagRefreshHud();
         },
-        onMessage(type, payload) {
+        onMessage(type, payload, ctx, fromPeerId) {
+            const sid = fromPeerId || 'peer';
             if (type === 'quiz_progress' && payload) {
-                mpFlag.peerRound = payload.round || 0;
-                mpFlag.peerScore = payload.score || 0;
-                mpFlag.peerPoints = payload.points || 0;
+                const p = mpFlagEnsurePlayer(sid);
+                p.round = payload.round || 0;
+                p.score = payload.score || 0;
+                p.points = payload.points || 0;
                 mpFlagRefreshHud();
             } else if (type === 'quiz_done' && payload) {
-                mpFlag.peerScore = payload.score || mpFlag.peerScore;
-                mpFlag.peerPoints = payload.points || mpFlag.peerPoints;
-                mpFlag.peerDone = true;
+                const p = mpFlagEnsurePlayer(sid);
+                p.score = payload.score || p.score;
+                p.points = payload.points || p.points;
+                p.done = true;
                 mpFlagRefreshHud();
-                if (mpFlag.localDone) mpFlagShowQuizResult();
+                mpFlagCheckQuizEnd();
             } else if (type === 'coop_guess' && payload && payload.name && !gameOver) {
                 mpFlag.receivingRemote = true;
-                inputEl.value = payload.name;
-                submitGuess();
-                mpFlag.receivingRemote = false;
+                try {
+                    inputEl.value = payload.name;
+                    submitGuess();
+                } finally {
+                    mpFlag.receivingRemote = false;
+                }
+            } else if (type === 'coop_hint' && payload && !gameOver && gameMode !== 'quiz') {
+                const lvl = Math.min(MAX_HINTS, Math.max(hintsUsed, payload.level || hintsUsed + 1));
+                if (lvl > hintsUsed) {
+                    hintsUsed = lvl;
+                    hintCountEl.textContent = String(MAX_HINTS - hintsUsed);
+                    if (hintsUsed >= MAX_HINTS) btnHint.disabled = true;
+                    hintBox.style.display = 'block';
+                    hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${renderHintContent(hintsUsed)}`;
+                }
             }
         },
+        onPeerLeave(ctx) {
+            const nextRoster = mpFlagGetRoster(ctx);
+            const stillHere = new Set(nextRoster.map(p => p.id));
+            Object.keys(mpFlag.byId).forEach(id => {
+                if (!stillHere.has(id)) {
+                    mpFlag.byId[id].left = true;
+                    mpFlag.byId[id].done = true;
+                }
+            });
+            mpFlag.roster = nextRoster;
+            mpFlag.playerCount = (ctx && ctx.playerCount) || nextRoster.length || 1;
+            if (ctx && typeof ctx.playerIndex === 'number') mpFlag.playerIndex = ctx.playerIndex;
+            mpFlagRefreshHud();
+            mpFlagCheckQuizEnd();
+        },
         onExit() {
+            stopQuizTimer();
             setGameMode('daily');
         }
     });

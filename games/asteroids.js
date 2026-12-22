@@ -24,9 +24,191 @@
     const touchFireBtn = document.getElementById('touchFireBtn');
 
     // Dynamic viewport-filling logical space (min side = 620 logical units)
+    // Locked to fixed 800x620 arena during multiplayer for fair cross-screen play
     let LOGICAL_W = 800;
     let LOGICAL_H = 620;
     let dprScale = 1;
+    let renderScale = 1;
+    let renderOffsetX = 0;
+    let renderOffsetY = 0;
+
+    // ----- MULTIPLAYER STATE (declared at top to avoid TDZ) -----
+    const mp = {
+        active: false,
+        mode: '1v1',
+        isHost: false,
+        localId: 'local',
+        playerCount: 1,
+        coopTarget: 6000,
+        rng: null,
+        ended: false,
+        lastSyncAt: 0,
+        players: {}
+    };
+
+    function mpRand() {
+        return (mp.active && mp.rng) ? mp.rng() : Math.random();
+    }
+
+    function mpGetRoster(mpCtx) {
+        if (mpCtx && Array.isArray(mpCtx.players) && mpCtx.players.length) return mpCtx.players;
+        const list = [];
+        const localId = (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+        if (mpCtx && mpCtx.localPlayer) list.push({ id: localId, name: mpCtx.localPlayer.name || 'You', isHost: !!mpCtx.isHost });
+        if (mpCtx && mpCtx.peerPlayer) list.push({ id: mpCtx.isHost ? 'guest-1' : 'host', name: mpCtx.peerPlayer.name || 'Rival', isHost: !mpCtx.isHost });
+        return list;
+    }
+
+    function mpGetLocalId(mpCtx) {
+        return (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+    }
+
+    function mpSetStandings(rows, statusText) {
+        if (!window.CGMP || !CGMP.isActive()) return;
+        if (typeof CGMP.setStandings === 'function') {
+            CGMP.setStandings(rows, statusText);
+        } else if (typeof CGMP.setHud === 'function') {
+            const me = rows.find((r) => r.id === mp.localId) || rows[0];
+            const peer = rows.find((r) => r.id !== mp.localId) || rows[1];
+            CGMP.setHud({
+                localLabel: me ? me.name : 'You',
+                localValue: me ? me.value : '',
+                peerLabel: peer ? peer.name : 'Peer',
+                peerValue: peer ? peer.value : '',
+                status: statusText || ''
+            });
+        }
+    }
+
+    function mpRefreshHud() {
+        if (!mp.active) return;
+        const list = Object.values(mp.players).sort((a, b) => b.score - a.score);
+        const rows = list.map((p) => ({
+            id: p.id,
+            name: p.id === mp.localId ? `${p.name} (You)` : p.name,
+            value: `${p.score.toLocaleString()} · W${p.wave} · ${p.alive ? '❤️'.repeat(Math.max(0, Math.min(3, p.lives))) : (p.left ? 'Left' : '💀')}`,
+            active: p.id === mp.localId && p.alive,
+            dead: !p.alive
+        }));
+        let statusText = '';
+        if (mp.mode === 'coop') {
+            const teamScore = list.reduce((sum, p) => sum + (p.score || 0), 0);
+            statusText = `Team ${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}`;
+        } else {
+            const aliveCount = list.filter((p) => p.alive).length;
+            const me = mp.players[mp.localId];
+            statusText = (me && !me.alive && aliveCount > 0)
+                ? `Ship lost · ${aliveCount} still flying`
+                : `${aliveCount}/${list.length} flying · 800×620`;
+        }
+        mpSetStandings(rows, statusText);
+    }
+
+    function mpCheckEnd() {
+        if (!mp.active || mp.ended) return;
+        const list = Object.values(mp.players);
+        if (!list.length) return;
+        const activeList = list.filter((p) => !p.left);
+
+        if (mp.mode === 'coop') {
+            const teamScore = list.reduce((sum, p) => sum + (p.score || 0), 0);
+            const allDead = activeList.every((p) => !p.alive);
+            if (teamScore >= mp.coopTarget) {
+                mp.ended = true;
+                CGMP.showResult({
+                    outcome: 'coop-win',
+                    title: 'Squadron Victory!',
+                    subtitle: `Combined score hit ${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}!`,
+                    stats: [
+                        { label: 'Team Score', value: `${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}` },
+                        ...list.sort((a, b) => b.score - a.score).map((p) => ({
+                            label: p.name,
+                            value: `${p.score.toLocaleString()} pts (Wave ${p.wave})`
+                        }))
+                    ]
+                });
+            } else if (allDead) {
+                mp.ended = true;
+                CGMP.showResult({
+                    outcome: 'coop-loss',
+                    title: 'All Ships Lost',
+                    subtitle: `Reached ${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()} points.`,
+                    stats: [
+                        { label: 'Team Score', value: `${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}` },
+                        ...list.sort((a, b) => b.score - a.score).map((p) => ({
+                            label: p.name,
+                            value: `${p.score.toLocaleString()} pts (Wave ${p.wave})`
+                        }))
+                    ]
+                });
+            }
+            return;
+        }
+
+        const othersActive = activeList.filter((p) => p.id !== mp.localId);
+        const allDead = activeList.every((p) => !p.alive);
+        if (othersActive.length === 0) {
+            mp.ended = true;
+            CGMP.showResult({
+                outcome: 'win',
+                title: 'Rivals Left',
+                subtitle: 'You are the last commander standing!',
+                stats: list.sort((a, b) => b.score - a.score).map((p) => ({
+                    label: p.name,
+                    value: `${p.score.toLocaleString()} pts · Wave ${p.wave}`
+                }))
+            });
+            return;
+        }
+        if (allDead) {
+            mp.ended = true;
+            const sorted = [...list].sort((a, b) => b.score - a.score);
+            const topScore = sorted[0].score;
+            const leaders = sorted.filter((p) => p.score === topScore);
+            const me = mp.players[mp.localId];
+            const myScore = me ? me.score : score;
+            let outcome = 'loss';
+            let title = `${sorted[0].name} Wins!`;
+            if (myScore === topScore && leaders.length === 1) {
+                outcome = 'win';
+                title = 'Ace Commander!';
+            } else if (myScore === topScore && leaders.length > 1) {
+                outcome = 'draw';
+                title = 'Tie Game!';
+            }
+            CGMP.showResult({
+                outcome,
+                title,
+                subtitle: outcome === 'win'
+                    ? `You led the fleet with ${myScore.toLocaleString()} points!`
+                    : outcome === 'draw'
+                        ? `Tied for first at ${topScore.toLocaleString()} points.`
+                        : `Finished with ${myScore.toLocaleString()} vs ${topScore.toLocaleString()} pts.`,
+                stats: sorted.map((p, idx) => ({
+                    label: `#${idx + 1} ${p.name}`,
+                    value: `${p.score.toLocaleString()} pts · Wave ${p.wave}`
+                }))
+            });
+        }
+    }
+
+    function mpBroadcastState(force) {
+        if (!mp.active || !window.CGMP || !CGMP.isActive()) return;
+        const now = performance.now();
+        if (!force && now - mp.lastSyncAt < 180) return;
+        mp.lastSyncAt = now;
+        const alive = gameState !== STATE_GAMEOVER;
+        const me = mp.players[mp.localId];
+        if (me) {
+            me.score = score;
+            me.wave = wave;
+            me.lives = lives;
+            me.alive = alive;
+        }
+        CGMP.send('state', { score, wave, lives, alive });
+        mpRefreshHud();
+        mpCheckEnd();
+    }
 
     function resize() {
         const rect = wrapper.getBoundingClientRect();
@@ -37,11 +219,23 @@
             canvas.width = targetW;
             canvas.height = targetH;
         }
+        if (mp.active) {
+            LOGICAL_W = 800;
+            LOGICAL_H = 620;
+            renderScale = Math.min(targetW / LOGICAL_W, targetH / LOGICAL_H);
+            renderOffsetX = (targetW - LOGICAL_W * renderScale) / 2;
+            renderOffsetY = (targetH - LOGICAL_H * renderScale) / 2;
+            dprScale = renderScale;
+            return;
+        }
         const minCss = Math.max(1, Math.min(rect.width, rect.height));
         const scaleFactor = 620 / minCss;
         LOGICAL_W = Math.max(360, Math.round(rect.width * scaleFactor));
         LOGICAL_H = Math.max(360, Math.round(rect.height * scaleFactor));
         dprScale = targetW / LOGICAL_W;
+        renderScale = dprScale;
+        renderOffsetX = 0;
+        renderOffsetY = 0;
     }
 
     // ----- STORAGE -----
@@ -209,11 +403,12 @@
 
     function addScore(pts) {
         score += pts;
-        if (score > highScore) {
+        if (!mp.active && score > highScore) {
             highScore = score;
             safeSetStorage('asteroids_highscore', String(highScore));
         }
         updateHud();
+        if (mp.active) mpBroadcastState(true);
     }
 
     let pauseBtnEl = null;
@@ -226,6 +421,7 @@
     }
 
     function setPaused(next) {
+        if (mp.active) return;
         if (gameState !== STATE_PLAYING) return;
         paused = Boolean(next);
         syncPauseUI();
@@ -234,6 +430,7 @@
 
     function togglePause() {
         if (helpOpen) { setHelpOpen(false); return; }
+        if (mp.active) return;
         if (gameState === STATE_PLAYING) setPaused(!paused);
     }
 
@@ -241,7 +438,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && gameState === STATE_PLAYING && !paused) {
+        if (!mp.active && helpOpen && gameState === STATE_PLAYING && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -273,6 +470,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (mp.active) return;
         paused = false;
         syncPauseUI();
         resetGame();
@@ -291,23 +489,23 @@
     }
 
     function spawnAsteroid(x, y, radius, level = 3) {
-        const vertexCount = Math.floor(Math.random() * 4) + 8;
+        const vertexCount = Math.floor(mpRand() * 4) + 8;
         const offsets = [];
         for (let i = 0; i < vertexCount; i++) {
-            offsets.push(Math.random() * 0.38 + 0.8);
+            offsets.push(mpRand() * 0.38 + 0.8);
         }
-        const angle = Math.random() * Math.PI * 2;
-        const speed = (4 - level) * 0.85 + Math.random() * 0.5 + wave * 0.1;
+        const angle = mpRand() * Math.PI * 2;
+        const speed = (4 - level) * 0.85 + mpRand() * 0.5 + wave * 0.1;
 
         asteroids.push({
-            x: x !== undefined ? x : (Math.random() < 0.5 ? 0 : LOGICAL_W),
-            y: y !== undefined ? y : Math.random() * LOGICAL_H,
+            x: x !== undefined ? x : (mpRand() < 0.5 ? 0 : LOGICAL_W),
+            y: y !== undefined ? y : mpRand() * LOGICAL_H,
             r: radius,
             level,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            rotAngle: Math.random() * Math.PI * 2,
-            rotSpeed: (Math.random() - 0.5) * 0.04,
+            rotAngle: mpRand() * Math.PI * 2,
+            rotSpeed: (mpRand() - 0.5) * 0.04,
             vertexCount,
             offsets,
             colorIdx: level
@@ -315,22 +513,22 @@
     }
 
     function spawnEnemyShip() {
-        const side = Math.random() < 0.5 ? 0 : LOGICAL_W;
+        const side = mpRand() < 0.5 ? 0 : LOGICAL_W;
         enemyShip = {
             x: side,
-            y: Math.random() * (LOGICAL_H - 140) + 70,
+            y: mpRand() * (LOGICAL_H - 140) + 70,
             r: 17,
             vx: side === 0 ? 2.1 : -2.1,
-            vy: (Math.random() - 0.5) * 1.5,
+            vy: (mpRand() - 0.5) * 1.5,
             fireTimer: 65,
             changeDirTimer: 110
         };
     }
 
     function trySpawnPowerup(x, y) {
-        if (Math.random() < 0.24) {
-            const pDef = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
-            const angle = Math.random() * Math.PI * 2;
+        if (mpRand() < 0.24) {
+            const pDef = POWERUP_TYPES[Math.floor(mpRand() * POWERUP_TYPES.length)];
+            const angle = mpRand() * Math.PI * 2;
             powerups.push({
                 x, y,
                 vx: Math.cos(angle) * 0.65,
@@ -352,8 +550,8 @@
         for (let i = 0; i < count; i++) {
             let x, y, dist;
             do {
-                x = Math.random() * LOGICAL_W;
-                y = Math.random() * LOGICAL_H;
+                x = mpRand() * LOGICAL_W;
+                y = mpRand() * LOGICAL_H;
                 dist = Math.hypot(x - ship.x, y - ship.y);
             } while (dist < 140);
             spawnAsteroid(x, y, 36, 3);
@@ -410,8 +608,8 @@
         const pal = getPalette();
         addExplosion(ship.x, ship.y, pal.ship, 14);
         if (window.CG) window.CG.sfx('open');
-        ship.x = 40 + Math.random() * (LOGICAL_W - 80);
-        ship.y = 40 + Math.random() * (LOGICAL_H - 80);
+        ship.x = 40 + mpRand() * (LOGICAL_W - 80);
+        ship.y = 40 + mpRand() * (LOGICAL_H - 80);
         ship.vx = 0;
         ship.vy = 0;
         ship.invulnerableTimer = 60;
@@ -463,6 +661,7 @@
             ship.invulnerableTimer = 120;
         }
         updateHud();
+        if (mp.active) mpBroadcastState(true);
     }
 
     // ----- UPDATE -----
@@ -557,7 +756,7 @@
             enemySpawnTimer--;
             if (enemySpawnTimer <= 0) {
                 spawnEnemyShip();
-                enemySpawnTimer = 580 + Math.random() * 360;
+                enemySpawnTimer = 580 + mpRand() * 360;
             }
         }
 
@@ -566,7 +765,7 @@
             enemyShip.y += enemyShip.vy;
             enemyShip.changeDirTimer--;
             if (enemyShip.changeDirTimer <= 0) {
-                enemyShip.vy = (Math.random() - 0.5) * 2;
+                enemyShip.vy = (mpRand() - 0.5) * 2;
                 enemyShip.changeDirTimer = 110;
             }
             if (enemyShip.x < -30 || enemyShip.x > LOGICAL_W + 30) {
@@ -575,7 +774,7 @@
                 enemyShip.fireTimer--;
                 if (enemyShip.fireTimer <= 0) {
                     if (window.CG) window.CG.sfx('hit');
-                    const angle = Math.atan2(ship.y - enemyShip.y, ship.x - enemyShip.x) + (Math.random() - 0.5) * 0.28;
+                    const angle = Math.atan2(ship.y - enemyShip.y, ship.x - enemyShip.x) + (mpRand() - 0.5) * 0.28;
                     enemyBullets.push({
                         x: enemyShip.x,
                         y: enemyShip.y,
@@ -628,7 +827,10 @@
                 if (p.type === 'shield') ship.shieldTimer = p.duration;
                 if (p.type === 'triple') ship.tripleShotTimer = p.duration;
                 if (p.type === 'rapid') ship.rapidFireTimer = p.duration;
-                if (p.type === 'life') lives++;
+                if (p.type === 'life') {
+                    lives++;
+                    if (mp.active) mpBroadcastState(true);
+                }
                 updateHud();
                 return false;
             }
@@ -690,6 +892,7 @@
                 window.CG.toast(`Wave ${wave - 1} Clear! Accuracy ${accuracy}% (+${bonus})`);
             }
             updateHud();
+            if (mp.active) mpBroadcastState(true);
         }
 
         // Ship vs Asteroid
@@ -702,6 +905,7 @@
                 }
             }
         }
+        if (mp.active) mpBroadcastState(false);
     }
 
     // ----- RENDER -----
@@ -752,16 +956,25 @@
     }
 
     function draw(now) {
+        const pal = getPalette();
         ctx.save();
-        ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.setTransform(renderScale, 0, 0, renderScale, renderOffsetX, renderOffsetY);
+
+        if (mp.active) {
+            ctx.beginPath();
+            ctx.rect(0, 0, LOGICAL_W, LOGICAL_H);
+            ctx.clip();
+        }
 
         if (shake.power > 0 && theme.motion === 'on') {
             shake.x = (Math.random() - 0.5) * shake.power;
             shake.y = (Math.random() - 0.5) * shake.power;
             ctx.translate(shake.x, shake.y);
         }
-
-        const pal = getPalette();
 
         ctx.fillStyle = pal.bg;
         ctx.fillRect(-12, -12, LOGICAL_W + 24, LOGICAL_H + 24);
@@ -924,14 +1137,22 @@
 
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 17px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, LOGICAL_H / 2 - 12);
+            ctx.fillText(mp.active ? `Final Score: ${score}` : `Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, LOGICAL_H / 2 - 12);
             ctx.fillStyle = pal.textMuted;
             ctx.font = '600 14px Inter, sans-serif';
             ctx.fillText(`Wave ${wave} · Survived ${formatTime(Math.floor(survivalFrames / 60))}`, LOGICAL_W / 2, LOGICAL_H / 2 + 22);
 
             ctx.fillStyle = theme.accent;
             ctx.font = '700 15px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Relaunch', LOGICAL_W / 2, LOGICAL_H / 2 + 76);
+            ctx.fillText(mp.active ? 'Waiting for other players…' : 'Press Space or Tap to Relaunch', LOGICAL_W / 2, LOGICAL_H / 2 + 76);
+        }
+
+        if (mp.active) {
+            ctx.strokeStyle = theme.accent || '#00f2fe';
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(1, 1, LOGICAL_W - 2, LOGICAL_H - 2);
+            ctx.globalAlpha = 1;
         }
 
         ctx.restore();
@@ -943,11 +1164,11 @@
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
             if (pop && pop.classList.contains('open')) return;
-            if (gameState === STATE_PLAYING) { togglePause(); e.preventDefault(); }
+            if (!mp.active && gameState === STATE_PLAYING) { togglePause(); e.preventDefault(); }
             return;
         }
         if (e.key === 'p' || e.key === 'P') {
-            if (gameState === STATE_PLAYING && !helpOpen) { togglePause(); e.preventDefault(); }
+            if (!mp.active && gameState === STATE_PLAYING && !helpOpen) { togglePause(); e.preventDefault(); }
             return;
         }
         if (helpOpen) return;
@@ -956,6 +1177,7 @@
         if (e.code === 'Space') {
             e.preventDefault();
             if (gameState !== STATE_PLAYING) {
+                if (mp.active) return;
                 resetGame();
                 return;
             }
@@ -971,15 +1193,18 @@
 
     function toLogical(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
+        const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+        const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
         return {
-            x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
-            y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+            x: (px - renderOffsetX) / Math.max(0.001, renderScale),
+            y: (py - renderOffsetY) / Math.max(0.001, renderScale)
         };
     }
 
     canvas.addEventListener('pointerdown', (e) => {
         if (helpOpen || paused) return;
         if (gameState !== STATE_PLAYING) {
+            if (mp.active) return;
             resetGame();
             return;
         }
@@ -1039,7 +1264,11 @@
     touchFireBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (gameState !== STATE_PLAYING) { resetGame(); return; }
+        if (gameState !== STATE_PLAYING) {
+            if (mp.active) return;
+            resetGame();
+            return;
+        }
         if (!paused && !helpOpen) touchState.fire.active = true;
     });
     touchFireBtn.addEventListener('pointerup', () => { touchState.fire.active = false; });
@@ -1054,6 +1283,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         if (document.hidden && gameState === STATE_PLAYING && !paused) {
             setPaused(true);
         }
@@ -1092,6 +1322,118 @@
         }
         draw(timestamp);
         requestAnimationFrame(loop);
+    }
+
+    // ----- CGMP MULTIPLAYER REGISTRATION -----
+    if (window.CGMP && typeof CGMP.register === 'function') {
+        CGMP.register({
+            id: 'asteroids',
+            name: 'Asteroids',
+            href: 'games/asteroids.html',
+            maxPlayers: 4,
+            modes: [
+                {
+                    id: '1v1',
+                    label: 'Survival Race (2–4P)',
+                    desc: 'Same-seed asteroid waves & UFOs in a normalized 800×620 arena. Highest score wins!'
+                },
+                {
+                    id: 'coop',
+                    label: 'Co-op Wave Assault (2–4P)',
+                    desc: 'Combine your fleet score to reach the team target before all ships are lost!'
+                }
+            ],
+            options: [
+                {
+                    id: 'coopTarget',
+                    label: 'Co-op Target (per player)',
+                    default: '3000',
+                    choices: [
+                        { value: '2000', label: '2,000' },
+                        { value: '3000', label: '3,000' },
+                        { value: '5000', label: '5,000' }
+                    ]
+                }
+            ],
+            onStart(mpCtx) {
+                const roster = mpGetRoster(mpCtx);
+                mp.active = true;
+                mp.mode = (mpCtx && mpCtx.mode) || '1v1';
+                mp.isHost = Boolean(mpCtx && mpCtx.isHost);
+                mp.localId = mpGetLocalId(mpCtx);
+                mp.playerCount = Math.max(2, (mpCtx && mpCtx.playerCount) || roster.length);
+                const perPlayer = parseInt(mpCtx && mpCtx.options && mpCtx.options.coopTarget, 10) || 3000;
+                mp.coopTarget = perPlayer * mp.playerCount;
+                mp.rng = (mpCtx && typeof mpCtx.rng === 'function') ? mpCtx.rng : CGMP.createRng((mpCtx && mpCtx.seed) || 'asteroids');
+                mp.ended = false;
+                mp.lastSyncAt = 0;
+                mp.players = {};
+                roster.forEach((p) => {
+                    mp.players[p.id] = {
+                        id: p.id,
+                        name: p.name || 'Pilot',
+                        score: 0,
+                        wave: 1,
+                        lives: 3,
+                        alive: true,
+                        left: false
+                    };
+                });
+                helpOpen = false;
+                helpOverlay.classList.remove('active');
+                resize();
+                resetGame();
+                mpBroadcastState(true);
+            },
+            onMessage(type, payload, mpCtx, fromPeerId) {
+                if (!mp.active || type !== 'state' || !payload) return;
+                const senderId = fromPeerId || (mpCtx && mpCtx.isHost ? 'guest-1' : 'host');
+                if (!mp.players[senderId]) {
+                    const roster = mpGetRoster(mpCtx);
+                    const found = roster.find((p) => p.id === senderId);
+                    mp.players[senderId] = {
+                        id: senderId,
+                        name: (found && found.name) || 'Pilot',
+                        score: 0,
+                        wave: 1,
+                        lives: 3,
+                        alive: true,
+                        left: false
+                    };
+                }
+                const target = mp.players[senderId];
+                if (typeof payload.score === 'number') target.score = payload.score;
+                if (typeof payload.wave === 'number') target.wave = payload.wave;
+                if (typeof payload.lives === 'number') target.lives = payload.lives;
+                if (typeof payload.alive === 'boolean') target.alive = payload.alive;
+                mpRefreshHud();
+                mpCheckEnd();
+            },
+            onPeerLeave(mpCtx) {
+                if (!mp.active) return;
+                const remainingIds = new Set(mpGetRoster(mpCtx).map((p) => p.id));
+                remainingIds.add(mp.localId);
+                Object.values(mp.players).forEach((p) => {
+                    if (!remainingIds.has(p.id)) {
+                        p.alive = false;
+                        p.left = true;
+                    }
+                });
+                mpRefreshHud();
+                mpCheckEnd();
+            },
+            onExit() {
+                mp.active = false;
+                mp.ended = false;
+                mp.rng = null;
+                mp.players = {};
+                paused = false;
+                syncPauseUI();
+                resize();
+                gameState = STATE_START;
+                updateHud();
+            }
+        });
     }
 
     window.addEventListener('resize', resize);

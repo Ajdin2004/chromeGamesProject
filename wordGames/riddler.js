@@ -53,6 +53,19 @@ let revealedHintLevel = 0;
 let manualHintsUsed = 0;
 let currentEntryCategory = 'General';
 
+// ---- Multiplayer State (declared before boot initializeGame to avoid TDZ) ----
+const mpRiddler = {
+    mode: '1v1',
+    localId: 'local',
+    playerIndex: 0,
+    playerCount: 2,
+    roster: [],
+    byId: {},
+    coopTurn: 0,
+    receivingRemote: false,
+    resultShown: false
+};
+
 const dictCache = {};
 
 const boardEl = document.getElementById('board');
@@ -258,7 +271,7 @@ function restoreProgress() {
 }
 
 function saveProgress() {
-    if (gameMode !== 'daily') return;
+    if (gameMode !== 'daily' || (window.CGMP && CGMP.isActive())) return;
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
             currentAttempt,
@@ -379,7 +392,12 @@ function handleKey(key) {
     if (gameOver || checkingGuess) return;
     if (helpModal.classList.contains('active') || statsModal.classList.contains('active')) return;
     if (window.CGMP && CGMP.isActive() && !mpRiddlerCanType()) {
-        if (key === 'ENTER') setMessage("Wait for your partner's guess!", 'info');
+        if (key === 'ENTER') {
+            const activeP = mpRiddlerGetTurnPlayer();
+            setMessage(mpRiddler.mode === 'coop'
+                ? `Wait for ${activeP ? activeP.name : 'teammate'}'s guess!`
+                : 'Waiting for other players to finish…', 'info');
+        }
         return;
     }
 
@@ -401,6 +419,7 @@ function handleKey(key) {
 }
 
 function recordRoundResult(solved) {
+    if (window.CGMP && CGMP.isActive()) return 0;
     const s = readStats();
     s.played = (s.played || 0) + 1;
     if (solved) {
@@ -426,7 +445,7 @@ function recordRoundResult(solved) {
     }
 }
 
-async function handleGuessSubmit() {
+async function handleGuessSubmit(isRemoteGuess = false) {
     if (currentGuess.length < MIN_GUESS_LENGTH || currentGuess.length > MAX_GUESS_LENGTH) {
         setMessage(`Guess must be ${MIN_GUESS_LENGTH} to ${MAX_GUESS_LENGTH} letters.`, 'warning');
         shakeBoard();
@@ -477,7 +496,7 @@ async function handleGuessSubmit() {
         if (currentGuess === targetWord) {
             gameOver = true;
             if (window.CGMP && CGMP.isActive()) {
-                mpRiddlerAfterFullGuess(currentGuess, states, true, false);
+                mpRiddlerAfterFullGuess(currentGuess, states, true, false, isRemoteGuess);
                 return;
             }
             const pts = recordRoundResult(true);
@@ -497,7 +516,7 @@ async function handleGuessSubmit() {
         if (currentAttempt >= maxAttempts) {
             gameOver = true;
             if (window.CGMP && CGMP.isActive()) {
-                mpRiddlerAfterFullGuess(currentGuess, states, false, true);
+                mpRiddlerAfterFullGuess(currentGuess, states, false, true, isRemoteGuess);
                 return;
             }
             recordRoundResult(false);
@@ -507,7 +526,7 @@ async function handleGuessSubmit() {
             playSfx(isRelated ? 'combo' : 'pop');
             setMessage(`Row checked! ${relatedText}`, 'info');
             if (window.CGMP && CGMP.isActive()) {
-                mpRiddlerAfterFullGuess(currentGuess, states, false, false);
+                mpRiddlerAfterFullGuess(currentGuess, states, false, false, isRemoteGuess);
             }
         }
     } else {
@@ -624,7 +643,7 @@ categorySelect.addEventListener('change', () => {
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
-    if (k === 'ENTER' && gameMode === 'endless' && gameOver && !helpModal.classList.contains('active') && !statsModal.classList.contains('active')) {
+    if (k === 'ENTER' && gameMode === 'endless' && gameOver && !(window.CGMP && CGMP.isActive()) && !helpModal.classList.contains('active') && !statsModal.classList.contains('active')) {
         initializeGame();
         return;
     }
@@ -779,88 +798,162 @@ document.addEventListener('click', function (e) {
 
 initializeGame();
 
-// ---- Multiplayer Adapter (1v1 Riddle Race + Co-op Shared Board) ----
-const mpRiddler = {
-    mode: '1v1',
-    localDone: false,
-    localSolved: false,
-    localAttempts: 0,
-    peerDone: false,
-    peerSolved: false,
-    peerAttempts: 0,
-    peerRows: [],
-    coopTurn: 0,
-    receivingRemote: false
-};
+// ---- Multiplayer Adapter (2–4P Riddle Race + 2–4P Co-op Shared Board) ----
+function mpRiddlerGetRoster(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const pl = window.CGMP && typeof CGMP.getPlayers === 'function' ? CGMP.getPlayers() : null;
+    if (pl && Array.isArray(pl.all) && pl.all.length) {
+        return pl.all.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const out = [];
+    if (pl && pl.local) out.push({ id: (ctx && ctx.localId) || 'local', name: pl.local.name || 'You', index: (ctx && typeof ctx.playerIndex === 'number') ? ctx.playerIndex : 0 });
+    if (pl && pl.peer) out.push({ id: 'peer', name: pl.peer.name || 'Rival', index: (ctx && ctx.isHost) ? 1 : 0 });
+    return out.sort((a, b) => a.index - b.index);
+}
+
+function mpRiddlerEnsurePlayer(id, name) {
+    if (!mpRiddler.byId[id]) {
+        mpRiddler.byId[id] = { id, name: name || 'Player', done: false, solved: false, attempts: 0, rows: [], left: false };
+    } else if (name) {
+        mpRiddler.byId[id].name = name;
+    }
+    return mpRiddler.byId[id];
+}
+
+function mpRiddlerGetTurnPlayer() {
+    if (!mpRiddler.roster.length) return null;
+    const idx = mpRiddler.coopTurn % Math.max(1, mpRiddler.playerCount);
+    return mpRiddler.roster.find(p => p.index === idx) || mpRiddler.roster[idx % mpRiddler.roster.length];
+}
 
 function mpRiddlerCanType() {
     if (!window.CGMP || !CGMP.isActive()) return true;
-    if (mpRiddler.mode === '1v1') return !mpRiddler.localDone;
-    const isHostTurn = (mpRiddler.coopTurn % 2) === 0;
-    return CGMP.isHost() ? isHostTurn : !isHostTurn;
+    if (mpRiddler.resultShown) return false;
+    const me = mpRiddler.byId[mpRiddler.localId];
+    if (mpRiddler.mode === '1v1') return !me || !me.done;
+    return mpRiddler.playerIndex === (mpRiddler.coopTurn % Math.max(1, mpRiddler.playerCount));
+}
+
+function mpRiddlerSortedRace() {
+    return mpRiddler.roster
+        .map(p => mpRiddlerEnsurePlayer(p.id, p.name))
+        .sort((a, b) => {
+            if (a.left !== b.left) return a.left ? 1 : -1;
+            if (a.solved !== b.solved) return a.solved ? -1 : 1;
+            if (a.solved && b.solved && a.attempts !== b.attempts) return a.attempts - b.attempts;
+            if (a.done !== b.done) return a.done ? 1 : -1;
+            return b.rows.length - a.rows.length;
+        });
 }
 
 function mpRiddlerRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
-    const players = CGMP.getPlayers();
+    const me = mpRiddlerEnsurePlayer(mpRiddler.localId);
     if (mpRiddler.mode === '1v1') {
-        const mini = mpRiddler.peerRows.length
-            ? '<div class="cgmp-mini-rows">' + mpRiddler.peerRows.map(r => '<div class="cgmp-mini-row">' + r.map(c => `<span class="cgmp-mini-cell ${c}"></span>`).join('') + '</div>').join('') + '</div>'
-            : '';
-        CGMP.setHud({
-            localLabel: players.local.name,
-            localValue: mpRiddler.localDone ? (mpRiddler.localSolved ? `${mpRiddler.localAttempts}/${maxAttempts} ✓` : `X/${maxAttempts}`) : `${previousGuesses.length}/${maxAttempts}`,
-            peerLabel: players.peer ? players.peer.name : 'Rival',
-            peerValue: mpRiddler.peerDone ? (mpRiddler.peerSolved ? `${mpRiddler.peerAttempts}/${maxAttempts} ✓` : `X/${maxAttempts}`) : `${mpRiddler.peerRows.length}/${maxAttempts}`,
-            status: mpRiddler.localDone && !mpRiddler.peerDone ? 'Waiting for rival…' : 'Riddle Race',
-            extraHtml: mini
-        });
+        if (mpRiddler.playerCount <= 2) {
+            const rivalMeta = mpRiddler.roster.find(p => p.id !== mpRiddler.localId);
+            const rival = rivalMeta ? mpRiddlerEnsurePlayer(rivalMeta.id, rivalMeta.name) : null;
+            const mini = rival && rival.rows.length
+                ? '<div class="cgmp-mini-rows">' + rival.rows.map(r => '<div class="cgmp-mini-row">' + r.map(c => `<span class="cgmp-mini-cell ${c}"></span>`).join('') + '</div>').join('') + '</div>'
+                : '';
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: me.done ? (me.solved ? `${me.attempts}/${maxAttempts} ✓` : `X/${maxAttempts}`) : `${previousGuesses.length}/${maxAttempts}`,
+                peerLabel: rival ? rival.name : 'Rival',
+                peerValue: rival ? (rival.done ? (rival.solved ? `${rival.attempts}/${maxAttempts} ✓` : `X/${maxAttempts}`) : `${rival.rows.length}/${maxAttempts}`) : `0/${maxAttempts}`,
+                status: me.done && rival && !rival.done && !rival.left ? `Waiting for ${rival.name}…` : 'Riddle Race',
+                extraHtml: mini
+            });
+        } else if (typeof CGMP.setStandings === 'function') {
+            const entries = mpRiddlerSortedRace();
+            const rows = entries.map(p => {
+                const count = p.id === mpRiddler.localId ? previousGuesses.length : p.rows.length;
+                return {
+                    id: p.id,
+                    name: p.name,
+                    value: p.left ? 'Left' : (p.done ? (p.solved ? `${p.attempts}/${maxAttempts} ✓` : `X/${maxAttempts}`) : `${count}/${maxAttempts}`),
+                    active: p.id === mpRiddler.localId && !p.done,
+                    dead: p.left || (p.done && !p.solved)
+                };
+            });
+            const pending = entries.filter(p => !p.left && !p.done).length;
+            CGMP.setStandings(rows, me.done && pending > 0 ? `Waiting for ${pending} player(s)…` : `Riddle Race · ${mpRiddler.playerCount}P`);
+        }
     } else {
         const myTurn = mpRiddlerCanType();
-        CGMP.setHud({
-            localLabel: 'Guesses',
-            localValue: `${previousGuesses.length}/${maxAttempts}`,
-            peerLabel: 'Turn',
-            peerValue: myTurn ? 'Yours' : (players.peer ? players.peer.name : 'Partner'),
-            status: myTurn ? 'Your turn to guess!' : `Waiting for ${players.peer ? players.peer.name : 'partner'}…`,
-            turn: myTurn ? 'local' : 'peer'
-        });
+        const activeP = mpRiddlerGetTurnPlayer();
+        const activeName = activeP ? activeP.name : 'Partner';
+        if (mpRiddler.playerCount > 2 && typeof CGMP.setStandings === 'function') {
+            const rows = mpRiddler.roster.map(p => ({
+                id: p.id,
+                name: p.name,
+                value: activeP && p.id === activeP.id ? 'GUESSING' : 'Wait',
+                active: Boolean(activeP && p.id === activeP.id)
+            }));
+            CGMP.setStandings(rows, `${myTurn ? 'Your turn!' : activeName + "'s turn"} · ${previousGuesses.length}/${maxAttempts}`);
+        } else {
+            CGMP.setHud({
+                localLabel: 'Guesses',
+                localValue: `${previousGuesses.length}/${maxAttempts}`,
+                peerLabel: 'Turn',
+                peerValue: myTurn ? 'Yours' : activeName,
+                status: myTurn ? 'Your turn to guess!' : `Waiting for ${activeName}…`,
+                turn: myTurn ? 'local' : 'peer'
+            });
+        }
     }
 }
 
 function mpRiddlerCheckEnd() {
-    if (!mpRiddler.localDone || !mpRiddler.peerDone) return;
-    const players = CGMP.getPlayers();
-    let outcome = 'draw', title = 'Tie!';
-    if (mpRiddler.localSolved && !mpRiddler.peerSolved) { outcome = 'win'; title = 'You Solved It!'; }
-    else if (!mpRiddler.localSolved && mpRiddler.peerSolved) { outcome = 'loss'; title = `${players.peer ? players.peer.name : 'Rival'} Won!`; }
-    else if (mpRiddler.localSolved && mpRiddler.peerSolved) {
-        if (mpRiddler.localAttempts < mpRiddler.peerAttempts) { outcome = 'win'; title = 'You Won (Fewer Tries)!'; }
-        else if (mpRiddler.localAttempts > mpRiddler.peerAttempts) { outcome = 'loss'; title = `${players.peer ? players.peer.name : 'Rival'} Won!`; }
-        else { outcome = 'draw'; title = `Dead Heat (${mpRiddler.localAttempts}/${maxAttempts})!`; }
-    } else {
-        title = 'Both Stumped!';
+    if (mpRiddler.mode !== '1v1' || mpRiddler.resultShown) return;
+    const active = mpRiddler.roster.map(p => mpRiddlerEnsurePlayer(p.id, p.name)).filter(p => !p.left);
+    if (!active.length || active.some(p => !p.done)) return;
+    mpRiddler.resultShown = true;
+
+    const ranked = mpRiddlerSortedRace();
+    const solvers = active.filter(p => p.solved);
+    let outcome = 'draw';
+    let title = active.length === 2 ? 'Both Stumped!' : 'Everyone Stumped!';
+    if (solvers.length > 0) {
+        const best = Math.min(...solvers.map(p => p.attempts));
+        const winners = solvers.filter(p => p.attempts === best);
+        const iWon = winners.some(p => p.id === mpRiddler.localId);
+        if (iWon && winners.length === 1) { outcome = 'win'; title = 'You Solved It Best!'; }
+        else if (iWon) { outcome = 'draw'; title = `Tied for 1st (${best}/${maxAttempts})!`; }
+        else { outcome = 'loss'; title = winners.length === 1 ? `${winners[0].name} Won!` : `${winners.map(w => w.name).join(' & ')} Tied!`; }
     }
     CGMP.showResult({
         outcome,
         title,
         subtitle: `Answer was ${targetWord}`,
-        stats: [
-            { label: players.local.name, value: mpRiddler.localSolved ? `${mpRiddler.localAttempts}/${maxAttempts}` : `X/${maxAttempts}` },
-            { label: players.peer ? players.peer.name : 'Rival', value: mpRiddler.peerSolved ? `${mpRiddler.peerAttempts}/${maxAttempts}` : `X/${maxAttempts}` }
-        ]
+        stats: ranked.map(p => ({
+            label: p.name + (p.id === mpRiddler.localId ? ' (You)' : ''),
+            value: p.left ? 'Left' : (p.solved ? `${p.attempts}/${maxAttempts} ✓` : `X/${maxAttempts}`)
+        }))
     });
 }
 
-function mpRiddlerAfterFullGuess(guess, states, solved, failed) {
+function mpRiddlerAfterFullGuess(guess, states, solved, failed, isRemoteGuess = false) {
     const codes = states.map(s => s === 'correct' ? 'g' : s === 'present' ? 'y' : 'x');
     const attemptsUsed = previousGuesses.length;
     if (mpRiddler.mode === '1v1') {
+        const me = mpRiddlerEnsurePlayer(mpRiddler.localId);
+        me.rows.push(codes);
         CGMP.send('row', { codes, solved, failed, attempts: attemptsUsed });
         if (solved || failed) {
-            mpRiddler.localDone = true;
-            mpRiddler.localSolved = solved;
-            mpRiddler.localAttempts = attemptsUsed;
+            me.done = true;
+            me.solved = solved;
+            me.attempts = attemptsUsed;
             if (solved) { playSfx('win'); launchConfetti(); setMessage(`Solved "${targetWord}"!`, 'success'); }
             else { playSfx('fail'); setMessage(`Answer was ${targetWord}.`, 'error'); }
             mpRiddlerRefreshHud();
@@ -869,12 +962,14 @@ function mpRiddlerAfterFullGuess(guess, states, solved, failed) {
             mpRiddlerRefreshHud();
         }
     } else {
-        if (!mpRiddler.receivingRemote) CGMP.send('coop_guess', { guess });
+        if (!isRemoteGuess && !mpRiddler.receivingRemote) CGMP.send('coop_guess', { guess });
         mpRiddler.coopTurn++;
         if (solved) {
+            mpRiddler.resultShown = true;
             playSfx('win'); launchConfetti();
             CGMP.showResult({ outcome: 'coop-win', title: 'Riddle Cracked!', subtitle: `Answer was ${targetWord}`, stats: [{ label: 'Team Tries', value: `${attemptsUsed}/${maxAttempts}` }] });
         } else if (failed) {
+            mpRiddler.resultShown = true;
             playSfx('fail');
             CGMP.showResult({ outcome: 'coop-loss', title: 'Out of Tries!', subtitle: `Answer was ${targetWord}`, stats: [{ label: 'Tries', value: `${maxAttempts}/${maxAttempts}` }] });
         } else {
@@ -888,9 +983,10 @@ if (window.CGMP) {
         id: 'riddler',
         name: 'Riddler',
         href: 'wordGames/riddler.html',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Riddle Race', desc: 'Same riddle — solve in fewer attempts with live rival tiles' },
-            { id: 'coop', label: '1v1 Co-op Board', desc: 'Alternate guesses & share progressive clues together' }
+            { id: '1v1', label: '2–4P Riddle Race', desc: 'Same riddle — solve in fewer attempts with live standings' },
+            { id: 'coop', label: '2–4P Co-op Board', desc: 'Rotate guesses & share progressive clues together' }
         ],
         options: [
             { id: 'diff', label: 'Attempts', choices: [
@@ -907,43 +1003,63 @@ if (window.CGMP) {
             modeEndlessBtn.classList.add('active');
             filterControls.classList.remove('visible');
             nextRiddleBtn.style.display = 'none';
+
             mpRiddler.mode = ctx.mode;
-            mpRiddler.localDone = false;
-            mpRiddler.localSolved = false;
-            mpRiddler.localAttempts = 0;
-            mpRiddler.peerDone = false;
-            mpRiddler.peerSolved = false;
-            mpRiddler.peerAttempts = 0;
-            mpRiddler.peerRows = [];
+            mpRiddler.roster = mpRiddlerGetRoster(ctx);
+            mpRiddler.localId = ctx.localId || (ctx.isHost ? 'host' : 'local');
+            mpRiddler.playerIndex = typeof ctx.playerIndex === 'number' ? ctx.playerIndex : (ctx.isHost ? 0 : 1);
+            mpRiddler.playerCount = ctx.playerCount || mpRiddler.roster.length || 2;
+            mpRiddler.byId = {};
+            mpRiddler.roster.forEach(p => mpRiddlerEnsurePlayer(p.id, p.name));
+            mpRiddlerEnsurePlayer(mpRiddler.localId, ctx.localPlayer ? ctx.localPlayer.name : 'You');
             mpRiddler.coopTurn = 0;
             mpRiddler.receivingRemote = false;
+            mpRiddler.resultShown = false;
 
             const entry = ctx.rng.pick(RIDDLE_ENTRIES);
             applyEntry(entry);
-            clueModeLabel.textContent = ctx.mode === 'coop' ? 'Co-op Riddle' : '1v1 Riddle';
-            setMessage(ctx.mode === 'coop' ? (ctx.isHost ? 'Co-op started — you guess first!' : 'Co-op started — partner guesses first!') : 'Solve the riddle faster & in fewer tries!', 'info');
+            clueModeLabel.textContent = ctx.mode === 'coop' ? `${mpRiddler.playerCount}P Co-op Riddle` : `${mpRiddler.playerCount}P Riddle Race`;
+            const firstP = mpRiddlerGetTurnPlayer();
+            setMessage(ctx.mode === 'coop'
+                ? (mpRiddlerCanType() ? 'Co-op started — you guess first!' : `Co-op started — ${firstP ? firstP.name : 'Host'} guesses first!`)
+                : 'Solve the riddle in fewer tries than everyone else!', 'info');
             mpRiddlerRefreshHud();
         },
-        onMessage(type, payload) {
+        onMessage(type, payload, ctx, fromPeerId) {
             if (type === 'row' && payload) {
-                if (Array.isArray(payload.codes)) mpRiddler.peerRows.push(payload.codes);
+                const sid = fromPeerId || 'peer';
+                const p = mpRiddlerEnsurePlayer(sid);
+                if (Array.isArray(payload.codes)) p.rows.push(payload.codes);
                 if (payload.solved || payload.failed) {
-                    mpRiddler.peerDone = true;
-                    mpRiddler.peerSolved = Boolean(payload.solved);
-                    mpRiddler.peerAttempts = payload.attempts || mpRiddler.peerRows.length;
+                    p.done = true;
+                    p.solved = Boolean(payload.solved);
+                    p.attempts = payload.attempts || p.rows.length;
                 }
                 mpRiddlerRefreshHud();
                 mpRiddlerCheckEnd();
             } else if (type === 'coop_guess' && payload && payload.guess && !gameOver) {
-                mpRiddler.receivingRemote = true;
                 currentGuess = String(payload.guess).toUpperCase();
                 updateRowUI();
-                handleGuessSubmit();
-                mpRiddler.receivingRemote = false;
+                handleGuessSubmit(true);
             } else if (type === 'coop_hint' && payload && !gameOver) {
                 revealedHintLevel = Math.max(revealedHintLevel, payload.level || revealedHintLevel + 1);
                 renderProgressiveClues();
             }
+        },
+        onPeerLeave(ctx) {
+            const nextRoster = mpRiddlerGetRoster(ctx);
+            const stillHere = new Set(nextRoster.map(p => p.id));
+            Object.keys(mpRiddler.byId).forEach(id => {
+                if (!stillHere.has(id)) {
+                    mpRiddler.byId[id].left = true;
+                    mpRiddler.byId[id].done = true;
+                }
+            });
+            mpRiddler.roster = nextRoster;
+            mpRiddler.playerCount = (ctx && ctx.playerCount) || nextRoster.length || 1;
+            if (ctx && typeof ctx.playerIndex === 'number') mpRiddler.playerIndex = ctx.playerIndex;
+            mpRiddlerRefreshHud();
+            mpRiddlerCheckEnd();
         },
         onExit() {
             gameMode = 'daily';

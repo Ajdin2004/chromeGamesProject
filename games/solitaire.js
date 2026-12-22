@@ -376,6 +376,15 @@ let autoCompleteTimer = null;
 let confetti = [];
 let activeHint = null; // { fromCard, targetRect, until }
 
+// ---- Multiplayer State (declared before boot calls) ----
+const mpSol = {
+    mode: '1v1',
+    rng: null,
+    peers: {},      // peerId -> { id, name, index, cards, score }
+    coopTarget: 52,
+    ended: false
+};
+
 // ---- Stats persistence ----
 const STATS_KEYS = {
     wins: 'solitaire_wins',
@@ -721,7 +730,9 @@ function initGame() {
     hideWinOverlay();
     history = [];
 
-    writeVal(STATS_KEYS.games, readInt(STATS_KEYS.games) + 1);
+    if (!(window.CGMP && CGMP.isActive())) {
+        writeVal(STATS_KEYS.games, readInt(STATS_KEYS.games) + 1);
+    }
     saveState();
     updateHUD();
     requestRender();
@@ -1155,24 +1166,27 @@ function checkWin() {
         score += Math.round(timeBonus);
     }
 
-    const prevWins = readInt(STATS_KEYS.wins);
-    writeVal(STATS_KEYS.wins, prevWins + 1);
+    const mpOn = window.CGMP && CGMP.isActive();
+    if (!mpOn) {
+        const prevWins = readInt(STATS_KEYS.wins);
+        writeVal(STATS_KEYS.wins, prevWins + 1);
 
-    const prevBestTime = readInt(STATS_KEYS.bestTime, 0);
-    if (elapsedSeconds > 0 && (prevBestTime === 0 || elapsedSeconds < prevBestTime)) {
-        writeVal(STATS_KEYS.bestTime, elapsedSeconds);
-    }
+        const prevBestTime = readInt(STATS_KEYS.bestTime, 0);
+        if (elapsedSeconds > 0 && (prevBestTime === 0 || elapsedSeconds < prevBestTime)) {
+            writeVal(STATS_KEYS.bestTime, elapsedSeconds);
+        }
 
-    const prevBestScore = readInt(STATS_KEYS.bestScore, 0);
-    if (score > prevBestScore) {
-        writeVal(STATS_KEYS.bestScore, score);
+        const prevBestScore = readInt(STATS_KEYS.bestScore, 0);
+        if (score > prevBestScore) {
+            writeVal(STATS_KEYS.bestScore, score);
+        }
     }
 
     sfx('win');
     if (getCurrentTheme().motion === 'on') {
         launchConfetti();
     }
-    showWinOverlay();
+    if (!mpOn) showWinOverlay();
     updateHUD();
     requestRender();
 }
@@ -1606,38 +1620,64 @@ document.fonts.ready.then(() => {
     initGame();
 });
 
-// ---- Multiplayer Adapter (1v1 Same-Deck Race + Co-op Combined Foundations) ----
-const mpSol = {
-    mode: '1v1',
-    rng: null,
-    peerCards: 0,
-    peerScore: 0,
-    coopTarget: 52,
-    ended: false
-};
-
+// ---- Multiplayer Adapter (2-4P Same-Deck Race + Co-op Combined Foundations) ----
 function mpSolCountFoundations() {
     return foundations.reduce((sum, f) => sum + f.length, 0);
+}
+
+function mpSolTeamCards() {
+    let total = mpSolCountFoundations();
+    const list = Object.values(mpSol.peers);
+    for (let i = 0; i < list.length; i++) total += list[i].cards || 0;
+    return total;
+}
+
+function mpSolRows() {
+    const players = CGMP.getPlayers();
+    const myId = CGMP.getLocalId();
+    const myCards = mpSolCountFoundations();
+    return players.all.map(p => {
+        if (p.id === myId) return { id: p.id, name: p.name, cards: myCards, score };
+        const pr = mpSol.peers[p.id];
+        return { id: p.id, name: p.name, cards: pr ? pr.cards : 0, score: pr ? pr.score : 0 };
+    });
 }
 
 function mpSolRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
     const players = CGMP.getPlayers();
     const myCards = mpSolCountFoundations();
+    const rows = mpSolRows();
+
+    if (rows.length > 2) {
+        const stRows = rows.map(r => ({
+            id: r.id,
+            name: r.name,
+            value: `${r.cards}/52`,
+            active: r.id === CGMP.getLocalId()
+        }));
+        const status = mpSol.mode === 'coop'
+            ? `Team ${mpSolTeamCards()}/${mpSol.coopTarget}`
+            : 'Same-Deck Race';
+        CGMP.setStandings(stRows, status);
+        return;
+    }
+
+    const firstPeer = Object.values(mpSol.peers)[0] || { cards: 0, score: 0 };
     if (mpSol.mode === '1v1') {
         CGMP.setHud({
             localLabel: players.local.name,
             localValue: `${myCards}/52 (${score})`,
             peerLabel: players.peer ? players.peer.name : 'Rival',
-            peerValue: `${mpSol.peerCards}/52 (${mpSol.peerScore})`,
+            peerValue: `${firstPeer.cards}/52 (${firstPeer.score})`,
             status: 'Same-Deck Klondike Race'
         });
     } else {
         CGMP.setHud({
             localLabel: 'Team Cards',
-            localValue: `${myCards + mpSol.peerCards}/${mpSol.coopTarget}`,
+            localValue: `${myCards + firstPeer.cards}/${mpSol.coopTarget}`,
             peerLabel: players.peer ? players.peer.name : 'Partner',
-            peerValue: `${mpSol.peerCards} stacked`,
+            peerValue: `${firstPeer.cards} stacked`,
             status: 'Stack combined foundation cards!'
         });
     }
@@ -1646,32 +1686,27 @@ function mpSolRefreshHud() {
 function mpSolSyncProgress() {
     if (mpSol.ended) return;
     const myCards = mpSolCountFoundations();
-    CGMP.send('progress', { cards: myCards, score, won: myCards === 52, time: elapsedSeconds });
+    const players = CGMP.getPlayers();
+    CGMP.send('progress', { cards: myCards, score, won: myCards === 52, time: elapsedSeconds, name: players.local.name });
     mpSolRefreshHud();
     if (mpSol.mode === '1v1' && myCards === 52) {
         mpSol.ended = true;
         closeModal('win-overlay');
-        const players = CGMP.getPlayers();
         CGMP.showResult({
             outcome: 'win',
             title: 'You Won the Solitaire Race!',
             subtitle: `Cleared all 52 cards in ${formatTime(elapsedSeconds)}`,
-            stats: [
-                { label: players.local.name, value: `52/52 (${score})` },
-                { label: players.peer ? players.peer.name : 'Rival', value: `${mpSol.peerCards}/52` }
-            ]
+            stats: mpSolRows().map(r => ({ label: r.name, value: `${r.cards}/52 (${r.score})` }))
         });
-    } else if (mpSol.mode === 'coop' && (myCards + mpSol.peerCards) >= mpSol.coopTarget) {
+    } else if (mpSol.mode === 'coop' && mpSolTeamCards() >= mpSol.coopTarget) {
         mpSol.ended = true;
-        CGMP.send('coop_win', { total: myCards + mpSol.peerCards, time: elapsedSeconds });
+        const total = mpSolTeamCards();
+        CGMP.send('coop_win', { total, time: elapsedSeconds });
         CGMP.showResult({
             outcome: 'coop-win',
             title: 'Co-op Foundation Goal Cleared!',
-            subtitle: `Team stacked ${myCards + mpSol.peerCards} cards in ${formatTime(elapsedSeconds)}`,
-            stats: [
-                { label: 'Your Cards', value: myCards },
-                { label: 'Partner Cards', value: mpSol.peerCards }
-            ]
+            subtitle: `Team stacked ${total}/${mpSol.coopTarget} cards in ${formatTime(elapsedSeconds)}`,
+            stats: mpSolRows().map(r => ({ label: r.name, value: `${r.cards} cards` }))
         });
     }
 }
@@ -1682,9 +1717,10 @@ if (window.CGMP) {
         name: 'Solitaire',
         href: 'games/solitaire.html',
         mountTarget: '#topbar-actions',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Same-Deck Race', desc: 'Identical seeded Klondike shuffle — first to 52 foundation cards wins' },
-            { id: 'coop', label: '1v1 Co-op Stack', desc: 'Race together to stack 52 combined foundation cards across both tables' }
+            { id: '1v1', label: '2–4P Same-Deck Race', desc: 'Identical seeded Klondike shuffle — first to 52 foundation cards wins' },
+            { id: 'coop', label: '2–4P Co-op Stack', desc: 'Race together to stack combined foundation cards across all tables' }
         ],
         options: [
             { id: 'draw', label: 'Draw Mode', choices: [
@@ -1695,33 +1731,37 @@ if (window.CGMP) {
         onStart(ctx) {
             mpSol.mode = ctx.mode;
             mpSol.rng = CGMP.createRng(ctx.seed);
-            mpSol.peerCards = 0;
-            mpSol.peerScore = 0;
-            mpSol.coopTarget = 52;
+            mpSol.peers = {};
+            ctx.players.forEach(pl => {
+                if (pl.id !== ctx.localId) {
+                    mpSol.peers[pl.id] = { id: pl.id, name: pl.name, index: pl.index, cards: 0, score: 0 };
+                }
+            });
+            mpSol.coopTarget = 26 * ctx.playerCount;
             mpSol.ended = false;
             drawCount = ctx.options.draw === '3' ? 3 : 1;
             vegasMode = false;
             initGame();
             mpSolRefreshHud();
         },
-        onMessage(type, payload) {
-            if (type === 'progress' && payload) {
-                mpSol.peerCards = payload.cards || 0;
-                mpSol.peerScore = payload.score || 0;
+        onMessage(type, payload, ctx, fromPeerId) {
+            if (type === 'progress' && payload && fromPeerId) {
+                const pr = mpSol.peers[fromPeerId];
+                if (pr) {
+                    pr.cards = payload.cards || 0;
+                    pr.score = payload.score || 0;
+                }
                 mpSolRefreshHud();
                 if (mpSol.mode === '1v1' && payload.won && !mpSol.ended) {
                     mpSol.ended = true;
-                    const players = CGMP.getPlayers();
+                    const winnerName = payload.name || (pr ? pr.name : 'Rival');
                     CGMP.showResult({
                         outcome: 'loss',
-                        title: `${players.peer ? players.peer.name : 'Rival'} Finished First!`,
+                        title: `${winnerName} Finished First!`,
                         subtitle: `Completed in ${formatTime(payload.time || 0)}`,
-                        stats: [
-                            { label: players.local.name, value: `${mpSolCountFoundations()}/52` },
-                            { label: players.peer ? players.peer.name : 'Rival', value: `52/52 (${mpSol.peerScore})` }
-                        ]
+                        stats: mpSolRows().map(r => ({ label: r.name, value: `${r.cards}/52 (${r.score})` }))
                     });
-                } else if (mpSol.mode === 'coop' && (mpSolCountFoundations() + mpSol.peerCards) >= mpSol.coopTarget && !mpSol.ended) {
+                } else if (mpSol.mode === 'coop' && mpSolTeamCards() >= mpSol.coopTarget && !mpSol.ended) {
                     mpSolSyncProgress();
                 }
             } else if (type === 'coop_win' && !mpSol.ended) {
@@ -1730,15 +1770,14 @@ if (window.CGMP) {
                     outcome: 'coop-win',
                     title: 'Co-op Foundation Goal Cleared!',
                     subtitle: `Team stacked ${payload.total || mpSol.coopTarget} cards`,
-                    stats: [
-                        { label: 'Your Cards', value: mpSolCountFoundations() },
-                        { label: 'Partner Cards', value: mpSol.peerCards }
-                    ]
+                    stats: mpSolRows().map(r => ({ label: r.name, value: `${r.cards} cards` }))
                 });
             }
         },
         onExit() {
             mpSol.rng = null;
+            mpSol.peers = {};
+            mpSol.ended = false;
             initGame();
         }
     });

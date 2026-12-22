@@ -10,6 +10,30 @@ const motionOn = () => !theme || theme.motion === 'on';
 const isMuted = () => (window.CG ? window.CG.isMuted() : false);
 const playSfx = (name, opts) => { if (window.CG) window.CG.sfx(name, opts); };
 
+// ----- MULTIPLAYER STATE (declared before any boot calls to avoid TDZ) -----
+const MP_GHOST_COLORS = ['#38bdf8', '#f59e0b', '#e879f9', '#4ade80'];
+const mpJet = {
+    mode: '1v1',
+    rng: null,
+    localId: 'local',
+    playerCount: 1,
+    players: {},
+    coopTarget: 5000,
+    ended: false
+};
+
+function mpIsActive() {
+    return Boolean(window.CGMP && CGMP.isActive());
+}
+
+function mpRand() {
+    return (mpIsActive() && mpJet.rng) ? mpJet.rng() : Math.random();
+}
+
+function mpRnd(a, b) {
+    return a + mpRand() * (b - a);
+}
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('gameWrapper');
@@ -139,6 +163,7 @@ let badgeProgress = (() => {
 })();
 
 function updateBadges() {
+    if (mpIsActive()) return;
     badgeProgress.kills = Math.max(badgeProgress.kills || 0, kills);
     badgeProgress.bestCombo = Math.max(badgeProgress.bestCombo || 0, bestCombo);
     badgeProgress.bases = Math.max(badgeProgress.bases || 0, basesDestroyed);
@@ -362,7 +387,7 @@ function newAircraft(type, x, y, enemy = false) {
 function safeLocation(min = 1000, landOnly = false) {
     let p, tries = 0;
     do {
-        p = { x: rnd(landOnly ? 1050 : 480, WORLD - 450), y: rnd(450, WORLD - 450) };
+        p = { x: mpRnd(landOnly ? 1050 : 480, WORLD - 450), y: mpRnd(450, WORLD - 450) };
         tries++;
     } while (
         tries < 60 && (
@@ -388,22 +413,22 @@ function getWaveConfig(w) {
 
 function spawnBase() {
     const p = safeLocation(1050, true);
-    bases.push({ x: p.x, y: p.y, angle: rnd(0, TAU), hp: 280 + wave * 65, maxHp: 280 + wave * 65, spawn: rnd(260, 420), dead: false, r: 72 });
+    bases.push({ x: p.x, y: p.y, angle: mpRnd(0, TAU), hp: 280 + wave * 65, maxHp: 280 + wave * 65, spawn: mpRnd(260, 420), dead: false, r: 72 });
 }
 
 function spawnEnemy(source, forceAce = false) {
     const cap = 4 + wave * 2;
     if (enemies.length >= cap) return;
     const types = ['f16', 'mig29', 'su27'];
-    const p = source ? { x: source.x + rnd(-90, 90), y: source.y + rnd(-90, 90) } : safeLocation(850, false);
-    const ace = forceAce || (wave >= 4 && Math.random() < Math.min(.2, .05 + wave * .008));
-    const e = newAircraft(types[Math.floor(Math.random() * 3)], p.x, p.y, true);
+    const p = source ? { x: source.x + mpRnd(-90, 90), y: source.y + mpRnd(-90, 90) } : safeLocation(850, false);
+    const ace = forceAce || (wave >= 4 && mpRand() < Math.min(.2, .05 + wave * .008));
+    const e = newAircraft(types[Math.floor(mpRand() * 3)], p.x, p.y, true);
     e.ace = ace;
     const boost = 1 + (wave - 1) * .07;
     e.hp *= boost * (ace ? 1.75 : 1); e.maxHp = e.hp; e.speed *= Math.min(1.2, boost) * (ace ? 1.07 : 1);
     if (ace) { e.r = 22; e.flares += 3; e.missiles += 2; }
     e.angle = e.wanderAngle = Math.atan2(player.y - e.y, player.x - e.x);
-    e.missile = rnd(200, 440);
+    e.missile = mpRnd(200, 440);
     enemies.push(e);
 }
 
@@ -411,8 +436,8 @@ function startGame() {
     initAudio();
     wave = 1; score = 0; kills = 0; combo = 0; comboTimer = 0; distanceTravelled = 0; shotsFired = 0; shotsHit = 0; missionTime = 0; frame = 0; basesDestroyed = 0; floatTexts = [];
     enemies = []; bases = []; bullets = []; missiles = []; flares = []; particles = []; crates = []; explosions = []; decals = [];
-    friendlyAirfield.x = rnd(1450, WORLD - 1100);
-    friendlyAirfield.y = rnd(1150, WORLD - 1100);
+    friendlyAirfield.x = mpRnd(1450, WORLD - 1100);
+    friendlyAirfield.y = mpRnd(1150, WORLD - 1100);
     makeTerrain();
     player = newAircraft(selected, friendlyAirfield.x, friendlyAirfield.y);
     player.angle = friendlyAirfield.angle;
@@ -461,8 +486,10 @@ function damage(o, n, weapon = 'cannon') {
         if (o.ace) pts += 500;
         combo = comboTimer > 0 ? combo + 1 : 1;
         comboTimer = 150;
-        bestCombo = Math.max(bestCombo, combo);
-        safeSetStorage('jetfighter_bestcombo', String(bestCombo));
+        if (!mpIsActive()) {
+            bestCombo = Math.max(bestCombo, combo);
+            safeSetStorage('jetfighter_bestcombo', String(bestCombo));
+        }
         pts *= Math.min(5, 1 + Math.max(0, combo - 1) * .25);
         score += Math.round(pts); kills++;
         floatTexts.push({ x: o.x, y: o.y, text: `+${Math.round(pts)}`, life: 60, color: o.ace ? '#ff9f43' : '#67e8f9' });
@@ -488,6 +515,7 @@ function damage(o, n, weapon = 'cannon') {
 }
 
 function saveBest() {
+    if (mpIsActive()) return;
     if (score > highScore) { highScore = score; safeSetStorage('jetfighter_highscore', String(highScore)); }
 }
 
@@ -841,13 +869,60 @@ function updateWorld() {
     radarSpike = enemies.some(e => !e.dead && dist(e, player) < 760 && Math.abs(angleDiff(Math.atan2(player.y - e.y, player.x - e.x), e.angle)) < .11);
     if (radarSpike && frame - radarTick > 110) { tone(640, .06, 'sine', .03, 520); radarTick = frame; }
     
-    if (player.hp <= 0) { state = 'gameover'; saveBest(); Sound.boom(.55); }
+    if (player.hp <= 0) {
+        state = 'gameover';
+        saveBest();
+        Sound.boom(.55);
+        if (mpIsActive()) {
+            const me = mpJet.players[mpJet.localId];
+            if (me) {
+                me.score = score;
+                me.kills = kills;
+                me.wave = wave;
+                me.alive = false;
+            }
+            CGMP.send('dead', { score, kills, wave });
+            mpJetRefreshHud();
+            mpJetCheckEnd();
+        }
+    }
     
     if (!bases.length && !enemies.length && !waveTimer) {
         score += 300 * wave; saveBest(); waveTimer = 180; banner = `WAVE ${wave} CLEAR  +${300 * wave}`; bannerTimer = 180; Sound.wave();
     }
     
     if (waveTimer > 0 && !--waveTimer) { wave++; beginWave(); }
+
+    if (mpIsActive() && state === 'playing') {
+        const me = mpJet.players[mpJet.localId];
+        if (me) {
+            me.x = player.x; me.y = player.y; me.angle = player.angle; me.bank = player.bank;
+            me.score = score; me.kills = kills; me.wave = wave; me.alive = true;
+        }
+        if (frame % 4 === 0) {
+            CGMP.send('ghost', {
+                x: Math.round(player.x),
+                y: Math.round(player.y),
+                angle: Math.round(player.angle * 100) / 100,
+                bank: Math.round(player.bank * 100) / 100,
+                type: player.type,
+                score,
+                kills,
+                wave,
+                alive: true
+            });
+            mpJetRefreshHud();
+        }
+        if (mpJet.mode === 'coop' && !mpJet.ended) {
+            const total = mpJetTeamScore();
+            if (total >= mpJet.coopTarget) {
+                mpJet.ended = true;
+                state = 'gameover';
+                CGMP.send('coop_win', { total });
+                mpJetShowCoopResult(true, total);
+            }
+        }
+    }
 }
 
 function update() {
@@ -1516,6 +1591,25 @@ function drawObjects() {
     });
     
     enemies.filter(visible).forEach(e => { drawJet(e, e.ace ? 1.12 : 1); drawBar(e.x - 22, e.y - (e.ace ? 39 : 34), 44, 4, e.hp / e.maxHp, e.ace ? '#f59e0b' : '#ef4444'); if(e.ace){ctx.fillStyle='#fbbf24';ctx.font='800 10px Outfit';ctx.textAlign='center';ctx.fillText('ACE',e.x,e.y-47);}});
+    if (mpIsActive()) {
+        Object.values(mpJet.players).forEach((p) => {
+            if (p.id === mpJet.localId || !p.alive || !p.hasGhost) return;
+            if (!visible(p, 120)) return;
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            drawJet({
+                type: AIRFRAMES[p.type] ? p.type : selected,
+                x: p.x, y: p.y, angle: p.angle || -Math.PI / 2,
+                bank: p.bank || 0, speed: 6, throttle: 0.7, enemy: false
+            }, 1);
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = p.color;
+            ctx.font = '800 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(p.name || 'Wingman').slice(0, 10), p.x, p.y - 30);
+            ctx.restore();
+        });
+    }
     drawJet(player);
     
     // explosion fireballs + shockwave rings (drawn over everything for impact)
@@ -1937,7 +2031,8 @@ function drawGameOver() {
     ctx.fillText(`TRAVEL  ${Math.round(distanceTravelled / 60)} KM`, W / 2, H / 2 + 60);
     ctx.fillText(`BEST SCORE  ${highScore}`, W / 2, H / 2 + 94);
 
-    ctx.fillStyle = theme.accent; ctx.font = '800 14px Inter, sans-serif'; ctx.fillText('SPACE / TAP TO RETURN TO HANGAR', W / 2, H / 2 + 136);
+    ctx.fillStyle = theme.accent; ctx.font = '800 14px Inter, sans-serif';
+    ctx.fillText(mpIsActive() ? 'SHOT DOWN — MONITORING SQUADRON…' : 'SPACE / TAP TO RETURN TO HANGAR', W / 2, H / 2 + 136);
 }
 
 function draw() {
@@ -1986,7 +2081,7 @@ addEventListener('keydown', e => {
         if (e.key === '1' || e.key === '2' || e.key === '3') choose(+e.key - 1);
         if (e.key === ' ' || e.key === 'Enter') startGame(); return;
     }
-    if (state === 'gameover' && (e.key === ' ' || e.key === 'Enter')) { state = 'select'; return; }
+    if (state === 'gameover' && (e.key === ' ' || e.key === 'Enter')) { if (!mpIsActive()) state = 'select'; return; }
     if (e.key.toLowerCase() === 'p' || e.key === 'Escape') setPaused(!paused);
     if (state !== 'playing' || paused) return;
     if (e.key.toLowerCase() === 'e') launch(player, lastLock);
@@ -1999,7 +2094,7 @@ function pointerPos(e) { const r = canvas.getBoundingClientRect(); return { x: (
 
 canvas.addEventListener('pointerdown', e => {
     initAudio(); const p = pointerPos(e);
-    if (state === 'gameover') { state = 'select'; return; }
+    if (state === 'gameover') { if (!mpIsActive()) state = 'select'; return; }
     if (state === 'select') {
         const lay = selectLayout();
         for (let i = 0; i < 3; i++) {
@@ -2038,8 +2133,8 @@ document.getElementById('resumeBtn')?.addEventListener('click', () => setPaused(
 document.getElementById('restartBtn')?.addEventListener('click', () => { setPaused(false); state = 'select'; });
 document.getElementById('closeHelpBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
 document.getElementById('helpDoneBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing' && !paused) setPaused(true); });
-addEventListener('blur', () => { if (state === 'playing' && !paused) setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (!mpIsActive() && document.hidden && state === 'playing' && !paused) setPaused(true); });
+addEventListener('blur', () => { if (!mpIsActive() && state === 'playing' && !paused) setPaused(true); });
 
 if (window.CG) {
     CG.mountActions({
@@ -2066,4 +2161,179 @@ if (window.CG) {
         ]
     });
     CG.onThemeChange((nextTheme) => { theme = nextTheme; });
+}
+
+// ----- MULTIPLAYER ADAPTER (2-4P Same-Seed Air Combat Race + Co-op Squadron) -----
+function mpJetTeamScore() {
+    return Object.values(mpJet.players).reduce((sum, p) => sum + (p.score || 0), 0);
+}
+
+function mpJetRefreshHud() {
+    if (!mpIsActive()) return;
+    const sorted = Object.values(mpJet.players).sort((a, b) => (b.score - a.score) || (b.kills - a.kills));
+    const rows = sorted.map((p) => ({
+        id: p.id,
+        name: p.name,
+        value: `${p.score} · W${p.wave}${p.alive ? '' : ' ✕'}`,
+        active: p.id === mpJet.localId && p.alive,
+        dead: !p.alive
+    }));
+    const me = mpJet.players[mpJet.localId];
+    const status = mpJet.mode === 'coop'
+        ? `Squadron ${mpJetTeamScore()} / ${mpJet.coopTarget}`
+        : (me && !me.alive ? 'Shot down — watching wingmen…' : 'Same-Seed Air Combat Race');
+    if (typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(rows, status);
+    } else if (typeof CGMP.setHud === 'function') {
+        const peer = sorted.find(p => p.id !== mpJet.localId);
+        CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: `${score}${me && !me.alive ? ' ✕' : ''}`,
+            peerLabel: peer ? peer.name : 'Rival',
+            peerValue: peer ? `${peer.score}${peer.alive ? '' : ' ✕'}` : '0',
+            status
+        });
+    }
+}
+
+function mpJetShowCoopResult(won, total) {
+    const sorted = Object.values(mpJet.players).sort((a, b) => b.score - a.score);
+    CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Airspace Secured!' : 'Squadron Down!',
+        subtitle: `Combined score: ${total} / ${mpJet.coopTarget}`,
+        stats: sorted.map(p => ({ label: p.name, value: `${p.score} pts · ${p.kills} kills` }))
+    });
+}
+
+function mpJetCheckEnd() {
+    if (mpJet.ended) return;
+    const all = Object.values(mpJet.players);
+    if (!all.length || all.some(p => p.alive)) return;
+    mpJet.ended = true;
+    if (mpJet.mode === 'coop') {
+        const total = mpJetTeamScore();
+        mpJetShowCoopResult(total >= mpJet.coopTarget, total);
+        return;
+    }
+    const sorted = all.slice().sort((a, b) => (b.score - a.score) || (b.kills - a.kills));
+    const topScore = sorted[0].score;
+    const winners = sorted.filter(p => p.score === topScore);
+    const localWon = winners.some(p => p.id === mpJet.localId);
+    const outcome = localWon ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+    CGMP.showResult({
+        outcome,
+        title: outcome === 'win' ? 'Top Gun Ace!' : (outcome === 'draw' ? 'Split Airspace!' : `${sorted[0].name} Ruled the Skies!`),
+        subtitle: 'Same-seed theater & wave escalation',
+        stats: sorted.map((p, idx) => ({ label: `#${idx + 1} ${p.name}`, value: `${p.score} pts · W${p.wave} (${p.kills}K)` }))
+    });
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'jetfighter',
+        name: 'Jet Fighter',
+        href: 'games/jetfighter.html',
+        maxPlayers: 4,
+        modes: [
+            { id: '1v1', label: '2–4P Ace Score Race', desc: 'Same-seed theater & enemy waves with live wingman ghosts' },
+            { id: 'coop', label: '2–4P Co-op Squadron', desc: 'Combine pilot scores to hit the shared mission target' }
+        ],
+        options: [
+            {
+                id: 'airframe',
+                label: 'Airframe',
+                choices: [
+                    { value: 'f16', label: 'F-16C Falcon' },
+                    { value: 'mig29', label: 'MiG-29 Fulcrum' },
+                    { value: 'su27', label: 'Su-27 Flanker' }
+                ],
+                default: 'f16'
+            },
+            {
+                id: 'goal',
+                label: 'Co-op Target',
+                choices: [
+                    { value: '2500', label: '2500 / pilot' },
+                    { value: '4500', label: '4500 / pilot' },
+                    { value: '7500', label: '7500 / pilot' }
+                ],
+                default: '4500'
+            }
+        ],
+        onStart(ctx) {
+            mpJet.mode = ctx.mode || '1v1';
+            mpJet.rng = ctx.rng || CGMP.createRng(ctx.seed);
+            mpJet.localId = ctx.localId || (ctx.localPlayer && ctx.localPlayer.id) || (ctx.isHost ? 'host' : 'guest');
+            if (ctx.options && AIRFRAMES[ctx.options.airframe]) {
+                selected = ctx.options.airframe;
+            }
+            const roster = Array.isArray(ctx.players) && ctx.players.length
+                ? ctx.players
+                : [
+                    { id: mpJet.localId, name: (ctx.localPlayer && ctx.localPlayer.name) || 'You', index: ctx.playerIndex || 0 },
+                    ...(ctx.peerPlayer ? [{ id: ctx.peerPlayer.id || 'peer', name: ctx.peerPlayer.name || 'Wingman', index: ctx.isHost ? 1 : 0 }] : [])
+                ];
+            mpJet.playerCount = roster.length;
+            mpJet.players = {};
+            roster.forEach((p, idx) => {
+                mpJet.players[p.id] = {
+                    id: p.id,
+                    name: p.name || `P${idx + 1}`,
+                    index: typeof p.index === 'number' ? p.index : idx,
+                    x: WORLD / 2, y: WORLD / 2, angle: -Math.PI / 2, bank: 0, type: selected,
+                    hasGhost: false,
+                    score: 0, kills: 0, wave: 1, alive: true,
+                    color: MP_GHOST_COLORS[idx % MP_GHOST_COLORS.length]
+                };
+            });
+            const perPilot = parseInt(ctx.options && ctx.options.goal, 10) || 4500;
+            mpJet.coopTarget = perPilot * mpJet.playerCount;
+            mpJet.ended = false;
+            setPaused(false);
+            document.getElementById('helpOverlay')?.classList.remove('open');
+            startGame();
+            mpJetRefreshHud();
+        },
+        onMessage(type, payload, ctx, fromPeerId) {
+            const senderId = fromPeerId || (ctx.peerPlayer && ctx.peerPlayer.id) || 'peer';
+            const p = mpJet.players[senderId];
+            if (type === 'ghost' && payload && p) {
+                p.x = payload.x; p.y = payload.y; p.angle = payload.angle || 0; p.bank = payload.bank || 0;
+                p.type = payload.type || selected;
+                p.score = payload.score || 0; p.kills = payload.kills || 0; p.wave = payload.wave || 1;
+                p.alive = payload.alive !== false;
+                p.hasGhost = true;
+                mpJetRefreshHud();
+            } else if (type === 'dead' && payload && p) {
+                p.score = payload.score != null ? payload.score : p.score;
+                p.kills = payload.kills != null ? payload.kills : p.kills;
+                p.wave = payload.wave != null ? payload.wave : p.wave;
+                p.alive = false;
+                p.hasGhost = false;
+                mpJetRefreshHud();
+                mpJetCheckEnd();
+            } else if (type === 'coop_win' && !mpJet.ended) {
+                mpJet.ended = true;
+                state = 'gameover';
+                mpJetShowCoopResult(true, (payload && payload.total) || mpJetTeamScore());
+            }
+        },
+        onPeerLeave(ctx) {
+            const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
+            Object.keys(mpJet.players).forEach((id) => {
+                if (id !== mpJet.localId && activeIds.size && !activeIds.has(id)) {
+                    mpJet.players[id].alive = false;
+                    mpJet.players[id].hasGhost = false;
+                }
+            });
+            mpJetRefreshHud();
+            mpJetCheckEnd();
+        },
+        onExit() {
+            mpJet.ended = false;
+            setPaused(false);
+            state = 'select';
+        }
+    });
 }

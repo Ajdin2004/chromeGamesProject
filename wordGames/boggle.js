@@ -149,6 +149,18 @@ let comboCount = 0;
 let roundEnded = false;
 let activeHintWord = null;
 
+// ---- Multiplayer State (declared before boot makeBoard/startTimer to avoid TDZ) ----
+const mpBoggle = {
+    mode: '1v1',
+    localId: 'local',
+    playerCount: 2,
+    roster: [],
+    byId: {},
+    coopTarget: 100,
+    resultShown: false,
+    finishTimer: null
+};
+
 function readBoggleStats() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null'); } catch (e) { /* ignore */ }
@@ -500,7 +512,7 @@ function submitCurrent() {
     score += totalPts;
     comboBonusTotal += bonusPts;
 
-    if (score > bestScore) {
+    if (!(window.CGMP && CGMP.isActive()) && score > bestScore) {
         bestScore = score;
         try { localStorage.setItem(BEST_SCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
         bestLabelEl.textContent = `Best: ${bestScore}`;
@@ -512,9 +524,14 @@ function submitCurrent() {
     spawnScorePop(`+${totalPts}`);
     flashToast(bonusPts > 0 ? `+${totalPts} pts (×${mult.toFixed(1)} combo!)` : `+${totalPts} pts!`);
     if (window.CGMP && CGMP.isActive()) {
+        const me = mpBoggleEnsurePlayer(mpBoggle.localId);
         if (mpBoggle.mode === '1v1') {
+            me.score = score;
+            me.words = found.size;
             CGMP.send('score', { score, words: found.size });
         } else {
+            me.score += totalPts;
+            me.words += 1;
             CGMP.send('coop_word', { word: w, pts: totalPts });
         }
         mpBoggleRefreshHud();
@@ -695,6 +712,7 @@ function resetGame() {
 // ---- Listeners ----
 diffBtns.forEach(btn => {
     btn.addEventListener('click', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         diffBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         currentPreset = btn.dataset.diff;
@@ -705,6 +723,7 @@ diffBtns.forEach(btn => {
 });
 
 document.getElementById('new-btn').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) return;
     playSfx('click');
     flashToast('New board ready!');
     resetGame();
@@ -780,68 +799,165 @@ makeBoard();
 startTimer();
 loadDictionary();
 
-// ---- Multiplayer Adapter (1v1 Timed Boggle + Co-op Shared Word Pool) ----
-const mpBoggle = {
-    mode: '1v1',
-    peerScore: 0,
-    peerWords: 0,
-    peerDone: false,
-    coopTarget: 100
-};
+// ---- Multiplayer Adapter (2–4P Timed Word Hunt + 2–4P Co-op Shared Word Pool) ----
+function mpBoggleGetRoster(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const pl = window.CGMP && typeof CGMP.getPlayers === 'function' ? CGMP.getPlayers() : null;
+    if (pl && Array.isArray(pl.all) && pl.all.length) {
+        return pl.all.map((p, i) => ({
+            id: p.id || (p.isHost ? 'host' : `p-${i}`),
+            name: p.name || `Player ${i + 1}`,
+            index: typeof p.index === 'number' ? p.index : i
+        }));
+    }
+    const out = [];
+    if (pl && pl.local) out.push({ id: (ctx && ctx.localId) || 'local', name: pl.local.name || 'You', index: (ctx && typeof ctx.playerIndex === 'number') ? ctx.playerIndex : 0 });
+    if (pl && pl.peer) out.push({ id: 'peer', name: pl.peer.name || 'Rival', index: (ctx && ctx.isHost) ? 1 : 0 });
+    return out.sort((a, b) => a.index - b.index);
+}
+
+function mpBoggleEnsurePlayer(id, name) {
+    if (!mpBoggle.byId[id]) {
+        mpBoggle.byId[id] = { id, name: name || 'Player', score: 0, words: 0, done: false, left: false };
+    } else if (name) {
+        mpBoggle.byId[id].name = name;
+    }
+    return mpBoggle.byId[id];
+}
+
+function mpBoggleSortedStandings() {
+    return mpBoggle.roster
+        .map(p => mpBoggleEnsurePlayer(p.id, p.name))
+        .sort((a, b) => {
+            if (a.left !== b.left) return a.left ? 1 : -1;
+            if (b.score !== a.score) return b.score - a.score;
+            return b.words - a.words;
+        });
+}
 
 function mpBoggleRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
-    const players = CGMP.getPlayers();
+    const me = mpBoggleEnsurePlayer(mpBoggle.localId);
     if (mpBoggle.mode === '1v1') {
-        CGMP.setHud({
-            localLabel: players.local.name,
-            localValue: `${score} (${found.size}w)`,
-            peerLabel: players.peer ? players.peer.name : 'Rival',
-            peerValue: `${mpBoggle.peerScore} (${mpBoggle.peerWords}w)`,
-            status: `Time ${formatTime(Math.max(0, timer))}`
-        });
+        me.score = score;
+        me.words = found.size;
+        const ranked = mpBoggleSortedStandings();
+        if (typeof CGMP.setStandings === 'function' && mpBoggle.playerCount > 2) {
+            CGMP.setStandings(
+                ranked.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    value: p.left ? 'Left' : `${p.score} (${p.words}w)`,
+                    active: p.id === mpBoggle.localId,
+                    dead: p.left
+                })),
+                `Time ${formatTime(Math.max(0, timer))}`
+            );
+        } else {
+            const rival = ranked.find(p => p.id !== mpBoggle.localId);
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: `${score} (${found.size}w)`,
+                peerLabel: rival ? rival.name : 'Rival',
+                peerValue: rival ? `${rival.score} (${rival.words}w)` : '0 (0w)',
+                status: `Time ${formatTime(Math.max(0, timer))}`
+            });
+        }
     } else {
-        CGMP.setHud({
-            localLabel: 'Team Score',
-            localValue: `${score}/${mpBoggle.coopTarget}`,
-            peerLabel: 'Shared Words',
-            peerValue: found.size,
-            status: score >= mpBoggle.coopTarget ? 'Target reached! Keep pushing!' : `${Math.max(0, mpBoggle.coopTarget - score)} pts to target`
-        });
+        const statusText = score >= mpBoggle.coopTarget
+            ? `Target reached! (${score}/${mpBoggle.coopTarget})`
+            : `Team ${score}/${mpBoggle.coopTarget} · ${found.size}w · ${formatTime(Math.max(0, timer))}`;
+        if (typeof CGMP.setStandings === 'function' && mpBoggle.playerCount > 2) {
+            const ranked = mpBoggleSortedStandings();
+            CGMP.setStandings(
+                ranked.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    value: p.left ? 'Left' : `+${p.score} (${p.words}w)`,
+                    active: p.id === mpBoggle.localId,
+                    dead: p.left
+                })),
+                statusText
+            );
+        } else {
+            CGMP.setHud({
+                localLabel: 'Team Score',
+                localValue: `${score}/${mpBoggle.coopTarget}`,
+                peerLabel: 'Shared Words',
+                peerValue: found.size,
+                status: score >= mpBoggle.coopTarget ? 'Target reached! Keep pushing!' : `${Math.max(0, mpBoggle.coopTarget - score)} pts to target`
+            });
+        }
     }
 }
 
-function mpBoggleShowFinal1v1() {
-    const players = CGMP.getPlayers();
-    const outcome = score > mpBoggle.peerScore ? 'win' : (score < mpBoggle.peerScore ? 'loss' : 'draw');
+function mpBoggleShowFinalVersus() {
+    if (mpBoggle.resultShown) return;
+    mpBoggle.resultShown = true;
+    clearTimeout(mpBoggle.finishTimer);
+    const ranked = mpBoggleSortedStandings();
+    const active = ranked.filter(p => !p.left);
+    const topScore = active.length ? active[0].score : score;
+    const winners = active.filter(p => p.score === topScore);
+    const iWon = winners.some(p => p.id === mpBoggle.localId);
+    let outcome = 'loss';
+    let title = winners.length === 1 ? `${winners[0].name} Won Boggle!` : `${winners.map(w => w.name).join(' & ')} Tied!`;
+    if (iWon && winners.length === 1) { outcome = 'win'; title = 'You Won Boggle!'; }
+    else if (iWon) { outcome = 'draw'; title = `Tied for 1st (${topScore} pts)!`; }
     CGMP.showResult({
         outcome,
-        title: outcome === 'win' ? 'You Won Boggle!' : (outcome === 'loss' ? `${players.peer ? players.peer.name : 'Rival'} Won!` : 'Tie Score!'),
-        subtitle: `Same 4×4 board · ${PRESET_CONFIG[currentPreset].label}`,
-        stats: [
-            { label: players.local.name, value: `${score} pts (${found.size}w)` },
-            { label: players.peer ? players.peer.name : 'Rival', value: `${mpBoggle.peerScore} pts (${mpBoggle.peerWords}w)` }
-        ]
+        title,
+        subtitle: `Same 4×4 board · ${PRESET_CONFIG[currentPreset].label} · ${mpBoggle.playerCount}P`,
+        stats: ranked.map(p => ({
+            label: p.name + (p.id === mpBoggle.localId ? ' (You)' : ''),
+            value: p.left ? 'Left' : `${p.score} pts (${p.words}w)`
+        }))
     });
+}
+
+function mpBoggleCheckAllDone() {
+    if (!roundEnded || mpBoggle.mode !== '1v1' || mpBoggle.resultShown) return;
+    const active = mpBoggle.roster.map(p => mpBoggleEnsurePlayer(p.id, p.name)).filter(p => !p.left);
+    if (active.length && active.every(p => p.done)) {
+        mpBoggleShowFinalVersus();
+    }
 }
 
 function mpBoggleFinish() {
     if (mpBoggle.mode === '1v1') {
+        const me = mpBoggleEnsurePlayer(mpBoggle.localId);
+        me.score = score;
+        me.words = found.size;
+        me.done = true;
         CGMP.send('done', { score, words: found.size });
-        if (mpBoggle.peerDone) mpBoggleShowFinal1v1();
-        else {
+        mpBoggleCheckAllDone();
+        if (!mpBoggle.resultShown) {
             flashToast('Time up! Syncing final scores…');
-            setTimeout(() => { if (CGMP.isActive() && roundEnded) mpBoggleShowFinal1v1(); }, 1800);
+            clearTimeout(mpBoggle.finishTimer);
+            mpBoggle.finishTimer = setTimeout(() => {
+                if (CGMP.isActive() && roundEnded) mpBoggleShowFinalVersus();
+            }, 2000);
         }
-    } else {
+    } else if (!mpBoggle.resultShown) {
+        mpBoggle.resultShown = true;
         const won = score >= mpBoggle.coopTarget;
+        const ranked = mpBoggleSortedStandings();
         CGMP.showResult({
             outcome: won ? 'coop-win' : 'coop-loss',
             title: won ? 'Team Target Cleared!' : 'Time Up!',
-            subtitle: `Goal was ${mpBoggle.coopTarget} team points`,
+            subtitle: `Goal was ${mpBoggle.coopTarget} team points (${mpBoggle.playerCount}P)`,
             stats: [
-                { label: 'Team Score', value: score },
-                { label: 'Words Found', value: found.size }
+                { label: 'Team Score', value: `${score} pts (${found.size}w)` },
+                ...ranked.map(p => ({
+                    label: p.name + (p.id === mpBoggle.localId ? ' (You)' : ''),
+                    value: `+${p.score} pts (${p.words}w)`
+                }))
             ]
         });
     }
@@ -852,9 +968,10 @@ if (window.CGMP) {
         id: 'boggle',
         name: 'Boggle',
         href: 'wordGames/boggle.html',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Word Hunt', desc: 'Same 4×4 board & timer — highest score wins' },
-            { id: 'coop', label: '1v1 Co-op Pool', desc: 'Words found by either player sync live into one team pool' }
+            { id: '1v1', label: '2–4P Word Hunt', desc: 'Same 4×4 board & timer — highest score wins' },
+            { id: 'coop', label: '2–4P Co-op Pool', desc: 'Every word found syncs live into one shared team pool' }
         ],
         options: [
             { id: 'preset', label: 'Timer', choices: [
@@ -863,13 +980,19 @@ if (window.CGMP) {
             ], default: '1m' }
         ],
         onStart(ctx) {
+            clearTimeout(mpBoggle.finishTimer);
             currentPreset = ctx.options.preset === '3m' ? '3m' : '1m';
             diffBtns.forEach(b => b.classList.toggle('active', b.dataset.diff === currentPreset));
             mpBoggle.mode = ctx.mode;
-            mpBoggle.peerScore = 0;
-            mpBoggle.peerWords = 0;
-            mpBoggle.peerDone = false;
-            mpBoggle.coopTarget = currentPreset === '3m' ? 160 : 75;
+            mpBoggle.roster = mpBoggleGetRoster(ctx);
+            mpBoggle.localId = ctx.localId || (ctx.isHost ? 'host' : 'local');
+            mpBoggle.playerCount = ctx.playerCount || mpBoggle.roster.length || 2;
+            mpBoggle.byId = {};
+            mpBoggle.roster.forEach(p => mpBoggleEnsurePlayer(p.id, p.name));
+            mpBoggleEnsurePlayer(mpBoggle.localId, ctx.localPlayer ? ctx.localPlayer.name : 'You');
+            mpBoggle.resultShown = false;
+            const perPlayerGoal = currentPreset === '3m' ? 80 : 38;
+            mpBoggle.coopTarget = Math.round(perPlayerGoal * mpBoggle.playerCount);
 
             score = 0;
             comboBonusTotal = 0;
@@ -900,22 +1023,31 @@ if (window.CGMP) {
             updateSelection();
             startTimer();
             mpBoggleRefreshHud();
-            flashToast(ctx.mode === 'coop' ? `Co-op started! Hit ${mpBoggle.coopTarget} pts together!` : '1v1 Boggle started!');
+            flashToast(ctx.mode === 'coop'
+                ? `${mpBoggle.playerCount}P Co-op started! Hit ${mpBoggle.coopTarget} pts together!`
+                : `${mpBoggle.playerCount}P Boggle Word Hunt started!`);
         },
-        onMessage(type, payload) {
+        onMessage(type, payload, ctx, fromPeerId) {
+            const sid = fromPeerId || 'peer';
             if (type === 'score' && payload) {
-                mpBoggle.peerScore = payload.score || 0;
-                mpBoggle.peerWords = payload.words || 0;
+                const p = mpBoggleEnsurePlayer(sid);
+                p.score = payload.score || 0;
+                p.words = payload.words || 0;
                 mpBoggleRefreshHud();
             } else if (type === 'done' && payload) {
-                mpBoggle.peerScore = payload.score || mpBoggle.peerScore;
-                mpBoggle.peerWords = payload.words || mpBoggle.peerWords;
-                mpBoggle.peerDone = true;
-                if (roundEnded) mpBoggleShowFinal1v1();
+                const p = mpBoggleEnsurePlayer(sid);
+                p.score = payload.score || p.score;
+                p.words = payload.words || p.words;
+                p.done = true;
+                mpBoggleRefreshHud();
+                mpBoggleCheckAllDone();
             } else if (type === 'coop_word' && payload && payload.word && !roundEnded) {
                 const w = String(payload.word).toLowerCase();
                 if (!found.has(w)) {
                     const pts = Number(payload.pts) || scoreFor(w);
+                    const p = mpBoggleEnsurePlayer(sid);
+                    p.score += pts;
+                    p.words += 1;
                     found.add(w);
                     foundWordsMeta.push({ word: w, basePts: pts, bonusPts: 0, totalPts: pts });
                     score += pts;
@@ -926,7 +1058,22 @@ if (window.CGMP) {
                 }
             }
         },
+        onPeerLeave(ctx) {
+            const nextRoster = mpBoggleGetRoster(ctx);
+            const stillHere = new Set(nextRoster.map(p => p.id));
+            Object.keys(mpBoggle.byId).forEach(id => {
+                if (!stillHere.has(id)) {
+                    mpBoggle.byId[id].left = true;
+                    mpBoggle.byId[id].done = true;
+                }
+            });
+            mpBoggle.roster = nextRoster;
+            mpBoggle.playerCount = (ctx && ctx.playerCount) || nextRoster.length || 1;
+            mpBoggleRefreshHud();
+            mpBoggleCheckAllDone();
+        },
         onExit() {
+            clearTimeout(mpBoggle.finishTimer);
             resetGame();
         }
     });

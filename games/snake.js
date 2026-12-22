@@ -171,6 +171,21 @@
     let popups = [];
     let gridPulse = 0;
 
+    // ----- MULTIPLAYER STATE (declared before boot calls to prevent TDZ) -----
+    const SNAKE_PALETTES = [
+        { name: 'Green',   head: '#22c55e', bodyA: '#4ade80', bodyB: '#15803d' },
+        { name: 'Cyan',    head: '#38bdf8', bodyA: '#0ea5e9', bodyB: '#0284c7' },
+        { name: 'Amber',   head: '#f59e0b', bodyA: '#fbbf24', bodyB: '#d97706' },
+        { name: 'Magenta', head: '#e879f9', bodyA: '#d946ef', bodyB: '#a21caf' }
+    ];
+    const mpSnake = {
+        active: false,
+        mode: '1v1',
+        players: [],    // [{ id, name, index, segs, prevSegs, dir, nextDir, score, alive }]
+        coopTarget: 40,
+        ended: false
+    };
+
     // ----- HUD SYNC -----
     function updateHud() {
         scoreSpan.textContent = score;
@@ -188,6 +203,10 @@
     }
 
     function recordHighScore() {
+        if (window.CGMP && CGMP.isActive()) {
+            updateHud();
+            return;
+        }
         if (score > highScore) {
             highScore = score;
             safeSetStorage('snake_highscore', String(highScore));
@@ -277,8 +296,14 @@
 
     // ----- FOOD & FX HELPERS -----
     function isCellOccupied(x, y) {
-        if (snake.some((s) => s.x === x && s.y === y)) return true;
-        if (mpSnake.active && mpSnake.s2.some((s) => s.x === x && s.y === y)) return true;
+        if (mpSnake.active) {
+            for (let i = 0; i < mpSnake.players.length; i++) {
+                const p = mpSnake.players[i];
+                if (p.alive && p.segs.some((s) => s.x === x && s.y === y)) return true;
+            }
+        } else if (snake.some((s) => s.x === x && s.y === y)) {
+            return true;
+        }
         if (foods.some((f) => f.x === x && f.y === y)) return true;
         if (goldenFruit && goldenFruit.x === x && goldenFruit.y === y) return true;
         return false;
@@ -600,91 +625,86 @@
             ctx.restore();
         }
 
-        // Snake (smooth interpolation, skip cross-edge interpolation on portal wrap)
+        // Snake(s) (smooth interpolation, skip cross-edge interpolation on portal wrap)
         const t = gameState === STATE_PLAYING && !paused
             ? Math.min(1, Math.max(0, (timestamp - lastMoveTime) / gameSpeed))
             : 1;
 
-        for (let i = snake.length - 1; i >= 0; i--) {
-            const cur = snake[i];
-            const prev = i < prevSnake.length ? prevSnake[i] : cur;
-            const wrapped = Math.abs(cur.x - prev.x) > 1 || Math.abs(cur.y - prev.y) > 1;
-            const ix = wrapped ? cur.x : prev.x + (cur.x - prev.x) * t;
-            const iy = wrapped ? cur.y : prev.y + (cur.y - prev.y) * t;
-
-            const x = ix * gridSize + 1.5;
-            const y = iy * gridSize + 1.5;
-            const size = gridSize - 3;
-
-            if (i === 0) {
-                ctx.fillStyle = pal.snakeHead;
-            } else {
-                const ratio = i / Math.max(1, snake.length - 1);
-                ctx.fillStyle = ratio < 0.5 ? pal.snakeBodyStart : pal.snakeBodyEnd;
-            }
-
-            ctx.beginPath();
-            ctx.roundRect(x, y, size, size, Math.max(4, gridSize * 0.2));
-            ctx.fill();
-
-            if (theme.isLight) {
-                ctx.strokeStyle = pal.snakeStroke;
-                ctx.lineWidth = i === 0 ? 1.8 : 1.1;
-                ctx.stroke();
-            }
-
-            if (i === 0) {
-                const eyeOff = size * 0.24;
-                const eyeRad = Math.max(2, size * 0.14);
-                let ex1 = x + eyeOff, ey1 = y + eyeOff;
-                let ex2 = x + size - eyeOff, ey2 = y + eyeOff;
-                if (dir.x === 1) {
-                    ex1 = x + size - eyeOff; ex2 = x + size - eyeOff;
-                    ey1 = y + eyeOff; ey2 = y + size - eyeOff;
-                } else if (dir.x === -1) {
-                    ex1 = x + eyeOff; ex2 = x + eyeOff;
-                    ey1 = y + eyeOff; ey2 = y + size - eyeOff;
-                } else if (dir.y === 1) {
-                    ex1 = x + eyeOff; ex2 = x + size - eyeOff;
-                    ey1 = y + size - eyeOff; ey2 = y + size - eyeOff;
-                }
-                ctx.fillStyle = pal.eyeBg;
-                ctx.beginPath();
-                ctx.arc(ex1, ey1, eyeRad, 0, Math.PI * 2);
-                ctx.arc(ex2, ey2, eyeRad, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = pal.eyePupil;
-                ctx.beginPath();
-                ctx.arc(ex1 + dir.x * 1.5, ey1 + dir.y * 1.5, eyeRad * 0.55, 0, Math.PI * 2);
-                ctx.arc(ex2 + dir.x * 1.5, ey2 + dir.y * 1.5, eyeRad * 0.55, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        // Second Snake (Multiplayer P2)
-        if (mpSnake.active && mpSnake.s2.length > 0) {
-            for (let i = mpSnake.s2.length - 1; i >= 0; i--) {
-                const cur = mpSnake.s2[i];
-                const prev = i < mpSnake.prevS2.length ? mpSnake.prevS2[i] : cur;
+        const drawOneSnake = (segs, prevSegs, sDir, headCol, bodyA, bodyB, labelText) => {
+            for (let i = segs.length - 1; i >= 0; i--) {
+                const cur = segs[i];
+                const prev = i < prevSegs.length ? prevSegs[i] : cur;
                 const wrapped = Math.abs(cur.x - prev.x) > 1 || Math.abs(cur.y - prev.y) > 1;
                 const ix = wrapped ? cur.x : prev.x + (cur.x - prev.x) * t;
                 const iy = wrapped ? cur.y : prev.y + (cur.y - prev.y) * t;
+
                 const x = ix * gridSize + 1.5;
                 const y = iy * gridSize + 1.5;
                 const size = gridSize - 3;
-                ctx.fillStyle = i === 0 ? '#38bdf8' : (i < mpSnake.s2.length / 2 ? '#0ea5e9' : '#0284c7');
+
+                if (i === 0) {
+                    ctx.fillStyle = headCol;
+                } else {
+                    const ratio = i / Math.max(1, segs.length - 1);
+                    ctx.fillStyle = ratio < 0.5 ? bodyA : bodyB;
+                }
+
                 ctx.beginPath();
                 ctx.roundRect(x, y, size, size, Math.max(4, gridSize * 0.2));
                 ctx.fill();
+
+                if (theme.isLight) {
+                    ctx.strokeStyle = pal.snakeStroke;
+                    ctx.lineWidth = i === 0 ? 1.8 : 1.1;
+                    ctx.stroke();
+                }
+
                 if (i === 0) {
-                    ctx.fillStyle = '#ffffff';
+                    const eyeOff = size * 0.24;
+                    const eyeRad = Math.max(2, size * 0.14);
+                    let ex1 = x + eyeOff, ey1 = y + eyeOff;
+                    let ex2 = x + size - eyeOff, ey2 = y + eyeOff;
+                    if (sDir.x === 1) {
+                        ex1 = x + size - eyeOff; ex2 = x + size - eyeOff;
+                        ey1 = y + eyeOff; ey2 = y + size - eyeOff;
+                    } else if (sDir.x === -1) {
+                        ex1 = x + eyeOff; ex2 = x + eyeOff;
+                        ey1 = y + eyeOff; ey2 = y + size - eyeOff;
+                    } else if (sDir.y === 1) {
+                        ex1 = x + eyeOff; ex2 = x + size - eyeOff;
+                        ey1 = y + size - eyeOff; ey2 = y + size - eyeOff;
+                    }
+                    ctx.fillStyle = pal.eyeBg;
                     ctx.beginPath();
-                    ctx.arc(x + size * 0.3, y + size * 0.3, Math.max(2, size * 0.12), 0, Math.PI * 2);
-                    ctx.arc(x + size * 0.7, y + size * 0.3, Math.max(2, size * 0.12), 0, Math.PI * 2);
+                    ctx.arc(ex1, ey1, eyeRad, 0, Math.PI * 2);
+                    ctx.arc(ex2, ey2, eyeRad, 0, Math.PI * 2);
                     ctx.fill();
+
+                    ctx.fillStyle = pal.eyePupil;
+                    ctx.beginPath();
+                    ctx.arc(ex1 + sDir.x * 1.5, ey1 + sDir.y * 1.5, eyeRad * 0.55, 0, Math.PI * 2);
+                    ctx.arc(ex2 + sDir.x * 1.5, ey2 + sDir.y * 1.5, eyeRad * 0.55, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (labelText) {
+                        ctx.font = '800 10px "JetBrains Mono", monospace';
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = headCol;
+                        ctx.fillText(labelText, x + size / 2, y - 4);
+                    }
                 }
             }
+        };
+
+        if (mpSnake.active) {
+            for (let pIdx = 0; pIdx < mpSnake.players.length; pIdx++) {
+                const pl = mpSnake.players[pIdx];
+                if (!pl.alive || !pl.segs.length) continue;
+                const sp = SNAKE_PALETTES[pl.index % SNAKE_PALETTES.length];
+                drawOneSnake(pl.segs, pl.prevSegs, pl.dir, sp.head, sp.bodyA, sp.bodyB, pl.name.slice(0, 8));
+            }
+        } else {
+            drawOneSnake(snake, prevSnake, dir, pal.snakeHead, pal.snakeBodyStart, pal.snakeBodyEnd, null);
         }
 
         // Particles
@@ -764,18 +784,14 @@
     function queueDirection(dx, dy) {
         if (window.CGMP && CGMP.isActive()) {
             if (gameState !== STATE_PLAYING) return;
-            if (CGMP.isHost()) {
-                if (dx !== 0 && dir.x === 0) nextDir = { x: dx, y: 0 };
-                if (dy !== 0 && dir.y === 0) nextDir = { x: 0, y: dy };
-            } else {
-                if (dx !== 0 && mpSnake.d2.x === 0) {
-                    mpSnake.nextD2 = { x: dx, y: 0 };
-                    CGMP.send('dir', mpSnake.nextD2);
-                }
-                if (dy !== 0 && mpSnake.d2.y === 0) {
-                    mpSnake.nextD2 = { x: 0, y: dy };
-                    CGMP.send('dir', mpSnake.nextD2);
-                }
+            const myId = CGMP.getLocalId();
+            const me = mpSnake.players.find((p) => p.id === myId);
+            if (!me || !me.alive) return;
+            let changed = false;
+            if (dx !== 0 && me.dir.x === 0) { me.nextDir = { x: dx, y: 0 }; changed = true; }
+            if (dy !== 0 && me.dir.y === 0) { me.nextDir = { x: 0, y: dy }; changed = true; }
+            if (changed && !CGMP.isHost()) {
+                CGMP.send('dir', me.nextDir, { toHostOnly: true });
             }
             return;
         }
@@ -806,6 +822,7 @@
         if (helpOpen) return;
 
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+            if (window.CGMP && CGMP.isActive()) return;
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D', ' '].includes(e.key) || e.code === 'Space') {
                 e.preventDefault();
                 resetGame();
@@ -831,7 +848,7 @@
         const t = e.touches[0];
         touchStart = { x: t.clientX, y: t.clientY };
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
-            resetGame();
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
             touchStart = null;
         }
     }, { passive: false });
@@ -853,7 +870,7 @@
 
     canvas.addEventListener('touchend', () => { touchStart = null; });
     canvas.addEventListener('mousedown', () => {
-        if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+        if ((gameState === STATE_START || gameState === STATE_GAMEOVER) && !(window.CGMP && CGMP.isActive())) {
             resetGame();
         }
     });
@@ -923,163 +940,221 @@
     initIdleBoard();
     requestAnimationFrame(loop);
 
-    // ----- MULTIPLAYER ADAPTER (Shared-Grid 1v1 Battle Snake + Co-op) -----
-    const mpSnake = {
-        active: false,
-        mode: '1v1',
-        s2: [],
-        prevS2: [],
-        d2: { x: 0, y: 1 },
-        nextD2: { x: 0, y: 1 },
-        sc1: 0,
-        sc2: 0,
-        coopTarget: 45
-    };
+    // ----- MULTIPLAYER ADAPTER (2-4P Battle Snake + Co-op Harvest) -----
+    function mpSnakeBuildSpawns(count) {
+        const t = tileCount;
+        const defs = [
+            { segs: [{ x: 4, y: t - 6 }, { x: 4, y: t - 5 }, { x: 4, y: t - 4 }], dir: { x: 0, y: -1 } },
+            { segs: [{ x: t - 5, y: 5 }, { x: t - 5, y: 4 }, { x: t - 5, y: 3 }], dir: { x: 0, y: 1 } },
+            { segs: [{ x: 5, y: 4 }, { x: 4, y: 4 }, { x: 3, y: 4 }], dir: { x: 1, y: 0 } },
+            { segs: [{ x: t - 6, y: t - 5 }, { x: t - 5, y: t - 5 }, { x: t - 4, y: t - 5 }], dir: { x: -1, y: 0 } }
+        ];
+        return defs.slice(0, count);
+    }
 
     function mpSnakeRefreshHud() {
         if (!window.CGMP || !CGMP.isActive()) return;
-        const players = CGMP.getPlayers();
+        const myId = CGMP.getLocalId();
+        const total = mpSnake.players.reduce((s, p) => s + p.score, 0);
+        if (mpSnake.players.length > 2) {
+            const rows = mpSnake.players.map((p) => {
+                const sp = SNAKE_PALETTES[p.index % SNAKE_PALETTES.length];
+                return {
+                    id: p.id,
+                    name: p.name,
+                    value: p.alive ? p.score : `${p.score} ✕`,
+                    active: p.id === myId && p.alive,
+                    dead: !p.alive,
+                    color: sp.head
+                };
+            });
+            const status = mpSnake.mode === 'coop'
+                ? `Team ${total}/${mpSnake.coopTarget}`
+                : `${mpSnake.players.filter((p) => p.alive).length} alive`;
+            CGMP.setStandings(rows, status);
+            return;
+        }
+        const me = mpSnake.players.find((p) => p.id === myId) || mpSnake.players[0];
+        const rival = mpSnake.players.find((p) => p.id !== myId) || mpSnake.players[1];
         if (mpSnake.mode === '1v1') {
+            const myPal = SNAKE_PALETTES[(me ? me.index : 0) % SNAKE_PALETTES.length];
+            const rvPal = SNAKE_PALETTES[(rival ? rival.index : 1) % SNAKE_PALETTES.length];
             CGMP.setHud({
-                localLabel: `${players.local.name} (${CGMP.isHost() ? 'Green' : 'Blue'})`,
-                localValue: CGMP.isHost() ? mpSnake.sc1 : mpSnake.sc2,
-                peerLabel: `${players.peer ? players.peer.name : 'Rival'} (${CGMP.isHost() ? 'Blue' : 'Green'})`,
-                peerValue: CGMP.isHost() ? mpSnake.sc2 : mpSnake.sc1,
+                localLabel: `${me ? me.name : 'You'} (${myPal.name})`,
+                localValue: me ? me.score : 0,
+                peerLabel: `${rival ? rival.name : 'Rival'} (${rvPal.name})`,
+                peerValue: rival ? rival.score : 0,
                 status: 'Shared-Grid Battle Snake'
             });
         } else {
-            const total = mpSnake.sc1 + mpSnake.sc2;
             CGMP.setHud({
                 localLabel: 'Team Score',
                 localValue: `${total}/${mpSnake.coopTarget}`,
                 peerLabel: 'Lengths',
-                peerValue: `${snake.length} + ${mpSnake.s2.length}`,
+                peerValue: mpSnake.players.map((p) => p.segs.length).join(' + '),
                 status: 'Grow together without crashing!'
             });
         }
     }
 
     function mpSnakeEnd(payload) {
+        if (mpSnake.ended) return;
+        mpSnake.ended = true;
         gameState = STATE_GAMEOVER;
-        const players = CGMP.getPlayers();
+        const myId = CGMP.getLocalId();
+        const stats = (payload.scores || []).map((s) => ({ label: s.name, value: s.score }));
         if (mpSnake.mode === 'coop') {
             CGMP.showResult({
                 outcome: payload.outcome,
                 title: payload.outcome === 'coop-win' ? 'Team Goal Reached!' : 'Snake Crashed!',
                 subtitle: `Combined score: ${payload.total} / ${mpSnake.coopTarget}`,
-                stats: [
-                    { label: 'Team Score', value: payload.total },
-                    { label: 'Goal', value: mpSnake.coopTarget }
-                ]
+                stats: [{ label: 'Team Score', value: `${payload.total}/${mpSnake.coopTarget}` }, ...stats]
             });
         } else {
             let outcome = 'draw';
             let title = 'Head-On Draw!';
-            if (payload.winner === 'host') {
-                outcome = CGMP.isHost() ? 'win' : 'loss';
-                title = CGMP.isHost() ? 'You Won Battle Snake!' : `${players.peer ? players.peer.name : 'Rival'} Won!`;
-            } else if (payload.winner === 'guest') {
-                outcome = CGMP.isHost() ? 'loss' : 'win';
-                title = !CGMP.isHost() ? 'You Won Battle Snake!' : `${players.peer ? players.peer.name : 'Rival'} Won!`;
+            if (payload.winnerId) {
+                outcome = payload.winnerId === myId ? 'win' : 'loss';
+                title = payload.winnerId === myId ? 'You Won Battle Snake!' : `${payload.winnerName || 'Rival'} Won!`;
             }
             CGMP.showResult({
                 outcome,
                 title,
                 subtitle: payload.reason || 'Shared-Grid Battle',
-                stats: [
-                    { label: players.local.name, value: CGMP.isHost() ? payload.sc1 : payload.sc2 },
-                    { label: players.peer ? players.peer.name : 'Rival', value: CGMP.isHost() ? payload.sc2 : payload.sc1 }
-                ]
+                stats
             });
         }
     }
 
     function mpSnakeHostTick() {
-        prevSnake = snake.map((s) => ({ ...s }));
-        mpSnake.prevS2 = mpSnake.s2.map((s) => ({ ...s }));
-        dir = { ...nextDir };
-        mpSnake.d2 = { ...mpSnake.nextD2 };
+        if (mpSnake.ended) return;
+        const aliveBefore = mpSnake.players.filter((p) => p.alive);
+        if (!aliveBefore.length) return;
 
-        const stepHead = (arr, d) => {
-            const h = { x: arr[0].x + d.x, y: arr[0].y + d.y };
+        const nextHeads = new Map();
+        const crashedIds = new Set();
+
+        for (let i = 0; i < aliveBefore.length; i++) {
+            const p = aliveBefore[i];
+            p.prevSegs = p.segs.map((s) => ({ ...s }));
+            p.dir = { ...p.nextDir };
+            const h = { x: p.segs[0].x + p.dir.x, y: p.segs[0].y + p.dir.y };
             if (portalMode) {
                 h.x = (h.x + tileCount) % tileCount;
                 h.y = (h.y + tileCount) % tileCount;
-                return { head: h, wall: false };
+            } else if (h.x < 0 || h.x >= tileCount || h.y < 0 || h.y >= tileCount) {
+                crashedIds.add(p.id);
+                continue;
             }
-            const wall = h.x < 0 || h.x >= tileCount || h.y < 0 || h.y >= tileCount;
-            return { head: h, wall };
-        };
-
-        const r1 = stepHead(snake, dir);
-        const r2 = stepHead(mpSnake.s2, mpSnake.d2);
-        let dead1 = r1.wall;
-        let dead2 = r2.wall;
-
-        if (!dead1 && snake.slice(0, snake.length - 1).some((s) => s.x === r1.head.x && s.y === r1.head.y)) dead1 = true;
-        if (!dead2 && mpSnake.s2.slice(0, mpSnake.s2.length - 1).some((s) => s.x === r2.head.x && s.y === r2.head.y)) dead2 = true;
-
-        if (mpSnake.mode === '1v1') {
-            if (!dead1 && mpSnake.s2.some((s) => s.x === r1.head.x && s.y === r1.head.y)) dead1 = true;
-            if (!dead2 && snake.some((s) => s.x === r2.head.x && s.y === r2.head.y)) dead2 = true;
-            if (!dead1 && !dead2 && r1.head.x === r2.head.x && r1.head.y === r2.head.y) { dead1 = true; dead2 = true; }
+            nextHeads.set(p.id, h);
         }
 
-        if (dead1 || dead2) {
-            if (mpSnake.mode === 'coop') {
-                const payload = { outcome: 'coop-loss', total: mpSnake.sc1 + mpSnake.sc2 };
-                CGMP.send('end', payload);
-                mpSnakeEnd(payload);
-            } else {
-                const winner = dead1 && dead2 ? 'draw' : (dead1 ? 'guest' : 'host');
-                const payload = { winner, sc1: mpSnake.sc1, sc2: mpSnake.sc2, reason: dead1 && dead2 ? 'Double collision!' : 'Knockout!' };
-                CGMP.send('end', payload);
-                mpSnakeEnd(payload);
+        // Self & cross-snake collisions
+        for (let i = 0; i < aliveBefore.length; i++) {
+            const p = aliveBefore[i];
+            if (crashedIds.has(p.id)) continue;
+            const h = nextHeads.get(p.id);
+            if (p.segs.slice(0, p.segs.length - 1).some((s) => s.x === h.x && s.y === h.y)) {
+                crashedIds.add(p.id);
+                continue;
             }
+            if (mpSnake.mode === '1v1') {
+                for (let j = 0; j < aliveBefore.length; j++) {
+                    const other = aliveBefore[j];
+                    if (other.id === p.id) continue;
+                    if (other.segs.some((s) => s.x === h.x && s.y === h.y)) {
+                        crashedIds.add(p.id);
+                        break;
+                    }
+                    const oh = nextHeads.get(other.id);
+                    if (oh && oh.x === h.x && oh.y === h.y) {
+                        crashedIds.add(p.id);
+                        crashedIds.add(other.id);
+                    }
+                }
+            }
+        }
+
+        crashedIds.forEach((cid) => {
+            const p = mpSnake.players.find((x) => x.id === cid);
+            if (p) {
+                p.alive = false;
+                if (p.segs[0]) spawnParticles(p.segs[0].x, p.segs[0].y, '#ef4444', 18);
+                if (window.CG) window.CG.sfx('fail');
+            }
+        });
+
+        const scoresSnapshot = () => mpSnake.players.map((p) => ({ id: p.id, name: p.name, score: p.score }));
+        const totalTeamScore = () => mpSnake.players.reduce((s, p) => s + p.score, 0);
+
+        if (mpSnake.mode === 'coop' && crashedIds.size > 0) {
+            const payload = { outcome: 'coop-loss', total: totalTeamScore(), scores: scoresSnapshot() };
+            CGMP.send('end', payload);
+            mpSnakeEnd(payload);
             return;
         }
 
-        const advance = (arr, head, isP1) => {
+        // Advance surviving snakes
+        for (let i = 0; i < aliveBefore.length; i++) {
+            const p = aliveBefore[i];
+            if (!p.alive) continue;
+            const head = nextHeads.get(p.id);
             const fIdx = foods.findIndex((f) => f.x === head.x && f.y === head.y);
             const ateGold = goldenFruit && goldenFruit.x === head.x && goldenFruit.y === head.y;
-            arr.unshift(head);
+            p.segs.unshift(head);
             if (ateGold) {
                 goldenFruit = null;
-                if (isP1) mpSnake.sc1 += 5; else mpSnake.sc2 += 5;
+                p.score += 5;
                 fruitsEaten++;
                 if (window.CG) window.CG.sfx('powerup');
             } else if (fIdx !== -1) {
                 foods.splice(fIdx, 1);
                 foods.push(spawnSingleFood());
-                if (isP1) mpSnake.sc1 += 1; else mpSnake.sc2 += 1;
+                p.score += 1;
                 fruitsEaten++;
                 if (window.CG) window.CG.sfx('pop');
             } else {
-                arr.pop();
+                p.segs.pop();
             }
-        };
+        }
 
-        advance(snake, r1.head, true);
-        advance(mpSnake.s2, r2.head, false);
-        score = mpSnake.mode === 'coop' ? (mpSnake.sc1 + mpSnake.sc2) : mpSnake.sc1;
+        const aliveAfter = mpSnake.players.filter((p) => p.alive);
+        const me = mpSnake.players.find((p) => p.id === CGMP.getLocalId());
+        score = mpSnake.mode === 'coop' ? totalTeamScore() : (me ? me.score : 0);
         updateHud();
 
-        if (mpSnake.mode === 'coop' && (mpSnake.sc1 + mpSnake.sc2) >= mpSnake.coopTarget) {
-            const payload = { outcome: 'coop-win', total: mpSnake.sc1 + mpSnake.sc2 };
+        if (mpSnake.mode === '1v1' && aliveAfter.length <= 1) {
+            let winner = aliveAfter[0] || null;
+            let reason = aliveAfter.length === 1 ? 'Last snake standing!' : 'Simultaneous knockout!';
+            if (!winner) {
+                const sorted = aliveBefore.slice().sort((a, b) => b.score - a.score);
+                if (sorted.length >= 2 && sorted[0].score > sorted[1].score) {
+                    winner = sorted[0];
+                    reason = 'Double crash — higher score wins!';
+                }
+            }
+            const payload = {
+                winnerId: winner ? winner.id : null,
+                winnerName: winner ? winner.name : null,
+                reason,
+                scores: scoresSnapshot()
+            };
+            CGMP.send('end', payload);
+            mpSnakeEnd(payload);
+            return;
+        }
+
+        if (mpSnake.mode === 'coop' && totalTeamScore() >= mpSnake.coopTarget) {
+            const payload = { outcome: 'coop-win', total: totalTeamScore(), scores: scoresSnapshot() };
             CGMP.send('end', payload);
             mpSnakeEnd(payload);
             return;
         }
 
         CGMP.send('tick', {
-            s1: snake,
-            s2: mpSnake.s2,
-            d1: dir,
-            d2: mpSnake.d2,
+            snakes: mpSnake.players.map((p) => ({ id: p.id, segs: p.segs, dir: p.dir, score: p.score, alive: p.alive })),
             foods,
-            golden: goldenFruit,
-            sc1: mpSnake.sc1,
-            sc2: mpSnake.sc2
+            golden: goldenFruit
         });
         mpSnakeRefreshHud();
     }
@@ -1089,9 +1164,10 @@
             id: 'snake',
             name: 'Snake',
             href: 'games/snake.html',
+            maxPlayers: 4,
             modes: [
-                { id: '1v1', label: '1v1 Battle Snake', desc: 'Two snakes on one grid — cut off your rival to win' },
-                { id: 'coop', label: '1v1 Co-op Harvest', desc: 'Share one grid (friendly pass-through) & hit the team fruit goal' }
+                { id: '1v1', label: '2–4P Battle Snake', desc: 'Up to 4 snakes on one grid — last snake alive wins!' },
+                { id: 'coop', label: '2–4P Co-op Harvest', desc: 'Friendly pass-through — reach the scaled team fruit goal together' }
             ],
             options: [
                 { id: 'portal', label: 'Edges', choices: [
@@ -1106,28 +1182,34 @@
             onStart(ctx) {
                 mpSnake.active = true;
                 mpSnake.mode = ctx.mode;
-                mpSnake.sc1 = 0;
-                mpSnake.sc2 = 0;
-                mpSnake.coopTarget = 40;
+                mpSnake.ended = false;
+                mpSnake.coopTarget = 20 * ctx.playerCount;
                 currentDifficulty = 'medium';
-                tileCount = 20;
+                tileCount = ctx.playerCount > 2 ? 22 : 20;
                 gridSize = LOGICAL_SIZE / tileCount;
                 portalMode = ctx.options.portal === '1';
                 gameSpeed = parseInt(ctx.options.speed || '115', 10) || 115;
 
-                snake = [{ x: 5, y: 10 }, { x: 5, y: 11 }, { x: 5, y: 12 }];
-                prevSnake = snake.map((s) => ({ ...s }));
-                dir = { x: 0, y: -1 };
-                nextDir = { x: 0, y: -1 };
-
-                mpSnake.s2 = [{ x: 14, y: 10 }, { x: 14, y: 9 }, { x: 14, y: 8 }];
-                mpSnake.prevS2 = mpSnake.s2.map((s) => ({ ...s }));
-                mpSnake.d2 = { x: 0, y: 1 };
-                mpSnake.nextD2 = { x: 0, y: 1 };
+                const spawns = mpSnakeBuildSpawns(ctx.players.length);
+                mpSnake.players = ctx.players.map((pl, idx) => {
+                    const sp = spawns[idx % spawns.length];
+                    return {
+                        id: pl.id,
+                        name: pl.name,
+                        index: pl.index,
+                        segs: sp.segs.map((s) => ({ ...s })),
+                        prevSegs: sp.segs.map((s) => ({ ...s })),
+                        dir: { ...sp.dir },
+                        nextDir: { ...sp.dir },
+                        score: 0,
+                        alive: true
+                    };
+                });
 
                 foods = [];
                 if (ctx.isHost) {
-                    for (let i = 0; i < 3; i++) foods.push(spawnSingleFood());
+                    const foodCount = Math.min(5, ctx.playerCount + 1);
+                    for (let i = 0; i < foodCount; i++) foods.push(spawnSingleFood());
                 }
                 goldenFruit = null;
                 score = 0;
@@ -1138,22 +1220,33 @@
                 syncPauseUI();
                 mpSnakeRefreshHud();
             },
-            onMessage(type, payload) {
-                if (type === 'dir' && CGMP.isHost() && payload) {
-                    if (payload.x !== 0 && mpSnake.d2.x === 0) mpSnake.nextD2 = { x: payload.x, y: 0 };
-                    if (payload.y !== 0 && mpSnake.d2.y === 0) mpSnake.nextD2 = { x: 0, y: payload.y };
+            onMessage(type, payload, ctx, fromPeerId) {
+                if (type === 'dir' && CGMP.isHost() && payload && fromPeerId) {
+                    const p = mpSnake.players.find((x) => x.id === fromPeerId);
+                    if (p && p.alive) {
+                        if (payload.x !== 0 && p.dir.x === 0) p.nextDir = { x: payload.x, y: 0 };
+                        if (payload.y !== 0 && p.dir.y === 0) p.nextDir = { x: 0, y: payload.y };
+                    }
                 } else if (type === 'tick' && !CGMP.isHost() && payload) {
-                    prevSnake = snake.map((s) => ({ ...s }));
-                    mpSnake.prevS2 = mpSnake.s2.map((s) => ({ ...s }));
-                    snake = payload.s1 || snake;
-                    mpSnake.s2 = payload.s2 || mpSnake.s2;
-                    dir = payload.d1 || dir;
-                    mpSnake.d2 = payload.d2 || mpSnake.d2;
+                    if (Array.isArray(payload.snakes)) {
+                        for (let i = 0; i < payload.snakes.length; i++) {
+                            const inc = payload.snakes[i];
+                            const p = mpSnake.players.find((x) => x.id === inc.id);
+                            if (p) {
+                                p.prevSegs = p.segs.map((s) => ({ ...s }));
+                                p.segs = inc.segs || p.segs;
+                                p.dir = inc.dir || p.dir;
+                                p.score = inc.score || 0;
+                                p.alive = Boolean(inc.alive);
+                            }
+                        }
+                    }
                     foods = payload.foods || foods;
                     goldenFruit = payload.golden || null;
-                    mpSnake.sc1 = payload.sc1 || 0;
-                    mpSnake.sc2 = payload.sc2 || 0;
-                    score = mpSnake.mode === 'coop' ? (mpSnake.sc1 + mpSnake.sc2) : mpSnake.sc2;
+                    const myId = CGMP.getLocalId();
+                    const me = mpSnake.players.find((x) => x.id === myId);
+                    const total = mpSnake.players.reduce((s, x) => s + x.score, 0);
+                    score = mpSnake.mode === 'coop' ? total : (me ? me.score : 0);
                     lastMoveTime = performance.now();
                     updateHud();
                     mpSnakeRefreshHud();
@@ -1161,9 +1254,17 @@
                     mpSnakeEnd(payload);
                 }
             },
+            onPeerLeave(ctx, leftId) {
+                if (leftId) {
+                    const p = mpSnake.players.find((x) => x.id === leftId);
+                    if (p) p.alive = false;
+                    mpSnakeRefreshHud();
+                }
+            },
             onExit() {
                 mpSnake.active = false;
-                mpSnake.s2 = [];
+                mpSnake.players = [];
+                mpSnake.ended = false;
                 gameState = STATE_START;
                 initIdleBoard();
             }

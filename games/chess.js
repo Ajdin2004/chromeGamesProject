@@ -114,6 +114,7 @@ let aiTimeoutId = null;
 
 // Pending promotion state
 let pendingPromotion = null;
+const mpChess = { mode: '1v1', localSide: 'w', coopTurn: 0 };
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
@@ -467,7 +468,8 @@ function renderBoard() {
                 }
                 pSpan.className = `piece ${isWhite ? 'white-piece' : 'black-piece'}`;
                 pSpan.innerHTML = `<span class="glyph">${PIECE_SYMBOLS[piece]}</span>`;
-                pSpan.style.transform = 'none';
+                pSpan.style.transition = '';
+                pSpan.style.transform = '';
                 pSpan.style.zIndex = '1';
             } else if (pSpan) {
                 pSpan.remove();
@@ -509,9 +511,10 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
     const deltaX = toRect.left - fromRect.left;
     const deltaY = toRect.top - fromRect.top;
 
+    const sign = boardFlipped ? -1 : 1;
     pieceEl.style.zIndex = '100';
     pieceEl.style.transition = 'transform 0.18s ease-in-out';
-    pieceEl.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+    pieceEl.style.transform = `translate(${deltaX * sign}px, ${deltaY * sign}px)`;
 
     setTimeout(() => {
         makeMove(fromR, fromC, toR, toC, promoPiece);
@@ -1367,8 +1370,6 @@ syncModeUI(gameMode);
 initBoard();
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---
-const mpChess = { mode: '1v1', localSide: 'w', coopTurn: 0 };
-
 function mpCanChessAct() {
     if (!window.CGMP || !CGMP.isActive()) return true;
     if (mpChess.mode === '1v1') return turn === mpChess.localSide;
@@ -1483,7 +1484,7 @@ if (window.CGMP) {
         },
         onExit() {
             boardFlipped = false;
-            boardEl.classList.remove('flipped', false);
+            boardEl.classList.remove('flipped');
             gameMode = 'ai';
             syncModeUI(gameMode);
             initBoard();

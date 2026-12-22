@@ -140,6 +140,37 @@ let endlessHistory = [];
 let endlessUsedTerms = [];
 let modeLoadToken = 0;
 
+// --- Multiplayer State (declared before boot/init to avoid TDZ) ---
+const MP_TOTAL_ROUNDS = 5;
+const MP_COOP_TARGET = 4;
+const mpState = {
+    active: false,
+    mode: 'versus',
+    ctx: null,
+    rng: null,
+    genreOption: 'all',
+    localId: 'host',
+    players: {},
+    playerOrder: [],
+    roundIndex: 0,
+    roundStartMs: 0,
+    roundResolved: false,
+    roundTracks: [],
+    resolvingRounds: {},
+    usedTrackKeys: new Set(),
+    waitingRoundIdx: -1,
+    localScore: 0,
+    localSolved: 0,
+    coopSolved: 0,
+    finished: false,
+    advanceTimer: null,
+    requestTimer: null
+};
+
+function isMpActive() {
+    return Boolean(mpState.active || (window.CGMP && typeof window.CGMP.isActive === 'function' && window.CGMP.isActive()));
+}
+
 if (window.CG) {
     if (typeof window.CG.onMuteChange === 'function') {
         window.CG.onMuteChange(() => {
@@ -176,10 +207,12 @@ function getStats() {
 }
 
 function saveStats(st) {
+    if (isMpActive()) return;
     try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
 }
 
 function recordDailyStats(won, attemptsUsed) {
+    if (isMpActive()) return;
     const st = getStats();
     const key = `${TODAY}_${currentGenreKey}`;
     if (st.lastPlayedDate === key) return;
@@ -615,6 +648,7 @@ function updateSongProgress() {
 
 function handleSkip() {
     if (gameOver || !skipBtn || skipBtn.disabled) return;
+    if (mpState.active && (mpState.roundResolved || !dailyTrack)) return;
     playSfx('click');
     guesses.push({ text: 'Skipped', status: 'skip' });
     updateBoardList();
@@ -625,8 +659,23 @@ function handleSkip() {
     updateHint();
     updateArtworkBlur();
 
+    if (mpState.active && mpState.mode === 'coop') {
+        const localName = (mpState.players[mpState.localId] && mpState.players[mpState.localId].name) || 'Teammate';
+        mpSend('coop_skip', {
+            roundIndex: mpState.roundIndex,
+            attempts,
+            by: localName,
+            text: 'Skipped',
+            status: 'skip'
+        });
+    }
+
     if (attempts >= MAX_ATTEMPTS) {
         playSfx('fail');
+        if (mpState.active) {
+            mpHandleRoundMissed();
+            return;
+        }
         if (gameMode === 'endless') {
             gameOver = true;
             setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
@@ -646,13 +695,14 @@ function handleSkip() {
     if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
     playSnippet(secs, true);
     setMessage(`Skipped a guess — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
-    if (gameMode === 'daily') saveState(false);
+    if (!mpState.active && gameMode === 'daily') saveState(false);
     guessInput.value = '';
     selectedSuggestion = null;
     hideSuggestions();
 }
 
 function saveState(passed) {
+    if (isMpActive()) return;
     const state = { date: TODAY, genre: currentGenreKey, attempts, guesses, gameOver, passed, dailyTrack, lyrics, lyricLines };
     try { localStorage.setItem(stateKey(), JSON.stringify(state)); } catch (e) {}
 }
@@ -904,10 +954,12 @@ function buildTrack(item) {
 }
 
 function cacheDaily() {
+    if (isMpActive()) return;
     try { localStorage.setItem(trackKey(), JSON.stringify({ track: dailyTrack, lyrics })); } catch (e) {}
 }
 
 function saveDailyPlaceholder() {
+    if (isMpActive()) return;
     if (!dailyTrack || gameMode !== 'daily') return;
     try { localStorage.setItem(dailyPlaceholderKey(), JSON.stringify({ track: dailyTrack, lyrics })); } catch (e) {}
 }
@@ -1085,6 +1137,7 @@ function endlessRoundScore() {
 
 async function handleGuess() {
     if (gameOver || !guessInput) return;
+    if (mpState.active && (mpState.roundResolved || !dailyTrack)) return;
     const raw = guessInput.value.trim();
     if (!raw) { setMessage('Please type a song title or artist.', 'warning'); return; }
 
@@ -1099,6 +1152,10 @@ async function handleGuess() {
         guesses.push({ text: raw, status: 'correct' });
         updateBoardList();
         playSfx('win');
+        if (mpState.active) {
+            mpHandleLocalSolved(raw);
+            return;
+        }
         if (gameMode === 'endless') {
             const pts = endlessRoundScore();
             gameOver = true;
@@ -1130,8 +1187,23 @@ async function handleGuess() {
     updateHint();
     updateArtworkBlur();
 
+    if (mpState.active && mpState.mode === 'coop') {
+        const localName = (mpState.players[mpState.localId] && mpState.players[mpState.localId].name) || 'Teammate';
+        mpSend('coop_skip', {
+            roundIndex: mpState.roundIndex,
+            attempts,
+            by: localName,
+            text: raw,
+            status: isArtistMatch ? 'artist' : 'wrong'
+        });
+    }
+
     if (attempts >= MAX_ATTEMPTS) {
         playSfx('fail');
+        if (mpState.active) {
+            mpHandleRoundMissed();
+            return;
+        }
         if (gameMode === 'endless') {
             gameOver = true;
             setMessage(`It was: ${dailyTrack.trackName} — ${dailyTrack.artistName}. Next round!`, 'error');
@@ -1157,7 +1229,7 @@ async function handleGuess() {
         playSfx('wrong');
         setMessage(`Not quite — ${MAX_ATTEMPTS - attempts} attempts left.`, 'info');
     }
-    if (gameMode === 'daily') saveState(false);
+    if (!mpState.active && gameMode === 'daily') saveState(false);
     guessInput.value = '';
     selectedSuggestion = null;
     hideSuggestions();
@@ -1259,6 +1331,7 @@ function updateGenreBar() {
 }
 
 function loadGenre(key) {
+    if (mpState.active) return;
     if (key === currentGenreKey && dailyTrack && !document.querySelector('#shareRow')) {
         updateGenreBar(); return;
     }
@@ -1340,6 +1413,7 @@ function updateModeUI() {
 }
 
 function setMode(mode) {
+    if (mpState.active) return;
     if (mode === gameMode) return;
     playSfx('click');
     if (gameMode === 'daily') {
@@ -1405,6 +1479,7 @@ async function init() {
 
     if (modeToggle) {
         modeToggle.addEventListener('click', (e) => {
+            if (mpState.active) return;
             const btn = e.target.closest('.mode-btn');
             if (!btn) return;
             const mode = btn.dataset.mode;
@@ -1487,11 +1562,775 @@ async function init() {
         }
     });
 
+    if (!mpState.active) {
+        if (gameMode === 'endless') {
+            nextEndlessRound();
+        } else {
+            await loadGenreTrack();
+        }
+    }
+}
+
+// --- Multiplayer (2-4P Host-Authoritative Track Resolution via CGMP) ---
+function mpSend(type, payload) {
+    if (!mpState.active) return false;
+    if (mpState.ctx && typeof mpState.ctx.send === 'function') {
+        return mpState.ctx.send(type, payload);
+    }
+    if (window.CGMP && typeof window.CGMP.send === 'function') {
+        return window.CGMP.send(type, payload);
+    }
+    return false;
+}
+
+function mpGetNormalizedPlayers(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, idx) => ({
+            id: p.id || (p.isLocal ? (ctx.localId || 'local') : `peer-${idx}`),
+            name: p.name || `Player ${idx + 1}`,
+            isLocal: Boolean(p.isLocal || p.id === ctx.localId)
+        }));
+    }
+    const localId = (ctx && ctx.localId) || (ctx && ctx.isHost ? 'host' : 'guest');
+    const peerId = ctx && ctx.isHost ? 'guest' : 'host';
+    const out = [{ id: localId, name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You', isLocal: true }];
+    if (ctx && ctx.peerPlayer) {
+        out.push({ id: peerId, name: ctx.peerPlayer.name || 'Friend', isLocal: false });
+    }
+    return out;
+}
+
+function mpResolveLocalId(ctx) {
+    if (ctx && ctx.localId) return ctx.localId;
+    if (ctx && Array.isArray(ctx.players)) {
+        const me = ctx.players.find(p => p.isLocal);
+        if (me && me.id) return me.id;
+    }
+    return ctx && ctx.isHost ? 'host' : 'guest';
+}
+
+function mpResolveSenderId(fromPeerId, ctx) {
+    if (fromPeerId) return fromPeerId;
+    return ctx && ctx.isHost ? 'guest' : 'host';
+}
+
+function extractLyricLinesFromObj(lyrObj) {
+    if (!lyrObj || !lyrObj.found) return [];
+    let rawLines = [];
+    if (lyrObj.syncedLyrics) {
+        rawLines = String(lyrObj.syncedLyrics).split(/\n+/).map(l => l.replace(/^\s*\[[0-9:. \]]+\]\s*/, '').trim());
+    } else if (lyrObj.plainLyrics) {
+        rawLines = String(lyrObj.plainLyrics).split(/\n+/).map(l => l.trim());
+    }
+    return rawLines.filter(l => {
+        if (!l || /^[\[\(].*[\]\)]$/.test(l) || /^[≈~•\-\*]+$/.test(l)) return false;
+        if (l.replace(/[^A-Za-z0-9]/g, '').length < 2 || l.length > 90) return false;
+        return true;
+    });
+}
+
+function mpShuffle(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = out[i];
+        out[i] = out[j];
+        out[j] = tmp;
+    }
+    return out;
+}
+
+function mpCalcRoundPoints(usedAttempts, startMs) {
+    const elapsedSec = Math.min(30, Math.max(0, (Date.now() - startMs) / 1000));
+    const skipPenalty = Math.max(0, usedAttempts) * 15;
+    const timePenalty = Math.floor(elapsedSec * 0.8);
+    return Math.max(20, 120 - skipPenalty - timePenalty);
+}
+
+function mpRefreshStandings() {
+    if (!mpState.active || !window.CGMP || !window.CGMP.isActive()) return;
+    const list = mpState.playerOrder.map(id => mpState.players[id]).filter(Boolean);
+
+    if (mpState.mode === 'coop') {
+        list.sort((a, b) => b.solved - a.solved);
+        const rows = list.map(p => ({
+            id: p.id,
+            name: p.name,
+            value: `${p.solved} solved`,
+            active: p.id === mpState.localId && !mpState.finished,
+            dead: Boolean(p.left)
+        }));
+        const statusText = `Round ${Math.min(mpState.roundIndex + 1, MP_TOTAL_ROUNDS)}/${MP_TOTAL_ROUNDS} · Team: ${mpState.coopSolved}/${MP_COOP_TARGET} needed`;
+        if (typeof window.CGMP.setStandings === 'function') {
+            window.CGMP.setStandings(rows, statusText);
+        } else if (typeof window.CGMP.setHud === 'function') {
+            const me = rows.find(r => r.id === mpState.localId) || rows[0];
+            const opp = rows.find(r => r.id !== mpState.localId) || rows[1];
+            window.CGMP.setHud({
+                localLabel: me ? me.name : 'You',
+                localValue: me ? me.value : '0',
+                peerLabel: opp ? opp.name : 'Peer',
+                peerValue: opp ? opp.value : '0',
+                status: statusText
+            });
+        }
+        return;
+    }
+
+    list.sort((a, b) => b.score - a.score);
+    const rows = list.map(p => ({
+        id: p.id,
+        name: p.name,
+        value: `${p.score} pts (${p.done ? 'Done' : `R${p.round}/${MP_TOTAL_ROUNDS}`})`,
+        active: p.id === mpState.localId && !p.done,
+        dead: Boolean(p.left)
+    }));
+    const me = mpState.players[mpState.localId];
+    const statusText = me && me.done
+        ? 'Waiting for rivals…'
+        : `Round ${Math.min(mpState.roundIndex + 1, MP_TOTAL_ROUNDS)}/${MP_TOTAL_ROUNDS}`;
+
+    if (typeof window.CGMP.setStandings === 'function') {
+        window.CGMP.setStandings(rows, statusText);
+    } else if (typeof window.CGMP.setHud === 'function') {
+        const localRow = rows.find(r => r.id === mpState.localId) || rows[0];
+        const oppRow = rows.find(r => r.id !== mpState.localId) || rows[1];
+        window.CGMP.setHud({
+            localLabel: localRow ? localRow.name : 'You',
+            localValue: localRow ? localRow.value : '0 pts',
+            peerLabel: oppRow ? oppRow.name : 'Peer',
+            peerValue: oppRow ? oppRow.value : '0 pts',
+            status: statusText
+        });
+    }
+}
+
+function mpHostResolveTrack(roundIndex) {
+    if (mpState.roundTracks[roundIndex]) {
+        return Promise.resolve(mpState.roundTracks[roundIndex]);
+    }
+    if (mpState.resolvingRounds[roundIndex]) {
+        return mpState.resolvingRounds[roundIndex];
+    }
+
+    const rng = mpState.rng || Math.random;
+    const genrePool = mpState.genreOption && mpState.genreOption !== 'all'
+        ? [getGenreByKey(mpState.genreOption)]
+        : GENRES;
+
+    const task = (async () => {
+        const chosenGenre = genrePool[Math.floor(rng() * genrePool.length)] || GENRES[0];
+        const terms = mpShuffle(chosenGenre.terms, rng).slice(0, 6);
+        const queries = terms.map(term =>
+            safeiTunesQuery(`term=${encodeURIComponent(term)}&media=music&entity=song&limit=20&country=US`)
+        );
+        const resultsArrays = await Promise.all(queries);
+
+        const candidates = [];
+        let fallbackTrack = null;
+        for (let i = 0; i < resultsArrays.length; i++) {
+            const list = (resultsArrays[i] && resultsArrays[i].results) || [];
+            const shuffled = mpShuffle(list, rng);
+            for (let j = 0; j < shuffled.length; j++) {
+                const item = shuffled[j];
+                if (!item || !item.previewUrl || !item.trackName || !item.artistName) continue;
+                const tKey = normalizeForCompare(`${item.artistName}|${item.trackName}`);
+                if (mpState.usedTrackKeys.has(tKey)) continue;
+                if (!fallbackTrack) fallbackTrack = buildTrack(item);
+                candidates.push({ item, tKey });
+                if (candidates.length >= 10) break;
+            }
+            if (candidates.length >= 10) break;
+        }
+
+        let resolvedTrack = null;
+        let resolvedLyrics = { found: false, plainLyrics: null, syncedLyrics: null, source: 'none' };
+        let resolvedLines = [];
+
+        const checkSlice = candidates.slice(0, 4);
+        if (checkSlice.length) {
+            const lyrResults = await Promise.all(
+                checkSlice.map(c => fetchLyrics(c.item.artistName, c.item.trackName))
+            );
+            for (let k = 0; k < checkSlice.length; k++) {
+                const lyr = lyrResults[k];
+                const lines = extractLyricLinesFromObj(lyr);
+                if (lyr && lyr.found && lines.length >= 2) {
+                    resolvedTrack = buildTrack(checkSlice[k].item);
+                    resolvedLyrics = lyr;
+                    resolvedLines = lines;
+                    mpState.usedTrackKeys.add(checkSlice[k].tKey);
+                    break;
+                }
+            }
+        }
+
+        if (!resolvedTrack && fallbackTrack) {
+            resolvedTrack = fallbackTrack;
+            mpState.usedTrackKeys.add(normalizeForCompare(`${fallbackTrack.artistName}|${fallbackTrack.trackName}`));
+        }
+
+        const payload = {
+            roundIndex,
+            genreLabel: chosenGenre.label,
+            track: resolvedTrack,
+            lyrics: resolvedLyrics,
+            lyricLines: resolvedLines
+        };
+
+        mpState.roundTracks[roundIndex] = payload;
+        if (mpState.active) {
+            mpSend('round_track', payload);
+        }
+        return payload;
+    })();
+
+    mpState.resolvingRounds[roundIndex] = task;
+    return task.finally(() => {
+        delete mpState.resolvingRounds[roundIndex];
+    });
+}
+
+function mpApplyRoundTrack(data) {
+    if (!mpState.active || !data) return;
+    if (mpState.requestTimer) {
+        clearTimeout(mpState.requestTimer);
+        mpState.requestTimer = null;
+    }
+    mpState.waitingRoundIdx = -1;
+    mpState.roundResolved = false;
+    mpState.roundStartMs = Date.now();
+
+    if (!data.track) {
+        setMessage(`Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}: track unavailable — skipping to next round.`, 'warning');
+        mpHandleRoundMissed();
+        return;
+    }
+
+    dailyTrack = data.track;
+    lyrics = data.lyrics || { found: false };
+    lyricLines = Array.isArray(data.lyricLines) && data.lyricLines.length
+        ? data.lyricLines.slice()
+        : [];
+    if (!lyricLines.length && lyrics && lyrics.found) {
+        buildLyricLines();
+    }
+
+    attempts = 0;
+    guesses = [];
+    gameOver = false;
+    selectedSuggestion = null;
+    if (boardContainer) boardContainer.innerHTML = '';
+    if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
+    if (guessBtn) guessBtn.disabled = false;
+    if (skipBtn) skipBtn.disabled = false;
+    updateAutofillState();
+    hideSuggestions();
+
+    buildMelodyBox();
+    buildProgressTicks();
+    updateAttemptDisplay();
+    updateHint();
+    updateSongProgress();
+    updateLyricClue();
+
+    const genreTag = data.genreLabel ? ` (${data.genreLabel})` : '';
+    setTimeout(() => {
+        if (!mpState.active || mpState.roundIndex !== data.roundIndex) return;
+        if (cluePreview) cluePreview.textContent = `Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s`;
+        playSnippet(revealSeconds());
+        setMessage(
+            mpState.mode === 'coop'
+                ? `Co-op Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}${genreTag} — work together to name the song!`
+                : `Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}${genreTag} — fewer skips & faster guesses score higher!`,
+            'info'
+        );
+    }, 220);
+
+    // Host proactively pre-resolves the next round in the background
+    if (mpState.ctx && mpState.ctx.isHost && data.roundIndex + 1 < MP_TOTAL_ROUNDS) {
+        mpHostResolveTrack(data.roundIndex + 1);
+    }
+}
+
+async function mpLoadRound(roundIndex) {
+    if (!mpState.active || mpState.finished) return;
+    if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+    if (mpState.requestTimer) { clearTimeout(mpState.requestTimer); mpState.requestTimer = null; }
+    if (previewStopTimer) { clearTimeout(previewStopTimer); previewStopTimer = null; }
+    try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
+    const oldResult = document.querySelector('#resultModal');
+    if (oldResult) oldResult.remove();
+    const oldShare = document.querySelector('#shareRow');
+    if (oldShare) oldShare.remove();
+
+    mpState.roundIndex = roundIndex;
+    mpState.roundResolved = false;
+    dailyTrack = null;
+    lyrics = null;
+    lyricLines = [];
+    attempts = 0;
+    guesses = [];
+    gameOver = false;
+    if (boardContainer) boardContainer.innerHTML = '';
+    if (guessInput) { guessInput.value = ''; guessInput.disabled = true; }
+    if (guessBtn) guessBtn.disabled = true;
+    if (skipBtn) skipBtn.disabled = true;
+    hideSuggestions();
+    updateAttemptDisplay();
+    mpRefreshStandings();
+
+    if (mpState.roundTracks[roundIndex]) {
+        mpApplyRoundTrack(mpState.roundTracks[roundIndex]);
+        return;
+    }
+
+    mpState.waitingRoundIdx = roundIndex;
+    if (hintDisplay) hintDisplay.textContent = 'Syncing…';
+    if (lyricClue) lyricClue.textContent = `Loading Round ${roundIndex + 1}/${MP_TOTAL_ROUNDS}…`;
+    if (lyricSrc) lyricSrc.textContent = '';
+
+    if (mpState.ctx && mpState.ctx.isHost) {
+        setMessage(`Resolving Round ${roundIndex + 1}/${MP_TOTAL_ROUNDS} track…`, 'info');
+        const data = await mpHostResolveTrack(roundIndex);
+        if (!mpState.active || mpState.roundIndex !== roundIndex) return;
+        mpApplyRoundTrack(data);
+    } else {
+        setMessage(`Waiting for host to broadcast Round ${roundIndex + 1}/${MP_TOTAL_ROUNDS}…`, 'info');
+        mpSend('request_round_track', { roundIndex });
+        mpState.requestTimer = setTimeout(() => {
+            if (mpState.active && mpState.waitingRoundIdx === roundIndex) {
+                mpSend('request_round_track', { roundIndex });
+            }
+        }, 2500);
+    }
+}
+
+function mpRevealCurrentTrackUI() {
+    updateLyricClue();
+    updateArtworkBlur();
+    const answerEl = document.getElementById('answerTitle');
+    if (answerEl && dailyTrack) {
+        answerEl.textContent = `${dailyTrack.trackName} — ${dailyTrack.artistName}`;
+    }
+    if (guessInput) guessInput.disabled = true;
+    if (guessBtn) guessBtn.disabled = true;
+    if (skipBtn) skipBtn.disabled = true;
+    hideSuggestions();
+    playFullPreview();
+}
+
+function mpScheduleAdvance() {
+    if (mpState.advanceTimer) clearTimeout(mpState.advanceTimer);
+    const nextIdx = mpState.roundIndex + 1;
+    if (nextIdx >= MP_TOTAL_ROUNDS) {
+        if (mpState.mode === 'coop') {
+            mpState.advanceTimer = setTimeout(() => mpFinishCoop(), 1900);
+        } else {
+            mpCheckVersusFinish();
+            if (!mpState.finished) {
+                setMessage('All 5 rounds complete! Waiting for other players to finish…', 'info');
+            }
+        }
+        return;
+    }
+    mpState.advanceTimer = setTimeout(() => {
+        if (mpState.active && !mpState.finished) {
+            mpLoadRound(nextIdx);
+        }
+    }, 2200);
+}
+
+function mpHandleLocalSolved(rawGuess) {
+    if (!mpState.active || mpState.roundResolved) return;
+    mpState.roundResolved = true;
+    gameOver = true;
+    celebrateSuccess();
+    mpRevealCurrentTrackUI();
+
+    const me = mpState.players[mpState.localId];
+    if (mpState.mode === 'coop') {
+        mpState.coopSolved += 1;
+        mpState.localSolved += 1;
+        if (me) me.solved = mpState.localSolved;
+        if (scoreDisplay) scoreDisplay.textContent = `${mpState.coopSolved}/${MP_TOTAL_ROUNDS}`;
+        setMessage(`🎉 Solved Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}! ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
+        mpSend('coop_solved', {
+            roundIndex: mpState.roundIndex,
+            by: me ? me.name : 'Teammate',
+            guess: rawGuess,
+            attempts: attempts + 1
+        });
+        mpRefreshStandings();
+        mpScheduleAdvance();
+        return;
+    }
+
+    const pts = mpCalcRoundPoints(attempts, mpState.roundStartMs);
+    mpState.localScore += pts;
+    mpState.localSolved += 1;
+    const finishedAll = mpState.roundIndex + 1 >= MP_TOTAL_ROUNDS;
+    if (me) {
+        me.round = mpState.roundIndex + 1;
+        me.score = mpState.localScore;
+        me.solved = mpState.localSolved;
+        me.done = finishedAll;
+    }
+    if (scoreDisplay) scoreDisplay.textContent = String(mpState.localScore);
+    setMessage(`🎉 +${pts} pts — ${dailyTrack.trackName} — ${dailyTrack.artistName}`, 'success');
+    mpSend('round_progress', {
+        round: mpState.roundIndex + 1,
+        score: mpState.localScore,
+        solved: mpState.localSolved,
+        done: finishedAll
+    });
+    mpRefreshStandings();
+    mpScheduleAdvance();
+}
+
+function mpHandleRoundMissed() {
+    if (!mpState.active || mpState.roundResolved) return;
+    mpState.roundResolved = true;
+    gameOver = true;
+    mpRevealCurrentTrackUI();
+
+    const me = mpState.players[mpState.localId];
+    const trackLabel = dailyTrack ? `${dailyTrack.trackName} — ${dailyTrack.artistName}` : 'Unknown track';
+    if (mpState.mode === 'coop') {
+        setMessage(`❌ Round ${mpState.roundIndex + 1} missed! It was: ${trackLabel}`, 'error');
+        mpRefreshStandings();
+        mpScheduleAdvance();
+        return;
+    }
+
+    const finishedAll = mpState.roundIndex + 1 >= MP_TOTAL_ROUNDS;
+    if (me) {
+        me.round = mpState.roundIndex + 1;
+        me.score = mpState.localScore;
+        me.solved = mpState.localSolved;
+        me.done = finishedAll;
+    }
+    setMessage(`❌ Out of attempts — it was: ${trackLabel}`, 'error');
+    mpSend('round_progress', {
+        round: mpState.roundIndex + 1,
+        score: mpState.localScore,
+        solved: mpState.localSolved,
+        done: finishedAll
+    });
+    mpRefreshStandings();
+    mpScheduleAdvance();
+}
+
+function mpFinishCoop(reason) {
+    if (!mpState.active || mpState.finished) return;
+    mpState.finished = true;
+    if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+    try { audio.pause(); } catch (e) {}
+
+    const won = mpState.coopSolved >= MP_COOP_TARGET;
+    const ranked = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(Boolean)
+        .sort((a, b) => b.solved - a.solved);
+
+    window.CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Music Detectives Win!' : 'Case Unsolved',
+        subtitle: reason || `Team solved ${mpState.coopSolved} / ${MP_TOTAL_ROUNDS} tracks (needed ${MP_COOP_TARGET}).`,
+        stats: [
+            { label: 'Songs Solved', value: `${mpState.coopSolved} / ${MP_TOTAL_ROUNDS}` },
+            { label: 'Target', value: `${MP_COOP_TARGET} / ${MP_TOTAL_ROUNDS}` }
+        ].concat(ranked.map(p => ({ label: p.name, value: `${p.solved} solved` })))
+    });
+}
+
+function mpCheckVersusFinish() {
+    if (!mpState.active || mpState.finished || mpState.mode !== 'versus') return;
+    const activeNonLeft = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(p => p && !p.left);
+
+    if (!activeNonLeft.length || !activeNonLeft.every(p => p.done)) return;
+
+    mpState.finished = true;
+    if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+    try { audio.pause(); } catch (e) {}
+
+    const ranked = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score || b.solved - a.solved);
+
+    const me = mpState.players[mpState.localId] || { score: mpState.localScore, solved: mpState.localSolved };
+    const topScore = ranked[0] ? ranked[0].score : 0;
+    const leaders = ranked.filter(p => p.score === topScore);
+    let outcome = 'loss';
+    let title = `${ranked[0] ? ranked[0].name : 'Rival'} Wins the Music Quiz!`;
+    if (me.score === topScore && leaders.length === 1) {
+        outcome = 'win';
+        title = 'Music Quiz Champion!';
+    } else if (me.score === topScore && leaders.length > 1) {
+        outcome = 'draw';
+        title = 'Music Quiz Tie!';
+    }
+
+    window.CGMP.showResult({
+        outcome,
+        title,
+        subtitle: `You scored ${me.score} pts (${me.solved}/${MP_TOTAL_ROUNDS} solved).`,
+        stats: ranked.map((p, i) => ({
+            label: `#${i + 1} ${p.name}`,
+            value: `${p.score} pts (${p.solved}/${MP_TOTAL_ROUNDS})`
+        }))
+    });
+}
+
+function mpStartMatch(ctx) {
+    modeLoadToken++;
+    if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+    if (mpState.requestTimer) { clearTimeout(mpState.requestTimer); mpState.requestTimer = null; }
+    if (previewStopTimer) { clearTimeout(previewStopTimer); previewStopTimer = null; }
+    try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
+    if (statsModal) statsModal.classList.remove('active');
+    const helpModal = document.getElementById('help-modal');
+    if (helpModal) helpModal.classList.remove('active');
+
+    const normPlayers = mpGetNormalizedPlayers(ctx);
+    const localId = mpResolveLocalId(ctx);
+    const rng = (ctx && typeof ctx.rng === 'function')
+        ? ctx.rng
+        : (window.CGMP && typeof window.CGMP.createRng === 'function' ? window.CGMP.createRng((ctx && ctx.seed) || 'sl') : Math.random);
+
+    mpState.active = true;
+    mpState.mode = (ctx && ctx.mode) || 'versus';
+    mpState.ctx = ctx;
+    mpState.rng = rng;
+    mpState.genreOption = (ctx && ctx.options && ctx.options.genre) || 'all';
+    mpState.localId = localId;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.roundIndex = 0;
+    mpState.roundStartMs = Date.now();
+    mpState.roundResolved = false;
+    mpState.roundTracks = [];
+    mpState.resolvingRounds = {};
+    mpState.usedTrackKeys = new Set();
+    mpState.waitingRoundIdx = -1;
+    mpState.localScore = 0;
+    mpState.localSolved = 0;
+    mpState.coopSolved = 0;
+    mpState.finished = false;
+
+    normPlayers.forEach(p => {
+        mpState.players[p.id] = {
+            id: p.id,
+            name: p.name,
+            round: 0,
+            score: 0,
+            solved: 0,
+            done: false,
+            left: false
+        };
+        mpState.playerOrder.push(p.id);
+    });
+
+    if (scoreBadge) scoreBadge.style.display = 'inline-flex';
+    if (countdownBadge) countdownBadge.style.display = 'none';
+    if (scoreDisplay) scoreDisplay.textContent = mpState.mode === 'coop' ? `0/${MP_TOTAL_ROUNDS}` : '0';
+
+    mpLoadRound(0);
+}
+
+function mpHandleMessage(type, payload, ctx, fromPeerId) {
+    if (!mpState.active || !payload) return;
+    const senderId = mpResolveSenderId(fromPeerId, ctx);
+    const sender = mpState.players[senderId];
+    const senderName = (sender && sender.name) || payload.by || 'Player';
+
+    if (type === 'round_track') {
+        const rIdx = Number(payload.roundIndex);
+        if (!Number.isInteger(rIdx) || rIdx < 0 || rIdx >= MP_TOTAL_ROUNDS) return;
+        mpState.roundTracks[rIdx] = payload;
+        if (mpState.waitingRoundIdx === rIdx && mpState.roundIndex === rIdx) {
+            mpApplyRoundTrack(payload);
+        }
+        return;
+    }
+
+    if (type === 'request_round_track') {
+        if (mpState.ctx && mpState.ctx.isHost) {
+            const rIdx = Number(payload.roundIndex);
+            if (!Number.isInteger(rIdx) || rIdx < 0 || rIdx >= MP_TOTAL_ROUNDS) return;
+            if (mpState.roundTracks[rIdx]) {
+                mpSend('round_track', mpState.roundTracks[rIdx]);
+            } else {
+                mpHostResolveTrack(rIdx);
+            }
+        }
+        return;
+    }
+
+    if (type === 'round_progress' && mpState.mode === 'versus') {
+        if (!mpState.players[senderId]) {
+            mpState.players[senderId] = {
+                id: senderId,
+                name: senderName,
+                round: 0,
+                score: 0,
+                solved: 0,
+                done: false,
+                left: false
+            };
+            mpState.playerOrder.push(senderId);
+        }
+        const p = mpState.players[senderId];
+        p.round = Number(payload.round) || 0;
+        p.score = Number(payload.score) || 0;
+        p.solved = Number(payload.solved) || 0;
+        p.done = Boolean(payload.done);
+        mpRefreshStandings();
+        mpCheckVersusFinish();
+        return;
+    }
+
+    if (type === 'coop_skip' && mpState.mode === 'coop') {
+        if (Number(payload.roundIndex) !== mpState.roundIndex || mpState.roundResolved) return;
+        const entryText = `${senderName}: ${payload.text || 'Skipped'}`;
+        guesses.push({ text: entryText, status: payload.status || 'skip' });
+        updateBoardList();
+
+        attempts = Math.min(MAX_ATTEMPTS, Math.max(attempts + 1, Number(payload.attempts) || (attempts + 1)));
+        updateAttemptDisplay();
+        updateAutofillState();
+        updateLyricClue();
+        updateHint();
+        updateArtworkBlur();
+
+        if (attempts >= MAX_ATTEMPTS) {
+            playSfx('fail');
+            mpHandleRoundMissed();
+        } else {
+            const secs = revealSeconds();
+            if (cluePreview) cluePreview.textContent = `Preview: ${secs}s / ${MAX_PREVIEW_SECONDS}s`;
+            setMessage(`${senderName} unlocked more clues — ${MAX_ATTEMPTS - attempts} team attempts left.`, 'info');
+        }
+        return;
+    }
+
+    if (type === 'coop_solved' && mpState.mode === 'coop') {
+        if (Number(payload.roundIndex) !== mpState.roundIndex || mpState.roundResolved) return;
+        mpState.roundResolved = true;
+        gameOver = true;
+        mpState.coopSolved += 1;
+        if (sender) sender.solved += 1;
+        guesses.push({ text: `${senderName}: ${payload.guess || 'Solved!'}`, status: 'correct' });
+        updateBoardList();
+        playSfx('win');
+        celebrateSuccess();
+        mpRevealCurrentTrackUI();
+        if (scoreDisplay) scoreDisplay.textContent = `${mpState.coopSolved}/${MP_TOTAL_ROUNDS}`;
+        const label = dailyTrack ? `${dailyTrack.trackName} — ${dailyTrack.artistName}` : 'Track solved!';
+        setMessage(`🎉 ${senderName} solved Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}! ${label}`, 'success');
+        mpRefreshStandings();
+        mpScheduleAdvance();
+    }
+}
+
+function mpHandlePeerLeave(ctx) {
+    if (!mpState.active) return;
+    const remainingIds = new Set(mpGetNormalizedPlayers(ctx).map(p => p.id));
+    mpState.playerOrder.forEach(id => {
+        if (id !== mpState.localId && !remainingIds.has(id) && mpState.players[id]) {
+            mpState.players[id].left = true;
+            mpState.players[id].done = true;
+        }
+    });
+    mpRefreshStandings();
+
+    const aliveCount = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left).length;
+    if (aliveCount < 2 && !mpState.finished) {
+        if (mpState.mode === 'coop') {
+            mpFinishCoop('Teammates disconnected before finishing all 5 rounds.');
+        } else {
+            mpState.finished = true;
+            if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+            try { audio.pause(); } catch (e) {}
+            window.CGMP.showResult({
+                outcome: 'win',
+                title: 'Victory by Disconnect',
+                subtitle: `Other players left the room. Your score: ${mpState.localScore} pts.`,
+                stats: [{ label: 'Your Score', value: `${mpState.localScore} pts` }]
+            });
+        }
+        return;
+    }
+    if (mpState.mode === 'versus') mpCheckVersusFinish();
+}
+
+function mpExitMatch() {
+    if (mpState.advanceTimer) { clearTimeout(mpState.advanceTimer); mpState.advanceTimer = null; }
+    if (mpState.requestTimer) { clearTimeout(mpState.requestTimer); mpState.requestTimer = null; }
+    if (previewStopTimer) { clearTimeout(previewStopTimer); previewStopTimer = null; }
+    try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
+    mpState.active = false;
+    mpState.ctx = null;
+    mpState.rng = null;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.roundTracks = [];
+    mpState.resolvingRounds = {};
+    mpState.usedTrackKeys = new Set();
+    mpState.waitingRoundIdx = -1;
+    mpState.finished = false;
+    modeLoadToken++;
+    updateModeUI();
+    updateGenreBar();
     if (gameMode === 'endless') {
         nextEndlessRound();
     } else {
-        await loadGenreTrack();
+        loadGenreTrack();
     }
+}
+
+if (window.CGMP && typeof window.CGMP.register === 'function') {
+    window.CGMP.register({
+        id: 'songless',
+        name: 'SONGdless',
+        href: 'wordGames/songless.html',
+        maxPlayers: 4,
+        modes: [
+            {
+                id: 'versus',
+                label: '2-4P Music Quiz Duel',
+                desc: '5 identical mystery songs. Fewer skips & faster guesses earn more points!'
+            },
+            {
+                id: 'coop',
+                label: '2-4P Co-op Music Detective',
+                desc: 'Share skips & clues across 5 tracks — solve 4/5 together to win!'
+            }
+        ],
+        options: [
+            {
+                id: 'genre',
+                label: 'Playlist',
+                default: 'all',
+                choices: [
+                    { value: 'all', label: 'All Genres' },
+                    { value: 'pop', label: 'Pop' },
+                    { value: 'hiphop', label: 'Hip-Hop' },
+                    { value: 'rap', label: 'Rap' },
+                    { value: 'rock', label: 'Rock' },
+                    { value: 'rnb', label: 'R&B' },
+                    { value: 'country', label: 'Country' }
+                ]
+            }
+        ],
+        onStart: mpStartMatch,
+        onMessage: mpHandleMessage,
+        onPeerLeave: mpHandlePeerLeave,
+        onExit: mpExitMatch
+    });
 }
 
 function msUntilLocalMidnight() {

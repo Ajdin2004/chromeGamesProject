@@ -180,6 +180,7 @@ function getEndlessStats() {
 }
 
 function saveEndlessStats(es) {
+    if (window.CGMP && CGMP.isActive()) return;
     try { localStorage.setItem(ENDLESS_KEY, JSON.stringify(es)); } catch (e) { /* ignore */ }
 }
 
@@ -1158,6 +1159,7 @@ function restoreProgress() {
 }
 
 function saveProgress(passed = false) {
+    if (window.CGMP && CGMP.isActive()) return;
     localStorage.setItem(`starraildle_save_${TODAY_DATE_STR}`, JSON.stringify({
         date: TODAY_DATE_STR,
         history: guessesHistory,

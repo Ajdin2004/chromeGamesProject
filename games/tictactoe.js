@@ -63,6 +63,20 @@ let currentPuzzleIdx = 0;
 let isAiThinking = false;
 let aiTimeoutId = null;
 
+// --- Multiplayer State (declared before boot calls) ---
+let mpState = {
+    mode: '1v1',
+    localMark: X,
+    coopTurnIndex: 0,
+    round: 1,
+    targetWins: 2,
+    localWins: 0,
+    peerWins: 0,
+    coopWins: 0,
+    coopLosses: 0,
+    roundTimer: null
+};
+
 // --- DOM References ---
 const boardEl = document.getElementById('board');
 const winLinePath = document.getElementById('win-line-path');
@@ -903,17 +917,12 @@ syncModeUI();
 initBoard();
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---
-let mpState = {
-    mode: '1v1',
-    localMark: X,
-    coopTurnIndex: 0,
-    round: 1,
-    targetWins: 2,
-    localWins: 0,
-    peerWins: 0,
-    coopWins: 0,
-    coopLosses: 0
-};
+function mpClearRoundTimer() {
+    if (mpState.roundTimer) {
+        clearTimeout(mpState.roundTimer);
+        mpState.roundTimer = null;
+    }
+}
 
 function mpCanLocalMove() {
     if (!window.CGMP || !CGMP.isActive()) return true;
@@ -953,6 +962,7 @@ function mpRefreshHud() {
 }
 
 function mpStartRound(starterMark) {
+    mpClearRoundTimer();
     initBoard();
     currentPlayer = starterMark || X;
     if (mpState.mode === 'coop') mpState.coopTurnIndex = 0;
@@ -988,7 +998,9 @@ function mpHandleRoundEnd(winner) {
             return;
         }
         statusEl.textContent = winner ? `${winner === mpState.localMark ? 'You' : (players.peer ? players.peer.name : 'Opponent')} took Round ${mpState.round}! Next round…` : `Round ${mpState.round} Draw! Next round…`;
-        setTimeout(() => {
+        mpClearRoundTimer();
+        mpState.roundTimer = setTimeout(() => {
+            mpState.roundTimer = null;
             if (!CGMP.isActive()) return;
             mpState.round++;
             const nextStarter = (mpState.round % 2 === 1) ? X : O;
@@ -1018,7 +1030,9 @@ function mpHandleRoundEnd(winner) {
             return;
         }
         statusEl.textContent = winner === X ? 'Team took the round! Next round…' : (winner === O ? 'AI took the round! Next round…' : 'Draw! Next round…');
-        setTimeout(() => {
+        mpClearRoundTimer();
+        mpState.roundTimer = setTimeout(() => {
+            mpState.roundTimer = null;
             if (!CGMP.isActive()) return;
             mpState.round++;
             mpStartRound(X);
@@ -1047,6 +1061,7 @@ if (window.CGMP) {
             ], default: '2' }
         ],
         onStart(ctx) {
+            mpClearRoundTimer();
             mpState.mode = ctx.mode;
             mpState.localMark = ctx.isHost ? X : O;
             mpState.round = 1;
@@ -1067,7 +1082,6 @@ if (window.CGMP) {
         onMessage(type, payload) {
             if (type === 'move' && payload && typeof payload.cell === 'number') {
                 if (!gameOver && board[payload.cell] === EMPTY) {
-                    if (mpState.mode === 'coop') mpState.coopTurnIndex++;
                     makeMove(payload.cell, currentPlayer);
                 }
             } else if (type === 'ai_move' && payload && typeof payload.cell === 'number') {
@@ -1077,18 +1091,19 @@ if (window.CGMP) {
             }
         },
         onExit() {
+            mpClearRoundTimer();
             gameMode = 'ai';
             syncModeUI();
             initBoard();
         }
     });
 }
-// Advance coop turn index on local X moves
+// Advance coop turn index exactly once on every Team X move (local or remote)
 const _origMakeMoveTtt = makeMove;
 makeMove = function (i, player) {
-    const wasLocalMpCoop = window.CGMP && CGMP.isActive() && mpState.mode === 'coop' && player === X && mpCanLocalMove();
+    const isMpCoopX = window.CGMP && CGMP.isActive() && mpState.mode === 'coop' && player === X;
     _origMakeMoveTtt(i, player);
-    if (wasLocalMpCoop) {
+    if (isMpCoopX) {
         mpState.coopTurnIndex++;
         mpRefreshHud();
     }

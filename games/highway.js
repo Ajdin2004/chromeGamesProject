@@ -53,6 +53,27 @@ function playSfx(name, opts) {
     if (window.CG) window.CG.sfx(name, opts);
 }
 
+// ----- MULTIPLAYER STATE (declared before any boot calls to avoid TDZ) -----
+const MP_GHOST_COLORS = ['#38bdf8', '#f59e0b', '#e879f9', '#4ade80'];
+const mpHighway = {
+    mode: '1v1',
+    rng: null,
+    localId: 'local',
+    playerCount: 1,
+    players: {},
+    coopTargetM: 5000,
+    sendTimer: 0,
+    ended: false
+};
+
+function mpIsActive() {
+    return Boolean(window.CGMP && CGMP.isActive());
+}
+
+function mpRand() {
+    return (mpIsActive() && mpHighway.rng) ? mpHighway.rng() : Math.random();
+}
+
 // ----- STORAGE HELPERS (Preserving highway_highscore & garage keys) -----
 function safeGetStorage(key, fallback = null) {
     try { return localStorage.getItem(key); } catch (e) { return fallback; }
@@ -445,13 +466,15 @@ const ACHIEVEMENTS = {
 };
 
 function saveData() {
-    safeSetStorage('highway_currency', currency);
-    safeSetStorage('highway_owned', JSON.stringify(ownedVehicles));
-    safeSetStorage('highway_equipped', equippedVehicle);
-    safeSetStorage('highway_engine_level', engineLevel);
-    safeSetStorage('highway_gearbox_level', gearboxLevel);
-    safeSetStorage('highway_rev_level', revLimitLevel);
-    safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
+    if (!mpIsActive()) {
+        safeSetStorage('highway_currency', currency);
+        safeSetStorage('highway_owned', JSON.stringify(ownedVehicles));
+        safeSetStorage('highway_equipped', equippedVehicle);
+        safeSetStorage('highway_engine_level', engineLevel);
+        safeSetStorage('highway_gearbox_level', gearboxLevel);
+        safeSetStorage('highway_rev_level', revLimitLevel);
+        safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
+    }
     if (currencySpan) currencySpan.textContent = String(currency);
     if (shopCurrencySpan) shopCurrencySpan.textContent = String(currency);
     const menuCoins = document.getElementById('menuCoins');
@@ -459,6 +482,7 @@ function saveData() {
 }
 
 function checkAchievements() {
+    if (mpIsActive()) return;
     let changed = false;
     for (const [key, ach] of Object.entries(ACHIEVEMENTS)) {
         if (!ach.unlocked && ach.check()) {
@@ -722,11 +746,11 @@ function initAmbientPools() {
     }
 }
 
-// ----- HELPERS FOR UPGRADES -----
-function getEngineSpec() { return ENGINE_UPGRADES[engineLevel - 1] || ENGINE_UPGRADES[0]; }
-function getGearboxSpec() { return GEARBOX_UPGRADES[gearboxLevel - 1] || GEARBOX_UPGRADES[0]; }
-function getHandlingSpec() { return REV_UPGRADES[revLimitLevel - 1] || REV_UPGRADES[0]; }
-function getNitroSpec() { return NITRO_UPGRADES[nitroUpgradeLevel - 1] || NITRO_UPGRADES[0]; }
+// ----- HELPERS FOR UPGRADES (Normalized in Multiplayer for Fair Racing) -----
+function getEngineSpec() { return mpIsActive() ? (ENGINE_UPGRADES[1] || ENGINE_UPGRADES[0]) : (ENGINE_UPGRADES[engineLevel - 1] || ENGINE_UPGRADES[0]); }
+function getGearboxSpec() { return mpIsActive() ? (GEARBOX_UPGRADES[1] || GEARBOX_UPGRADES[0]) : (GEARBOX_UPGRADES[gearboxLevel - 1] || GEARBOX_UPGRADES[0]); }
+function getHandlingSpec() { return mpIsActive() ? (REV_UPGRADES[1] || REV_UPGRADES[0]) : (REV_UPGRADES[revLimitLevel - 1] || REV_UPGRADES[0]); }
+function getNitroSpec() { return mpIsActive() ? (NITRO_UPGRADES[1] || NITRO_UPGRADES[0]) : (NITRO_UPGRADES[nitroUpgradeLevel - 1] || NITRO_UPGRADES[0]); }
 
 function getActiveZone() { return ZONES[currentStageIdx % ZONES.length]; }
 function getPrevZone() { return ZONES[prevStageIdx % ZONES.length]; }
@@ -965,7 +989,7 @@ function pickTrafficArchetype() {
         if (t.kind === 'semi' && !allowSemi) continue;
         total += t.weight;
     }
-    let roll = Math.random() * total;
+    let roll = mpRand() * total;
     for (const t of TRAFFIC_TYPES) {
         if (t.kind === 'semi' && !allowSemi) continue;
         roll -= t.weight;
@@ -1003,17 +1027,17 @@ function spawnTraffic() {
     }
     if (candidates.length === 0) return;
 
-    const laneIdx = candidates[Math.floor(Math.random() * candidates.length)];
+    const laneIdx = candidates[Math.floor(mpRand() * candidates.length)];
     const oncoming = twoWayMode && laneIdx < 2;
     const spec = pickTrafficArchetype();
 
     // Avoid spawning oncoming semi-trucks in tight pairs
-    const actualSpec = (oncoming && spec.kind === 'semi' && Math.random() < 0.65) ? TRAFFIC_TYPES[2] : spec;
+    const actualSpec = (oncoming && spec.kind === 'semi' && mpRand() < 0.65) ? TRAFFIC_TYPES[2] : spec;
     const zoneBoost = 1 + (stageLap - 1) * 0.08 + currentStageIdx * 0.04;
-    const baseSpd = lerp(actualSpec.minMph, actualSpec.maxMph, Math.random()) * zoneBoost;
+    const baseSpd = lerp(actualSpec.minMph, actualSpec.maxMph, mpRand()) * zoneBoost;
 
     traffic.push({
-        id: Math.random(),
+        id: mpRand(),
         kind: actualSpec.kind,
         w: actualSpec.w,
         h: actualSpec.h,
@@ -1024,10 +1048,10 @@ function spawnTraffic() {
         y: -actualSpec.h - 20,
         speedMph: oncoming ? -baseSpd * 0.72 : baseSpd,
         desiredMph: oncoming ? -baseSpd * 0.72 : baseSpd,
-        color: actualSpec.colors[Math.floor(Math.random() * actualSpec.colors.length)],
+        color: actualSpec.colors[Math.floor(mpRand() * actualSpec.colors.length)],
         oncoming,
         canMerge: actualSpec.canMerge && !oncoming,
-        mergeCooldown: 1.5 + Math.random() * 3.0,
+        mergeCooldown: 1.5 + mpRand() * 3.0,
         blinkerDir: 0,      // -1 left, +1 right, 0 off
         blinkerTimer: 0,
         merging: false,
@@ -1106,6 +1130,24 @@ function triggerCrash() {
 
     gameState = STATE_GAMEOVER;
     nitroActive = false;
+    if (mpIsActive()) {
+        const me = mpHighway.players[mpHighway.localId];
+        if (me) {
+            me.distanceM = Math.round(distanceM);
+            me.speedMph = 0;
+            me.score = Math.floor(score);
+            me.alive = false;
+        }
+        CGMP.send('dead', {
+            distanceM: Math.round(distanceM),
+            score: Math.floor(score),
+            topSpeed: Math.round(runTopSpeed)
+        });
+        mpHighwayRefreshHud();
+        mpHighwayCheckEnd();
+        updateHUD();
+        return;
+    }
     checkAchievements();
     saveData();
 
@@ -1397,7 +1439,7 @@ function update(dt) {
     const doubleMult = doubleScoreTimer > 0 ? 2.0 : 1.0;
     score += (metersPerSec * 1.15) * modeMult * nitroScoreMult * doubleMult * (1 + (comboMult - 1) * 0.18) * dt;
 
-    if (Math.floor(score) > highScore) {
+    if (!mpIsActive() && Math.floor(score) > highScore) {
         highScore = Math.floor(score);
         runBeatHighScore = true;
         safeSetStorage('highway_highscore', String(highScore));
@@ -1410,7 +1452,7 @@ function update(dt) {
     if (trafficSpawnTimer <= 0) {
         spawnTraffic();
         const speedFactor = clamp(150 / Math.max(90, speedMph), 0.55, 1.15);
-        trafficSpawnTimer = clamp((0.68 / difficulty) * speedFactor + Math.random() * 0.34, 0.28, 1.05);
+        trafficSpawnTimer = clamp((0.68 / difficulty) * speedFactor + mpRand() * 0.34, 0.28, 1.05);
     }
 
     coinSpawnTimer -= dt;
@@ -1439,11 +1481,11 @@ function update(dt) {
         }
         if (Math.hypot(player.x - c.x, player.y - c.y) < c.r + PLAYER_W * 0.55) {
             const val = doubleScoreTimer > 0 ? 2 : 1;
-            currency += val;
+            if (!mpIsActive()) currency += val;
             runCoinsEarned += val;
             score += 20 * doubleMult;
             Sound.coin();
-            saveData();
+            if (!mpIsActive()) saveData();
             spawnSparks(c.x, c.y, 5, '#facc15', '#fef08a', 120);
             roadCoins.splice(i, 1);
             continue;
@@ -1627,9 +1669,9 @@ function update(dt) {
                 nitro = Math.min(100, nitro + nitroGain);
 
                 const coinReward = doubleScoreTimer > 0 ? 2 : 1;
-                currency += coinReward;
+                if (!mpIsActive()) currency += coinReward;
                 runCoinsEarned += coinReward;
-                saveData();
+                if (!mpIsActive()) saveData();
 
                 Sound.nearMiss(comboCount - 1, isRazor);
                 const sparkX = player.x + (dx > 0 ? -PLAYER_W * 0.48 : PLAYER_W * 0.48);
@@ -1686,6 +1728,39 @@ function update(dt) {
     if (achCheckTimer >= 0.6) {
         achCheckTimer = 0;
         checkAchievements();
+    }
+
+    if (mpIsActive()) {
+        const me = mpHighway.players[mpHighway.localId];
+        if (me) {
+            me.x = player.x;
+            me.distanceM = Math.round(distanceM);
+            me.speedMph = Math.round(speedMph);
+            me.score = Math.floor(score);
+            me.alive = true;
+        }
+        mpHighway.sendTimer += dt;
+        if (mpHighway.sendTimer >= 0.065) {
+            mpHighway.sendTimer = 0;
+            CGMP.send('state', {
+                x: Math.round(player.x),
+                distanceM: Math.round(distanceM),
+                speedMph: Math.round(speedMph),
+                score: Math.floor(score),
+                alive: true
+            });
+            mpHighwayRefreshHud();
+        }
+        if (mpHighway.mode === 'coop' && !mpHighway.ended) {
+            const totalM = mpHighwayTeamDistance();
+            if (totalM >= mpHighway.coopTargetM) {
+                mpHighway.ended = true;
+                gameState = STATE_GAMEOVER;
+                stopEngineSound();
+                CGMP.send('coop_win', { totalM });
+                mpHighwayShowCoopResult(true, totalM);
+            }
+        }
     }
 
     updateHUD();
@@ -2586,6 +2661,52 @@ function render() {
         });
     }
 
+    // Multiplayer Opponent Ghost Cars (positioned relative to distanceM gap)
+    if (mpIsActive()) {
+        Object.values(mpHighway.players).forEach((p) => {
+            if (p.id === mpHighway.localId || !p.alive) return;
+            const gapM = (p.distanceM || 0) - distanceM;
+            const ghostY = player.y - gapM * 18;
+            const gx = clamp(p.x != null ? p.x : LANES[1], ASPHALT_LEFT + 22, ASPHALT_RIGHT - 22);
+            if (ghostY > -PLAYER_H && ghostY < VIEW_H + PLAYER_H) {
+                ctx.save();
+                ctx.globalAlpha = 0.52;
+                drawVehicle(gx, ghostY, PLAYER_W, PLAYER_H, {
+                    isPlayer: true,
+                    kind: 'player',
+                    color: p.color,
+                    stripe: '#ffffff',
+                    rotation: 0,
+                    headlightAlpha: blend.headlightAlpha * 0.5
+                });
+                ctx.globalAlpha = 0.94;
+                ctx.font = '800 10px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+                ctx.lineWidth = 3;
+                const tag = `${String(p.name || 'Rival').slice(0, 9)} ${gapM >= 0 ? '+' : ''}${Math.round(gapM)}m`;
+                ctx.strokeText(tag, gx, ghostY - PLAYER_H * 0.62);
+                ctx.fillStyle = p.color;
+                ctx.fillText(tag, gx, ghostY - PLAYER_H * 0.62);
+                ctx.restore();
+            } else {
+                const isAhead = ghostY <= -PLAYER_H;
+                const edgeY = isAhead ? 68 : VIEW_H - 36;
+                ctx.save();
+                ctx.globalAlpha = 0.88;
+                ctx.font = '800 10px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+                ctx.lineWidth = 3;
+                const tag = `${isAhead ? '▲' : '▼'} ${String(p.name || 'Rival').slice(0, 8)} ${gapM >= 0 ? '+' : ''}${Math.round(gapM)}m`;
+                ctx.strokeText(tag, gx, edgeY);
+                ctx.fillStyle = p.color;
+                ctx.fillText(tag, gx, edgeY);
+                ctx.restore();
+            }
+        });
+    }
+
     // Player Car (blink softly during shield invulnerability)
     const showPlayer = player.invulnTimer <= 0 || Math.floor(player.invulnTimer * 18) % 2 === 0;
     if (showPlayer) {
@@ -2825,6 +2946,10 @@ document.getElementById('menuHelpBtn')?.addEventListener('click', () => {
     helpOverlay.classList.add('open');
     playSfx('open');
 });
+document.getElementById('menuMpBtn')?.addEventListener('click', () => {
+    openMobileMenu(false);
+    if (window.CGMP) CGMP.openModal();
+});
 
 // Garage & Achievements
 function renderShop() {
@@ -3035,6 +3160,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 document.addEventListener('visibilitychange', () => {
+    if (mpIsActive()) return;
     if (document.hidden && gameState === STATE_PLAYING && !paused) setPaused(true, !isTouchLayout);
 });
 
@@ -3098,3 +3224,179 @@ syncSoundMenuUI();
 saveData();
 updateHUD();
 requestAnimationFrame(gameLoop);
+
+// ----- MULTIPLAYER ADAPTER (2-4P Live Distance Race + Co-op Highway Run) -----
+function mpHighwayTeamDistance() {
+    return Object.values(mpHighway.players).reduce((sum, p) => sum + (p.distanceM || 0), 0);
+}
+
+function mpHighwayRefreshHud() {
+    if (!mpIsActive()) return;
+    const sorted = Object.values(mpHighway.players).sort((a, b) => (b.distanceM - a.distanceM) || (b.score - a.score));
+    const rows = sorted.map((p) => ({
+        id: p.id,
+        name: p.name,
+        value: `${(p.distanceM / 1000).toFixed(2)}km${p.alive ? ` · ${p.speedMph}mph` : ' ✕'}`,
+        active: p.id === mpHighway.localId && p.alive,
+        dead: !p.alive
+    }));
+    const me = mpHighway.players[mpHighway.localId];
+    const status = mpHighway.mode === 'coop'
+        ? `Team ${(mpHighwayTeamDistance() / 1000).toFixed(2)} / ${(mpHighway.coopTargetM / 1000).toFixed(1)} km`
+        : (me && !me.alive ? 'Wrecked — watching live racers…' : 'Live Distance Race · Normalized Specs');
+    if (typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(rows, status);
+    } else if (typeof CGMP.setHud === 'function') {
+        const peer = sorted.find(p => p.id !== mpHighway.localId);
+        CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: `${(distanceM / 1000).toFixed(2)}km${me && !me.alive ? ' ✕' : ''}`,
+            peerLabel: peer ? peer.name : 'Rival',
+            peerValue: peer ? `${(peer.distanceM / 1000).toFixed(2)}km${peer.alive ? '' : ' ✕'}` : '0.00km',
+            status
+        });
+    }
+}
+
+function mpHighwayShowCoopResult(won, totalM) {
+    const sorted = Object.values(mpHighway.players).sort((a, b) => b.distanceM - a.distanceM);
+    CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Highway Run Complete!' : 'All Cars Wrecked!',
+        subtitle: `Combined distance: ${(totalM / 1000).toFixed(2)} / ${(mpHighway.coopTargetM / 1000).toFixed(1)} km`,
+        stats: sorted.map(p => ({ label: p.name, value: `${(p.distanceM / 1000).toFixed(2)} km · ${p.score} pts` }))
+    });
+}
+
+function mpHighwayCheckEnd() {
+    if (mpHighway.ended) return;
+    const all = Object.values(mpHighway.players);
+    if (!all.length || all.some(p => p.alive)) return;
+    mpHighway.ended = true;
+    if (mpHighway.mode === 'coop') {
+        const totalM = mpHighwayTeamDistance();
+        mpHighwayShowCoopResult(totalM >= mpHighway.coopTargetM, totalM);
+        return;
+    }
+    const sorted = all.slice().sort((a, b) => (b.distanceM - a.distanceM) || (b.score - a.score));
+    const topDist = sorted[0].distanceM;
+    const winners = sorted.filter(p => p.distanceM === topDist);
+    const localWon = winners.some(p => p.id === mpHighway.localId);
+    const outcome = localWon ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+    CGMP.showResult({
+        outcome,
+        title: outcome === 'win' ? 'King of the Highway!' : (outcome === 'draw' ? 'Dead Heat!' : `${sorted[0].name} Outdrove the Pack!`),
+        subtitle: `${twoWayMode ? '2-Way Rush' : '1-Way Highway'} · Normalized Performance`,
+        stats: sorted.map((p, idx) => ({ label: `#${idx + 1} ${p.name}`, value: `${(p.distanceM / 1000).toFixed(2)} km · ${p.score} pts` }))
+    });
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'highway',
+        name: 'Highway Racer',
+        href: 'games/highway.html',
+        maxPlayers: 4,
+        modes: [
+            { id: '1v1', label: '2–4P Distance Race', desc: 'Normalized specs, live ghost cars by distance gap' },
+            { id: 'coop', label: '2–4P Co-op Highway', desc: 'Combine everyone’s distance to clear the team target' }
+        ],
+        options: [
+            {
+                id: 'traffic',
+                label: 'Traffic',
+                choices: [
+                    { value: '1way', label: '1-Way' },
+                    { value: '2way', label: '2-Way Rush' }
+                ],
+                default: '1way'
+            },
+            {
+                id: 'goal',
+                label: 'Co-op Target',
+                choices: [
+                    { value: '1500', label: '1.5km / player' },
+                    { value: '2500', label: '2.5km / player' },
+                    { value: '4000', label: '4.0km / player' }
+                ],
+                default: '2500'
+            }
+        ],
+        onStart(ctx) {
+            mpHighway.mode = ctx.mode || '1v1';
+            mpHighway.rng = ctx.rng || CGMP.createRng(ctx.seed);
+            mpHighway.localId = ctx.localId || (ctx.localPlayer && ctx.localPlayer.id) || (ctx.isHost ? 'host' : 'guest');
+            twoWayMode = Boolean(ctx.options && ctx.options.traffic === '2way');
+            const roster = Array.isArray(ctx.players) && ctx.players.length
+                ? ctx.players
+                : [
+                    { id: mpHighway.localId, name: (ctx.localPlayer && ctx.localPlayer.name) || 'You', index: ctx.playerIndex || 0 },
+                    ...(ctx.peerPlayer ? [{ id: ctx.peerPlayer.id || 'peer', name: ctx.peerPlayer.name || 'Rival', index: ctx.isHost ? 1 : 0 }] : [])
+                ];
+            mpHighway.playerCount = roster.length;
+            mpHighway.players = {};
+            roster.forEach((p, idx) => {
+                mpHighway.players[p.id] = {
+                    id: p.id,
+                    name: p.name || `P${idx + 1}`,
+                    index: typeof p.index === 'number' ? p.index : idx,
+                    x: LANES[idx % LANES.length],
+                    distanceM: 0,
+                    speedMph: 95,
+                    score: 0,
+                    alive: true,
+                    color: MP_GHOST_COLORS[idx % MP_GHOST_COLORS.length]
+                };
+            });
+            const perPlayerM = parseInt(ctx.options && ctx.options.goal, 10) || 2500;
+            mpHighway.coopTargetM = perPlayerM * mpHighway.playerCount;
+            mpHighway.sendTimer = 0;
+            mpHighway.ended = false;
+            resetGame();
+            mpHighwayRefreshHud();
+        },
+        onMessage(type, payload, ctx, fromPeerId) {
+            const senderId = fromPeerId || (ctx.peerPlayer && ctx.peerPlayer.id) || 'peer';
+            const p = mpHighway.players[senderId];
+            if (type === 'state' && payload && p) {
+                if (payload.x != null) p.x = payload.x;
+                p.distanceM = payload.distanceM || 0;
+                p.speedMph = payload.speedMph || 0;
+                p.score = payload.score || 0;
+                p.alive = payload.alive !== false;
+                mpHighwayRefreshHud();
+            } else if (type === 'dead' && payload && p) {
+                p.distanceM = payload.distanceM != null ? payload.distanceM : p.distanceM;
+                p.score = payload.score != null ? payload.score : p.score;
+                p.speedMph = 0;
+                p.alive = false;
+                mpHighwayRefreshHud();
+                mpHighwayCheckEnd();
+            } else if (type === 'coop_win' && !mpHighway.ended) {
+                mpHighway.ended = true;
+                gameState = STATE_GAMEOVER;
+                stopEngineSound();
+                mpHighwayShowCoopResult(true, (payload && payload.totalM) || mpHighwayTeamDistance());
+            }
+        },
+        onPeerLeave(ctx) {
+            const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
+            Object.keys(mpHighway.players).forEach((id) => {
+                if (id !== mpHighway.localId && activeIds.size && !activeIds.has(id)) {
+                    mpHighway.players[id].alive = false;
+                }
+            });
+            mpHighwayRefreshHud();
+            mpHighwayCheckEnd();
+        },
+        onExit() {
+            mpHighway.ended = false;
+            stopEngineSound();
+            gameState = STATE_START;
+            gameOverOverlay.classList.remove('open');
+            startOverlay.classList.add('open');
+            syncModeUI();
+            updateHUD();
+        }
+    });
+}

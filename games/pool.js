@@ -6,6 +6,53 @@
    ============================================================================ */
 'use strict';
 
+// ---- Multiplayer State (declared at top to avoid TDZ during boot) ----
+const mp = {
+    active: false,
+    mode: '1v1',
+    isHost: false,
+    localName: 'Player 1',
+    peerName: 'Player 2',
+    coopShooter: 'host', // 'host' | 'guest' — alternates shots on Team 1 in Co-op Scotch Doubles
+    shotTakenByTurn: 1,
+    remoteAim: null,     // { active, angle, powerRatio, spinX, spinY }
+    lastAimSentAt: 0,
+    lastPlaceSentAt: 0,
+    lastStreamAt: 0,
+    matchOver: false,
+    savedIsPvE: true,
+    savedBotDiff: 'pro'
+};
+
+function isMpActive() {
+    return Boolean(mp.active || (window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive()));
+}
+
+function canLocalControl() {
+    if (!mp.active) return !(isPvE && currentTurn === 2);
+    if (mp.matchOver) return false;
+    if (mp.mode === '1v1') return mp.isHost ? currentTurn === 1 : currentTurn === 2;
+    return currentTurn === 1 && (mp.isHost ? mp.coopShooter === 'host' : mp.coopShooter === 'guest');
+}
+
+function toNorm(x, y) {
+    const bw = Math.max(1, (bounds.right || 1) - (bounds.left || 0));
+    const bh = Math.max(1, (bounds.bottom || 1) - (bounds.top || 0));
+    return {
+        nx: (x - (bounds.left || 0)) / bw,
+        ny: (y - (bounds.top || 0)) / bh
+    };
+}
+
+function fromNorm(nx, ny) {
+    const bw = Math.max(1, (bounds.right || 1) - (bounds.left || 0));
+    const bh = Math.max(1, (bounds.bottom || 1) - (bounds.top || 0));
+    return {
+        x: (bounds.left || 0) + nx * bw,
+        y: (bounds.top || 0) + ny * bh
+    };
+}
+
 const poolStage = document.getElementById('poolStage');
 const canvas = document.getElementById('poolCanvas');
 const ctx = canvas.getContext('2d');
@@ -228,6 +275,7 @@ function syncTrajectoryUI() {
 }
 
 function setMode(botEnabled) {
+    if (isMpActive()) return;
     isPvE = botEnabled;
     syncModeAndDifficultyUI();
     playSfx('click');
@@ -235,6 +283,7 @@ function setMode(botEnabled) {
 }
 
 function setBotDifficulty(diff) {
+    if (isMpActive()) return;
     botDifficulty = diff;
     syncModeAndDifficultyUI();
     playSfx('click');
@@ -255,6 +304,10 @@ document.getElementById('diff-pro').addEventListener('click', () => setBotDiffic
 document.getElementById('diff-shark').addEventListener('click', () => setBotDifficulty('shark'));
 document.getElementById('btnRestart').addEventListener('click', () => {
     playSfx('click');
+    if (isMpActive()) {
+        if (window.CGMP) CGMP.openModal();
+        return;
+    }
     initGame();
 });
 
@@ -308,6 +361,7 @@ function setSpinFromPointer(e) {
 
 if (spinPad) {
     spinPad.addEventListener('pointerdown', e => {
+        if (!canLocalControl()) return;
         e.stopPropagation();
         tryLockLandscape();
         draggingSpin = true;
@@ -329,6 +383,7 @@ if (spinPad) {
         draggingSpin = false;
     });
     spinPad.addEventListener('dblclick', e => {
+        if (!canLocalControl()) return;
         e.stopPropagation();
         cueSpin = { x: 0, y: 0 };
         updateSpinUI();
@@ -338,6 +393,7 @@ if (spinPad) {
 
 if (spinReset) {
     spinReset.addEventListener('click', e => {
+        if (!canLocalControl()) return;
         e.stopPropagation();
         cueSpin = { x: 0, y: 0 };
         updateSpinUI();
@@ -425,6 +481,8 @@ class Ball {
         this.active = true;
         this.scale = 1;
         this.alpha = 1;
+        this.tx = x;
+        this.ty = y;
     }
 
     step(bounds, pockets, dtScale) {
@@ -603,7 +661,7 @@ class Ball {
             drawCtx.textAlign = 'center';
             drawCtx.textBaseline = 'middle';
             drawCtx.fillText(this.id, 0, rNum * 0.08);
-        } else if (Math.hypot(cueSpin.x, cueSpin.y) > 0.12 && isTableStill() && !(isPvE && currentTurn === 2)) {
+        } else if (Math.hypot(cueSpin.x, cueSpin.y) > 0.12 && isTableStill() && canLocalControl()) {
             // Subtle English contact indicator on the cue ball before shot
             drawCtx.fillStyle = getTheme().accent;
             drawCtx.beginPath();
@@ -648,7 +706,15 @@ let pockets = [];
 let bounds = {};
 let prevBounds = null;
 const isOnTable = b => b.active && b.scale >= 1;
-function playerName(n) { return n === 1 ? 'Player 1' : (isPvE ? 'Bot' : 'Player 2'); }
+function playerName(n) {
+    if (mp.active) {
+        const hostName = mp.isHost ? mp.localName : mp.peerName;
+        const guestName = mp.isHost ? mp.peerName : mp.localName;
+        if (mp.mode === '1v1') return n === 1 ? hostName : guestName;
+        return n === 1 ? (mp.coopShooter === 'host' ? hostName : guestName) : 'Bot';
+    }
+    return n === 1 ? 'Player 1' : (isPvE ? 'Bot' : 'Player 2');
+}
 let cueBall = null;
 
 let isAiming = false;
@@ -761,6 +827,8 @@ function setupTableDimensions() {
                 const relY = oldH !== 0 ? (b.y - prevBounds.top) / oldH : 0.5;
                 b.x = bounds.left + relX * newW;
                 b.y = bounds.top + relY * newH;
+                b.tx = b.x;
+                b.ty = b.y;
             }
         });
     }
@@ -858,9 +926,18 @@ function updateUI() {
     const p2TypeEl = document.getElementById('p2Type');
     const p1CountEl = document.getElementById('p1Count');
     const p2CountEl = document.getElementById('p2Count');
+    const p1NameEl = p1Display ? p1Display.querySelector('span:first-child') : null;
     const p2NameEl = document.getElementById('p2Name');
 
-    if (p2NameEl) p2NameEl.textContent = isPvE ? 'Bot' : 'P2';
+    if (mp.active) {
+        const hostName = (mp.isHost ? mp.localName : mp.peerName).slice(0, 12);
+        const guestName = (mp.isHost ? mp.peerName : mp.localName).slice(0, 12);
+        if (p1NameEl) p1NameEl.textContent = mp.mode === 'coop' ? 'Team' : hostName;
+        if (p2NameEl) p2NameEl.textContent = mp.mode === 'coop' ? 'Bot' : guestName;
+    } else {
+        if (p1NameEl) p1NameEl.textContent = 'P1';
+        if (p2NameEl) p2NameEl.textContent = isPvE ? 'Bot' : 'P2';
+    }
     if (p1TypeEl) p1TypeEl.textContent = players[1].type ? players[1].type.toUpperCase() : 'OPEN';
     if (p2TypeEl) p2TypeEl.textContent = players[2].type ? players[2].type.toUpperCase() : 'OPEN';
 
@@ -873,6 +950,7 @@ function updateUI() {
     if (foulBadge) {
         foulBadge.hidden = !cueBallInHand || isBreakShot;
     }
+    if (mp.active) syncMpHud();
 }
 
 function getRemainingCount(playerNum) {
@@ -941,11 +1019,14 @@ function handlePocketedBall(ball) {
 
 function checkTurnEnd() {
     if (!isTableStill() || turnEnding) return;
+    if (mp.active && !mp.isHost) return;
     turnEnding = true;
     isBreakShot = false;
+    let hadFoul = foulCommitted;
 
     if (!firstHitBall && !foulCommitted) {
         foulCommitted = true;
+        hadFoul = true;
         playSfx('fail');
         setStatus('Foul! Missed all balls');
     } else if (firstHitBall && !isTableOpen && !foulCommitted) {
@@ -953,11 +1034,13 @@ function checkTurnEnd() {
         if (firstHitBall.id === 8) {
             if (getRemainingCount(currentTurn) > 0) {
                 foulCommitted = true;
+                hadFoul = true;
                 playSfx('fail');
                 setStatus('Foul! Hit 8-ball early');
             }
         } else if (hitType !== players[currentTurn].type) {
             foulCommitted = true;
+            hadFoul = true;
             playSfx('fail');
             setStatus('Foul! Wrong ball first');
         }
@@ -966,11 +1049,18 @@ function checkTurnEnd() {
     if (eightBallPocketed) {
         const winnerNum = (eightBallWasLegal && !foulCommitted) ? currentTurn : (currentTurn === 1 ? 2 : 1);
         const reason = (eightBallWasLegal && !foulCommitted) ? 'Clean 8-ball pocket!' : 'Illegally pocketed 8-ball';
-        endGame(winnerNum, `${playerName(winnerNum)} Wins!`, reason);
+        const winTitle = mp.active && mp.mode === 'coop'
+            ? (winnerNum === 1 ? 'Team Wins!' : 'Bot Wins!')
+            : `${playerName(winnerNum)} Wins!`;
         eightBallPocketed = false;
         turnEnding = false;
+        endGame(winnerNum, winTitle, reason);
         updateUI();
         return;
+    }
+
+    if (mp.active && mp.mode === 'coop' && mp.shotTakenByTurn === 1) {
+        mp.coopShooter = mp.coopShooter === 'host' ? 'guest' : 'host';
     }
 
     if (foulCommitted || !players[currentTurn].pottedThisTurn) {
@@ -985,6 +1075,8 @@ function checkTurnEnd() {
             const spot = findSafeCueBallSpot();
             cueBall.x = spot.x;
             cueBall.y = spot.y;
+            cueBall.tx = spot.x;
+            cueBall.ty = spot.y;
             setStatus(`${playerName(currentTurn)}: Ball in Hand`);
         } else {
             setStatus(`${playerName(currentTurn)}'s Turn`);
@@ -998,16 +1090,32 @@ function checkTurnEnd() {
     firstHitBall = null;
     foulCommitted = false;
     turnEnding = false;
+    mp.remoteAim = null;
 
     updateUI();
 
-    if (isPvE && currentTurn === 2 && !gameOverOverlay.classList.contains('active')) {
-        botTimers.push(setTimeout(playBotTurn, 850));
+    if (mp.active && mp.isHost) {
+        sendTurnEndSnapshot(hadFoul, null);
+    }
+
+    if (isPvE && currentTurn === 2 && !gameOverOverlay.classList.contains('active') && !mp.matchOver) {
+        if (!mp.active || mp.isHost) {
+            botTimers.push(setTimeout(playBotTurn, 850));
+        }
     }
 }
 
 function endGame(winnerNum, title, subtitle) {
     clearBotTimers();
+    if (isMpActive()) {
+        mp.matchOver = true;
+        if (mp.isHost) {
+            sendTurnEndSnapshot(false, { winnerNum, title, subtitle });
+        }
+        showMpPoolResult(winnerNum, title, subtitle);
+        return;
+    }
+
     writeInt(POOL_STATS.games, readInt(POOL_STATS.games) + 1);
     if (winnerNum === 1) {
         writeInt(POOL_STATS.wins, readInt(POOL_STATS.wins) + 1);
@@ -1188,6 +1296,10 @@ function playBotTurn() {
         if (bestSpot) {
             cueBall.x = bestSpot.x;
             cueBall.y = bestSpot.y;
+            if (mp.active && mp.isHost && window.CGMP) {
+                const norm = toNorm(cueBall.x, cueBall.y);
+                CGMP.send('cue_place', { cueNx: norm.nx, cueNy: norm.ny });
+            }
         }
     }
 
@@ -1244,20 +1356,29 @@ function playBotTurn() {
             x: cueBall.x - Math.cos(bestShot.angle) * pullPx,
             y: cueBall.y - Math.sin(bestShot.angle) * pullPx
         };
+        if (mp.active && mp.isHost && window.CGMP) {
+            CGMP.send('aim_preview', { active: true, angle: bestShot.angle, powerRatio: bestShot.powerRatio, spinX: 0, spinY: 0 });
+        }
 
         botTimers.push(setTimeout(() => {
-            if (currentTurn !== 2 || gameOverOverlay.classList.contains('active')) {
+            if (currentTurn !== 2 || gameOverOverlay.classList.contains('active') || mp.matchOver) {
                 isAiming = false;
                 return;
             }
             const vel = getShotVelocity(bestShot.powerRatio);
             activeShotSpin = { x: 0, y: 0, appliedOnHit: false };
+            mp.shotTakenByTurn = 2;
             cueBall.vx = Math.cos(bestShot.angle) * vel;
             cueBall.vy = Math.sin(bestShot.angle) * vel;
             playHitSfx(vel * 0.6);
             if (bestShot.powerRatio > 0.72) triggerShake(4.5);
             isAiming = false;
             cueBallInHand = false;
+            if (mp.active && mp.isHost && window.CGMP) {
+                const norm = toNorm(cueBall.x, cueBall.y);
+                CGMP.send('aim_preview', { active: false });
+                CGMP.send('shot_fired', { angle: bestShot.angle, powerRatio: bestShot.powerRatio, spinX: 0, spinY: 0, cueNx: norm.nx, cueNy: norm.ny });
+            }
             updateUI();
         }, 720));
     }
@@ -1432,23 +1553,50 @@ function drawPlacementHint() {
 }
 
 function drawCueAndPrediction() {
-    if (!isAiming || !cueBall.active) return;
+    if (!cueBall || !cueBall.active) return;
 
-    const dx = aimStart.x - aimCurrent.x;
-    const dy = aimStart.y - aimCurrent.y;
-    const rawPull = Math.hypot(dx, dy);
-    if (rawPull < 2) return;
+    let angle;
+    let power;
+    let powerRatio;
+    let isRemoteVisual = false;
 
-    const angle = Math.atan2(dy, dx);
-    const power = Math.min(rawPull, 120);
-    const powerRatio = power / 120;
+    if (isAiming) {
+        const dx = aimStart.x - aimCurrent.x;
+        const dy = aimStart.y - aimCurrent.y;
+        const rawPull = Math.hypot(dx, dy);
+        if (rawPull < 2) return;
+        angle = Math.atan2(dy, dx);
+        power = Math.min(rawPull, 120);
+        powerRatio = power / 120;
+    } else if (mp.active && mp.remoteAim && mp.remoteAim.active && isTableStill()) {
+        angle = mp.remoteAim.angle;
+        powerRatio = Math.min(1, Math.max(0.02, mp.remoteAim.powerRatio || 0.2));
+        power = powerRatio * 120;
+        isRemoteVisual = true;
+    } else {
+        return;
+    }
+
     const theme = getTheme();
 
-    if (!(isPvE && currentTurn === 2)) {
+    if (!isRemoteVisual && canLocalControl()) {
         updatePowerHUD(powerRatio);
     }
 
+    const prevAimStart = aimStart;
+    const prevAimCurrent = aimCurrent;
+    if (isRemoteVisual) {
+        aimStart = { x: cueBall.x, y: cueBall.y };
+        aimCurrent = {
+            x: cueBall.x - Math.cos(angle) * power,
+            y: cueBall.y - Math.sin(angle) * power
+        };
+    }
     const prediction = getPrediction();
+    if (isRemoteVisual) {
+        aimStart = prevAimStart;
+        aimCurrent = prevAimCurrent;
+    }
     const illegal = prediction.hitBall && isIllegalTarget(prediction.hitBall, currentTurn);
     const guideColor = illegal ? '#ef4444' : theme.accent;
 
@@ -1596,6 +1744,7 @@ canvas.addEventListener('contextmenu', e => {
         e.preventDefault();
         isAiming = false;
         updatePowerHUD(0);
+        if (mp.active && window.CGMP) CGMP.send('aim_preview', { active: false });
     }
 });
 
@@ -1604,6 +1753,7 @@ window.addEventListener('keydown', e => {
         if (isAiming) {
             isAiming = false;
             updatePowerHUD(0);
+            if (mp.active && window.CGMP) CGMP.send('aim_preview', { active: false });
         }
         if (isMenuDrawerOpen()) closeMenuDrawer();
         closeModal('helpOverlay');
@@ -1616,11 +1766,12 @@ canvas.addEventListener('pointerdown', e => {
     if (e.button === 2) {
         isAiming = false;
         updatePowerHUD(0);
+        if (mp.active && window.CGMP) CGMP.send('aim_preview', { active: false });
         return;
     }
     if (isMenuDrawerOpen()) return;
-    if (!isTableStill() || !cueBall.active || gameOverOverlay.classList.contains('active')) return;
-    if (isPvE && currentTurn === 2) return;
+    if (!isTableStill() || !cueBall.active || gameOverOverlay.classList.contains('active') || mp.matchOver) return;
+    if (!canLocalControl()) return;
 
     const pos = getCanvasPos(e);
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1640,15 +1791,47 @@ canvas.addEventListener('pointermove', e => {
     const pos = getCanvasPos(e);
     if (isAiming) {
         aimCurrent = pos;
-    } else if (isDraggingCueBall && cueBallInHand) {
+        if (mp.active && window.CGMP) {
+            const now = performance.now();
+            if (now - mp.lastAimSentAt >= 65) {
+                const dx = aimStart.x - aimCurrent.x;
+                const dy = aimStart.y - aimCurrent.y;
+                const pull = Math.hypot(dx, dy);
+                if (pull >= 4) {
+                    mp.lastAimSentAt = now;
+                    CGMP.send('aim_preview', {
+                        active: true,
+                        angle: Math.atan2(dy, dx),
+                        powerRatio: Math.min(pull, 120) / 120,
+                        spinX: cueSpin.x,
+                        spinY: cueSpin.y
+                    });
+                }
+            }
+        }
+    } else if (isDraggingCueBall && cueBallInHand && canLocalControl()) {
         const headX = bounds.left + (bounds.right - bounds.left) * 0.25;
         const maxX = isBreakShot ? headX : bounds.right - BALL_RADIUS;
         cueBall.x = Math.max(bounds.left + BALL_RADIUS, Math.min(pos.x, maxX));
         cueBall.y = Math.max(bounds.top + BALL_RADIUS, Math.min(pos.y, bounds.bottom - BALL_RADIUS));
+        cueBall.tx = cueBall.x;
+        cueBall.ty = cueBall.y;
+        if (mp.active && window.CGMP) {
+            const now = performance.now();
+            if (now - mp.lastPlaceSentAt >= 50) {
+                mp.lastPlaceSentAt = now;
+                const norm = toNorm(cueBall.x, cueBall.y);
+                CGMP.send('cue_place', { cueNx: norm.nx, cueNy: norm.ny });
+            }
+        }
     }
 });
 
 canvas.addEventListener('pointerup', () => {
+    if (isDraggingCueBall && mp.active && window.CGMP && cueBall) {
+        const norm = toNorm(cueBall.x, cueBall.y);
+        CGMP.send('cue_place', { cueNx: norm.nx, cueNy: norm.ny });
+    }
     isDraggingCueBall = false;
     if (isAiming) {
         const dx = aimStart.x - aimCurrent.x;
@@ -1656,24 +1839,63 @@ canvas.addEventListener('pointerup', () => {
         const power = Math.min(Math.hypot(dx, dy), 120);
         const angle = Math.atan2(dy, dx);
 
-        if (power > 10) {
+        if (power > 10 && canLocalControl()) {
             if (cueBallInHand && !isPlacementValid(cueBall.x, cueBall.y)) {
                 setStatus('Place cue ball on open felt!');
                 playSfx('hit');
                 isAiming = false;
                 updatePowerHUD(0);
+                if (mp.active && window.CGMP) CGMP.send('aim_preview', { active: false });
                 return;
             }
-            cueBallInHand = false;
             const powerRatio = power / 120;
+            const norm = toNorm(cueBall.x, cueBall.y);
+
+            if (mp.active && !mp.isHost) {
+                cueBallInHand = false;
+                isAiming = false;
+                updatePowerHUD(0);
+                playHitSfx(getShotVelocity(powerRatio) * 0.6);
+                if (isBreakShot && powerRatio > 0.65) triggerShake(6);
+                else if (powerRatio > 0.85) triggerShake(3.5);
+                if (window.CGMP) {
+                    CGMP.send('aim_preview', { active: false });
+                    CGMP.send('shoot', {
+                        angle,
+                        powerRatio,
+                        spinX: cueSpin.x,
+                        spinY: cueSpin.y,
+                        cueNx: norm.nx,
+                        cueNy: norm.ny
+                    });
+                }
+                updateUI();
+                return;
+            }
+
+            cueBallInHand = false;
             const vel = getShotVelocity(powerRatio);
             activeShotSpin = { x: cueSpin.x, y: cueSpin.y, appliedOnHit: false };
+            mp.shotTakenByTurn = currentTurn;
             cueBall.vx = Math.cos(angle) * vel;
             cueBall.vy = Math.sin(angle) * vel;
             playHitSfx(vel * 0.6);
             if (isBreakShot && powerRatio > 0.65) triggerShake(6);
             else if (powerRatio > 0.85) triggerShake(3.5);
+            if (mp.active && mp.isHost && window.CGMP) {
+                CGMP.send('aim_preview', { active: false });
+                CGMP.send('shot_fired', {
+                    angle,
+                    powerRatio,
+                    spinX: cueSpin.x,
+                    spinY: cueSpin.y,
+                    cueNx: norm.nx,
+                    cueNy: norm.ny
+                });
+            }
             updateUI();
+        } else if (mp.active && window.CGMP) {
+            CGMP.send('aim_preview', { active: false });
         }
         isAiming = false;
         updatePowerHUD(0);
@@ -1682,6 +1904,9 @@ canvas.addEventListener('pointerup', () => {
 
 canvas.addEventListener('pointercancel', () => {
     isDraggingCueBall = false;
+    if (isAiming && mp.active && window.CGMP) {
+        CGMP.send('aim_preview', { active: false });
+    }
     isAiming = false;
     updatePowerHUD(0);
 });
@@ -1842,15 +2067,26 @@ if (drawerVolSlider) {
     });
 }
 
+const drawerMpBtn = document.getElementById('drawerMpBtn');
 const drawerRestartBtn = document.getElementById('drawerRestartBtn');
 const drawerStatsBtn = document.getElementById('drawerStatsBtn');
 const drawerHelpBtn = document.getElementById('drawerHelpBtn');
 const drawerFullscreenBtn = document.getElementById('drawerFullscreenBtn');
 
+if (drawerMpBtn) {
+    drawerMpBtn.addEventListener('click', () => {
+        closeMenuDrawer(true);
+        if (window.CGMP) CGMP.openModal();
+    });
+}
 if (drawerRestartBtn) {
     drawerRestartBtn.addEventListener('click', () => {
         closeMenuDrawer(true);
         playSfx('click');
+        if (isMpActive()) {
+            if (window.CGMP) CGMP.openModal();
+            return;
+        }
         initGame();
     });
 }
@@ -1946,6 +2182,10 @@ if (window.CG) {
                 iconHtml: '<i class="fa-solid fa-rotate-right"></i>',
                 onClick: () => {
                     playSfx('click');
+                    if (isMpActive()) {
+                        if (window.CGMP) CGMP.openModal();
+                        return;
+                    }
                     initGame();
                 }
             },
@@ -2005,10 +2245,26 @@ function update(timestamp) {
     const dt = Math.min(100, Math.max(0, timestamp - lastTime));
     lastTime = timestamp;
 
-    accumulator += dt;
-    while (accumulator >= FIXED_STEP) {
-        physicsTick();
-        accumulator -= FIXED_STEP;
+    if (mp.active && !mp.isHost) {
+        // Guest smoothly interpolates ball coordinates streamed from Host
+        for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            if (b.active && typeof b.tx === 'number' && typeof b.ty === 'number') {
+                b.x += (b.tx - b.x) * 0.48;
+                b.y += (b.ty - b.y) * 0.48;
+            }
+        }
+    } else {
+        accumulator += dt;
+        while (accumulator >= FIXED_STEP) {
+            physicsTick();
+            accumulator -= FIXED_STEP;
+        }
+
+        if (mp.active && mp.isHost && !isTableStill() && timestamp - mp.lastStreamAt >= 50) {
+            mp.lastStreamAt = timestamp;
+            streamBallsToGuest();
+        }
     }
 
     ctx.save();
@@ -2051,3 +2307,348 @@ if (screen.orientation) {
 initGame();
 updateSpinUI();
 requestAnimationFrame(update);
+
+// ---- Multiplayer Sync & CGMP Registration ----
+function serializeBallsNorm() {
+    return balls.map(b => {
+        const norm = toNorm(b.x, b.y);
+        return [
+            b.id,
+            Math.round(norm.nx * 10000) / 10000,
+            Math.round(norm.ny * 10000) / 10000,
+            b.active ? 1 : 0,
+            Math.round(b.scale * 100) / 100,
+            Math.round(b.alpha * 100) / 100
+        ];
+    });
+}
+
+function applyBallsNorm(serialized, snap) {
+    if (!Array.isArray(serialized)) return;
+    for (let i = 0; i < serialized.length; i++) {
+        const item = serialized[i];
+        if (!Array.isArray(item) || item.length < 6) continue;
+        const [id, nx, ny, activeFlag, scale, alpha] = item;
+        const b = balls.find(ball => ball.id === id);
+        if (!b) continue;
+        const pos = fromNorm(nx, ny);
+        b.tx = pos.x;
+        b.ty = pos.y;
+        if (snap || !b.active) {
+            b.x = pos.x;
+            b.y = pos.y;
+        }
+        b.active = Boolean(activeFlag);
+        b.scale = Number(scale);
+        b.alpha = Number(alpha);
+        if (snap) {
+            b.vx = 0;
+            b.vy = 0;
+        }
+    }
+}
+
+function streamBallsToGuest() {
+    if (!mp.active || !mp.isHost || !window.CGMP) return;
+    CGMP.send('balls_sync', {
+        balls: serializeBallsNorm(),
+        pocketedOrder: pocketedOrder.slice()
+    });
+}
+
+function sendTurnEndSnapshot(hadFoul, winnerObj) {
+    if (!mp.active || !mp.isHost || !window.CGMP) return;
+    CGMP.send('turn_end', {
+        balls: serializeBallsNorm(),
+        pocketedOrder: pocketedOrder.slice(),
+        currentTurn,
+        players: {
+            1: { type: players[1].type },
+            2: { type: players[2].type }
+        },
+        isTableOpen,
+        isBreakShot,
+        cueBallInHand,
+        coopShooter: mp.coopShooter,
+        status: statusMsg ? statusMsg.textContent : '',
+        foul: Boolean(hadFoul),
+        winner: winnerObj || null
+    });
+}
+
+function syncMpHud() {
+    if (!mp.active || !window.CGMP) return;
+    const myTurn = canLocalControl();
+    const p1Rem = getRemainingCount(1);
+    const p2Rem = getRemainingCount(2);
+    const p1Suit = players[1].type ? players[1].type.slice(0, 3).toUpperCase() : 'OPEN';
+    const p2Suit = players[2].type ? players[2].type.slice(0, 3).toUpperCase() : 'OPEN';
+
+    if (mp.mode === 'coop') {
+        const statusText = currentTurn === 2
+            ? 'Bot is shooting…'
+            : (myTurn ? (cueBallInHand ? 'Your shot · Ball in Hand!' : 'Your shot (Team)') : `${mp.peerName}'s shot (Team)`);
+        CGMP.setHud({
+            localLabel: `Team (${p1Suit})`,
+            localValue: `${p1Rem} left`,
+            peerLabel: `Bot (${p2Suit})`,
+            peerValue: `${p2Rem} left`,
+            turn: myTurn ? 'local' : (currentTurn === 1 ? 'peer' : undefined),
+            status: statusText
+        });
+        return;
+    }
+
+    const hostName = mp.isHost ? mp.localName : mp.peerName;
+    const guestName = mp.isHost ? mp.peerName : mp.localName;
+    const localNum = mp.isHost ? 1 : 2;
+    const peerNum = mp.isHost ? 2 : 1;
+    const localSuit = localNum === 1 ? p1Suit : p2Suit;
+    const peerSuit = peerNum === 1 ? p1Suit : p2Suit;
+    const localRem = localNum === 1 ? p1Rem : p2Rem;
+    const peerRem = peerNum === 1 ? p1Rem : p2Rem;
+    const statusText = myTurn
+        ? (cueBallInHand ? 'Your Turn · Ball in Hand!' : 'Your Turn — Aim & Shoot')
+        : `${peerNum === 1 ? hostName : guestName}'s Turn`;
+
+    CGMP.setHud({
+        localLabel: `${mp.localName} (${localSuit})`,
+        localValue: `${localRem} left`,
+        peerLabel: `${mp.peerName} (${peerSuit})`,
+        peerValue: `${peerRem} left`,
+        turn: myTurn ? 'local' : 'peer',
+        status: statusText
+    });
+}
+
+function showMpPoolResult(winnerNum, title, subtitle) {
+    if (!window.CGMP) return;
+    let outcome;
+    if (mp.mode === 'coop') {
+        outcome = winnerNum === 1 ? 'coop-win' : 'coop-loss';
+        if (winnerNum === 1) launchVictoryConfetti();
+    } else {
+        const localNum = mp.isHost ? 1 : 2;
+        outcome = winnerNum === localNum ? 'win' : 'loss';
+        if (outcome === 'win') launchVictoryConfetti();
+    }
+    const hostName = mp.isHost ? mp.localName : mp.peerName;
+    const guestName = mp.isHost ? mp.peerName : mp.localName;
+    const stats = mp.mode === 'coop'
+        ? [
+            { label: 'Team Left', value: String(getRemainingCount(1)) },
+            { label: 'Bot Left', value: String(getRemainingCount(2)) },
+            { label: 'Pocketed', value: String(pocketedOrder.length) }
+        ]
+        : [
+            { label: hostName, value: `${getRemainingCount(1)} left` },
+            { label: guestName, value: `${getRemainingCount(2)} left` },
+            { label: 'Pocketed', value: String(pocketedOrder.length) }
+        ];
+    CGMP.showResult({ outcome, title, subtitle, stats });
+}
+
+function setMpSoloControlsVisible(visible) {
+    const modeSeg = document.getElementById('modeSegGroup');
+    const diffSeg = document.getElementById('botDiffGroup');
+    if (modeSeg) modeSeg.style.display = visible ? '' : 'none';
+    if (diffSeg) diffSeg.style.display = visible ? '' : 'none';
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'pool',
+        name: 'Pool',
+        href: 'games/pool.html',
+        mountTarget: '#topbar-actions',
+        maxPlayers: 2,
+        modes: [
+            {
+                id: '1v1',
+                label: '1v1 Online 8-Ball',
+                desc: 'Host is Player 1, Guest is Player 2. Classic 8-Ball with live cue aim & spin!'
+            },
+            {
+                id: 'coop',
+                label: 'Co-op Scotch Doubles',
+                desc: 'Alternate shots together on Team 1 to defeat the AI Bot!'
+            }
+        ],
+        options: [
+            {
+                id: 'botDiff',
+                label: 'Co-op Bot Skill',
+                default: 'pro',
+                choices: [
+                    { value: 'easy', label: 'Easy' },
+                    { value: 'pro', label: 'Pro' },
+                    { value: 'shark', label: 'Shark' }
+                ]
+            }
+        ],
+        onStart(ctxData) {
+            if (!mp.active) {
+                mp.savedIsPvE = isPvE;
+                mp.savedBotDiff = botDifficulty;
+            }
+            mp.active = true;
+            mp.mode = (ctxData && ctxData.mode) || '1v1';
+            mp.isHost = Boolean(ctxData && ctxData.isHost);
+            mp.localName = (ctxData && ctxData.localPlayer && ctxData.localPlayer.name) || (mp.isHost ? 'Host' : 'Guest');
+            mp.peerName = (ctxData && ctxData.peerPlayer && ctxData.peerPlayer.name) || (mp.isHost ? 'Guest' : 'Host');
+            mp.coopShooter = 'host';
+            mp.shotTakenByTurn = 1;
+            mp.remoteAim = null;
+            mp.lastAimSentAt = 0;
+            mp.lastPlaceSentAt = 0;
+            mp.lastStreamAt = 0;
+            mp.matchOver = false;
+
+            isPvE = mp.mode === 'coop';
+            if (mp.mode === 'coop' && ctxData?.options?.botDiff) {
+                botDifficulty = ctxData.options.botDiff;
+            }
+            setMpSoloControlsVisible(false);
+            syncModeAndDifficultyUI();
+            initGame();
+            setStatus(canLocalControl() ? 'Break Shot!' : `${playerName(1)} to Break`);
+            updateUI();
+
+            if (mp.isHost) {
+                sendTurnEndSnapshot(false, null);
+            }
+        },
+        onMessage(type, payload) {
+            if (!mp.active || !payload) return;
+
+            if (type === 'aim_preview') {
+                if (payload.active) {
+                    mp.remoteAim = {
+                        active: true,
+                        angle: Number(payload.angle) || 0,
+                        powerRatio: Number(payload.powerRatio) || 0.2,
+                        spinX: Number(payload.spinX) || 0,
+                        spinY: Number(payload.spinY) || 0
+                    };
+                } else {
+                    mp.remoteAim = null;
+                }
+                return;
+            }
+
+            if (type === 'cue_place' && cueBall && cueBallInHand) {
+                const pos = fromNorm(Number(payload.cueNx) || 0.25, Number(payload.cueNy) || 0.5);
+                cueBall.x = pos.x;
+                cueBall.y = pos.y;
+                cueBall.tx = pos.x;
+                cueBall.ty = pos.y;
+                return;
+            }
+
+            if (type === 'shoot' && mp.isHost && !mp.matchOver) {
+                const guestCanShoot = mp.mode === '1v1'
+                    ? currentTurn === 2
+                    : (currentTurn === 1 && mp.coopShooter === 'guest');
+                if (!guestCanShoot || !isTableStill() || !cueBall || !cueBall.active) return;
+
+                if (cueBallInHand && typeof payload.cueNx === 'number' && typeof payload.cueNy === 'number') {
+                    const pos = fromNorm(payload.cueNx, payload.cueNy);
+                    if (isPlacementValid(pos.x, pos.y)) {
+                        cueBall.x = pos.x;
+                        cueBall.y = pos.y;
+                        cueBall.tx = pos.x;
+                        cueBall.ty = pos.y;
+                    }
+                }
+                const angle = Number(payload.angle) || 0;
+                const powerRatio = Math.min(1, Math.max(0.05, Number(payload.powerRatio) || 0.3));
+                const vel = getShotVelocity(powerRatio);
+                cueBallInHand = false;
+                mp.remoteAim = null;
+                mp.shotTakenByTurn = currentTurn;
+                activeShotSpin = {
+                    x: Math.max(-1, Math.min(1, Number(payload.spinX) || 0)),
+                    y: Math.max(-1, Math.min(1, Number(payload.spinY) || 0)),
+                    appliedOnHit: false
+                };
+                cueBall.vx = Math.cos(angle) * vel;
+                cueBall.vy = Math.sin(angle) * vel;
+                playHitSfx(vel * 0.6);
+                if (isBreakShot && powerRatio > 0.65) triggerShake(6);
+                else if (powerRatio > 0.85) triggerShake(3.5);
+                updateUI();
+                return;
+            }
+
+            if (type === 'shot_fired' && !mp.isHost) {
+                mp.remoteAim = null;
+                cueBallInHand = false;
+                const powerRatio = Math.min(1, Math.max(0.05, Number(payload.powerRatio) || 0.3));
+                playHitSfx(getShotVelocity(powerRatio) * 0.6);
+                if (isBreakShot && powerRatio > 0.65) triggerShake(6);
+                else if (powerRatio > 0.85) triggerShake(3.5);
+                updateUI();
+                return;
+            }
+
+            if (type === 'balls_sync' && !mp.isHost) {
+                applyBallsNorm(payload.balls, false);
+                if (Array.isArray(payload.pocketedOrder) && payload.pocketedOrder.length !== pocketedOrder.length) {
+                    const prevLen = pocketedOrder.length;
+                    pocketedOrder = payload.pocketedOrder.slice();
+                    renderRailTray();
+                    if (pocketedOrder.length > prevLen) playSfx('score');
+                }
+                return;
+            }
+
+            if (type === 'turn_end' && !mp.isHost) {
+                applyBallsNorm(payload.balls, true);
+                if (Array.isArray(payload.pocketedOrder)) {
+                    pocketedOrder = payload.pocketedOrder.slice();
+                    renderRailTray();
+                }
+                currentTurn = Number(payload.currentTurn) || 1;
+                if (payload.players && payload.players[1] && payload.players[2]) {
+                    players[1].type = payload.players[1].type || null;
+                    players[2].type = payload.players[2].type || null;
+                }
+                isTableOpen = Boolean(payload.isTableOpen);
+                isBreakShot = Boolean(payload.isBreakShot);
+                cueBallInHand = Boolean(payload.cueBallInHand);
+                if (payload.coopShooter) mp.coopShooter = payload.coopShooter;
+                mp.remoteAim = null;
+                if (payload.status) setStatus(payload.status);
+                if (payload.foul) playSfx('fail');
+                updateUI();
+
+                if (payload.winner && !mp.matchOver) {
+                    mp.matchOver = true;
+                    showMpPoolResult(payload.winner.winnerNum, payload.winner.title, payload.winner.subtitle);
+                }
+            }
+        },
+        onPeerLeave() {
+            if (!mp.active || mp.matchOver) return;
+            clearBotTimers();
+            mp.matchOver = true;
+            CGMP.showResult({
+                outcome: mp.mode === 'coop' ? 'coop-loss' : 'win',
+                title: mp.mode === 'coop' ? 'Partner Disconnected' : 'Opponent Disconnected',
+                subtitle: mp.mode === 'coop' ? 'Your co-op partner left the table.' : 'You win the rack by forfeit!',
+                stats: [{ label: 'Pocketed', value: String(pocketedOrder.length) }]
+            });
+        },
+        onExit() {
+            clearBotTimers();
+            mp.active = false;
+            mp.matchOver = false;
+            mp.remoteAim = null;
+            isPvE = mp.savedIsPvE;
+            botDifficulty = mp.savedBotDiff;
+            setMpSoloControlsVisible(true);
+            syncModeAndDifficultyUI();
+            initGame();
+        }
+    });
+}

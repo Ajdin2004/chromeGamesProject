@@ -443,12 +443,33 @@ function drawDust(palette) {
     });
 }
 
+// ----- MULTIPLAYER STATE (declared before any boot calls to avoid TDZ) -----
+const MP_GHOST_COLORS = ['#38bdf8', '#f59e0b', '#e879f9', '#4ade80'];
+const MP_SPAWN_OFFSET = 960;
+const mpDino = {
+    mode: '1v1',
+    rng: null,
+    localId: 'local',
+    playerCount: 1,
+    players: {},
+    coopTarget: 1000,
+    ended: false
+};
+
+function mpIsActive() {
+    return Boolean(window.CGMP && CGMP.isActive());
+}
+
+function mpRand() {
+    return (mpIsActive() && mpDino.rng) ? mpDino.rng() : Math.random();
+}
+
 // ----- OBSTACLES -----
 let obstacles = [];
 let spawnTimer = 0;
 
 function spawnObstacle() {
-    const r = Math.random();
+    const r = mpRand();
     let type, w, h, y;
     const pterodactylUnlocked = distance > PTERODACTYL_MIN_DISTANCE;
 
@@ -465,23 +486,25 @@ function spawnObstacle() {
             type = 'large-cactus'; w = 24; h = 48; y = GROUND_Y - h;
         } else {
             type = 'pterodactyl'; w = 40; h = 26;
-            const alt = Math.random();
+            const alt = mpRand();
             if (alt < 0.42) y = GROUND_Y - 56;
             else if (alt < 0.74) y = GROUND_Y - 88;
             else y = GROUND_Y - 128;
         }
     }
-    obstacles.push({ type, x: LOGICAL_W + 24, w, h, y, passed: false, minGap: Infinity });
+    const spawnX = mpIsActive() ? (DINO_X + MP_SPAWN_OFFSET) : (LOGICAL_W + 24);
+    obstacles.push({ type, x: spawnX, w, h, y, passed: false, minGap: Infinity });
 }
 
 function updateObstacles() {
     spawnTimer--;
     if (spawnTimer <= 0) {
+        const spawnX = mpIsActive() ? (DINO_X + MP_SPAWN_OFFSET) : (LOGICAL_W + 24);
         const lastX = obstacles.length > 0 ? obstacles[obstacles.length - 1].x : -Infinity;
-        if (LOGICAL_W + 24 - lastX >= MIN_OBSTACLE_GAP) {
+        if (spawnX - lastX >= MIN_OBSTACLE_GAP) {
             spawnObstacle();
         }
-        const gapFrames = Math.floor((52 + Math.random() * 52) * (BASE_SPEED / speed));
+        const gapFrames = Math.floor((52 + mpRand() * 52) * (BASE_SPEED / speed));
         spawnTimer = Math.max(32, Math.min(108, gapFrames));
     }
 
@@ -697,7 +720,7 @@ function drawUI(palette) {
 
         ctx.fillStyle = theme.accent;
         ctx.font = '700 13px Inter, sans-serif';
-        ctx.fillText('Space / Tap to run again', LOGICAL_W / 2, cy + 118);
+        ctx.fillText(mpIsActive() ? 'Crashed — waiting for other runners…' : 'Space / Tap to run again', LOGICAL_W / 2, cy + 118);
         ctx.restore();
     }
 
@@ -768,6 +791,7 @@ function handleInputStart() {
     } else if (gameState === STATE_PLAYING) {
         dino.startJump();
     } else if (gameState === STATE_GAMEOVER) {
+        if (mpIsActive()) return;
         resetGame();
         gameState = STATE_PLAYING;
         dino.startJump();
@@ -783,7 +807,17 @@ function gameOver() {
             shakeMag = 10;
             spawnBurst(DINO_X + 10, dino.y + 24, 18, '#ef4444');
         }
-        if (score > highScore) {
+        if (mpIsActive()) {
+            const me = mpDino.players[mpDino.localId];
+            if (me) {
+                me.score = score;
+                me.distance = Math.round(distance);
+                me.alive = false;
+            }
+            CGMP.send('dead', { score, distance: Math.round(distance) });
+            mpDinoRefreshHud();
+            mpDinoCheckEnd();
+        } else if (score > highScore) {
             highScore = score;
             safeSetStorage('dino_highscore', String(highScore));
             if (window.CG) window.CG.toast(`New Best: ${highScore}!`, 'fa-trophy');
@@ -853,7 +887,78 @@ function physicsStep() {
     updateObstacles();
     updateDust();
     updateHUD();
-    if (checkCollision()) gameOver();
+    if (checkCollision()) {
+        gameOver();
+    } else if (mpIsActive()) {
+        const me = mpDino.players[mpDino.localId];
+        if (me) {
+            me.score = score;
+            me.distance = Math.round(distance);
+            me.alive = true;
+        }
+        if (frameCount % 3 === 0) {
+            const h = dino.ducking ? DUCK_HEIGHT : RUN_HEIGHT;
+            const yOff = Math.max(0, Math.round(GROUND_Y - (dino.y + h)));
+            CGMP.send('ghost', {
+                yOff,
+                ducking: dino.ducking,
+                legFrame: dino.legFrame,
+                score,
+                distance: Math.round(distance),
+                alive: true
+            });
+            mpDinoRefreshHud();
+        }
+        if (mpDino.mode === 'coop' && !mpDino.ended) {
+            const total = mpDinoTeamTotal();
+            if (total >= mpDino.coopTarget) {
+                mpDino.ended = true;
+                gameState = STATE_GAMEOVER;
+                CGMP.send('coop_win', { total });
+                mpDinoShowCoopResult(true, total);
+            }
+        }
+    }
+}
+
+function drawMpGhostDinos() {
+    if (!mpIsActive()) return;
+    const peers = Object.values(mpDino.players).filter(p => p.id !== mpDino.localId && p.alive);
+    peers.forEach((p) => {
+        const h = p.ducking ? DUCK_HEIGHT : RUN_HEIGHT;
+        const gy = GROUND_Y - h - (p.yOff || 0);
+        const gx = DINO_X - 18;
+        const y = p.ducking ? gy + DUCK_HEIGHT - 28 : gy + RUN_HEIGHT - 46;
+        ctx.save();
+        ctx.globalAlpha = 0.48;
+        ctx.fillStyle = p.color;
+        if (p.ducking) {
+            ctx.fillRect(gx - 14, y + 10, 14, 4);
+            ctx.fillRect(gx - 8, y + 14, 10, 4);
+            ctx.fillRect(gx - 2, y + 6, 36, 14);
+            ctx.fillRect(gx + 30, y + 2, 22, 12);
+            ctx.fillRect(gx + 42, y + 10, 10, 3);
+            ctx.fillRect(gx + 8, y + 20, 6, 8);
+            ctx.fillRect(gx + 24, y + 20, 6, 8);
+        } else {
+            ctx.fillRect(gx + 28, y + 0, 28, 12);
+            ctx.fillRect(gx + 26, y + 15, 18, 4);
+            ctx.fillRect(gx + 10, y + 10, 28, 22);
+            ctx.fillRect(gx - 2, y + 14, 12, 10);
+            ctx.fillRect(gx - 10, y + 18, 8, 8);
+            ctx.fillRect(gx - 16, y + 22, 6, 5);
+            ctx.fillRect(gx + 38, y + 18, 8, 5);
+            const legStep = Math.floor((p.legFrame || 0) / 4) % 2 === 0;
+            ctx.fillRect(gx + 12, y + 32, 7, legStep ? 10 : 5);
+            ctx.fillRect(gx + 24, y + 32, 7, legStep ? 5 : 10);
+        }
+        ctx.globalAlpha = 0.9;
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = p.color;
+        ctx.fillText(String(p.name || 'Rival').slice(0, 10), DINO_X + 8, gy - 8);
+        ctx.restore();
+    });
 }
 
 // ----- RENDER -----
@@ -877,6 +982,7 @@ function render() {
     drawGround(palette);
     drawObstacles(palette);
     drawDust(palette);
+    drawMpGhostDinos();
     dino.draw(palette);
     drawUI(palette);
 
@@ -986,6 +1092,7 @@ canvas.addEventListener('mouseup', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
+    if (mpIsActive()) return;
     if (document.hidden && gameState === STATE_PLAYING && !paused) {
         setPaused(true);
     }
@@ -1296,3 +1403,173 @@ if (window.CG) {
 resizeCanvas();
 updateHUD();
 requestAnimationFrame(gameLoop);
+
+// ----- MULTIPLAYER ADAPTER (2-4P Same-Seed Ghost Race + Co-op Combined Distance) -----
+function mpDinoTeamTotal() {
+    return Object.values(mpDino.players).reduce((sum, p) => sum + (p.score || 0), 0);
+}
+
+function mpDinoRefreshHud() {
+    if (!mpIsActive()) return;
+    const list = Object.values(mpDino.players).sort((a, b) => (b.score - a.score) || (a.index - b.index));
+    const rows = list.map((p) => ({
+        id: p.id,
+        name: p.name,
+        value: `${p.score}${p.alive ? '' : ' ✕'}`,
+        active: p.id === mpDino.localId && p.alive,
+        dead: !p.alive
+    }));
+    const me = mpDino.players[mpDino.localId];
+    const status = mpDino.mode === 'coop'
+        ? `Team ${mpDinoTeamTotal()} / ${mpDino.coopTarget}`
+        : (me && !me.alive ? 'Crashed — watching rivals…' : 'Same-Seed Ghost Race');
+    if (typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(rows, status);
+    } else if (typeof CGMP.setHud === 'function') {
+        const peer = list.find(p => p.id !== mpDino.localId);
+        CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: `${score}${me && !me.alive ? ' ✕' : ''}`,
+            peerLabel: peer ? peer.name : 'Rival',
+            peerValue: peer ? `${peer.score}${peer.alive ? '' : ' ✕'}` : '0',
+            status
+        });
+    }
+}
+
+function mpDinoShowCoopResult(won, total) {
+    const list = Object.values(mpDino.players).sort((a, b) => b.score - a.score);
+    CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Co-op Distance Cleared!' : 'All Dinos Down!',
+        subtitle: `Team reached ${total} / ${mpDino.coopTarget} combined points`,
+        stats: list.map(p => ({ label: p.name, value: `${p.score} pts` }))
+    });
+}
+
+function mpDinoCheckEnd() {
+    if (mpDino.ended) return;
+    const all = Object.values(mpDino.players);
+    if (!all.length) return;
+    const anyAlive = all.some(p => p.alive);
+    if (anyAlive) return;
+    mpDino.ended = true;
+    if (mpDino.mode === 'coop') {
+        const total = mpDinoTeamTotal();
+        mpDinoShowCoopResult(total >= mpDino.coopTarget, total);
+        return;
+    }
+    const sorted = all.slice().sort((a, b) => (b.score - a.score) || (b.distance - a.distance));
+    const topScore = sorted[0].score;
+    const winners = sorted.filter(p => p.score === topScore);
+    const localWon = winners.some(p => p.id === mpDino.localId);
+    const outcome = localWon ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+    CGMP.showResult({
+        outcome,
+        title: outcome === 'win' ? 'Fastest Dino Alive!' : (outcome === 'draw' ? 'Photo Finish Tie!' : `${sorted[0].name} Won the Race!`),
+        subtitle: 'Identical seeded obstacles & speed curve',
+        stats: sorted.map((p, idx) => ({ label: `#${idx + 1} ${p.name}`, value: `${p.score} pts` }))
+    });
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'dino',
+        name: 'Dino Run',
+        href: 'games/dino.html',
+        maxPlayers: 4,
+        modes: [
+            { id: '1v1', label: '2–4P Ghost Race', desc: 'Identical seeded cacti & birds with live opponent ghosts' },
+            { id: 'coop', label: '2–4P Co-op Relay', desc: 'Combine everyone’s score to clear the team distance goal' }
+        ],
+        options: [
+            {
+                id: 'goal',
+                label: 'Co-op Target',
+                choices: [
+                    { value: '450', label: 'Short (450/p)' },
+                    { value: '750', label: 'Standard (750/p)' },
+                    { value: '1200', label: 'Marathon (1200/p)' }
+                ],
+                default: '750'
+            }
+        ],
+        onStart(ctx) {
+            mpDino.mode = ctx.mode || '1v1';
+            mpDino.rng = ctx.rng || CGMP.createRng(ctx.seed);
+            mpDino.localId = ctx.localId || (ctx.localPlayer && ctx.localPlayer.id) || (ctx.isHost ? 'host' : 'guest');
+            const roster = Array.isArray(ctx.players) && ctx.players.length
+                ? ctx.players
+                : [
+                    { id: mpDino.localId, name: (ctx.localPlayer && ctx.localPlayer.name) || 'You', index: ctx.playerIndex || 0 },
+                    ...(ctx.peerPlayer ? [{ id: ctx.peerPlayer.id || 'peer', name: ctx.peerPlayer.name || 'Rival', index: ctx.isHost ? 1 : 0 }] : [])
+                ];
+            mpDino.playerCount = roster.length;
+            mpDino.players = {};
+            roster.forEach((p, idx) => {
+                mpDino.players[p.id] = {
+                    id: p.id,
+                    name: p.name || `P${idx + 1}`,
+                    index: typeof p.index === 'number' ? p.index : idx,
+                    score: 0,
+                    distance: 0,
+                    yOff: 0,
+                    ducking: false,
+                    legFrame: 0,
+                    alive: true,
+                    color: MP_GHOST_COLORS[idx % MP_GHOST_COLORS.length]
+                };
+            });
+            const perPlayer = parseInt(ctx.options && ctx.options.goal, 10) || 750;
+            mpDino.coopTarget = perPlayer * mpDino.playerCount;
+            mpDino.ended = false;
+            setPaused(false);
+            resetGame();
+            gameState = STATE_PLAYING;
+            mpDinoRefreshHud();
+        },
+        onMessage(type, payload, ctx, fromPeerId) {
+            const senderId = fromPeerId || (ctx.peerPlayer && ctx.peerPlayer.id) || 'peer';
+            if (type === 'ghost' && payload) {
+                const p = mpDino.players[senderId];
+                if (p) {
+                    p.yOff = payload.yOff || 0;
+                    p.ducking = Boolean(payload.ducking);
+                    p.legFrame = payload.legFrame || 0;
+                    p.score = payload.score || 0;
+                    p.distance = payload.distance || 0;
+                    p.alive = payload.alive !== false;
+                }
+                mpDinoRefreshHud();
+            } else if (type === 'dead' && payload) {
+                const p = mpDino.players[senderId];
+                if (p) {
+                    p.score = payload.score != null ? payload.score : p.score;
+                    p.distance = payload.distance != null ? payload.distance : p.distance;
+                    p.alive = false;
+                }
+                mpDinoRefreshHud();
+                mpDinoCheckEnd();
+            } else if (type === 'coop_win' && !mpDino.ended) {
+                mpDino.ended = true;
+                gameState = STATE_GAMEOVER;
+                mpDinoShowCoopResult(true, (payload && payload.total) || mpDinoTeamTotal());
+            }
+        },
+        onPeerLeave(ctx) {
+            const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
+            Object.keys(mpDino.players).forEach((id) => {
+                if (id !== mpDino.localId && activeIds.size && !activeIds.has(id)) {
+                    mpDino.players[id].alive = false;
+                }
+            });
+            mpDinoRefreshHud();
+            mpDinoCheckEnd();
+        },
+        onExit() {
+            mpDino.ended = false;
+            setPaused(false);
+            resetGame();
+        }
+    });
+}

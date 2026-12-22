@@ -243,6 +243,15 @@ let shakeMag = 0;
 let confetti = [];
 let floatPopups = [];
 
+// ----- Multiplayer State (declared before boot calls) -----
+const mpDarts = {
+    mode: '1v1',
+    players: [],    // [{ id, name, index, rem, clock }]
+    turnIdx: 0,
+    sharedDartsBudget: 24,
+    visitStart: 501
+};
+
 const session = {
     totalDarts: 0,
     totalPoints: 0,
@@ -879,43 +888,68 @@ if (window.CG) {
 resetGame(true);
 requestAnimationFrame(frame);
 
-// ----- Multiplayer Adapter (1v1 + Co-op) -----
-const mpDarts = {
-    mode: '1v1',
-    turn: 'host',       // 'host' | 'guest'
-    hostRem: 501,
-    guestRem: 501,
-    hostClock: 1,
-    guestClock: 1,
-    sharedDartsBudget: 24,
-    visitStart: 501
-};
+// ----- Multiplayer Adapter (2-4P Alternating 3-Dart Visits + Co-op Checkout) -----
+function mpDartsActivePlayer() {
+    if (!mpDarts.players.length) return null;
+    return mpDarts.players[mpDarts.turnIdx % mpDarts.players.length];
+}
 
 function mpDartsCanThrow() {
     if (!window.CGMP || !CGMP.isActive()) return true;
-    const myRole = CGMP.isHost() ? 'host' : 'guest';
-    return mpDarts.turn === myRole && (mode === 'aim-h' || mode === 'aim-v');
+    const active = mpDartsActivePlayer();
+    return Boolean(active && active.id === CGMP.getLocalId() && (mode === 'aim-h' || mode === 'aim-v'));
+}
+
+function mpDartsFormatVal(pl) {
+    if (gameVariant === 'clock') return pl.clock === 25 ? 'Bull' : String(pl.clock);
+    return String(pl.rem);
 }
 
 function mpDartsRefreshHud() {
     if (!window.CGMP || !CGMP.isActive()) return;
+    const myId = CGMP.getLocalId();
+    const active = mpDartsActivePlayer();
+    const myTurn = Boolean(active && active.id === myId);
+    const activeName = active ? active.name : 'Peer';
+
+    if (mpDarts.players.length > 2) {
+        if (mpDarts.mode === '1v1') {
+            const me = mpDarts.players.find(p => p.id === myId);
+            if (me) remainingEl.textContent = mpDartsFormatVal(me);
+            const rows = mpDarts.players.map((p, idx) => ({
+                id: p.id,
+                name: p.name,
+                value: mpDartsFormatVal(p),
+                active: idx === mpDarts.turnIdx
+            }));
+            CGMP.setStandings(rows, myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${activeName} throwing…`);
+        } else {
+            const left = Math.max(0, mpDarts.sharedDartsBudget - dartsUsed);
+            remainingEl.textContent = gameVariant === 'clock' ? (clockTarget === 25 ? 'Bull' : String(clockTarget)) : String(remaining);
+            const rows = mpDarts.players.map((p, idx) => ({
+                id: p.id,
+                name: p.name,
+                value: idx === mpDarts.turnIdx ? '🎯' : '·',
+                active: idx === mpDarts.turnIdx
+            }));
+            CGMP.setStandings(rows, `Team ${remainingEl.textContent} · ${left} darts left`);
+        }
+        return;
+    }
+
     const players = CGMP.getPlayers();
-    const myRole = CGMP.isHost() ? 'host' : 'guest';
-    const myTurn = mpDarts.turn === myRole;
+    const me = mpDarts.players.find(p => p.id === myId) || mpDarts.players[0];
+    const rival = mpDarts.players.find(p => p.id !== myId) || mpDarts.players[1];
     if (mpDarts.mode === '1v1') {
-        const myVal = gameVariant === 'clock'
-            ? (myRole === 'host' ? (mpDarts.hostClock === 25 ? 'Bull' : mpDarts.hostClock) : (mpDarts.guestClock === 25 ? 'Bull' : mpDarts.guestClock))
-            : (myRole === 'host' ? mpDarts.hostRem : mpDarts.guestRem);
-        const peerVal = gameVariant === 'clock'
-            ? (myRole === 'host' ? (mpDarts.guestClock === 25 ? 'Bull' : mpDarts.guestClock) : (mpDarts.hostClock === 25 ? 'Bull' : mpDarts.hostClock))
-            : (myRole === 'host' ? mpDarts.guestRem : mpDarts.hostRem);
-        remainingEl.textContent = String(myVal);
+        const myVal = me ? mpDartsFormatVal(me) : String(remaining);
+        const peerVal = rival ? mpDartsFormatVal(rival) : '—';
+        remainingEl.textContent = myVal;
         CGMP.setHud({
             localLabel: players.local.name,
             localValue: myVal,
             peerLabel: players.peer ? players.peer.name : 'Peer',
             peerValue: peerVal,
-            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${players.peer ? players.peer.name : 'Peer'} throwing…`,
+            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${activeName} throwing…`,
             turn: myTurn ? 'local' : 'peer'
         });
     } else {
@@ -926,7 +960,7 @@ function mpDartsRefreshHud() {
             localValue: remainingEl.textContent,
             peerLabel: 'Darts Left',
             peerValue: left,
-            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${players.peer ? players.peer.name : 'Partner'} throwing…`,
+            status: myTurn ? `Your visit (${3 - dartsInVisit} left)` : `${activeName} throwing…`,
             turn: myTurn ? 'local' : 'peer'
         });
     }
@@ -936,10 +970,14 @@ function mpDartsNextVisit() {
     stuckDarts = [];
     dartsInVisit = 0;
     visitThrows = [];
-    mpDarts.turn = mpDarts.turn === 'host' ? 'guest' : 'host';
-    if (mpDarts.mode === '1v1') {
-        mpDarts.visitStart = mpDarts.turn === 'host' ? mpDarts.hostRem : mpDarts.guestRem;
-        remaining = mpDarts.visitStart;
+    if (mpDarts.players.length > 0) {
+        mpDarts.turnIdx = (mpDarts.turnIdx + 1) % mpDarts.players.length;
+    }
+    const active = mpDartsActivePlayer();
+    if (mpDarts.mode === '1v1' && active) {
+        mpDarts.visitStart = active.rem;
+        remaining = active.rem;
+        clockTarget = active.clock;
     } else {
         mpDarts.visitStart = remaining;
     }
@@ -948,8 +986,8 @@ function mpDartsNextVisit() {
         renderPips();
         renderVisitLog();
         updateCheckoutUI();
-        const myRole = CGMP.isHost() ? 'host' : 'guest';
-        if (mpDarts.turn === myRole) {
+        const cur = mpDartsActivePlayer();
+        if (cur && cur.id === CGMP.getLocalId()) {
             aimPos = -1;
             aimDir = 1;
             mode = 'aim-h';
@@ -978,55 +1016,51 @@ function mpHandleDartLand() {
     else if (hit.label === 'BULL' || hit.mult === 3) { playSfx('combo', { step: 3 }); spawnConfetti(tx, ty, 14); addPopup(tx, ty - 12, hit.label, theme.accent); }
     else { playSfx('hit'); addPopup(tx, ty - 10, hit.label, theme.ink); }
 
-    const players = CGMP.getPlayers();
-    const myRole = CGMP.isHost() ? 'host' : 'guest';
-    const shooterIsLocal = mpDarts.turn === myRole;
+    const active = mpDartsActivePlayer();
+    const myId = CGMP.getLocalId();
+    const shooterIsLocal = Boolean(active && active.id === myId);
 
-    if (mpDarts.mode === '1v1') {
+    if (mpDarts.mode === '1v1' && active) {
         if (gameVariant === 'clock') {
-            let curT = mpDarts.turn === 'host' ? mpDarts.hostClock : mpDarts.guestClock;
+            let curT = active.clock;
             const targetHit = curT <= 20 ? (hit.seg === curT) : (hit.seg === 25);
             if (targetHit) {
                 playSfx('score');
                 if (curT === 25) {
                     mode = 'over';
+                    spawnConfetti(CX, CY, 44);
                     CGMP.showResult({
                         outcome: shooterIsLocal ? 'win' : 'loss',
-                        title: shooterIsLocal ? 'Game Shot! You Win!' : `${players.peer ? players.peer.name : 'Opponent'} Wins!`,
-                        subtitle: 'Around the Clock 1v1',
-                        stats: [{ label: 'Total Darts', value: dartsUsed }]
+                        title: shooterIsLocal ? 'Game Shot! You Win!' : `${active.name} Wins!`,
+                        subtitle: `Around the Clock (${mpDarts.players.length}P)`,
+                        stats: [{ label: 'Total Darts', value: dartsUsed }, ...mpDarts.players.map(p => ({ label: p.name, value: mpDartsFormatVal(p) }))]
                     });
                     return;
                 }
-                curT = curT < 20 ? curT + 1 : 25;
-                if (mpDarts.turn === 'host') mpDarts.hostClock = curT;
-                else mpDarts.guestClock = curT;
+                active.clock = curT < 20 ? curT + 1 : 25;
+                clockTarget = active.clock;
             }
         } else {
-            const curRem = mpDarts.turn === 'host' ? mpDarts.hostRem : mpDarts.guestRem;
-            const nextRem = curRem - hit.points;
+            const nextRem = active.rem - hit.points;
             if (nextRem < 0 || nextRem === 1) {
-                if (mpDarts.turn === 'host') mpDarts.hostRem = mpDarts.visitStart;
-                else mpDarts.guestRem = mpDarts.visitStart;
+                active.rem = mpDarts.visitStart;
+                remaining = active.rem;
                 playSfx('fail');
                 renderVisitLog('BUST!');
                 mpDartsRefreshHud();
                 mpDartsNextVisit();
                 return;
             }
-            if (mpDarts.turn === 'host') mpDarts.hostRem = nextRem;
-            else mpDarts.guestRem = nextRem;
+            active.rem = nextRem;
+            remaining = nextRem;
             if (nextRem === 0) {
                 mode = 'over';
                 spawnConfetti(CX, CY, 44);
                 CGMP.showResult({
                     outcome: shooterIsLocal ? 'win' : 'loss',
-                    title: shooterIsLocal ? 'Game Shot! You Win!' : `${players.peer ? players.peer.name : 'Opponent'} Wins!`,
-                    subtitle: `${gameVariant} 1v1 Match`,
-                    stats: [
-                        { label: players.local.name, value: myRole === 'host' ? mpDarts.hostRem : mpDarts.guestRem },
-                        { label: players.peer ? players.peer.name : 'Opponent', value: myRole === 'host' ? mpDarts.guestRem : mpDarts.hostRem }
-                    ]
+                    title: shooterIsLocal ? 'Game Shot! You Win!' : `${active.name} Wins!`,
+                    subtitle: `${gameVariant} Match (${mpDarts.players.length}P)`,
+                    stats: mpDarts.players.map(p => ({ label: p.name, value: p.rem }))
                 });
                 return;
             }
@@ -1097,7 +1131,8 @@ function mpHandleDartLand() {
     } else {
         setTimeout(() => {
             if (!CGMP.isActive() || mode === 'over') return;
-            if (mpDarts.turn === myRole) {
+            const cur = mpDartsActivePlayer();
+            if (cur && cur.id === CGMP.getLocalId()) {
                 aimPos = -1;
                 aimDir = 1;
                 mode = 'aim-h';
@@ -1113,9 +1148,10 @@ if (window.CGMP) {
         id: 'darts',
         name: 'Neon Darts',
         href: 'games/darts.html',
+        maxPlayers: 4,
         modes: [
-            { id: '1v1', label: '1v1 Darts', desc: 'Alternating 3-dart visits — first to finish wins' },
-            { id: 'coop', label: '1v1 Co-op Checkout', desc: 'Share one score & beat the team dart budget together' }
+            { id: '1v1', label: '2–4P Darts', desc: 'Alternating 3-dart visits — first player to finish wins' },
+            { id: 'coop', label: '2–4P Co-op Checkout', desc: 'Share one score & beat the team dart budget together' }
         ],
         options: [
             { id: 'variant', label: 'Format', choices: [
@@ -1127,12 +1163,15 @@ if (window.CGMP) {
         onStart(ctx) {
             gameVariant = ctx.options.variant || '301';
             mpDarts.mode = ctx.mode;
-            mpDarts.turn = 'host';
+            mpDarts.turnIdx = 0;
             const startVal = gameVariant === '501' ? 501 : 301;
-            mpDarts.hostRem = startVal;
-            mpDarts.guestRem = startVal;
-            mpDarts.hostClock = 1;
-            mpDarts.guestClock = 1;
+            mpDarts.players = ctx.players.map(pl => ({
+                id: pl.id,
+                name: pl.name,
+                index: pl.index,
+                rem: startVal,
+                clock: 1
+            }));
             mpDarts.visitStart = startVal;
             mpDarts.sharedDartsBudget = gameVariant === '501' ? 24 : (gameVariant === 'clock' ? 30 : 15);
             resetGame(false);
@@ -1149,7 +1188,37 @@ if (window.CGMP) {
                 mode = 'fly';
             }
         },
+        onPeerLeave(ctx, leftId) {
+            if (!leftId || mode === 'over') return;
+            const leftIdx = mpDarts.players.findIndex(p => p.id === leftId);
+            if (leftIdx === -1) return;
+            const wasTheirTurn = leftIdx === mpDarts.turnIdx;
+            mpDarts.players.splice(leftIdx, 1);
+            if (!mpDarts.players.length) return;
+            if (leftIdx < mpDarts.turnIdx) mpDarts.turnIdx--;
+            mpDarts.turnIdx = mpDarts.turnIdx % mpDarts.players.length;
+            if (wasTheirTurn) {
+                stuckDarts = [];
+                dartsInVisit = 0;
+                visitThrows = [];
+                const cur = mpDartsActivePlayer();
+                if (mpDarts.mode === '1v1' && cur) {
+                    mpDarts.visitStart = cur.rem;
+                    remaining = cur.rem;
+                    clockTarget = cur.clock;
+                }
+                if (cur && cur.id === CGMP.getLocalId()) {
+                    aimPos = -1;
+                    aimDir = 1;
+                    mode = 'aim-h';
+                } else {
+                    mode = 'wait';
+                }
+            }
+            mpDartsRefreshHud();
+        },
         onExit() {
+            mpDarts.players = [];
             resetGame(true);
         }
     });

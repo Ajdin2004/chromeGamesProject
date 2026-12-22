@@ -29,6 +29,185 @@
     const EMPTY = ' ';
     const DOOR = '-';
 
+    // ----- MULTIPLAYER STATE (declared at top to avoid TDZ) -----
+    const mp = {
+        active: false,
+        mode: '1v1',
+        isHost: false,
+        localId: 'local',
+        playerCount: 1,
+        coopTarget: 7000,
+        rng: null,
+        ended: false,
+        lastSyncAt: 0,
+        players: {}
+    };
+
+    function mpGetRoster(mpCtx) {
+        if (mpCtx && Array.isArray(mpCtx.players) && mpCtx.players.length) return mpCtx.players;
+        const list = [];
+        const localId = (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+        if (mpCtx && mpCtx.localPlayer) list.push({ id: localId, name: mpCtx.localPlayer.name || 'You', isHost: !!mpCtx.isHost });
+        if (mpCtx && mpCtx.peerPlayer) list.push({ id: mpCtx.isHost ? 'guest-1' : 'host', name: mpCtx.peerPlayer.name || 'Rival', isHost: !mpCtx.isHost });
+        return list;
+    }
+
+    function mpGetLocalId(mpCtx) {
+        return (mpCtx && mpCtx.localId) || (mpCtx && mpCtx.isHost ? 'host' : 'guest-1');
+    }
+
+    function mpSetStandings(rows, statusText) {
+        if (!window.CGMP || !CGMP.isActive()) return;
+        if (typeof CGMP.setStandings === 'function') {
+            CGMP.setStandings(rows, statusText);
+        } else if (typeof CGMP.setHud === 'function') {
+            const me = rows.find((r) => r.id === mp.localId) || rows[0];
+            const peer = rows.find((r) => r.id !== mp.localId) || rows[1];
+            CGMP.setHud({
+                localLabel: me ? me.name : 'You',
+                localValue: me ? me.value : '',
+                peerLabel: peer ? peer.name : 'Peer',
+                peerValue: peer ? peer.value : '',
+                status: statusText || ''
+            });
+        }
+    }
+
+    function mpRefreshHud() {
+        if (!mp.active) return;
+        const list = Object.values(mp.players).sort((a, b) => b.score - a.score);
+        const rows = list.map((p) => ({
+            id: p.id,
+            name: p.id === mp.localId ? `${p.name} (You)` : p.name,
+            value: `${p.score.toLocaleString()} · L${p.level} · ${p.alive ? '❤️'.repeat(Math.max(0, Math.min(3, p.lives))) : (p.left ? 'Left' : '💀')}`,
+            active: p.id === mp.localId && p.alive,
+            dead: !p.alive
+        }));
+        let statusText = '';
+        if (mp.mode === 'coop') {
+            const teamScore = list.reduce((sum, p) => sum + (p.score || 0), 0);
+            statusText = `Team ${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}`;
+        } else {
+            const aliveCount = list.filter((p) => p.alive).length;
+            const me = mp.players[mp.localId];
+            statusText = (me && !me.alive && aliveCount > 0)
+                ? `Run finished · ${aliveCount} still playing`
+                : `${aliveCount}/${list.length} alive`;
+        }
+        mpSetStandings(rows, statusText);
+    }
+
+    function mpCheckEnd() {
+        if (!mp.active || mp.ended) return;
+        const list = Object.values(mp.players);
+        if (!list.length) return;
+        const activeList = list.filter((p) => !p.left);
+
+        if (mp.mode === 'coop') {
+            const teamScore = list.reduce((sum, p) => sum + (p.score || 0), 0);
+            const allDead = activeList.every((p) => !p.alive);
+            if (teamScore >= mp.coopTarget) {
+                mp.ended = true;
+                const stats = [
+                    { label: 'Team Score', value: `${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}` },
+                    ...list.sort((a, b) => b.score - a.score).map((p) => ({
+                        label: p.name,
+                        value: `${p.score.toLocaleString()} pts (Lv ${p.level})`
+                    }))
+                ];
+                CGMP.showResult({
+                    outcome: 'coop-win',
+                    title: 'Team Target Reached!',
+                    subtitle: `Your squad racked up ${teamScore.toLocaleString()} combined points!`,
+                    stats
+                });
+            } else if (allDead) {
+                mp.ended = true;
+                const stats = [
+                    { label: 'Team Score', value: `${teamScore.toLocaleString()} / ${mp.coopTarget.toLocaleString()}` },
+                    ...list.sort((a, b) => b.score - a.score).map((p) => ({
+                        label: p.name,
+                        value: `${p.score.toLocaleString()} pts (Lv ${p.level})`
+                    }))
+                ];
+                CGMP.showResult({
+                    outcome: 'coop-loss',
+                    title: 'All Lives Lost',
+                    subtitle: `Short by ${(mp.coopTarget - teamScore).toLocaleString()} points.`,
+                    stats
+                });
+            }
+            return;
+        }
+
+        // 1v1 / 2-4P Dot Race
+        const othersActive = activeList.filter((p) => p.id !== mp.localId);
+        const allDead = activeList.every((p) => !p.alive);
+        if (othersActive.length === 0) {
+            mp.ended = true;
+            CGMP.showResult({
+                outcome: 'win',
+                title: 'Rivals Left',
+                subtitle: 'You are the last player in the maze!',
+                stats: list.sort((a, b) => b.score - a.score).map((p) => ({
+                    label: p.name,
+                    value: `${p.score.toLocaleString()} pts`
+                }))
+            });
+            return;
+        }
+        if (allDead) {
+            mp.ended = true;
+            const sorted = [...list].sort((a, b) => b.score - a.score);
+            const topScore = sorted[0].score;
+            const leaders = sorted.filter((p) => p.score === topScore);
+            const me = mp.players[mp.localId];
+            const myScore = me ? me.score : score;
+            let outcome = 'loss';
+            let title = `${sorted[0].name} Wins!`;
+            if (myScore === topScore && leaders.length === 1) {
+                outcome = 'win';
+                title = 'Maze Champion!';
+            } else if (myScore === topScore && leaders.length > 1) {
+                outcome = 'draw';
+                title = 'Tie Game!';
+            }
+            CGMP.showResult({
+                outcome,
+                title,
+                subtitle: outcome === 'win'
+                    ? `You topped the board with ${myScore.toLocaleString()} points!`
+                    : outcome === 'draw'
+                        ? `Tied for first at ${topScore.toLocaleString()} points.`
+                        : `Finished with ${myScore.toLocaleString()} vs ${topScore.toLocaleString()} pts.`,
+                stats: sorted.map((p, idx) => ({
+                    label: `#${idx + 1} ${p.name}`,
+                    value: `${p.score.toLocaleString()} pts · Lv ${p.level}`
+                }))
+            });
+        }
+    }
+
+    function mpBroadcastState(force) {
+        if (!mp.active || !window.CGMP || !CGMP.isActive()) return;
+        const now = performance.now();
+        if (!force && now - mp.lastSyncAt < 180) return;
+        mp.lastSyncAt = now;
+        const alive = gameState !== STATE_GAMEOVER;
+        const dots = Math.max(0, totalDots - dotsRemaining);
+        const me = mp.players[mp.localId];
+        if (me) {
+            me.score = score;
+            me.dots = dots;
+            me.lives = lives;
+            me.level = level;
+            me.alive = alive;
+        }
+        CGMP.send('state', { score, dots, lives, level, alive });
+        mpRefreshHud();
+        mpCheckEnd();
+    }
+
     let dprScale = 1;
     function resizeCanvas() {
         const rect = wrapper.getBoundingClientRect();
@@ -272,11 +451,12 @@
 
     function addScore(pts) {
         score += pts;
-        if (score > highScore) {
+        if (!mp.active && score > highScore) {
             highScore = score;
             safeSetStorage('pacman_highscore', String(highScore));
         }
         updateHUD();
+        if (mp.active) mpBroadcastState(true);
     }
 
     let pauseBtnEl = null;
@@ -289,6 +469,7 @@
     }
 
     function setPaused(next) {
+        if (mp.active) return;
         if (gameState !== STATE_PLAYING && gameState !== STATE_READY) return;
         paused = Boolean(next);
         syncPauseUI();
@@ -297,6 +478,7 @@
 
     function togglePause() {
         if (helpOpen) { setHelpOpen(false); return; }
+        if (mp.active) return;
         if (gameState === STATE_PLAYING || gameState === STATE_READY) {
             setPaused(!paused);
         }
@@ -306,7 +488,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && (gameState === STATE_PLAYING || gameState === STATE_READY) && !paused) {
+        if (!mp.active && helpOpen && (gameState === STATE_PLAYING || gameState === STATE_READY) && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -338,6 +520,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (mp.active) return;
         paused = false;
         syncPauseUI();
         resetGame();
@@ -579,7 +762,8 @@
             } else if (ghost.mode === 'frightened') {
                 const valid = getValidDirs(ghost.x, ghost.y, ghost.dir, true, false, false);
                 if (valid.length > 0) {
-                    ghost.dir = valid[Math.floor(Math.random() * valid.length)];
+                    const r = (mp.active && mp.rng) ? mp.rng() : Math.random();
+                    ghost.dir = valid[Math.floor(r * valid.length)];
                 }
             } else {
                 target = ghost.mode === 'chase' ? getChaseTarget(ghost) : ghost.scatterTarget;
@@ -767,6 +951,7 @@
         lives--;
         bonusFruit = null;
         updateHUD();
+        if (mp.active) mpBroadcastState(true);
     }
 
     function updateStep() {
@@ -829,11 +1014,13 @@
             }
 
             ghosts.forEach((g) => updateGhost(g));
+            if (mp.active) mpBroadcastState(false);
         } else if (gameState === STATE_DYING) {
             deathTimer++;
             if (deathTimer > 60) {
                 if (lives <= 0) {
                     gameState = STATE_GAMEOVER;
+                    if (mp.active) mpBroadcastState(true);
                 } else {
                     resetPositions();
                 }
@@ -844,6 +1031,7 @@
                 level++;
                 speedMultiplier = Math.min(1.45, 1.0 + (level - 1) * 0.05);
                 resetLevel();
+                if (mp.active) mpBroadcastState(true);
             }
         }
     }
@@ -1063,13 +1251,13 @@
 
             ctx.fillStyle = pal.danger;
             ctx.font = '700 40px "Inknut Antiqua", Georgia, serif';
-            ctx.fillText('GAME OVER', LOGICAL_W / 2, 325);
+            ctx.fillText(mp.active ? 'RUN COMPLETE' : 'GAME OVER', LOGICAL_W / 2, 325);
             ctx.fillStyle = pal.textMain;
             ctx.font = '700 24px "JetBrains Mono", monospace';
-            ctx.fillText(`Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, 385);
+            ctx.fillText(mp.active ? `Final Score: ${score}` : `Score: ${score}   Best: ${highScore}`, LOGICAL_W / 2, 385);
             ctx.fillStyle = theme.accent;
             ctx.font = '700 18px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Restart', LOGICAL_W / 2, 455);
+            ctx.fillText(mp.active ? 'Waiting for other players…' : 'Press Space or Tap to Restart', LOGICAL_W / 2, 455);
         } else if (gameState === STATE_LEVELCLEAR) {
             ctx.fillStyle = pal.overlayScrim;
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
@@ -1087,6 +1275,7 @@
     // ----- INPUTS -----
     function setDir(dx, dy) {
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+            if (mp.active) return;
             resetGame();
         }
         if (paused || helpOpen) return;
@@ -1098,17 +1287,18 @@
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
             if (pop && pop.classList.contains('open')) return;
-            if (gameState === STATE_PLAYING || gameState === STATE_READY) { togglePause(); e.preventDefault(); }
+            if (!mp.active && (gameState === STATE_PLAYING || gameState === STATE_READY)) { togglePause(); e.preventDefault(); }
             return;
         }
         if (e.key === 'p' || e.key === 'P') {
-            if ((gameState === STATE_PLAYING || gameState === STATE_READY) && !helpOpen) { togglePause(); e.preventDefault(); }
+            if (!mp.active && (gameState === STATE_PLAYING || gameState === STATE_READY) && !helpOpen) { togglePause(); e.preventDefault(); }
             return;
         }
         if (helpOpen) return;
 
         const key = e.key;
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+            if (mp.active) return;
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D', ' '].includes(key) || e.code === 'Space') {
                 e.preventDefault();
                 resetGame();
@@ -1129,6 +1319,7 @@
         const t = e.touches[0];
         touchStart = { x: t.clientX, y: t.clientY };
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+            if (mp.active) return;
             resetGame();
             touchStart = null;
         }
@@ -1152,6 +1343,7 @@
     canvas.addEventListener('touchend', () => { touchStart = null; });
     canvas.addEventListener('mousedown', () => {
         if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
+            if (mp.active) return;
             resetGame();
         }
     });
@@ -1168,6 +1360,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         if (document.hidden && (gameState === STATE_PLAYING || gameState === STATE_READY) && !paused) {
             setPaused(true);
         }
@@ -1206,6 +1399,122 @@
         }
         draw(timestamp);
         requestAnimationFrame(loop);
+    }
+
+    // ----- CGMP MULTIPLAYER REGISTRATION -----
+    if (window.CGMP && typeof CGMP.register === 'function') {
+        CGMP.register({
+            id: 'pacman',
+            name: 'Pac-Man',
+            href: 'games/pacman.html',
+            maxPlayers: 4,
+            modes: [
+                {
+                    id: '1v1',
+                    label: 'Dot Race (2–4P)',
+                    desc: 'Same-seed maze & frightened ghosts. Highest score when everyone finishes wins!'
+                },
+                {
+                    id: 'coop',
+                    label: 'Co-op Score Run (2–4P)',
+                    desc: 'Team up to hit the combined score target before all players lose their lives!'
+                }
+            ],
+            options: [
+                {
+                    id: 'coopTarget',
+                    label: 'Co-op Target (per player)',
+                    default: '3500',
+                    choices: [
+                        { value: '2500', label: '2,500' },
+                        { value: '3500', label: '3,500' },
+                        { value: '5000', label: '5,000' }
+                    ]
+                }
+            ],
+            onStart(mpCtx) {
+                const roster = mpGetRoster(mpCtx);
+                mp.active = true;
+                mp.mode = (mpCtx && mpCtx.mode) || '1v1';
+                mp.isHost = Boolean(mpCtx && mpCtx.isHost);
+                mp.localId = mpGetLocalId(mpCtx);
+                mp.playerCount = Math.max(2, (mpCtx && mpCtx.playerCount) || roster.length);
+                const perPlayer = parseInt(mpCtx && mpCtx.options && mpCtx.options.coopTarget, 10) || 3500;
+                mp.coopTarget = perPlayer * mp.playerCount;
+                mp.rng = (mpCtx && typeof mpCtx.rng === 'function') ? mpCtx.rng : CGMP.createRng((mpCtx && mpCtx.seed) || 'pacman');
+                mp.ended = false;
+                mp.lastSyncAt = 0;
+                mp.players = {};
+                roster.forEach((p) => {
+                    mp.players[p.id] = {
+                        id: p.id,
+                        name: p.name || 'Player',
+                        score: 0,
+                        dots: 0,
+                        lives: 3,
+                        level: 1,
+                        alive: true,
+                        left: false
+                    };
+                });
+                helpOpen = false;
+                helpOverlay.classList.remove('active');
+                resetGame();
+                mpBroadcastState(true);
+            },
+            onMessage(type, payload, mpCtx, fromPeerId) {
+                if (!mp.active || type !== 'state' || !payload) return;
+                const senderId = fromPeerId || (mpCtx && mpCtx.isHost ? 'guest-1' : 'host');
+                if (!mp.players[senderId]) {
+                    const roster = mpGetRoster(mpCtx);
+                    const found = roster.find((p) => p.id === senderId);
+                    mp.players[senderId] = {
+                        id: senderId,
+                        name: (found && found.name) || 'Player',
+                        score: 0,
+                        dots: 0,
+                        lives: 3,
+                        level: 1,
+                        alive: true,
+                        left: false
+                    };
+                }
+                const target = mp.players[senderId];
+                if (typeof payload.score === 'number') target.score = payload.score;
+                if (typeof payload.dots === 'number') target.dots = payload.dots;
+                if (typeof payload.lives === 'number') target.lives = payload.lives;
+                if (typeof payload.level === 'number') target.level = payload.level;
+                if (typeof payload.alive === 'boolean') target.alive = payload.alive;
+                mpRefreshHud();
+                mpCheckEnd();
+            },
+            onPeerLeave(mpCtx) {
+                if (!mp.active) return;
+                const remainingIds = new Set(mpGetRoster(mpCtx).map((p) => p.id));
+                remainingIds.add(mp.localId);
+                Object.values(mp.players).forEach((p) => {
+                    if (!remainingIds.has(p.id)) {
+                        p.alive = false;
+                        p.left = true;
+                    }
+                });
+                mpRefreshHud();
+                mpCheckEnd();
+            },
+            onExit() {
+                mp.active = false;
+                mp.ended = false;
+                mp.rng = null;
+                mp.players = {};
+                paused = false;
+                syncPauseUI();
+                buildGrid();
+                pac = createPac();
+                createGhosts();
+                gameState = STATE_START;
+                updateHUD();
+            }
+        });
     }
 
     window.addEventListener('resize', resizeCanvas);

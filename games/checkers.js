@@ -47,6 +47,7 @@ let multiJumpFrom = null;
 let multiJumpCount = 0;
 let boardFlipped = false;
 let aiTimeoutId = null;
+const mpCheckers = { mode: '1v1', localSide: 'b', coopTurn: 0 };
 
 // --- DOM References ---
 const boardEl = document.getElementById('board');
@@ -212,8 +213,9 @@ function restoreSnapshot(snap) {
 }
 
 function updateActionButtons() {
-    btnUndo.disabled = undoStack.length === 0 || isAnimating;
-    btnHint.disabled = gameOver || isAnimating || (gameMode === 'ai' && turn === 'r');
+    const mpOn = window.CGMP && CGMP.isActive();
+    btnUndo.disabled = mpOn || undoStack.length === 0 || isAnimating;
+    btnHint.disabled = mpOn || gameOver || isAnimating || (gameMode === 'ai' && turn === 'r');
 }
 
 // --- Board Rendering ---
@@ -285,6 +287,7 @@ function renderBoard() {
                 }
                 pSpan.className = `piece ${isRed ? 'red-piece' : 'blue-piece'}${isKingPiece ? ' king' : ''}`;
                 pSpan.textContent = PIECE_SYMBOLS[piece];
+                pSpan.style.transition = '';
                 pSpan.style.transform = '';
                 pSpan.style.zIndex = '1';
             } else if (pSpan) {
@@ -318,7 +321,9 @@ function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = nu
 
     pieceEl.style.zIndex = '100';
     pieceEl.style.transition = 'transform 0.18s ease-in-out';
-    pieceEl.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+    pieceEl.style.transform = boardFlipped
+        ? `translate(${-deltaX}px, ${-deltaY}px) rotate(180deg)`
+        : `translate(${deltaX}px, ${deltaY}px)`;
 
     setTimeout(() => {
         makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
@@ -1130,8 +1135,6 @@ updateScoreboard();
 initBoard();
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---
-const mpCheckers = { mode: '1v1', localSide: 'b', coopTurn: 0 };
-
 function mpCanCheckersAct() {
     if (!window.CGMP || !CGMP.isActive()) return true;
     if (mpCheckers.mode === '1v1') return turn === mpCheckers.localSide;
@@ -1223,7 +1226,7 @@ if (window.CGMP) {
         },
         onExit() {
             boardFlipped = false;
-            boardEl.classList.remove('flipped', false);
+            boardEl.classList.remove('flipped');
             gameMode = 'ai';
             initBoard();
         }

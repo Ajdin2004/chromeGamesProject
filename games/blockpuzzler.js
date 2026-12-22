@@ -1,6 +1,28 @@
 (function () {
     'use strict';
 
+    // --- Multiplayer State (declared at top to avoid TDZ during boot) ---
+    const mp = {
+        active: false,
+        mode: '1v1',
+        isHost: false,
+        localId: 'local',
+        playerIndex: 0,
+        playerCount: 2,
+        players: [], // [{ id, name, score, lines, alive }]
+        rng: null,
+        garbageRng: null,
+        pendingGarbage: 0,
+        intenseGarbage: false,
+        coopGoalLines: 40,
+        matchOver: false,
+        lastSyncAt: 0
+    };
+
+    function isMpActive() {
+        return Boolean(mp.active || (window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive()));
+    }
+
     const BlockFX = window.BlockFX;
 
     const canvas = document.getElementById('gameCanvas');
@@ -337,9 +359,10 @@
     }
 
     function refillBag() {
+        const rand = (mp.active && typeof mp.rng === 'function') ? mp.rng : Math.random;
         const indices = [0, 1, 2, 3, 4, 5, 6];
         for (let i = indices.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(rand() * (i + 1));
             const tmp = indices[i];
             indices[i] = indices[j];
             indices[j] = tmp;
@@ -394,13 +417,13 @@
         levelEl.textContent = level;
         linesEl.textContent = linesCleared;
 
-        if (score > bestScore) {
+        if (!isMpActive() && score > bestScore) {
             bestScore = score;
             brokeRecordThisRun = true;
             writeStorage(HIGHSCORE_KEY, bestScore);
         }
         bestScoreEl.textContent = bestScore.toLocaleString();
-        bestPanelEl.classList.toggle('is-record', brokeRecordThisRun && score > 0);
+        bestPanelEl.classList.toggle('is-record', !isMpActive() && brokeRecordThisRun && score > 0);
         holdPanelEl.classList.toggle('is-used', !canHold && holdPiece !== null);
         syncComboBadge();
     }
@@ -589,6 +612,18 @@
         isPaused = false;
         syncPauseUI();
         Sound.gameOver();
+        if (isMpActive()) {
+            const me = mp.players.find(p => p.id === mp.localId);
+            if (me) {
+                me.score = score;
+                me.lines = linesCleared;
+                me.alive = false;
+            }
+            broadcastMpState(true);
+            syncMpHud();
+            checkMpMatchEnd();
+            return;
+        }
         showGameOverOverlay();
     }
 
@@ -615,7 +650,7 @@
     }
 
     function togglePause() {
-        if (isGameOver) return;
+        if (isGameOver || isMpActive()) return;
         isPaused = !isPaused;
         syncPauseUI();
     }
@@ -768,8 +803,67 @@
             return;
         }
 
-        clearLines();
-        spawnPiece();
+        const cleared = clearLines();
+        if (mp.active && mp.mode === '1v1' && cleared === 0 && mp.pendingGarbage > 0) {
+            const overflowed = applyPendingGarbage();
+            if (overflowed) {
+                updateHUD();
+                triggerGameOver();
+                return;
+            }
+        }
+        if (!mp.matchOver) {
+            spawnPiece();
+        }
+        if (mp.active) {
+            broadcastMpState(false);
+        }
+    }
+
+    function applyPendingGarbage() {
+        const count = Math.min(mp.pendingGarbage, ROWS - 1);
+        mp.pendingGarbage = 0;
+        if (count <= 0) return false;
+
+        let overflowed = false;
+        for (let r = 0; r < count; r++) {
+            if (board[r] && board[r].some(cell => cell !== null)) {
+                overflowed = true;
+                break;
+            }
+        }
+
+        const rand = typeof mp.garbageRng === 'function' ? mp.garbageRng : Math.random;
+        const holeCol = Math.floor(rand() * COLS);
+        const kept = board.slice(count);
+        for (let i = 0; i < count; i++) {
+            const row = Array.from({ length: COLS }, (_, x) =>
+                x === holeCol ? null : { color: '#64748b', animAge: LOCK_ANIM_DUR, garbage: true }
+            );
+            kept.push(row);
+        }
+        board = kept;
+        fx.shake(Math.min(7, 2.5 + count * 1.1));
+        fx.popup(`+${count} GARBAGE!`, boardW * 0.5, boardH * 0.65, '#fb7185', 1.0);
+        return overflowed;
+    }
+
+    function applyCoopRescue(rowCount) {
+        if (isGameOver || mp.matchOver) return;
+        const n = Math.max(1, Math.min(3, Number(rowCount) || 1));
+        let removed = 0;
+        for (let i = 0; i < n; i++) {
+            if (board[ROWS - 1] && board[ROWS - 1].some(c => c !== null)) {
+                board.pop();
+                board.unshift(Array(COLS).fill(null));
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            Sound.clear(1, 0);
+            fx.sweep(0, (ROWS - removed) * blockSize, boardW, removed * blockSize, '#34d399');
+            fx.popup(`RESCUED -${removed}!`, boardW * 0.5, boardH * 0.6, '#34d399', 1.05);
+        }
     }
 
     function clearLines() {
@@ -787,7 +881,7 @@
         if (lineCount === 0) {
             combo = -1;
             updateHUD();
-            return;
+            return 0;
         }
 
         // Emit FX before splicing rows
@@ -873,6 +967,30 @@
         }
 
         updateHUD();
+
+        if (mp.active && !mp.matchOver && window.CGMP) {
+            if (mp.mode === '1v1' && lineCount >= 2) {
+                const baseAttack = lineCount === 2 ? 1 : lineCount === 3 ? 2 : 4;
+                let sendLines = baseAttack + (mp.intenseGarbage ? 1 : 0);
+                if (mp.pendingGarbage > 0) {
+                    const canceled = Math.min(mp.pendingGarbage, sendLines);
+                    mp.pendingGarbage -= canceled;
+                    sendLines -= canceled;
+                    fx.popup(`BLOCKED ${canceled}!`, boardW * 0.5, boardH * 0.52, '#34d399', 0.98);
+                }
+                if (sendLines > 0) {
+                    CGMP.send('garbage_attack', { lines: sendLines });
+                    fx.popup(`SENT +${sendLines}!`, boardW * 0.5, boardH * 0.44, '#fb7185', 1.0);
+                }
+            } else if (mp.mode === 'coop' && lineCount >= 2) {
+                const rescueRows = lineCount >= 4 ? 2 : 1;
+                CGMP.send('coop_rescue', { rows: rescueRows });
+                fx.popup(`RESCUE TEAM!`, boardW * 0.5, boardH * 0.44, '#34d399', 1.0);
+            }
+            broadcastMpState(true);
+            checkMpMatchEnd();
+        }
+        return lineCount;
     }
 
     // --- Drawing ---
@@ -1093,6 +1211,22 @@
         // Particles, trails, sweeps, rings, popups
         fx.draw(ctx);
 
+        // Incoming garbage indicator bar (1v1 multiplayer)
+        if (mp.active && mp.mode === '1v1' && mp.pendingGarbage > 0 && !isGameOver) {
+            const barH = Math.min(ROWS, mp.pendingGarbage) * blockSize;
+            const barW = Math.max(5, Math.round(blockSize * 0.22));
+            const pulse = 0.72 + 0.28 * Math.sin(performance.now() * 0.012);
+            ctx.save();
+            ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+            ctx.fillRect(0, boardH - barH, barW, barH);
+            ctx.fillStyle = '#fef2f2';
+            ctx.font = `800 ${Math.max(10, Math.round(blockSize * 0.42))}px Outfit, sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`+${mp.pendingGarbage}`, barW + 4, boardH - 4);
+            ctx.restore();
+        }
+
         ctx.restore();
     }
 
@@ -1110,16 +1244,16 @@
             return;
         }
         if (lower === 'r') {
-            if (isFirstPress) resetGame();
+            if (isFirstPress && !isMpActive()) resetGame();
             return;
         }
         if (lower === 'p' || rawKey === 'Escape') {
-            if (isFirstPress) togglePause();
+            if (isFirstPress && !isMpActive()) togglePause();
             return;
         }
 
         if (isGameOver) {
-            if (isFirstPress && (rawKey === ' ' || rawKey === 'Enter')) {
+            if (isFirstPress && !isMpActive() && (rawKey === ' ' || rawKey === 'Enter')) {
                 resetGame();
             }
             return;
@@ -1277,6 +1411,10 @@
 
     restartBtnHeader.addEventListener('click', () => {
         initAudio();
+        if (isMpActive()) {
+            if (window.CGMP) CGMP.openModal();
+            return;
+        }
         resetGame();
     });
 
@@ -1287,11 +1425,13 @@
 
     pauseRestartBtn.addEventListener('click', () => {
         initAudio();
+        if (isMpActive()) return;
         resetGame();
     });
 
     restartBtn.addEventListener('click', () => {
         initAudio();
+        if (isMpActive()) return;
         resetGame();
     });
 
@@ -1351,6 +1491,290 @@
             draw();
         }
         requestAnimationFrame(update);
+    }
+
+    // --- Multiplayer Helpers & CGMP Registration ---
+    function buildPlayersFromCtx(ctxData) {
+        if (ctxData && Array.isArray(ctxData.players) && ctxData.players.length > 0) {
+            return ctxData.players.map((p, idx) => ({
+                id: p.id || (idx === 0 ? 'host' : 'guest-' + idx),
+                name: p.name || ('Player ' + (idx + 1)),
+                score: 0,
+                lines: 0,
+                alive: true
+            }));
+        }
+        const hostName = (ctxData && ctxData.isHost ? ctxData.localPlayer?.name : ctxData?.peerPlayer?.name) || 'Host';
+        const guestName = (ctxData && ctxData.isHost ? ctxData.peerPlayer?.name : ctxData?.localPlayer?.name) || 'Guest';
+        return [
+            { id: 'host', name: hostName, score: 0, lines: 0, alive: true },
+            { id: 'guest', name: guestName, score: 0, lines: 0, alive: true }
+        ];
+    }
+
+    function broadcastMpState(force) {
+        if (!mp.active || !window.CGMP) return;
+        const now = performance.now();
+        if (!force && now - mp.lastSyncAt < 180) return;
+        mp.lastSyncAt = now;
+        const me = mp.players.find(p => p.id === mp.localId);
+        if (me) {
+            me.score = score;
+            me.lines = linesCleared;
+            me.alive = !isGameOver;
+        }
+        CGMP.send('state_sync', { score, lines: linesCleared, alive: !isGameOver });
+        syncMpHud();
+    }
+
+    function syncMpHud() {
+        if (!mp.active || !window.CGMP) return;
+        if (mp.mode === 'coop') {
+            const totalLines = mp.players.reduce((acc, p) => acc + (p.lines || 0), 0);
+            const statusText = `Team Lines: ${totalLines} / ${mp.coopGoalLines}`;
+            const rows = mp.players.map(p => ({
+                id: p.id,
+                name: p.name,
+                value: `${p.lines}L`,
+                active: p.id === mp.localId && p.alive,
+                dead: !p.alive
+            }));
+            if (typeof CGMP.setStandings === 'function') {
+                CGMP.setStandings(rows, statusText);
+            } else {
+                const me = mp.players.find(p => p.id === mp.localId) || { name: 'You', lines: linesCleared };
+                const rival = mp.players.find(p => p.id !== mp.localId) || { name: 'Partner', lines: 0 };
+                CGMP.setHud({
+                    localLabel: me.name,
+                    localValue: `${me.lines}L`,
+                    peerLabel: rival.name,
+                    peerValue: `${rival.lines}L`,
+                    status: statusText
+                });
+            }
+            return;
+        }
+
+        const sorted = mp.players.slice().sort((a, b) => (Number(b.alive) - Number(a.alive)) || (b.score - a.score));
+        const aliveCount = mp.players.filter(p => p.alive).length;
+        const statusText = isGameOver && !mp.matchOver
+            ? 'KO — spectating battle…'
+            : (mp.pendingGarbage > 0 ? `Incoming +${mp.pendingGarbage} garbage!` : `${aliveCount}/${mp.players.length} alive`);
+        const rows = sorted.map(p => ({
+            id: p.id,
+            name: p.name,
+            value: p.score.toLocaleString(),
+            active: p.id === mp.localId && p.alive,
+            dead: !p.alive
+        }));
+        if (typeof CGMP.setStandings === 'function') {
+            CGMP.setStandings(rows, statusText);
+        } else {
+            const me = mp.players.find(p => p.id === mp.localId) || { name: 'You', score };
+            const rival = mp.players.find(p => p.id !== mp.localId) || { name: 'Rival', score: 0 };
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: me.score.toLocaleString(),
+                peerLabel: rival.name,
+                peerValue: rival.score.toLocaleString(),
+                status: statusText
+            });
+        }
+    }
+
+    function checkMpMatchEnd() {
+        if (!mp.active || mp.matchOver || !window.CGMP) return;
+
+        if (mp.mode === 'coop') {
+            const totalLines = mp.players.reduce((acc, p) => acc + (p.lines || 0), 0);
+            const totalScore = mp.players.reduce((acc, p) => acc + (p.score || 0), 0);
+            if (totalLines >= mp.coopGoalLines) {
+                mp.matchOver = true;
+                isGameOver = true;
+                CGMP.send('coop_win', { totalLines, totalScore });
+                CGMP.showResult({
+                    outcome: 'coop-win',
+                    title: 'Team Goal Reached!',
+                    subtitle: `Cleared ${totalLines} / ${mp.coopGoalLines} combined lines together!`,
+                    stats: mp.players.map(p => ({ label: p.name, value: `${p.lines}L · ${p.score.toLocaleString()}` }))
+                });
+                return;
+            }
+            const anyAlive = mp.players.some(p => p.alive);
+            if (!anyAlive) {
+                mp.matchOver = true;
+                CGMP.showResult({
+                    outcome: 'coop-loss',
+                    title: 'All Wells Overflowed',
+                    subtitle: `Reached ${totalLines} / ${mp.coopGoalLines} combined lines.`,
+                    stats: mp.players.map(p => ({ label: p.name, value: `${p.lines}L · ${p.score.toLocaleString()}` }))
+                });
+            }
+            return;
+        }
+
+        const aliveList = mp.players.filter(p => p.alive);
+        if (aliveList.length > 1) return;
+
+        mp.matchOver = true;
+        let winner = null;
+        let isDraw = false;
+        if (aliveList.length === 1) {
+            winner = aliveList[0];
+        } else {
+            const sorted = mp.players.slice().sort((a, b) => b.score - a.score);
+            winner = sorted[0];
+            if (sorted.length > 1 && sorted[0].score === sorted[1].score) isDraw = true;
+        }
+
+        isGameOver = true;
+        const localWon = Boolean(winner && winner.id === mp.localId && !isDraw);
+        const outcome = isDraw ? 'draw' : (localWon ? 'win' : 'loss');
+        const title = isDraw ? 'Double KO Draw!' : (localWon ? 'Victory!' : `${winner ? winner.name : 'Rival'} Wins!`);
+        const subtitle = isDraw
+            ? 'All stacks topped out with identical scores.'
+            : (aliveList.length === 1
+                ? `${winner.name} was the last stack standing!`
+                : `${winner.name} finished with the highest score!`);
+        const stats = mp.players
+            .slice()
+            .sort((a, b) => (Number(b.alive) - Number(a.alive)) || (b.score - a.score))
+            .map(p => ({ label: p.name, value: `${p.score.toLocaleString()} (${p.lines}L)` }));
+        CGMP.showResult({ outcome, title, subtitle, stats });
+    }
+
+    if (window.CGMP) {
+        CGMP.register({
+            id: 'blockpuzzler',
+            name: 'Block Puzzle',
+            href: 'games/blockpuzzler.html',
+            mountTarget: '.header-actions',
+            maxPlayers: 4,
+            modes: [
+                {
+                    id: '1v1',
+                    label: 'Tetris Battle (2–4P)',
+                    desc: 'Seeded 7-bag duel! Double/Triple/Tetris clears send garbage lines to opponents.'
+                },
+                {
+                    id: 'coop',
+                    label: 'Co-op Rescue (2–4P)',
+                    desc: 'Clear 2+ lines to delete bottom rows from teammates toward a shared line goal!'
+                }
+            ],
+            options: [
+                {
+                    id: 'garbage',
+                    label: 'Battle Attack',
+                    default: 'standard',
+                    choices: [
+                        { value: 'standard', label: 'Standard' },
+                        { value: 'intense', label: 'Intense (+1)' }
+                    ]
+                }
+            ],
+            onStart(ctxData) {
+                mp.active = true;
+                mp.mode = (ctxData && ctxData.mode) || '1v1';
+                mp.isHost = Boolean(ctxData && ctxData.isHost);
+                mp.players = buildPlayersFromCtx(ctxData);
+                mp.localId = (ctxData && ctxData.localId) || (mp.isHost ? 'host' : 'guest');
+                mp.playerCount = (ctxData && ctxData.playerCount) || mp.players.length || 2;
+                mp.playerIndex = (ctxData && typeof ctxData.playerIndex === 'number')
+                    ? ctxData.playerIndex
+                    : Math.max(0, mp.players.findIndex(p => p.id === mp.localId));
+                mp.rng = (ctxData && ctxData.rng) || CGMP.createRng(ctxData ? ctxData.seed : 'blockpuzzler');
+                mp.garbageRng = CGMP.createRng((ctxData ? ctxData.seed : 'bp') + '-garbage-' + mp.localId);
+                mp.pendingGarbage = 0;
+                mp.intenseGarbage = ctxData?.options?.garbage === 'intense';
+                mp.coopGoalLines = Math.max(30, mp.playerCount * 20);
+                mp.matchOver = false;
+                mp.lastSyncAt = 0;
+
+                resetGame();
+                syncMpHud();
+            },
+            onMessage(type, payload, ctxData, fromPeerId) {
+                if (!mp.active || !payload) return;
+                const senderId = fromPeerId || (mp.isHost ? 'guest' : 'host');
+
+                if (type === 'state_sync') {
+                    let entry = mp.players.find(p => p.id === senderId);
+                    if (!entry && mp.players.length === 2) {
+                        entry = mp.players.find(p => p.id !== mp.localId);
+                    }
+                    if (entry) {
+                        entry.score = Number(payload.score) || 0;
+                        entry.lines = Number(payload.lines) || 0;
+                        entry.alive = Boolean(payload.alive);
+                    }
+                    syncMpHud();
+                    checkMpMatchEnd();
+                    return;
+                }
+
+                if (type === 'garbage_attack' && mp.mode === '1v1' && !isGameOver && !mp.matchOver) {
+                    const addLines = Math.max(0, Math.min(8, Number(payload.lines) || 0));
+                    if (addLines > 0) {
+                        mp.pendingGarbage = Math.min(12, mp.pendingGarbage + addLines);
+                        fx.shake(2.2);
+                        syncMpHud();
+                    }
+                    return;
+                }
+
+                if (type === 'coop_rescue' && mp.mode === 'coop' && !isGameOver && !mp.matchOver) {
+                    applyCoopRescue(payload.rows);
+                    return;
+                }
+
+                if (type === 'coop_win' && mp.mode === 'coop' && !mp.matchOver) {
+                    mp.matchOver = true;
+                    isGameOver = true;
+                    const totalLines = Number(payload.totalLines) || mp.coopGoalLines;
+                    CGMP.showResult({
+                        outcome: 'coop-win',
+                        title: 'Team Goal Reached!',
+                        subtitle: `Cleared ${totalLines} / ${mp.coopGoalLines} combined lines together!`,
+                        stats: mp.players.map(p => ({ label: p.name, value: `${p.lines}L · ${p.score.toLocaleString()}` }))
+                    });
+                }
+            },
+            onPeerLeave(ctxData) {
+                if (!mp.active || mp.matchOver) return;
+                const remainingIds = (ctxData && Array.isArray(ctxData.players))
+                    ? new Set(ctxData.players.map(p => p.id))
+                    : new Set([mp.localId]);
+                mp.players.forEach(p => {
+                    if (p.id !== mp.localId && !remainingIds.has(p.id)) {
+                        p.alive = false;
+                    }
+                });
+                syncMpHud();
+                if (mp.mode === '1v1') {
+                    checkMpMatchEnd();
+                } else if (remainingIds.size < 2) {
+                    mp.matchOver = true;
+                    isGameOver = true;
+                    const totalLines = mp.players.reduce((acc, p) => acc + (p.lines || 0), 0);
+                    CGMP.showResult({
+                        outcome: 'coop-loss',
+                        title: 'Teammate Disconnected',
+                        subtitle: `Finished with ${totalLines} / ${mp.coopGoalLines} combined lines.`,
+                        stats: mp.players.map(p => ({ label: p.name, value: `${p.lines}L` }))
+                    });
+                }
+            },
+            onExit() {
+                mp.active = false;
+                mp.rng = null;
+                mp.garbageRng = null;
+                mp.pendingGarbage = 0;
+                mp.matchOver = false;
+                mp.players = [];
+                resetGame();
+            }
+        });
     }
 
     // --- Boot ---

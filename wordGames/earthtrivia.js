@@ -203,6 +203,140 @@
 
     let currentMatches = [];
     let suggestionActiveIndex = -1;
+    let assetsReady = false;
+
+    // ---- Multiplayer State (CGMP 2-4P) ----
+    const MP_CLUE_COUNT = 5;
+    const MP_COOP_WIN_SOLVED = 3;
+    const mpState = {
+        active: false,
+        ctx: null,
+        mode: 'versus',
+        localId: 'host',
+        playerIndex: 0,
+        players: [],
+        clues: [],
+        clueIndex: 0,
+        results: [],
+        coopTurn: 0,
+        matchEnded: false,
+        endTimer: null
+    };
+
+    function isMpActive() {
+        return mpState.active || Boolean(window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive());
+    }
+
+    function mpGetLocalId(ctx) {
+        if (ctx && ctx.localId) return ctx.localId;
+        return (ctx && ctx.isHost) ? 'host' : 'guest';
+    }
+
+    function mpGetPlayers(ctx) {
+        if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+            return ctx.players.map((p, idx) => ({
+                id: p.id || (idx === 0 ? 'host' : `peer-${idx}`),
+                name: p.name || `Player ${idx + 1}`,
+                icon: p.icon || 'fa-gamepad'
+            }));
+        }
+        const localId = mpGetLocalId(ctx);
+        const peerId = localId === 'host' ? 'guest' : 'host';
+        const list = [{
+            id: localId,
+            name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You',
+            icon: (ctx && ctx.localPlayer && ctx.localPlayer.icon) || 'fa-gamepad'
+        }];
+        if (ctx && ctx.peerPlayer) {
+            list.push({
+                id: peerId,
+                name: ctx.peerPlayer.name || 'Friend',
+                icon: ctx.peerPlayer.icon || 'fa-gamepad'
+            });
+        }
+        if (ctx && !ctx.isHost && list.length === 2) list.reverse();
+        return list;
+    }
+
+    function mpGetActivePlayers() {
+        return mpState.players.filter(p => p.active);
+    }
+
+    function mpFindPlayer(id) {
+        return mpState.players.find(p => p.id === id) || null;
+    }
+
+    function mpGetCoopTurnPlayer() {
+        const active = mpGetActivePlayers();
+        if (!active.length) return null;
+        return active[mpState.coopTurn % active.length];
+    }
+
+    function mpIsMyCoopTurn() {
+        const cur = mpGetCoopTurnPlayer();
+        return Boolean(cur && cur.id === mpState.localId);
+    }
+
+    function mpSyncCoopTurnUI() {
+        if (!mpState.active || mpState.mode !== 'coop' || roundOver) return;
+        const cur = mpGetCoopTurnPlayer();
+        const myTurn = mpIsMyCoopTurn();
+        countryInput.disabled = !myTurn;
+        btnGuess.disabled = !myTurn;
+        if (myTurn) {
+            toastEl.textContent = `Your turn! Clue ${mpState.clueIndex + 1}/${mpState.clues.length} · Try ${guesses.length + 1}/${MAX_GUESSES}`;
+        } else {
+            toastEl.textContent = `Waiting for ${cur ? cur.name : 'teammate'}'s pick (${guesses.length}/${MAX_GUESSES} used)…`;
+        }
+    }
+
+    function mpUpdateStandings(statusOverride) {
+        if (!mpState.active || !window.CGMP || !CGMP.isActive()) return;
+        let rows;
+        let status;
+        if (mpState.mode === 'coop') {
+            const cur = mpGetCoopTurnPlayer();
+            const solvedCnt = mpState.results.filter(r => r && r.won).length;
+            rows = mpState.players.map(p => ({
+                id: p.id,
+                name: p.name,
+                value: !p.active ? 'left' : (cur && cur.id === p.id && !roundOver ? 'Active Turn' : 'Waiting'),
+                active: Boolean(cur && cur.id === p.id && !roundOver),
+                dead: !p.active
+            }));
+            status = statusOverride || `Clue ${mpState.clueIndex + 1}/${mpState.clues.length} · Solved ${solvedCnt}/${mpState.clues.length} (Budget ${guesses.length}/${MAX_GUESSES})`;
+        } else {
+            const sorted = mpState.players.slice().sort((a, b) => {
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                if (b.score !== a.score) return b.score - a.score;
+                return b.solvedCount - a.solvedCount;
+            });
+            rows = sorted.map(p => ({
+                id: p.id,
+                name: p.name,
+                value: `${p.score}pt (${p.solvedCount}/${mpState.clues.length})${p.done ? ' ✓' : ''}`,
+                active: p.active && !p.done,
+                dead: !p.active
+            }));
+            const me = mpFindPlayer(mpState.localId);
+            status = statusOverride || (me && me.done ? 'Waiting for others to finish…' : `Clue ${mpState.clueIndex + 1}/${mpState.clues.length}`);
+        }
+
+        if (typeof CGMP.setStandings === 'function') {
+            CGMP.setStandings(rows, status);
+        } else if (typeof CGMP.setHud === 'function') {
+            const meRow = rows.find(r => r.id === mpState.localId) || rows[0];
+            const peerRow = rows.find(r => r.id !== mpState.localId) || rows[1];
+            CGMP.setHud({
+                localLabel: meRow ? meRow.name : 'You',
+                localValue: meRow ? meRow.value : '',
+                peerLabel: peerRow ? peerRow.name : 'Peer',
+                peerValue: peerRow ? peerRow.value : '',
+                status,
+                turn: mpState.mode === 'coop' ? (mpIsMyCoopTurn() ? 'local' : 'peer') : undefined
+            });
+        }
+    }
 
     // ---- DOM ----
     const hudStreakEl = document.getElementById('hud_streak');
@@ -634,6 +768,11 @@
 
     function handlePolygonClick(d) {
         if (!d || roundOver || !targetCountry) return;
+        if (mpState.active && mpState.mode === 'coop' && !mpIsMyCoopTurn()) {
+            const cur = mpGetCoopTurnPlayer();
+            toastEl.textContent = `Wait for ${cur ? cur.name : 'teammate'}'s turn!`;
+            return;
+        }
         const name = getFeatureCountryName(d);
         const country = matchCountry(name);
         if (country) {
@@ -831,6 +970,7 @@
     }
 
     function saveStats() {
+        if (isMpActive()) return;
         try {
             localStorage.setItem(STATS_KEY, JSON.stringify(stats));
             localStorage.setItem(STREAK_KEY, String(stats.bestStreak));
@@ -844,6 +984,7 @@
     }
 
     function recordClueOutcome(won, guessesUsed) {
+        if (isMpActive()) return;
         stats.played++;
         if (won) {
             stats.solved++;
@@ -900,7 +1041,7 @@
     }
 
     function syncDailyProgressState() {
-        if (currentMode !== 'daily' || !stats.daily) return;
+        if (isMpActive() || currentMode !== 'daily' || !stats.daily) return;
         stats.daily.index = dailyIndex;
         stats.daily.currentGuesses = guesses.map(g => ({
             country: g.country,
@@ -915,6 +1056,25 @@
 
     function renderDailyPips() {
         dailyPipsEl.innerHTML = '';
+        if (mpState.active) {
+            const total = mpState.clues.length || MP_CLUE_COUNT;
+            for (let i = 0; i < total; i++) {
+                const pip = document.createElement('div');
+                pip.className = 'daily-pip';
+                const res = mpState.results[i];
+                if (res) {
+                    pip.classList.add(res.won ? 'won' : 'lost');
+                    pip.textContent = res.won ? String(res.guessesCount) : '✕';
+                } else if (i === mpState.clueIndex) {
+                    pip.classList.add('current');
+                    pip.textContent = String(i + 1);
+                } else {
+                    pip.textContent = String(i + 1);
+                }
+                dailyPipsEl.appendChild(pip);
+            }
+            return;
+        }
         for (let i = 0; i < DAILY_COUNT; i++) {
             const pip = document.createElement('div');
             pip.className = 'daily-pip';
@@ -1119,7 +1279,26 @@
         revealContinent.textContent = targetCountry.continent || 'World';
         revealFact.textContent = currentClue.fact;
 
-        if (currentMode === 'daily') {
+        if (mpState.active) {
+            btnDailySummary.style.display = 'none';
+            const isLast = mpState.clueIndex >= mpState.clues.length - 1;
+            if (isLast) {
+                if (mpState.mode === 'coop') {
+                    btnNextClue.style.display = 'inline-flex';
+                    btnNextClue.disabled = false;
+                    btnNextLabel.textContent = 'View Team Result';
+                } else {
+                    btnNextClue.style.display = 'inline-flex';
+                    btnNextClue.disabled = true;
+                    btnNextLabel.textContent = 'Waiting for others…';
+                }
+            } else {
+                btnNextClue.style.display = 'inline-flex';
+                btnNextClue.disabled = false;
+                btnNextLabel.textContent = `Next Clue (${mpState.clueIndex + 2}/${mpState.clues.length})`;
+            }
+        } else if (currentMode === 'daily') {
+            btnNextClue.disabled = false;
             const isLast = dailyIndex >= dailyClues.length - 1 || (stats.daily && stats.daily.completed);
             if (isLast) {
                 btnNextClue.style.display = 'none';
@@ -1130,6 +1309,7 @@
                 btnDailySummary.style.display = 'none';
             }
         } else {
+            btnNextClue.disabled = false;
             btnNextClue.style.display = 'inline-flex';
             btnNextLabel.textContent = 'Next Clue';
             btnDailySummary.style.display = 'none';
@@ -1177,9 +1357,17 @@
         } else {
             countryInput.disabled = false;
             btnGuess.disabled = false;
-            toastEl.textContent = currentMode === 'daily'
-                ? `Daily Clue ${dailyIndex + 1} of ${DAILY_COUNT} — Click the globe or search!`
-                : 'Pin the matching country on the 3D globe or search!';
+            if (mpState.active) {
+                if (mpState.mode === 'coop') {
+                    mpSyncCoopTurnUI();
+                } else {
+                    toastEl.textContent = `Clue ${mpState.clueIndex + 1} of ${mpState.clues.length} — Click the globe or search!`;
+                }
+            } else {
+                toastEl.textContent = currentMode === 'daily'
+                    ? `Daily Clue ${dailyIndex + 1} of ${DAILY_COUNT} — Click the globe or search!`
+                    : 'Pin the matching country on the 3D globe or search!';
+            }
         }
 
         renderAttemptPips();
@@ -1189,15 +1377,31 @@
     }
 
     // ---- Guess Submission ----
-    function submitGuessCountry(countryObj) {
+    function submitGuessCountry(countryObj, fromRemote = false) {
         if (roundOver || !targetCountry || !countryObj) return;
 
-        if (guesses.some(g => g.country === countryObj.name)) {
-            toastEl.textContent = `${countryObj.name} was already guessed!`;
-            countryInput.classList.remove('shake');
-            void countryInput.offsetWidth;
-            countryInput.classList.add('shake');
+        if (mpState.active && mpState.mode === 'coop' && !fromRemote && !mpIsMyCoopTurn()) {
+            const cur = mpGetCoopTurnPlayer();
+            toastEl.textContent = `Wait for ${cur ? cur.name : 'teammate'}'s turn!`;
             return;
+        }
+
+        if (guesses.some(g => g.country === countryObj.name)) {
+            if (!fromRemote) {
+                toastEl.textContent = `${countryObj.name} was already guessed!`;
+                countryInput.classList.remove('shake');
+                void countryInput.offsetWidth;
+                countryInput.classList.add('shake');
+            }
+            return;
+        }
+
+        if (mpState.active && mpState.mode === 'coop' && !fromRemote) {
+            CGMP.send('coop_guess', {
+                fromId: mpState.localId,
+                clueIndex: mpState.clueIndex,
+                countryName: countryObj.name
+            });
         }
 
         const isCorrect = countryObj.name === targetCountry.name;
@@ -1214,6 +1418,10 @@
 
         countryInput.value = '';
         suggestionsEl.style.display = 'none';
+
+        if (mpState.active && mpState.mode === 'coop') {
+            mpState.coopTurn++;
+        }
 
         if (isCorrect) {
             roundOver = true;
@@ -1238,7 +1446,25 @@
             const remaining = MAX_GUESSES - guesses.length;
             toastEl.textContent = `${countryObj.name}: ${brng.arrow} ${brng.dir} · ${dist.toLocaleString()} km (${remaining} ${remaining === 1 ? 'try' : 'tries'} left)`;
             focusGlobeOn(countryObj, 2.1, 700);
-            if (currentMode === 'daily') syncDailyProgressState();
+            if (mpState.active) {
+                if (mpState.mode === 'coop') {
+                    mpSyncCoopTurnUI();
+                } else {
+                    const me = mpFindPlayer(mpState.localId);
+                    if (me) {
+                        CGMP.send('progress', {
+                            fromId: mpState.localId,
+                            clueIndex: mpState.clueIndex,
+                            solvedCount: me.solvedCount,
+                            score: me.score,
+                            done: false
+                        });
+                    }
+                }
+                mpUpdateStandings();
+            } else if (currentMode === 'daily') {
+                syncDailyProgressState();
+            }
         }
 
         renderAttemptPips();
@@ -1247,6 +1473,48 @@
     }
 
     function finishClue(won) {
+        if (mpState.active) {
+            const pts = won ? Math.max(20, 120 - guesses.length * 20 - (hintUsed ? 10 : 0)) : 0;
+            mpState.results[mpState.clueIndex] = {
+                id: currentClue.id,
+                country: targetCountry.name,
+                won,
+                guessesCount: guesses.length,
+                pts
+            };
+            renderDailyPips();
+            showRevealCard(won);
+
+            if (mpState.mode === 'versus') {
+                const me = mpFindPlayer(mpState.localId);
+                const solvedCount = mpState.results.filter(r => r && r.won).length;
+                const totalPts = mpState.results.reduce((s, r) => s + (r ? r.pts : 0), 0);
+                const isDone = mpState.clueIndex >= mpState.clues.length - 1;
+                if (me) {
+                    me.clueIndex = mpState.clueIndex;
+                    me.solvedCount = solvedCount;
+                    me.score = totalPts;
+                    me.done = isDone;
+                }
+                CGMP.send('progress', {
+                    fromId: mpState.localId,
+                    clueIndex: mpState.clueIndex,
+                    solvedCount,
+                    score: totalPts,
+                    done: isDone
+                });
+                mpUpdateStandings();
+                if (isDone) mpCheckVersusEnd(true);
+            } else {
+                mpUpdateStandings();
+                if (mpState.clueIndex >= mpState.clues.length - 1) {
+                    if (mpState.endTimer) clearTimeout(mpState.endTimer);
+                    mpState.endTimer = setTimeout(() => mpFinishCoop(), 1600);
+                }
+            }
+            return;
+        }
+
         recordClueOutcome(won, guesses.length);
 
         if (currentMode === 'daily' && stats.daily) {
@@ -1436,6 +1704,10 @@
 
     // ---- Mode Switching ----
     async function switchMode(mode) {
+        if (mpState.active) {
+            toastEl.textContent = 'Leave multiplayer match to switch solo modes.';
+            return;
+        }
         if (mode === currentMode) return;
         currentMode = mode;
         btnModeDaily.classList.toggle('active', mode === 'daily');
@@ -1471,6 +1743,10 @@
     }
 
     async function switchEndlessCategory(cat) {
+        if (mpState.active) {
+            toastEl.textContent = 'Leave multiplayer match to change category.';
+            return;
+        }
         if (cat === currentCategory && currentMode === 'endless') return;
         currentCategory = cat;
         categoryBar.querySelectorAll('.cat-chip').forEach(btn => {
@@ -1500,7 +1776,11 @@
             btnHint.disabled = true;
             hintInlineText.textContent = `${targetCountry.continent} · Starts with "${targetCountry.name[0]}"`;
             Sound.hint();
-            if (currentMode === 'daily') syncDailyProgressState();
+            if (mpState.active && mpState.mode === 'coop') {
+                CGMP.send('coop_hint', { fromId: mpState.localId, clueIndex: mpState.clueIndex });
+            } else if (!isMpActive() && currentMode === 'daily') {
+                syncDailyProgressState();
+            }
         });
 
         btnSound.addEventListener('click', () => {
@@ -1557,6 +1837,27 @@
         btnGuess.addEventListener('click', handleSubmitFromInput);
 
         btnNextClue.addEventListener('click', async () => {
+            if (mpState.active) {
+                if (mpState.mode === 'coop') {
+                    if (mpState.clueIndex + 1 < mpState.clues.length) {
+                        const nextIdx = mpState.clueIndex + 1;
+                        CGMP.send('coop_next', { fromId: mpState.localId, nextIndex: nextIdx });
+                        mpState.clueIndex = nextIdx;
+                        loadClue(mpState.clues[mpState.clueIndex]);
+                        mpUpdateStandings();
+                    } else {
+                        CGMP.send('coop_finish', { fromId: mpState.localId });
+                        mpFinishCoop();
+                    }
+                } else {
+                    if (mpState.clueIndex + 1 < mpState.clues.length) {
+                        mpState.clueIndex++;
+                        loadClue(mpState.clues[mpState.clueIndex]);
+                        mpUpdateStandings();
+                    }
+                }
+                return;
+            }
             if (currentMode === 'daily') {
                 if (dailyIndex + 1 < dailyClues.length) {
                     dailyIndex++;
@@ -1665,6 +1966,7 @@
         }
 
         attachCuratedAliases();
+        assetsReady = true;
 
         if (TRIVIA_DATA.length > 0) {
             ensureDailyState();
@@ -1687,6 +1989,241 @@
         } else {
             clueTextEl.textContent = 'Could not load Earth Trivia dataset. Please reload the page.';
         }
+    }
+
+    // ---- Multiplayer Match Logic (CGMP 2-4P) ----
+    function buildMpClues(ctx) {
+        const sorted = TRIVIA_DATA.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const rng = (ctx && ctx.rng) || mulberry32(hashSeed(String((ctx && ctx.seed) || 'earthtrivia')));
+        const shuffled = shuffleSeeded(sorted, rng);
+        const picks = [];
+        const usedCountries = new Set();
+        const desiredCats = ['stats', 'landmarks', 'culture'];
+        for (const cat of desiredCats) {
+            const match = shuffled.find(item => item.category === cat && !usedCountries.has(item.country) && matchCountry(item.country));
+            if (match) {
+                picks.push(match);
+                usedCountries.add(match.country);
+            }
+        }
+        for (const item of shuffled) {
+            if (picks.length >= MP_CLUE_COUNT) break;
+            if (!usedCountries.has(item.country) && matchCountry(item.country)) {
+                picks.push(item);
+                usedCountries.add(item.country);
+            }
+        }
+        return picks;
+    }
+
+    function mpFinishCoop() {
+        if (!mpState.active || mpState.mode !== 'coop' || mpState.matchEnded) return;
+        mpState.matchEnded = true;
+        if (mpState.endTimer) {
+            clearTimeout(mpState.endTimer);
+            mpState.endTimer = null;
+        }
+        const solvedCount = mpState.results.filter(r => r && r.won).length;
+        const total = mpState.clues.length || MP_CLUE_COUNT;
+        const won = solvedCount >= MP_COOP_WIN_SOLVED;
+        const statsRows = [
+            { label: 'Clues Solved', value: `${solvedCount} / ${total}` },
+            { label: 'Win Target', value: `${MP_COOP_WIN_SOLVED}+ solved` },
+            { label: 'Squad', value: mpState.players.map(p => p.name).join(', ') }
+        ];
+        CGMP.showResult({
+            outcome: won ? 'coop-win' : 'coop-loss',
+            title: won ? 'Global Trivia Victory!' : 'Short of Target',
+            subtitle: won
+                ? `Your team pinned ${solvedCount}/${total} countries together!`
+                : `Team solved ${solvedCount}/${total} clues (${MP_COOP_WIN_SOLVED} needed).`,
+            stats: statsRows
+        });
+    }
+
+    function mpCheckVersusEnd(delayForReveal) {
+        if (!mpState.active || mpState.mode !== 'versus' || mpState.matchEnded) return;
+        const active = mpGetActivePlayers();
+        if (!active.length || !active.every(p => p.done)) return;
+
+        const finalize = () => {
+            if (!mpState.active || mpState.matchEnded) return;
+            mpState.matchEnded = true;
+            const ranked = active.slice().sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return b.solvedCount - a.solvedCount;
+            });
+            const top = ranked[0];
+            const winners = ranked.filter(p => p.score === top.score && p.solvedCount === top.solvedCount);
+            const me = mpFindPlayer(mpState.localId);
+            const isWin = me && winners.some(w => w.id === me.id);
+            const outcome = isWin ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+            const title = outcome === 'win'
+                ? 'Earth Trivia Champion!'
+                : outcome === 'draw'
+                    ? 'Tied Finish!'
+                    : `${winners[0] ? winners[0].name : 'Opponent'} Wins!`;
+            const statsRows = mpState.players.slice().sort((a, b) => b.score - a.score || b.solvedCount - a.solvedCount).map(p => ({
+                label: p.name + (p.active ? '' : ' (left)'),
+                value: `${p.score} pts (${p.solvedCount}/${mpState.clues.length})`
+            }));
+            CGMP.showResult({
+                outcome,
+                title,
+                subtitle: `${mpState.clues.length} seeded world trivia clues`,
+                stats: statsRows
+            });
+        };
+
+        if (mpState.endTimer) {
+            clearTimeout(mpState.endTimer);
+            mpState.endTimer = null;
+        }
+        if (delayForReveal) {
+            mpState.endTimer = setTimeout(finalize, 1100);
+        } else {
+            finalize();
+        }
+    }
+
+    function mpStartMatch(ctx) {
+        if (mpState.endTimer) {
+            clearTimeout(mpState.endTimer);
+            mpState.endTimer = null;
+        }
+        const rawPlayers = mpGetPlayers(ctx);
+        const localId = mpGetLocalId(ctx);
+        const pIdx = (ctx && typeof ctx.playerIndex === 'number' && ctx.playerIndex >= 0)
+            ? ctx.playerIndex
+            : Math.max(0, rawPlayers.findIndex(p => p.id === localId));
+
+        mpState.active = true;
+        mpState.ctx = ctx;
+        mpState.mode = (ctx && ctx.mode) || 'versus';
+        mpState.localId = localId;
+        mpState.playerIndex = pIdx;
+        mpState.clues = buildMpClues(ctx);
+        mpState.clueIndex = 0;
+        mpState.results = [];
+        mpState.coopTurn = 0;
+        mpState.matchEnded = false;
+        mpState.players = rawPlayers.map(p => ({
+            id: p.id,
+            name: p.name,
+            active: true,
+            clueIndex: 0,
+            solvedCount: 0,
+            score: 0,
+            done: false
+        }));
+
+        summaryModal.classList.remove('active');
+        dailyProgressBar.style.display = 'flex';
+        categoryBar.classList.remove('visible');
+
+        if (mpState.clues.length) {
+            loadClue(mpState.clues[0]);
+            mpUpdateStandings();
+        }
+    }
+
+    if (window.CGMP && typeof CGMP.register === 'function') {
+        CGMP.register({
+            id: 'earthtrivia',
+            name: 'Earth Trivia',
+            href: 'wordGames/earthtrivia.html',
+            mountTarget: '.header-controls',
+            maxPlayers: 4,
+            modes: [
+                { id: 'versus', label: '2-4P 5-Clue Globe Trivia', desc: 'Race across 5 seeded world clues. Fewer guesses earn more points!' },
+                { id: 'coop', label: '2-4P Co-op Shared Budget', desc: 'Take turns with a shared 4-guess budget per clue. Solve 3/5+ to win!' }
+            ],
+            isAssetsReady: () => assetsReady && TRIVIA_DATA.length >= MP_CLUE_COUNT && COUNTRIES.length > 0,
+            onStart: (ctx) => mpStartMatch(ctx),
+            onMessage: (type, payload, ctx, fromPeerId) => {
+                if (!mpState.active || !payload) return;
+                const senderId = fromPeerId || payload.fromId || (mpState.localId === 'host' ? 'guest' : 'host');
+                if (type === 'progress' && mpState.mode === 'versus') {
+                    const p = mpFindPlayer(senderId);
+                    if (p) {
+                        p.clueIndex = Number(payload.clueIndex) || 0;
+                        p.solvedCount = Number(payload.solvedCount) || 0;
+                        p.score = Number(payload.score) || 0;
+                        p.done = Boolean(payload.done);
+                    }
+                    mpUpdateStandings();
+                    mpCheckVersusEnd(false);
+                } else if (type === 'coop_guess' && mpState.mode === 'coop') {
+                    if (Number(payload.clueIndex) !== mpState.clueIndex) return;
+                    const country = matchCountry(payload.countryName);
+                    if (country) submitGuessCountry(country, true);
+                } else if (type === 'coop_hint' && mpState.mode === 'coop') {
+                    if (Number(payload.clueIndex) === mpState.clueIndex && !hintUsed && targetCountry) {
+                        hintUsed = true;
+                        btnHint.disabled = true;
+                        hintInlineText.textContent = `${targetCountry.continent} · Starts with "${targetCountry.name[0]}"`;
+                        Sound.hint();
+                    }
+                } else if (type === 'coop_next' && mpState.mode === 'coop') {
+                    const nextIdx = Number(payload.nextIndex);
+                    if (nextIdx > mpState.clueIndex && nextIdx < mpState.clues.length) {
+                        mpState.clueIndex = nextIdx;
+                        loadClue(mpState.clues[mpState.clueIndex]);
+                        mpUpdateStandings();
+                    }
+                } else if (type === 'coop_finish' && mpState.mode === 'coop') {
+                    mpFinishCoop();
+                }
+            },
+            onPeerLeave: (ctx) => {
+                if (!mpState.active) return;
+                const remaining = new Set(mpGetPlayers(ctx).map(p => p.id));
+                mpState.players.forEach(p => {
+                    if (p.id !== mpState.localId && !remaining.has(p.id)) p.active = false;
+                });
+                mpUpdateStandings('A player disconnected');
+                const active = mpGetActivePlayers();
+                if (active.length <= 1 && !mpState.matchEnded) {
+                    mpState.matchEnded = true;
+                    if (mpState.endTimer) { clearTimeout(mpState.endTimer); mpState.endTimer = null; }
+                    CGMP.showResult({
+                        outcome: mpState.mode === 'coop' ? 'coop-loss' : 'win',
+                        title: mpState.mode === 'coop' ? 'Teammate Disconnected' : 'Victory by Forfeit',
+                        subtitle: 'Other players left the room.',
+                        stats: mpState.players.map(p => ({
+                            label: p.name,
+                            value: mpState.mode === 'coop'
+                                ? `${mpState.results.filter(r => r && r.won).length}/${mpState.clues.length} solved`
+                                : `${p.score} pts (${p.solvedCount}/${mpState.clues.length})`
+                        }))
+                    });
+                    return;
+                }
+                if (mpState.mode === 'versus') mpCheckVersusEnd(false);
+                else mpSyncCoopTurnUI();
+            },
+            onExit: () => {
+                if (mpState.endTimer) {
+                    clearTimeout(mpState.endTimer);
+                    mpState.endTimer = null;
+                }
+                mpState.active = false;
+                mpState.ctx = null;
+                mpState.matchEnded = false;
+                if (currentMode === 'daily') {
+                    dailyProgressBar.style.display = 'flex';
+                    categoryBar.classList.remove('visible');
+                    ensureDailyState();
+                    const d = stats.daily;
+                    dailyIndex = Math.min(d.index || 0, Math.max(0, dailyClues.length - 1));
+                    loadClue(dailyClues[dailyIndex], d.currentGuesses || [], d.hintUsed);
+                } else {
+                    dailyProgressBar.style.display = 'none';
+                    categoryBar.classList.add('visible');
+                    getNextEndlessClue().then(next => loadClue(next));
+                }
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

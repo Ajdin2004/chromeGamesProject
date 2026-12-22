@@ -135,6 +135,7 @@ function loadStats() {
 }
 
 function saveStats(st) {
+    if (isMpActive()) return;
     try { localStorage.setItem(VG_STATS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
     try { localStorage.setItem(VG_BEST_STREAK_KEY, String(st.bestStreak || 0)); } catch (e) { /* ignore */ }
 }
@@ -155,6 +156,26 @@ let gameMode = 'showdown'; // 'showdown' | 'endless'
 let currentBatch = [];
 let revealToken = 0;
 let isRevealing = false;
+let datasetReady = false;
+let datasetPromise = null;
+
+// Multiplayer State (declared before boot/init to avoid TDZ)
+const mpState = {
+    active: false,
+    mode: 'versus',
+    ctx: null,
+    localId: 'host',
+    players: {},
+    playerOrder: [],
+    pairs: null,
+    targetCorrect: 14,
+    finished: false,
+    batchRetryTimer: null
+};
+
+function isMpActive() {
+    return Boolean(mpState.active || (window.CGMP && typeof window.CGMP.isActive === 'function' && window.CGMP.isActive()));
+}
 
 function playRevealTick(progress) {
     if (isAudioMuted()) return;
@@ -387,20 +408,25 @@ async function fetchWikidataGames() {
         GAMES = deduplicateGames(filtered);
 
         if (GAMES.length >= 10) {
-            startGame();
+            datasetReady = true;
+            if (!mpState.active) startGame();
         } else {
             throw new Error('Too few Wikidata game records');
         }
     } catch (err) {
         console.warn("Wikidata query failed or timed out, using curated fallback:", err);
         GAMES = CURATED_FALLBACK_GAMES.map(g => ({ ...g }));
-        startGame();
+        datasetReady = true;
+        if (!mpState.active) startGame();
     } finally {
         clearTimeout(timeoutId);
     }
 }
 
 function getRoundPair(roundNumber) {
+    if (mpState.active && Array.isArray(mpState.pairs) && mpState.pairs[roundNumber - 1]) {
+        return mpState.pairs[roundNumber - 1];
+    }
     let idxA = ((roundNumber - 1) * 2) % currentBatch.length;
     let idxB = (idxA + 1) % currentBatch.length;
 
@@ -424,6 +450,13 @@ function preloadGamePoster(game) {
 }
 
 function preloadNextRound() {
+    if (mpState.active) {
+        if (round >= ROUNDS_PER_GAME || !Array.isArray(mpState.pairs) || !mpState.pairs[round]) return;
+        const nextPair = mpState.pairs[round];
+        preloadGamePoster(nextPair.a);
+        preloadGamePoster(nextPair.b);
+        return;
+    }
     if ((gameMode === 'showdown' && round >= ROUNDS_PER_GAME) || currentBatch.length < 2) return;
     const nextPair = getRoundPair(round + 1);
     preloadGamePoster(nextPair.a);
@@ -442,6 +475,7 @@ function updateHud() {
 }
 
 function setMode(mode) {
+    if (mpState.active) return;
     if (mode === gameMode) return;
     Sound.click();
     gameMode = mode;
@@ -675,9 +709,11 @@ function handleGuess(side) {
             score++;
             streak++;
             totalCorrect++;
-            bestStreak = Math.max(bestStreak, streak);
-            stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
-            saveStats(stats);
+            if (!mpState.active) {
+                bestStreak = Math.max(bestStreak, streak);
+                stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
+                saveStats(stats);
+            }
 
             resultTitle.textContent = 'CORRECT! ✓';
             resultTitle.style.color = '';
@@ -697,7 +733,7 @@ function handleGuess(side) {
             resultDetail.innerHTML = `<strong>${other.title}</strong> sold more: <strong>${formatCopies(other.unitsSold)}</strong> vs <strong>${formatCopies(picked.unitsSold)}</strong> for ${picked.title}.`;
             Sound.wrong();
 
-            if (gameMode === 'endless') {
+            if (!mpState.active && gameMode === 'endless') {
                 gameActive = false;
                 recordRunStats(false);
                 btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
@@ -709,6 +745,13 @@ function handleGuess(side) {
         updateHud();
         resultBox.classList.add('visible');
         btnNext.disabled = false;
+
+        if (mpState.active) {
+            if (round >= ROUNDS_PER_GAME) {
+                btnNext.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> FINISH MATCH';
+            }
+            mpReportPick(Boolean(isTie || pickedCorrect));
+        }
     };
 
     if (!isMotionOn()) {
@@ -752,6 +795,7 @@ function handleGuess(side) {
 }
 
 function recordRunStats(won) {
+    if (isMpActive()) return;
     stats.played++;
     if (won) stats.wins++;
     stats.totalCorrect += totalCorrect;
@@ -761,6 +805,20 @@ function recordRunStats(won) {
 }
 
 btnNext.addEventListener('click', () => {
+    if (mpState.active) {
+        if (!gameActive) return;
+        if (round >= ROUNDS_PER_GAME) {
+            gameActive = false;
+            btnNext.disabled = true;
+            btnNext.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> WAITING…';
+            toastEl.textContent = 'All 10 rounds complete! Waiting for other players to finish…';
+            mpCheckFinish();
+            return;
+        }
+        round++;
+        loadNextRound();
+        return;
+    }
     if (!gameActive) {
         startGame();
         return;
@@ -890,6 +948,423 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// --- Multiplayer (2-4P Host-Authoritative Batch via CGMP) ---
+function mpSend(type, payload) {
+    if (!mpState.active) return false;
+    if (mpState.ctx && typeof mpState.ctx.send === 'function') {
+        return mpState.ctx.send(type, payload);
+    }
+    if (window.CGMP && typeof window.CGMP.send === 'function') {
+        return window.CGMP.send(type, payload);
+    }
+    return false;
+}
+
+function mpGetNormalizedPlayers(ctx) {
+    if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
+        return ctx.players.map((p, idx) => ({
+            id: p.id || (p.isLocal ? (ctx.localId || 'local') : `peer-${idx}`),
+            name: p.name || `Player ${idx + 1}`,
+            isLocal: Boolean(p.isLocal || p.id === ctx.localId)
+        }));
+    }
+    const localId = (ctx && ctx.localId) || (ctx && ctx.isHost ? 'host' : 'guest');
+    const peerId = ctx && ctx.isHost ? 'guest' : 'host';
+    const out = [{ id: localId, name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You', isLocal: true }];
+    if (ctx && ctx.peerPlayer) {
+        out.push({ id: peerId, name: ctx.peerPlayer.name || 'Friend', isLocal: false });
+    }
+    return out;
+}
+
+function mpResolveLocalId(ctx) {
+    if (ctx && ctx.localId) return ctx.localId;
+    if (ctx && Array.isArray(ctx.players)) {
+        const me = ctx.players.find(p => p.isLocal);
+        if (me && me.id) return me.id;
+    }
+    return ctx && ctx.isHost ? 'host' : 'guest';
+}
+
+function mpResolveSenderId(fromPeerId, ctx) {
+    if (fromPeerId) return fromPeerId;
+    return ctx && ctx.isHost ? 'guest' : 'host';
+}
+
+function shuffleWithRng(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = out[i];
+        out[i] = out[j];
+        out[j] = tmp;
+    }
+    return out;
+}
+
+function serializeGameForMp(g) {
+    return {
+        title: g.title,
+        year: g.year,
+        unitsSold: g.unitsSold,
+        image: g.image || '',
+        platform: getPlatformHint(g)
+    };
+}
+
+function buildAuthoritativePairs(pool, rng) {
+    const src = (pool && pool.length >= 2 ? pool : CURATED_FALLBACK_GAMES).map(serializeGameForMp);
+    let shuffled = shuffleWithRng(src, rng);
+    if (shuffled.length < TOTAL_MATCHUP_POOL) {
+        shuffled = shuffled.concat(shuffleWithRng(src, rng));
+    }
+    const pairs = [];
+    for (let r = 0; r < ROUNDS_PER_GAME; r++) {
+        const a = shuffled[(r * 2) % shuffled.length];
+        let b = shuffled[(r * 2 + 1) % shuffled.length];
+        if (b.title === a.title) {
+            b = shuffled[(r * 2 + 2) % shuffled.length];
+        }
+        pairs.push({ a, b });
+    }
+    return pairs;
+}
+
+function mpTeamCorrectTotal() {
+    return mpState.playerOrder.reduce((sum, id) => {
+        const p = mpState.players[id];
+        return sum + (p ? p.score : 0);
+    }, 0);
+}
+
+function mpRefreshStandings() {
+    if (!mpState.active || !window.CGMP || !window.CGMP.isActive()) return;
+    const list = mpState.playerOrder.map(id => mpState.players[id]).filter(Boolean);
+    list.sort((a, b) => b.score - a.score);
+
+    const rows = list.map(p => ({
+        id: p.id,
+        name: p.name,
+        value: `${p.score}/${ROUNDS_PER_GAME}${p.done ? ' ✓' : ` (R${Math.max(1, p.round)})`}`,
+        active: p.id === mpState.localId && !p.done,
+        dead: Boolean(p.left)
+    }));
+
+    let statusText = '';
+    if (mpState.mode === 'coop') {
+        const teamTotal = mpTeamCorrectTotal();
+        statusText = `Team: ${teamTotal}/${mpState.targetCorrect} target`;
+    } else {
+        const me = mpState.players[mpState.localId];
+        statusText = me && me.done ? 'Waiting for rivals…' : `Round ${Math.min(round, ROUNDS_PER_GAME)}/${ROUNDS_PER_GAME}`;
+    }
+
+    if (typeof window.CGMP.setStandings === 'function') {
+        window.CGMP.setStandings(rows, statusText);
+    } else if (typeof window.CGMP.setHud === 'function') {
+        const me = rows.find(r => r.id === mpState.localId) || rows[0];
+        const opp = rows.find(r => r.id !== mpState.localId) || rows[1];
+        window.CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: me ? me.value : '0/10',
+            peerLabel: opp ? opp.name : 'Peer',
+            peerValue: opp ? opp.value : '0/10',
+            status: statusText
+        });
+    }
+}
+
+function mpBeginMatchWithPairs(pairs) {
+    if (!mpState.active || !Array.isArray(pairs) || !pairs.length) return;
+    if (mpState.batchRetryTimer) {
+        clearTimeout(mpState.batchRetryTimer);
+        mpState.batchRetryTimer = null;
+    }
+    mpState.pairs = pairs;
+    gameMode = 'showdown';
+    round = 1;
+    score = 0;
+    streak = 0;
+    totalCorrect = 0;
+    totalWrong = 0;
+    gameActive = true;
+    answeredThisRound = false;
+    revealToken++;
+    isRevealing = false;
+    btnNext.innerHTML = '<i class="fa-solid fa-forward"></i> NEXT MATCHUP';
+    resultTitle.style.color = '';
+    updateHud();
+    loadNextRound();
+    mpRefreshStandings();
+    toastEl.textContent = mpState.mode === 'coop'
+        ? `Co-op Showdown: hit ${mpState.targetCorrect} combined correct picks!`
+        : '2-4P Showdown: 10 identical matchups — highest score wins!';
+}
+
+function mpReportPick(correct) {
+    if (!mpState.active) return;
+    const done = round >= ROUNDS_PER_GAME;
+    const me = mpState.players[mpState.localId];
+    if (me) {
+        me.round = round;
+        me.score = score;
+        me.done = done;
+    }
+    mpSend('pick_update', { round, score, correct, done });
+    mpRefreshStandings();
+    if (done) mpCheckFinish();
+}
+
+function mpCheckFinish() {
+    if (!mpState.active || mpState.finished) return;
+    const remaining = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(p => p && !p.left);
+
+    if (!remaining.length || !remaining.every(p => p.done)) return;
+
+    mpState.finished = true;
+    gameActive = false;
+
+    const ranked = mpState.playerOrder
+        .map(id => mpState.players[id])
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score);
+
+    if (mpState.mode === 'coop') {
+        const teamScore = mpTeamCorrectTotal();
+        const maxPossible = mpState.playerOrder.length * ROUNDS_PER_GAME;
+        const won = teamScore >= mpState.targetCorrect;
+        if (won) runConfetti();
+        window.CGMP.showResult({
+            outcome: won ? 'coop-win' : 'coop-loss',
+            title: won ? 'Co-op Target Cleared!' : 'Short of Team Target',
+            subtitle: `Team scored ${teamScore} / ${maxPossible} correct (target: ${mpState.targetCorrect}).`,
+            stats: [
+                { label: 'Team Correct', value: `${teamScore} / ${maxPossible}` },
+                { label: 'Target', value: String(mpState.targetCorrect) }
+            ].concat(ranked.map(p => ({ label: p.name, value: `${p.score}/${ROUNDS_PER_GAME}` })))
+        });
+        return;
+    }
+
+    const me = mpState.players[mpState.localId] || { score, name: 'You' };
+    const topScore = ranked[0] ? ranked[0].score : 0;
+    const leaders = ranked.filter(p => p.score === topScore);
+    let outcome = 'loss';
+    let title = `${ranked[0] ? ranked[0].name : 'Rival'} Wins!`;
+    if (me.score === topScore && leaders.length === 1) {
+        outcome = 'win';
+        title = 'Sales Showdown Champion!';
+        runConfetti();
+    } else if (me.score === topScore && leaders.length > 1) {
+        outcome = 'draw';
+        title = 'Showdown Tie!';
+    }
+
+    window.CGMP.showResult({
+        outcome,
+        title,
+        subtitle: `You scored ${me.score} / ${ROUNDS_PER_GAME}.`,
+        stats: ranked.map((p, i) => ({
+            label: `#${i + 1} ${p.name}`,
+            value: `${p.score} / ${ROUNDS_PER_GAME}`
+        }))
+    });
+}
+
+async function mpStartMatch(ctx) {
+    if (mpState.batchRetryTimer) {
+        clearTimeout(mpState.batchRetryTimer);
+        mpState.batchRetryTimer = null;
+    }
+    statsModal.classList.remove('active');
+    helpModal.classList.remove('active');
+
+    const normPlayers = mpGetNormalizedPlayers(ctx);
+    const localId = mpResolveLocalId(ctx);
+    const playerCount = (ctx && ctx.playerCount) || normPlayers.length || 2;
+
+    mpState.active = true;
+    mpState.mode = (ctx && ctx.mode) || 'versus';
+    mpState.ctx = ctx;
+    mpState.localId = localId;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.pairs = null;
+    mpState.targetCorrect = Math.ceil(playerCount * 7);
+    mpState.finished = false;
+
+    normPlayers.forEach(p => {
+        mpState.players[p.id] = {
+            id: p.id,
+            name: p.name,
+            round: 0,
+            score: 0,
+            done: false,
+            left: false
+        };
+        mpState.playerOrder.push(p.id);
+    });
+
+    gameMode = 'showdown';
+    btnModeShowdown.classList.add('active');
+    btnModeEndless.classList.remove('active');
+    gameActive = false;
+    answeredThisRound = false;
+    revealToken++;
+    isRevealing = false;
+    resultBox.classList.remove('visible');
+    vsContainer.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2.5rem 1rem;color:var(--ink-muted);font-weight:700;"><i class="fa-solid fa-spinner fa-spin" style="color:var(--accent);margin-right:0.5rem;"></i>Preparing synchronized 10-round matchups…</div>';
+    toastEl.textContent = ctx && ctx.isHost ? 'Preparing 10-round matchups for the room…' : 'Waiting for host to broadcast matchups…';
+    mpRefreshStandings();
+
+    if (ctx && ctx.isHost) {
+        if (!datasetReady && datasetPromise) {
+            try {
+                await Promise.race([
+                    datasetPromise,
+                    new Promise(resolve => setTimeout(resolve, 4000))
+                ]);
+            } catch (e) { /* use fallback */ }
+        }
+        if (!mpState.active || mpState.ctx !== ctx) return;
+        const rng = (typeof ctx.rng === 'function')
+            ? ctx.rng
+            : (window.CGMP && typeof window.CGMP.createRng === 'function' ? window.CGMP.createRng(ctx.seed || 'vg') : Math.random);
+        const pool = GAMES.length >= 10 ? GAMES : CURATED_FALLBACK_GAMES;
+        const pairs = buildAuthoritativePairs(pool, rng);
+        mpSend('batch', { pairs });
+        mpBeginMatchWithPairs(pairs);
+    } else {
+        mpState.batchRetryTimer = setTimeout(() => {
+            if (mpState.active && !mpState.pairs) {
+                mpSend('request_batch', {});
+            }
+        }, 1500);
+    }
+}
+
+function mpHandleMessage(type, payload, ctx, fromPeerId) {
+    if (!mpState.active) return;
+
+    if (type === 'batch' && payload && Array.isArray(payload.pairs) && payload.pairs.length) {
+        if (!mpState.pairs) {
+            mpBeginMatchWithPairs(payload.pairs);
+        }
+        return;
+    }
+
+    if (type === 'request_batch') {
+        if (mpState.ctx && mpState.ctx.isHost && Array.isArray(mpState.pairs)) {
+            mpSend('batch', { pairs: mpState.pairs });
+        }
+        return;
+    }
+
+    if (type === 'pick_update' && payload) {
+        const senderId = mpResolveSenderId(fromPeerId, ctx);
+        if (!mpState.players[senderId]) {
+            mpState.players[senderId] = {
+                id: senderId,
+                name: (ctx && ctx.peerPlayer && ctx.peerPlayer.name) || 'Player',
+                round: 0,
+                score: 0,
+                done: false,
+                left: false
+            };
+            mpState.playerOrder.push(senderId);
+        }
+        const p = mpState.players[senderId];
+        p.round = Number(payload.round) || 0;
+        p.score = Number(payload.score) || 0;
+        p.done = Boolean(payload.done);
+        mpRefreshStandings();
+        mpCheckFinish();
+    }
+}
+
+function mpHandlePeerLeave(ctx) {
+    if (!mpState.active) return;
+    const remainingIds = new Set(mpGetNormalizedPlayers(ctx).map(p => p.id));
+    mpState.playerOrder.forEach(id => {
+        if (id !== mpState.localId && !remainingIds.has(id) && mpState.players[id]) {
+            mpState.players[id].left = true;
+            mpState.players[id].done = true;
+        }
+    });
+    mpRefreshStandings();
+
+    const aliveCount = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left).length;
+    if (aliveCount < 2 && !mpState.finished) {
+        mpState.finished = true;
+        gameActive = false;
+        if (mpState.mode === 'versus') {
+            window.CGMP.showResult({
+                outcome: 'win',
+                title: 'Victory by Disconnect',
+                subtitle: `Other players left the room. Your score: ${score}/${ROUNDS_PER_GAME}.`,
+                stats: [{ label: 'Your Score', value: `${score}/${ROUNDS_PER_GAME}` }]
+            });
+        } else {
+            const teamScore = mpTeamCorrectTotal();
+            const won = teamScore >= mpState.targetCorrect;
+            window.CGMP.showResult({
+                outcome: won ? 'coop-win' : 'coop-loss',
+                title: won ? 'Co-op Target Cleared!' : 'Teammate Disconnected',
+                subtitle: `Team reached ${teamScore} / ${mpState.targetCorrect} correct before disconnecting.`,
+                stats: [
+                    { label: 'Team Correct', value: String(teamScore) },
+                    { label: 'Target', value: String(mpState.targetCorrect) }
+                ]
+            });
+        }
+        return;
+    }
+    mpCheckFinish();
+}
+
+function mpExitMatch() {
+    if (mpState.batchRetryTimer) {
+        clearTimeout(mpState.batchRetryTimer);
+        mpState.batchRetryTimer = null;
+    }
+    mpState.active = false;
+    mpState.ctx = null;
+    mpState.players = {};
+    mpState.playerOrder = [];
+    mpState.pairs = null;
+    mpState.finished = false;
+    if (GAMES.length >= 2) {
+        startGame();
+    }
+}
+
+if (window.CGMP && typeof window.CGMP.register === 'function') {
+    window.CGMP.register({
+        id: 'videogames',
+        name: 'Video Game Showdown',
+        href: 'wordGames/videogames.html',
+        maxPlayers: 4,
+        modes: [
+            {
+                id: 'versus',
+                label: '2-4P Sales Showdown',
+                desc: '10 identical video game pairs. Highest score wins!'
+            },
+            {
+                id: 'coop',
+                label: '2-4P Co-op Team Streak',
+                desc: 'Combine correct picks across 10 matchups to beat the team goal!'
+            }
+        ],
+        onStart: mpStartMatch,
+        onMessage: mpHandleMessage,
+        onPeerLeave: mpHandlePeerLeave,
+        onExit: mpExitMatch
+    });
+}
+
 // Start game
 updateHud();
-fetchWikidataGames();
+datasetPromise = fetchWikidataGames();

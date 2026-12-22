@@ -1,6 +1,39 @@
 (() => {
     'use strict';
 
+    // --- Multiplayer State (declared at top to avoid TDZ during boot) ---
+    const MP_WIDTH = 240;
+    const MP_HEIGHT = 160;
+    const MP_CURSOR_COLORS = ['#38bdf8', '#f472b6', '#facc15', '#34d399'];
+    const mp = {
+        active: false,
+        mode: 'coop',
+        isHost: false,
+        localId: 'local',
+        playerIndex: 0,
+        playerCount: 2,
+        players: [], // [{ id, name, color, reactions, discoveries: Set }]
+        rng: null,
+        remoteCursors: new Map(), // peerId -> { x, y, mat, painting, color, name, seenAt }
+        lastCursorSentAt: 0,
+        lastResyncAt: 0,
+        lastHudSyncAt: 0,
+        jamDurationSec: 0,
+        jamRemainingMs: 0,
+        matchOver: false,
+        savedUnlocked: null,
+        savedAchievements: null,
+        savedBg: null
+    };
+
+    function isMpActive() {
+        return Boolean(mp.active || (window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive()));
+    }
+
+    function simRandom() {
+        return (mp.active && typeof mp.rng === 'function') ? mp.rng() : Math.random();
+    }
+
     const SAVE_KEY = 'elemental_sandbox_discoveries';
     const BACKGROUND_KEY = 'elemental_sandbox_background';
     const AIR = 0;
@@ -69,6 +102,8 @@
     };
     const canvas = document.getElementById('world');
     const context = canvas.getContext('2d', { alpha: true });
+    const cursorCanvas = document.getElementById('mp-cursors');
+    const cursorContext = cursorCanvas ? cursorCanvas.getContext('2d') : null;
     const skyCanvas = document.getElementById('sky');
     const skyContext = skyCanvas.getContext('2d', { alpha: true });
     const palette = document.getElementById('palette');
@@ -108,6 +143,7 @@
     let treeBranch = new Int8Array(0);
     let flowDir = new Int8Array(0);
     let processed = new Uint8Array(0);
+    let owner = new Int8Array(0);
     let selectedMaterial = 'sand';
     let paused = false;
     let painting = false;
@@ -351,6 +387,7 @@
     }
 
     function saveProgress() {
+        if (isMpActive()) return true;
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 version: 3,
@@ -381,20 +418,31 @@
         }
     }
 
-    function changeBackground() {
-        const background = backgroundSelect.value;
+    function applyBackgroundScene(background, broadcast = false) {
         if (!BACKGROUNDS.has(background)) {
             setStatus('That background is unavailable.');
             return;
         }
+        backgroundSelect.value = background;
         document.body.dataset.background = background;
-        try {
-            localStorage.setItem(BACKGROUND_KEY, background);
+        if (!isMpActive()) {
+            try {
+                localStorage.setItem(BACKGROUND_KEY, background);
+                setStatus(`${backgroundSelect.selectedOptions[0].textContent} scene selected.`);
+            } catch (error) {
+                console.warn('Could not save sandbox background:', error);
+                setStatus('Background changed, but browser storage is unavailable.');
+            }
+        } else {
             setStatus(`${backgroundSelect.selectedOptions[0].textContent} scene selected.`);
-        } catch (error) {
-            console.warn('Could not save sandbox background:', error);
-            setStatus('Background changed, but browser storage is unavailable.');
+            if (broadcast && window.CGMP) {
+                CGMP.send('world_scene', { bg: background });
+            }
         }
+    }
+
+    function changeBackground() {
+        applyBackgroundScene(backgroundSelect.value, true);
     }
 
     function renderPalette() {
@@ -539,7 +587,7 @@
         if (foundCount === DISCOVERABLE.length) awardAchievement('master-alchemist');
     }
 
-    function clearWorld() {
+    function clearWorld(broadcast = false) {
         grid.fill(AIR);
         age.fill(0);
         heat.fill(0);
@@ -548,9 +596,13 @@
         treeBranch.fill(0);
         flowDir.fill(0);
         processed.fill(0);
+        owner.fill(-1);
         renderWorld();
         updateParticleCount();
         setStatus('Fresh canvas. Your field journal is safe.');
+        if (broadcast && mp.active && window.CGMP) {
+            CGMP.send('world_clear', {});
+        }
     }
 
     function indexOf(x, y) {
@@ -592,6 +644,7 @@
         treeStage[index] = 0;
         treeBranch[index] = 0;
         flowDir[index] = 0;
+        owner[index] = -1;
     }
 
     function moveTo(source, target) {
@@ -603,6 +656,7 @@
         treeStage[target] = treeStage[source];
         treeBranch[target] = treeBranch[source];
         flowDir[target] = flowDir[source];
+        owner[target] = owner[source];
         clearCell(source);
         processed[source] = 1;
         processed[target] = 1;
@@ -617,28 +671,62 @@
         [treeStage[a], treeStage[b]] = [treeStage[b], treeStage[a]];
         [treeBranch[a], treeBranch[b]] = [treeBranch[b], treeBranch[a]];
         [flowDir[a], flowDir[b]] = [flowDir[b], flowDir[a]];
+        [owner[a], owner[b]] = [owner[b], owner[a]];
         processed[a] = 1;
         processed[b] = 1;
     }
 
+    function findCellOwner(index) {
+        if (owner[index] >= 0) return owner[index];
+        const x = index % WIDTH;
+        const y = Math.floor(index / WIDTH);
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if (!dx && !dy) continue;
+                const nx = x + dx;
+                const ny = y + dy;
+                if (!inside(nx, ny)) continue;
+                const nOwner = owner[indexOf(nx, ny)];
+                if (nOwner >= 0) return nOwner;
+            }
+        }
+        return -1;
+    }
+
+    function creditMpReaction(actorIdx, materialId) {
+        if (!mp.active || mp.matchOver || actorIdx < 0 || actorIdx >= mp.players.length) return;
+        const player = mp.players[actorIdx];
+        if (!player) return;
+        player.reactions += 1;
+        if (DISCOVERABLE.some(m => m.id === materialId)) {
+            player.discoveries.add(materialId);
+        }
+    }
+
     function transform(index, id, life = 0, leavesAsh = false) {
+        const actorIdx = mp.active ? findCellOwner(index) : -1;
         grid[index] = MATERIAL_CODE[id];
         age[index] = life;
         heat[index] = 0;
         fuel[index] = leavesAsh ? 1 : 0;
         treeStage[index] = 0;
         treeBranch[index] = 0;
+        owner[index] = actorIdx;
         processed[index] = 1;
         discover(id);
+        creditMpReaction(actorIdx, id);
     }
 
-    function putLeaf(x, y) {
+    function putLeaf(x, y, actorIdx = -1) {
         if (!inside(x, y)) return;
         const index = indexOf(x, y);
         if (grid[index] !== AIR) return;
+        const resolved = actorIdx >= 0 ? actorIdx : (mp.active ? findCellOwner(index) : -1);
         grid[index] = MATERIAL_CODE.leaves;
+        owner[index] = resolved;
         processed[index] = 1;
         discover('leaves');
+        creditMpReaction(resolved, 'leaves');
     }
 
     function growSeed(index, y) {
@@ -646,11 +734,14 @@
         if (currentDaylight() < 0.25) return true;
         age[index]++;
         if (age[index] < 24) return true;
+        const actorIdx = mp.active ? findCellOwner(index) : -1;
         grid[index] = MATERIAL_CODE.wood;
         age[index] = 0;
         treeStage[index] = 1;
+        owner[index] = actorIdx;
         processed[index] = 1;
         discover('wood');
+        creditMpReaction(actorIdx, 'wood');
         return true;
     }
 
@@ -667,6 +758,7 @@
             const next = index - WIDTH;
             grid[next] = MATERIAL_CODE.wood;
             treeStage[next] = stage + 1;
+            owner[next] = owner[index];
             processed[next] = 1;
             treeStage[index] = 0;
             if ((stage + 1) % 6 === 0) {
@@ -679,7 +771,7 @@
         treeStage[index] = 0;
         startBranch(index, -1, true);
         startBranch(index, 1, true);
-        putLeaf(x, y - 1);
+        putLeaf(x, y - 1, owner[index]);
         return true;
     }
 
@@ -692,6 +784,7 @@
         if (grid[branchIndex] !== AIR) return;
         grid[branchIndex] = MATERIAL_CODE.wood;
         treeBranch[branchIndex] = direction * (isCrown ? CROWN_BRANCH_OFFSET + 1 : 1);
+        owner[branchIndex] = owner[index];
         processed[branchIndex] = 1;
     }
 
@@ -704,30 +797,32 @@
         if (age[index] < 6) return true;
         age[index] = 0;
 
+        const branchOwner = owner[index];
         const nextX = x + direction;
         const nextY = y - (stage % 2 === 0 ? 1 : 0);
         if (stage < BRANCH_MAX_LENGTH && inside(nextX, nextY) && grid[indexOf(nextX, nextY)] === AIR) {
             const next = indexOf(nextX, nextY);
             grid[next] = MATERIAL_CODE.wood;
             treeBranch[next] = direction * (stage + 1 + (isCrown ? CROWN_BRANCH_OFFSET : 0));
+            owner[next] = branchOwner;
             treeBranch[index] = 0;
             age[index] = 0;
             processed[next] = 1;
-            putLeaf(x - direction, y - 1);
+            putLeaf(x - direction, y - 1, branchOwner);
             if (stage >= 2) {
-                putLeaf(x - direction, y - 2);
-                putLeaf(x - direction * 2, y - 1);
+                putLeaf(x - direction, y - 2, branchOwner);
+                putLeaf(x - direction * 2, y - 1, branchOwner);
             }
-            if (stage % 2 === 0) putLeaf(x - direction, y + 1);
+            if (stage % 2 === 0) putLeaf(x - direction, y + 1, branchOwner);
             return true;
         }
 
         treeBranch[index] = 0;
-        putLeaf(x, y - 1);
-        putLeaf(x, y + 1);
-        putLeaf(x - direction, y - 1);
-        putLeaf(x - direction, y - 2);
-        putLeaf(x - direction * 2, y - 1);
+        putLeaf(x, y - 1, branchOwner);
+        putLeaf(x, y + 1, branchOwner);
+        putLeaf(x - direction, y - 1, branchOwner);
+        putLeaf(x - direction, y - 2, branchOwner);
+        putLeaf(x - direction * 2, y - 1, branchOwner);
         if (isCrown) awardAchievement('mega-canopy');
         return true;
     }
@@ -743,7 +838,7 @@
             || (y + 1 < HEIGHT && ROOTED_GROUND.has(grid[index + WIDTH]));
         if (!damp) return true;
 
-        const directions = Math.random() < 0.5
+        const directions = simRandom() < 0.5
             ? [[-1, 0], [1, 0], [0, -1], [0, 1]]
             : [[1, 0], [-1, 0], [0, 1], [0, -1]];
         for (const [dx, dy] of directions) {
@@ -754,7 +849,7 @@
             if (grid[target] === MATERIAL_CODE.soil || grid[target] === MATERIAL_CODE.mud) {
                 transform(target, 'grass');
                 const above = y > 0 ? index - WIDTH : -1;
-                if (above !== -1 && grid[above] === AIR && Math.random() < 0.08) {
+                if (above !== -1 && grid[above] === AIR && simRandom() < 0.08) {
                     transform(above, 'flower');
                 }
                 return true;
@@ -762,7 +857,7 @@
         }
 
         const above = y > 0 ? index - WIDTH : -1;
-        if (above !== -1 && grid[above] === AIR && Math.random() < 0.12) {
+        if (above !== -1 && grid[above] === AIR && simRandom() < 0.12) {
             transform(above, 'flower');
             return true;
         }
@@ -773,10 +868,13 @@
         if (!inside(x, y)) return;
         const index = indexOf(x, y);
         if (grid[index] !== AIR) return;
+        const actorIdx = mp.active ? findCellOwner(index) : -1;
         grid[index] = MATERIAL_CODE.smoke;
         age[index] = 100;
+        owner[index] = actorIdx;
         processed[index] = 1;
         discover('smoke');
+        creditMpReaction(actorIdx, 'smoke');
     }
 
     function heatMaterial(index, threshold, result) {
@@ -877,7 +975,7 @@
         if (material.id === 'stone' && heatMaterial(index, 55, 'lava')) return true;
         if (material.id === 'mud' && heatMaterial(index, 45, 'brick')) return true;
 
-        if (BURNABLE.has(grid[index]) && nearbyFire(x, y) && Math.random() < 0.035) {
+        if (BURNABLE.has(grid[index]) && nearbyFire(x, y) && simRandom() < 0.035) {
             transform(index, 'fire', 90, true);
             spawnSmoke(x, y - 1);
             return true;
@@ -901,7 +999,7 @@
                         const ny = y + dy;
                         if (!inside(nx, ny)) continue;
                         const neighbor = indexOf(nx, ny);
-                        if (BURNABLE.has(grid[neighbor]) && Math.random() < 0.12) {
+                        if (BURNABLE.has(grid[neighbor]) && simRandom() < 0.12) {
                             transform(neighbor, 'fire', 90, true);
                             spawnSmoke(nx, ny - 1);
                         }
@@ -927,7 +1025,7 @@
             swap(index, below);
             return true;
         }
-        const firstDirection = Math.random() < 0.5 ? -1 : 1;
+        const firstDirection = simRandom() < 0.5 ? -1 : 1;
         for (const dx of [firstDirection, -firstDirection]) {
             if (!inside(x + dx, y + 1)) continue;
             const diagonal = indexOf(x + dx, y + 1);
@@ -962,7 +1060,7 @@
         // Preserve horizontal flow momentum so water spreads smoothly instead of random-walking
         let dir = flowDir[index];
         if (!dir) {
-            dir = Math.random() < 0.5 ? -1 : 1;
+            dir = simRandom() < 0.5 ? -1 : 1;
             flowDir[index] = dir;
         }
 
@@ -1030,7 +1128,7 @@
 
     function tryGasFlow(index, x, y) {
         if (y > 0 && grid[index - WIDTH] === AIR) return moveTo(index, index - WIDTH);
-        const firstDirection = Math.random() < 0.5 ? -1 : 1;
+        const firstDirection = simRandom() < 0.5 ? -1 : 1;
         for (const dx of [firstDirection, -firstDirection]) {
             const nx = x + dx;
             if (inside(nx, y) && grid[indexOf(nx, y)] === AIR) return moveTo(index, indexOf(nx, y));
@@ -1104,9 +1202,9 @@
         };
     }
 
-    function paintStamp(point) {
-        const radius = Math.floor((brushSize - 1) / 2);
-        const code = selectedMaterial === 'eraser' ? AIR : MATERIAL_CODE[selectedMaterial];
+    function paintStamp(point, matId = selectedMaterial, size = brushSize, ownerIdx = mp.active ? mp.playerIndex : -1) {
+        const radius = Math.floor((size - 1) / 2);
+        const code = matId === 'eraser' ? AIR : (MATERIAL_CODE[matId] || AIR);
         for (let dy = -radius; dy <= radius; dy++) {
             for (let dx = -radius; dx <= radius; dx++) {
                 if (dx * dx + dy * dy > radius * radius + 1) continue;
@@ -1118,17 +1216,18 @@
                 clearCell(index);
                 grid[index] = code;
                 age[index] = code === MATERIAL_CODE.fire ? 90 : 0;
+                owner[index] = code === AIR ? -1 : ownerIdx;
             }
         }
     }
 
-    function paintPoint(point) {
-        paintStamp(point);
+    function paintPoint(point, matId = selectedMaterial, size = brushSize, ownerIdx = mp.active ? mp.playerIndex : -1) {
+        paintStamp(point, matId, size, ownerIdx);
         renderWorld();
         updateParticleCount();
     }
 
-    function paintLine(from, to) {
+    function paintLine(from, to, matId = selectedMaterial, size = brushSize, ownerIdx = mp.active ? mp.playerIndex : -1) {
         const distance = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
         const steps = Math.max(1, distance);
         for (let step = 0; step <= steps; step++) {
@@ -1136,13 +1235,76 @@
             paintStamp({
                 x: Math.round(from.x + (to.x - from.x) * fraction),
                 y: Math.round(from.y + (to.y - from.y) * fraction)
-            });
+            }, matId, size, ownerIdx);
         }
         renderWorld();
         updateParticleCount();
     }
 
-    function resizeWorld() {
+    function resizeCursorCanvas() {
+        if (!cursorCanvas || !cursorContext) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cursorCanvas.width = Math.round(window.innerWidth * dpr);
+        cursorCanvas.height = Math.round(window.innerHeight * dpr);
+        cursorContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderRemoteCursors(now) {
+        if (!cursorCanvas || !cursorContext) return;
+        cursorContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (!mp.active || mp.remoteCursors.size === 0) return;
+
+        const bounds = canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height || !WIDTH || !HEIGHT) return;
+
+        cursorContext.save();
+        cursorContext.font = '700 11px Outfit, sans-serif';
+        cursorContext.textBaseline = 'middle';
+
+        mp.remoteCursors.forEach((cur, peerId) => {
+            if (now - cur.seenAt > 6000) {
+                mp.remoteCursors.delete(peerId);
+                return;
+            }
+            const sx = bounds.left + ((cur.x + 0.5) / WIDTH) * bounds.width;
+            const sy = bounds.top + ((cur.y + 0.5) / HEIGHT) * bounds.height;
+            const r = cur.painting ? 10 : 7;
+
+            cursorContext.strokeStyle = cur.color;
+            cursorContext.lineWidth = cur.painting ? 2.5 : 1.8;
+            cursorContext.beginPath();
+            cursorContext.arc(sx, sy, r, 0, Math.PI * 2);
+            cursorContext.stroke();
+
+            cursorContext.fillStyle = cur.color;
+            cursorContext.beginPath();
+            cursorContext.arc(sx, sy, 2.4, 0, Math.PI * 2);
+            cursorContext.fill();
+
+            const matObj = cur.mat === 'eraser' ? null : MATERIALS.find(m => m.id === cur.mat);
+            const tagText = cur.name + (matObj ? ` · ${matObj.name}` : (cur.mat === 'eraser' ? ' · Eraser' : ''));
+            const textW = cursorContext.measureText(tagText).width;
+            const padX = 6;
+            const pillW = textW + padX * 2;
+            const pillH = 20;
+            const px = Math.min(window.innerWidth - pillW - 6, Math.max(6, sx + 12));
+            const py = Math.max(6, sy - 24);
+
+            cursorContext.fillStyle = 'rgba(15, 25, 33, 0.88)';
+            cursorContext.strokeStyle = cur.color;
+            cursorContext.lineWidth = 1.4;
+            cursorContext.beginPath();
+            cursorContext.roundRect ? cursorContext.roundRect(px, py, pillW, pillH, 4) : cursorContext.rect(px, py, pillW, pillH);
+            cursorContext.fill();
+            cursorContext.stroke();
+
+            cursorContext.fillStyle = '#f4f3df';
+            cursorContext.fillText(tagText, px + padX, py + pillH / 2 + 0.5);
+        });
+        cursorContext.restore();
+    }
+
+    function resizeWorld(forceReset = false) {
         const oldWidth = WIDTH;
         const oldHeight = HEIGHT;
         const oldGrid = grid;
@@ -1151,11 +1313,29 @@
         const oldFuel = fuel;
         const oldStage = treeStage;
         const oldBranch = treeBranch;
-        const pixelSize = Math.max(2, Math.min(4, window.innerWidth / 420, window.innerHeight / 280));
-        WIDTH = Math.max(80, Math.min(420, Math.round(window.innerWidth / pixelSize)));
-        HEIGHT = Math.max(80, Math.min(280, Math.round(window.innerHeight / pixelSize)));
-        SIZE = WIDTH * HEIGHT;
+        const oldOwner = owner;
+
+        let nextW;
+        let nextH;
+        if (mp.active) {
+            nextW = MP_WIDTH;
+            nextH = MP_HEIGHT;
+        } else {
+            const pixelSize = Math.max(2, Math.min(4, window.innerWidth / 420, window.innerHeight / 280));
+            nextW = Math.max(80, Math.min(420, Math.round(window.innerWidth / pixelSize)));
+            nextH = Math.max(80, Math.min(280, Math.round(window.innerHeight / pixelSize)));
+        }
+
         resizeSky();
+        resizeCursorCanvas();
+        if (!forceReset && nextW === WIDTH && nextH === HEIGHT && grid.length === nextW * nextH) {
+            renderWorld();
+            return;
+        }
+
+        WIDTH = nextW;
+        HEIGHT = nextH;
+        SIZE = WIDTH * HEIGHT;
         canvas.width = WIDTH;
         canvas.height = HEIGHT;
         image = context.createImageData(WIDTH, HEIGHT);
@@ -1167,8 +1347,10 @@
         treeBranch = new Int8Array(SIZE);
         flowDir = new Int8Array(SIZE);
         processed = new Uint8Array(SIZE);
+        owner = new Int8Array(SIZE);
+        owner.fill(-1);
 
-        if (oldGrid.length) {
+        if (!forceReset && oldGrid.length) {
             for (let y = 0; y < oldHeight; y++) {
                 for (let x = 0; x < oldWidth; x++) {
                     const source = y * oldWidth + x;
@@ -1183,11 +1365,45 @@
                     fuel[target] = oldFuel[source];
                     treeStage[target] = oldStage[source];
                     treeBranch[target] = oldBranch[source];
+                    owner[target] = oldOwner.length === oldGrid.length ? oldOwner[source] : -1;
                 }
             }
         }
         renderWorld();
         updateParticleCount();
+    }
+
+    function encodeGridRle() {
+        const out = [];
+        let i = 0;
+        while (i < SIZE) {
+            const val = grid[i];
+            let run = 1;
+            while (i + run < SIZE && grid[i + run] === val && run < 65535) {
+                run++;
+            }
+            out.push(val, run);
+            i += run;
+        }
+        return out;
+    }
+
+    function decodeGridRle(rle) {
+        if (!Array.isArray(rle)) return;
+        let idx = 0;
+        for (let i = 0; i < rle.length - 1 && idx < SIZE; i += 2) {
+            const val = rle[i];
+            const run = rle[i + 1];
+            const end = Math.min(SIZE, idx + run);
+            for (let k = idx; k < end; k++) {
+                if (grid[k] !== val) {
+                    clearCell(k);
+                    grid[k] = val;
+                    if (val === MATERIAL_CODE.fire) age[k] = 90;
+                }
+            }
+            idx = end;
+        }
     }
 
     function frame(time) {
@@ -1203,8 +1419,39 @@
                 steps++;
             }
         }
+
+        if (mp.active && !mp.matchOver) {
+            if (mp.mode === '1v1' && mp.jamDurationSec > 0 && !paused) {
+                mp.jamRemainingMs = Math.max(0, mp.jamRemainingMs - elapsed);
+                if (mp.jamRemainingMs <= 0 && mp.isHost) {
+                    finishJamMatch(true);
+                }
+            }
+            if (time - mp.lastHudSyncAt > 450) {
+                mp.lastHudSyncAt = time;
+                syncMpHud();
+            }
+            if (mp.isHost && time - mp.lastResyncAt > 4000 && window.CGMP) {
+                mp.lastResyncAt = time;
+                CGMP.send('world_sync', {
+                    rle: encodeGridRle(),
+                    tickNumber,
+                    worldTimeTicks,
+                    paused,
+                    speed: speedSelect.value,
+                    jamRemainingMs: mp.jamRemainingMs,
+                    scores: mp.players.map(p => ({
+                        id: p.id,
+                        reactions: p.reactions,
+                        discoveries: [...p.discoveries]
+                    }))
+                });
+            }
+        }
+
         renderSky(time);
         renderWorld();
+        renderRemoteCursors(time);
         if (time - lastStatsTime > 500) {
             updateParticleCount();
             lastStatsTime = time;
@@ -1212,20 +1459,63 @@
         requestAnimationFrame(frame);
     }
 
+    function sendCursorPos(point, isPaintingNow, force = false) {
+        if (!mp.active || !window.CGMP) return;
+        const now = performance.now();
+        if (!force && now - mp.lastCursorSentAt < 50) return;
+        mp.lastCursorSentAt = now;
+        CGMP.send('cursor', {
+            x: point.x,
+            y: point.y,
+            mat: selectedMaterial,
+            painting: Boolean(isPaintingNow)
+        });
+    }
+
     canvas.addEventListener('pointerdown', event => {
+        if (mp.active && mp.matchOver) return;
         painting = true;
         lastPoint = canvasPoint(event);
         canvas.setPointerCapture(event.pointerId);
         paintPoint(lastPoint);
+        if (mp.active && window.CGMP) {
+            CGMP.send('stroke', {
+                x0: lastPoint.x,
+                y0: lastPoint.y,
+                x1: lastPoint.x,
+                y1: lastPoint.y,
+                mat: selectedMaterial,
+                size: brushSize,
+                tool: selectedMaterial === 'eraser' ? 'eraser' : 'brush'
+            });
+            sendCursorPos(lastPoint, true, true);
+        }
         event.preventDefault();
     });
     canvas.addEventListener('pointermove', event => {
-        if (!painting || !lastPoint) return;
         const point = canvasPoint(event);
+        if (mp.active && !mp.matchOver) {
+            sendCursorPos(point, painting, false);
+        }
+        if (!painting || !lastPoint) return;
         paintLine(lastPoint, point);
+        if (mp.active && window.CGMP) {
+            CGMP.send('stroke', {
+                x0: lastPoint.x,
+                y0: lastPoint.y,
+                x1: point.x,
+                y1: point.y,
+                mat: selectedMaterial,
+                size: brushSize,
+                tool: selectedMaterial === 'eraser' ? 'eraser' : 'brush'
+            });
+        }
         lastPoint = point;
     });
     function stopPainting() {
+        if (painting && lastPoint && mp.active) {
+            sendCursorPos(lastPoint, false, true);
+        }
         painting = false;
         lastPoint = null;
     }
@@ -1233,15 +1523,22 @@
     canvas.addEventListener('pointercancel', stopPainting);
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
-    pauseButton.addEventListener('click', () => {
-        paused = !paused;
+    function setPausedState(nextPaused, broadcast = false) {
+        paused = Boolean(nextPaused);
         pauseButton.setAttribute('aria-pressed', String(paused));
         pauseButton.setAttribute('aria-label', paused ? 'Resume simulation' : 'Pause simulation');
         pauseButton.innerHTML = `<i class="fa-solid fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i><span class="tool-label">${paused ? 'Resume' : 'Pause'}</span>`;
         setStatus(paused ? 'Simulation paused. Your world is waiting.' : `Simulation running at ${speedSelect.value}× speed.`);
         lastFrameTime = 0;
+        if (broadcast && mp.active && window.CGMP) {
+            CGMP.send('world_pause', { paused });
+        }
+    }
+
+    pauseButton.addEventListener('click', () => {
+        setPausedState(!paused, true);
     });
-    document.getElementById('clear-button').addEventListener('click', clearWorld);
+    document.getElementById('clear-button').addEventListener('click', () => clearWorld(true));
     brushInput.addEventListener('input', () => {
         brushSize = Number(brushInput.value);
         brushValue.textContent = String(brushSize);
@@ -1249,6 +1546,9 @@
     speedSelect.addEventListener('change', () => {
         setStatus(`Simulation speed set to ${speedSelect.value}×.`);
         accumulator = 0;
+        if (mp.active && window.CGMP) {
+            CGMP.send('world_speed', { speed: speedSelect.value });
+        }
     });
     backgroundSelect.addEventListener('change', changeBackground);
     document.getElementById('progress-button').addEventListener('click', () => {
@@ -1259,7 +1559,7 @@
     progressDialog.addEventListener('click', event => {
         if (event.target === progressDialog) progressDialog.close();
     });
-    window.addEventListener('resize', resizeWorld);
+    window.addEventListener('resize', () => resizeWorld(false));
 
     // Responsive mobile burger menu drawer (reparents live DOM controls on <= 780px / <= 500px height)
     let closeSandboxDrawer = null;
@@ -1311,6 +1611,7 @@
 
         function syncDrawerPlacement() {
             const mobile = mobileMQ ? mobileMQ.matches : (window.innerWidth <= 780 || window.innerHeight <= 500);
+            const mpBtn = document.getElementById('cgmp-open-btn');
             if (mobile) {
                 if (!movedRecords.length) {
                     for (const item of moveList) {
@@ -1322,6 +1623,12 @@
                         item.host.appendChild(item.el);
                     }
                     resizeSky();
+                }
+                if (mpBtn && mpBtn.parentNode !== journalHost) {
+                    const placeholder = document.createComment('sandbox-mobile-mp-slot');
+                    if (mpBtn.parentNode) mpBtn.parentNode.insertBefore(placeholder, mpBtn);
+                    movedRecords.push({ el: mpBtn, placeholder });
+                    journalHost.appendChild(mpBtn);
                 }
             } else if (movedRecords.length) {
                 setOpen(false);
@@ -1357,7 +1664,353 @@
             else if (typeof mobileMQ.addListener === 'function') mobileMQ.addListener(syncDrawerPlacement);
         }
         syncDrawerPlacement();
+        setTimeout(syncDrawerPlacement, 80);
     })();
+
+    // --- Multiplayer Helpers & CGMP Registration ---
+    function buildPlayersFromCtx(ctxData) {
+        if (ctxData && Array.isArray(ctxData.players) && ctxData.players.length > 0) {
+            return ctxData.players.map((p, idx) => ({
+                id: p.id || (idx === 0 ? 'host' : 'guest-' + idx),
+                name: p.name || ('Player ' + (idx + 1)),
+                color: MP_CURSOR_COLORS[idx % MP_CURSOR_COLORS.length],
+                reactions: 0,
+                discoveries: new Set()
+            }));
+        }
+        const hostName = (ctxData && ctxData.isHost ? ctxData.localPlayer?.name : ctxData?.peerPlayer?.name) || 'Host';
+        const guestName = (ctxData && ctxData.isHost ? ctxData.peerPlayer?.name : ctxData?.localPlayer?.name) || 'Guest';
+        return [
+            { id: 'host', name: hostName, color: MP_CURSOR_COLORS[0], reactions: 0, discoveries: new Set() },
+            { id: 'guest', name: guestName, color: MP_CURSOR_COLORS[1], reactions: 0, discoveries: new Set() }
+        ];
+    }
+
+    function formatClock(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function syncMpHud() {
+        if (!mp.active || !window.CGMP) return;
+        const foundCount = DISCOVERABLE.filter(m => unlocked.has(m.id)).length;
+        if (mp.mode === '1v1') {
+            const sorted = mp.players.slice().sort((a, b) =>
+                (b.discoveries.size - a.discoveries.size) || (b.reactions - a.reactions)
+            );
+            const timerPart = mp.jamDurationSec > 0 ? `⏱ ${formatClock(mp.jamRemainingMs)} · ` : '';
+            const statusText = `${timerPart}${foundCount}/${DISCOVERABLE.length} discovered`;
+            const rows = sorted.map(p => ({
+                id: p.id,
+                name: p.name,
+                value: `${p.discoveries.size}✦ ${p.reactions}⚡`,
+                active: p.id === mp.localId,
+                dead: false
+            }));
+            if (typeof CGMP.setStandings === 'function') {
+                CGMP.setStandings(rows, statusText);
+            } else {
+                const me = mp.players.find(p => p.id === mp.localId) || { name: 'You', discoveries: new Set(), reactions: 0 };
+                const rival = mp.players.find(p => p.id !== mp.localId) || { name: 'Rival', discoveries: new Set(), reactions: 0 };
+                CGMP.setHud({
+                    localLabel: me.name,
+                    localValue: `${me.discoveries.size}✦ (${me.reactions})`,
+                    peerLabel: rival.name,
+                    peerValue: `${rival.discoveries.size}✦ (${rival.reactions})`,
+                    status: statusText
+                });
+            }
+            return;
+        }
+
+        const statusText = `Shared 240×160 · ${foundCount}/${DISCOVERABLE.length} elements`;
+        const rows = mp.players.map(p => ({
+            id: p.id,
+            name: p.name,
+            value: `${p.reactions}⚡`,
+            active: p.id === mp.localId,
+            dead: false
+        }));
+        if (typeof CGMP.setStandings === 'function') {
+            CGMP.setStandings(rows, statusText);
+        } else {
+            const me = mp.players.find(p => p.id === mp.localId) || { name: 'You', reactions: 0 };
+            const partner = mp.players.find(p => p.id !== mp.localId) || { name: 'Partner', reactions: 0 };
+            CGMP.setHud({
+                localLabel: me.name,
+                localValue: `${me.reactions}⚡`,
+                peerLabel: partner.name,
+                peerValue: `${partner.reactions}⚡`,
+                status: statusText
+            });
+        }
+    }
+
+    function finishJamMatch(broadcast) {
+        if (!mp.active || mp.matchOver || !window.CGMP) return;
+        mp.matchOver = true;
+        const sorted = mp.players.slice().sort((a, b) =>
+            (b.discoveries.size - a.discoveries.size) || (b.reactions - a.reactions)
+        );
+        if (broadcast) {
+            CGMP.send('jam_over', {
+                scores: mp.players.map(p => ({
+                    id: p.id,
+                    reactions: p.reactions,
+                    discoveries: [...p.discoveries]
+                }))
+            });
+        }
+        const top = sorted[0];
+        const second = sorted[1];
+        const isDraw = Boolean(top && second && top.discoveries.size === second.discoveries.size && top.reactions === second.reactions);
+        const localWon = Boolean(!isDraw && top && top.id === mp.localId);
+        const outcome = isDraw ? 'draw' : (localWon ? 'win' : 'loss');
+        CGMP.showResult({
+            outcome,
+            title: isDraw ? 'Alchemist Tie!' : (localWon ? 'Master Builder!' : `${top ? top.name : 'Rival'} Wins!`),
+            subtitle: `${top ? top.name : 'Winner'} triggered ${top ? top.discoveries.size : 0} unique discoveries (${top ? top.reactions : 0} reactions).`,
+            stats: sorted.map(p => ({
+                label: p.name,
+                value: `${p.discoveries.size}✦ · ${p.reactions}⚡`
+            }))
+        });
+    }
+
+    function restoreSoloProgress() {
+        if (mp.savedUnlocked) {
+            unlocked.clear();
+            mp.savedUnlocked.forEach(id => unlocked.add(id));
+            mp.savedUnlocked = null;
+        }
+        if (mp.savedAchievements) {
+            earnedAchievements.clear();
+            mp.savedAchievements.forEach(id => earnedAchievements.add(id));
+            mp.savedAchievements = null;
+        }
+        if (mp.savedBg && BACKGROUNDS.has(mp.savedBg)) {
+            backgroundSelect.value = mp.savedBg;
+            document.body.dataset.background = mp.savedBg;
+            mp.savedBg = null;
+        }
+        renderPalette();
+        renderDiscoveries();
+        renderAchievements();
+    }
+
+    if (window.CGMP) {
+        CGMP.register({
+            id: 'elementalsandbox',
+            name: 'Elemental Sandbox',
+            href: 'games/elementalsandbox.html',
+            mountTarget: '#sandbox-top-actions',
+            maxPlayers: 4,
+            modes: [
+                {
+                    id: 'coop',
+                    label: 'Shared Sandbox (2–4P)',
+                    desc: 'Build & react together on a synced 240×160 canvas with live partner cursors!'
+                },
+                {
+                    id: '1v1',
+                    label: 'Build & React Jam (2–4P)',
+                    desc: 'Compete on the same shared 240×160 canvas to trigger the most element discoveries!'
+                }
+            ],
+            options: [
+                {
+                    id: 'jamTime',
+                    label: 'Jam Timer (1v1)',
+                    default: '180',
+                    choices: [
+                        { value: '90', label: '90s' },
+                        { value: '180', label: '3 min' },
+                        { value: '0', label: 'Endless' }
+                    ]
+                }
+            ],
+            onStart(ctxData) {
+                if (!mp.savedUnlocked) mp.savedUnlocked = [...unlocked];
+                if (!mp.savedAchievements) mp.savedAchievements = [...earnedAchievements];
+                if (!mp.savedBg) mp.savedBg = backgroundSelect.value;
+
+                mp.active = true;
+                mp.mode = (ctxData && ctxData.mode) || 'coop';
+                mp.isHost = Boolean(ctxData && ctxData.isHost);
+                mp.players = buildPlayersFromCtx(ctxData);
+                mp.localId = (ctxData && ctxData.localId) || (mp.isHost ? 'host' : 'guest');
+                mp.playerCount = (ctxData && ctxData.playerCount) || mp.players.length || 2;
+                mp.playerIndex = (ctxData && typeof ctxData.playerIndex === 'number')
+                    ? ctxData.playerIndex
+                    : Math.max(0, mp.players.findIndex(p => p.id === mp.localId));
+                mp.rng = (ctxData && ctxData.rng) || CGMP.createRng(ctxData ? ctxData.seed : 'sandbox');
+                mp.remoteCursors.clear();
+                mp.lastCursorSentAt = 0;
+                mp.lastResyncAt = performance.now();
+                mp.lastHudSyncAt = 0;
+                mp.jamDurationSec = mp.mode === '1v1' ? (parseInt(ctxData?.options?.jamTime ?? '180', 10) || 0) : 0;
+                mp.jamRemainingMs = mp.jamDurationSec * 1000;
+                mp.matchOver = false;
+
+                // Start MP with identical starter palette without touching solo localStorage
+                unlocked.clear();
+                MATERIALS.filter(m => m.starter).forEach(m => unlocked.add(m.id));
+                if (!unlocked.has(selectedMaterial) && selectedMaterial !== 'eraser') {
+                    selectedMaterial = 'sand';
+                }
+                renderPalette();
+                renderDiscoveries();
+
+                tickNumber = 0;
+                accumulator = 0;
+                worldTimeTicks = Math.round(WORLD_DAY_TICKS * 0.28);
+                speedSelect.value = '1';
+                setPausedState(false, false);
+                resizeWorld(true);
+                clearWorld(false);
+                setStatus(mp.mode === '1v1'
+                    ? 'Build & React Jam live! Trigger new element discoveries on the shared canvas.'
+                    : 'Shared 240×160 Sandbox live! Draw together with your room.');
+                syncMpHud();
+            },
+            onMessage(type, payload, ctxData, fromPeerId) {
+                if (!mp.active || !payload) return;
+                const senderId = fromPeerId || (mp.isHost ? 'guest' : 'host');
+                let senderIdx = mp.players.findIndex(p => p.id === senderId);
+                if (senderIdx === -1 && mp.players.length === 2) {
+                    senderIdx = mp.players.findIndex(p => p.id !== mp.localId);
+                }
+                const sender = senderIdx >= 0 ? mp.players[senderIdx] : null;
+
+                if (type === 'stroke') {
+                    const mat = payload.tool === 'eraser' ? 'eraser' : (payload.mat || 'sand');
+                    const size = Math.max(1, Math.min(13, Number(payload.size) || 5));
+                    const x0 = Math.max(0, Math.min(WIDTH - 1, Math.round(Number(payload.x0) || 0)));
+                    const y0 = Math.max(0, Math.min(HEIGHT - 1, Math.round(Number(payload.y0) || 0)));
+                    const x1 = Math.max(0, Math.min(WIDTH - 1, Math.round(Number(payload.x1) || 0)));
+                    const y1 = Math.max(0, Math.min(HEIGHT - 1, Math.round(Number(payload.y1) || 0)));
+                    paintLine({ x: x0, y: y0 }, { x: x1, y: y1 }, mat, size, senderIdx);
+                    if (sender) {
+                        mp.remoteCursors.set(sender.id, {
+                            x: x1,
+                            y: y1,
+                            mat,
+                            painting: true,
+                            color: sender.color,
+                            name: sender.name,
+                            seenAt: performance.now()
+                        });
+                    }
+                    return;
+                }
+
+                if (type === 'cursor' && sender) {
+                    mp.remoteCursors.set(sender.id, {
+                        x: Math.max(0, Math.min(WIDTH - 1, Number(payload.x) || 0)),
+                        y: Math.max(0, Math.min(HEIGHT - 1, Number(payload.y) || 0)),
+                        mat: payload.mat || 'sand',
+                        painting: Boolean(payload.painting),
+                        color: sender.color,
+                        name: sender.name,
+                        seenAt: performance.now()
+                    });
+                    return;
+                }
+
+                if (type === 'world_clear') {
+                    clearWorld(false);
+                    setStatus(`${sender ? sender.name : 'Partner'} cleared the canvas.`);
+                    return;
+                }
+
+                if (type === 'world_pause') {
+                    setPausedState(Boolean(payload.paused), false);
+                    return;
+                }
+
+                if (type === 'world_speed' && payload.speed) {
+                    speedSelect.value = String(payload.speed);
+                    accumulator = 0;
+                    setStatus(`Simulation speed set to ${speedSelect.value}×.`);
+                    return;
+                }
+
+                if (type === 'world_scene' && payload.bg) {
+                    applyBackgroundScene(String(payload.bg), false);
+                    return;
+                }
+
+                if (type === 'world_sync' && !mp.isHost) {
+                    decodeGridRle(payload.rle);
+                    if (typeof payload.tickNumber === 'number') tickNumber = payload.tickNumber;
+                    if (typeof payload.worldTimeTicks === 'number') worldTimeTicks = payload.worldTimeTicks;
+                    if (typeof payload.paused === 'boolean' && payload.paused !== paused) {
+                        setPausedState(payload.paused, false);
+                    }
+                    if (payload.speed) speedSelect.value = String(payload.speed);
+                    if (typeof payload.jamRemainingMs === 'number') mp.jamRemainingMs = payload.jamRemainingMs;
+                    if (Array.isArray(payload.scores)) {
+                        payload.scores.forEach(s => {
+                            const p = mp.players.find(item => item.id === s.id);
+                            if (p) {
+                                p.reactions = Number(s.reactions) || 0;
+                                p.discoveries = new Set(Array.isArray(s.discoveries) ? s.discoveries : []);
+                            }
+                        });
+                    }
+                    renderWorld();
+                    syncMpHud();
+                    return;
+                }
+
+                if (type === 'jam_over' && mp.mode === '1v1') {
+                    if (Array.isArray(payload.scores)) {
+                        payload.scores.forEach(s => {
+                            const p = mp.players.find(item => item.id === s.id);
+                            if (p) {
+                                p.reactions = Number(s.reactions) || 0;
+                                p.discoveries = new Set(Array.isArray(s.discoveries) ? s.discoveries : []);
+                            }
+                        });
+                    }
+                    finishJamMatch(false);
+                }
+            },
+            onPeerLeave(ctxData) {
+                if (!mp.active) return;
+                const remainingIds = (ctxData && Array.isArray(ctxData.players))
+                    ? new Set(ctxData.players.map(p => p.id))
+                    : new Set([mp.localId]);
+                mp.remoteCursors.forEach((_, peerId) => {
+                    if (!remainingIds.has(peerId)) mp.remoteCursors.delete(peerId);
+                });
+                if (remainingIds.size < 2 && mp.mode === '1v1' && !mp.matchOver) {
+                    mp.matchOver = true;
+                    CGMP.showResult({
+                        outcome: 'win',
+                        title: 'Opponent Left',
+                        subtitle: 'Your sandbox creations stand victorious!',
+                        stats: mp.players.map(p => ({ label: p.name, value: `${p.discoveries.size}✦ · ${p.reactions}⚡` }))
+                    });
+                } else {
+                    syncMpHud();
+                }
+            },
+            onExit() {
+                mp.active = false;
+                mp.rng = null;
+                mp.matchOver = false;
+                mp.remoteCursors.clear();
+                mp.players = [];
+                if (cursorContext) cursorContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                restoreSoloProgress();
+                resizeWorld(true);
+                clearWorld(false);
+            }
+        });
+    }
 
     loadDiscoveries();
     loadBackground();

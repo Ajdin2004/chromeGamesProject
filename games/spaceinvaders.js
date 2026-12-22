@@ -162,6 +162,16 @@
         firing: false
     };
 
+    const mpInv = {
+        mode: 'coop',
+        tick: 0,
+        p2: { x: LOGICAL_W * 0.68, wantFire: false, lastShot: 0 },
+        peerScore: 0,
+        peerWave: 1,
+        peerAlive: true,
+        localAlive: true
+    };
+
     for (let i = 0; i < 64; i++) {
         stars.push({
             x: Math.random() * LOGICAL_W,
@@ -204,7 +214,7 @@
 
     function addScore(pts) {
         score += pts;
-        if (score > highScore) {
+        if (score > highScore && !(window.CGMP && CGMP.isActive())) {
             highScore = score;
             safeSetStorage('invaders_highscore', String(highScore));
         }
@@ -665,6 +675,7 @@
                 lives = 0;
                 gameState = STATE_GAMEOVER;
                 if (window.CG) window.CG.sfx('fail');
+                if (window.CGMP && CGMP.isActive()) mpInvadersOnGameOver();
                 updateHud();
             }
         });
@@ -1116,7 +1127,7 @@
         if (e.code === 'Space') {
             e.preventDefault();
             if (gameState !== STATE_PLAYING) {
-                resetGame();
+                if (!(window.CGMP && CGMP.isActive())) resetGame();
                 return;
             }
             if (!paused) fireBullet();
@@ -1138,7 +1149,7 @@
     canvas.addEventListener('pointerdown', (e) => {
         if (helpOpen || paused) return;
         if (gameState !== STATE_PLAYING) {
-            resetGame();
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
             return;
         }
         canvas.setPointerCapture(e.pointerId);
@@ -1173,7 +1184,10 @@
     manualFireBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (gameState !== STATE_PLAYING) { resetGame(); return; }
+        if (gameState !== STATE_PLAYING) {
+            if (!(window.CGMP && CGMP.isActive())) resetGame();
+            return;
+        }
         if (!paused && !helpOpen) fireBullet();
     });
 
@@ -1227,16 +1241,6 @@
     requestAnimationFrame(loop);
 
     // ----- MULTIPLAYER ADAPTER (2-Ship Co-op Defense + 1v1 Score Race) -----
-    const mpInv = {
-        mode: 'coop',
-        tick: 0,
-        p2: { x: LOGICAL_W * 0.68, wantFire: false, lastShot: 0 },
-        peerScore: 0,
-        peerWave: 1,
-        peerAlive: true,
-        localAlive: true
-    };
-
     function mpInvRefreshHud() {
         if (!window.CGMP || !CGMP.isActive()) return;
         const players = CGMP.getPlayers();

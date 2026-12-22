@@ -56,6 +56,35 @@ function playSfx(name, opts) {
     if (window.CG) window.CG.sfx(name, opts);
 }
 
+// ----- MULTIPLAYER STATE (declared before any boot calls to avoid TDZ) -----
+const MP_GHOST_COLORS = ['#38bdf8', '#f59e0b', '#e879f9', '#4ade80'];
+const mpParking = {
+    mode: '1v1',
+    track: 'seeded',
+    totalLots: 3,
+    round: 0,
+    seedHash: 1337,
+    lotSeq: [],
+    localId: 'local',
+    playerCount: 1,
+    players: {},
+    teamScore: 0,
+    teamClears: 0,
+    teamTarget: 1200,
+    teamWrecks: 0,
+    maxWrecks: 6,
+    localElapsedTotal: 0,
+    localScoreTotal: 0,
+    localClears: 0,
+    localFinished: false,
+    ended: false,
+    nextLotTimer: null
+};
+
+function mpIsActive() {
+    return Boolean(window.CGMP && CGMP.isActive());
+}
+
 // ----- STORAGE HELPERS -----
 function safeGetStorage(key, fallback = null) {
     try { return localStorage.getItem(key); } catch (e) { return fallback; }
@@ -365,6 +394,12 @@ let VH = VEHICLE_TYPES.sedan.h;
 let VS = { ...VEHICLE_TYPES.sedan };
 
 function syncVehicle() {
+    if (mpIsActive() && mpParking.mode === '1v1') {
+        VS = { ...VEHICLE_TYPES.sedan };
+        VW = VS.w;
+        VH = VS.h;
+        return;
+    }
     const v = VEHICLES.find(item => item.id === equippedVehicle);
     VS = { ...(VEHICLE_TYPES[v?.type] || VEHICLE_TYPES.sedan) };
     VW = VS.w;
@@ -381,14 +416,16 @@ function totalCampaignStars() {
 }
 
 function saveData() {
-    safeSetStorage('parking_currency', currency);
-    safeSetStorage('parking_owned', JSON.stringify(ownedVehicles));
-    safeSetStorage('parking_equipped', equippedVehicle);
-    safeSetStorage('parking_colors', JSON.stringify(ownedColors));
-    safeSetStorage('parking_paint', equippedColor);
-    safeSetStorage('parking_level', maxUnlocked);
-    safeSetStorage('parking_highscore', highScore);
-    safeSetStorage('parking_stars', JSON.stringify(levelStars));
+    if (!mpIsActive()) {
+        safeSetStorage('parking_currency', currency);
+        safeSetStorage('parking_owned', JSON.stringify(ownedVehicles));
+        safeSetStorage('parking_equipped', equippedVehicle);
+        safeSetStorage('parking_colors', JSON.stringify(ownedColors));
+        safeSetStorage('parking_paint', equippedColor);
+        safeSetStorage('parking_level', maxUnlocked);
+        safeSetStorage('parking_highscore', highScore);
+        safeSetStorage('parking_stars', JSON.stringify(levelStars));
+    }
     if (currencySpan) currencySpan.textContent = String(currency);
     if (garageCurrencySpan) garageCurrencySpan.textContent = String(currency);
     if (bestSpan) bestSpan.textContent = String(highScore);
@@ -920,9 +957,9 @@ function mulberry32(seed) {
     };
 }
 
-function genLevel(n) {
-    const diff = n - LEVELS.length;
-    const rng = mulberry32(n * 7919 + 31);
+function genLevel(n, customSeed = null) {
+    const diff = Math.max(1, n - LEVELS.length);
+    const rng = mulberry32(customSeed !== null ? (customSeed >>> 0) : (n * 7919 + 31));
     const pick = arr => arr[Math.floor(rng() * arr.length)];
     const night = n % 3 === 0;
     const revRequired = rng() < 0.45;
@@ -1053,7 +1090,18 @@ function addCallout(x, y, text, color = '#22c55e') {
 function buildLevel(idx) {
     levelIndex = idx;
     syncVehicle();
-    const def = idx < LEVELS.length ? LEVELS[idx] : genLevel(idx + 1);
+    let def;
+    if (mpIsActive()) {
+        const r = mpParking.round;
+        if (mpParking.track === 'classic' && mpParking.lotSeq.length) {
+            const pickIdx = mpParking.lotSeq[r % mpParking.lotSeq.length];
+            def = LEVELS[pickIdx];
+        } else {
+            def = genLevel(LEVELS.length + 1 + (r % 6), mpParking.seedHash + r * 7919);
+        }
+    } else {
+        def = idx < LEVELS.length ? LEVELS[idx] : genLevel(idx + 1);
+    }
     levelName = def.name;
     levelTag = def.tag || '';
     levelTip = def.tip || '';
@@ -1761,6 +1809,14 @@ function completeLevel(st) {
         reward
     };
 
+    if (mpIsActive()) {
+        Sound.success();
+        gameState = STATE_COMPLETE;
+        updateHUD();
+        mpParkingOnLotComplete(levelScore, elapsed);
+        return;
+    }
+
     const lvlKey = String(levelIndex + 1);
     levelStars[lvlKey] = Math.max(levelStars[lvlKey] || 0, stars);
 
@@ -1781,6 +1837,10 @@ function failLevel() {
     if (motionOn()) shakeMag = 12;
     Sound.crash();
     gameState = STATE_FAILED;
+    if (mpIsActive()) {
+        mpParkingOnWreck();
+        return;
+    }
     saveData();
 }
 
@@ -2657,6 +2717,22 @@ function update(dt) {
             updateEngineAudio(car.speed, car.reversing, car.drifting);
             checkParking(dt);
             updateHUD();
+            if (mpIsActive() && frameCount % 3 === 0) {
+                CGMP.send('ghost', {
+                    x: Math.round(car.x * 10) / 10,
+                    y: Math.round(car.y * 10) / 10,
+                    angle: Math.round(car.angle * 100) / 100,
+                    steer: Math.round(car.steerAngle * 100) / 100,
+                    rev: car.reversing,
+                    brk: car.braking,
+                    round: mpParking.round,
+                    score: mpParking.localScoreTotal,
+                    clears: mpParking.localClears,
+                    elapsed: Math.round((mpParking.localElapsedTotal + elapsed) * 10) / 10
+                });
+                const me = mpParking.players[mpParking.localId];
+                if (me) me.elapsed = Math.round((mpParking.localElapsedTotal + elapsed) * 10) / 10;
+            }
         }
     }
 
@@ -2759,8 +2835,36 @@ function draw() {
     // Proximity sonar arcs around player car
     drawProximityArcs();
 
+    // Multiplayer ghost rival cars on the same lot
+    if (mpIsActive()) {
+        Object.values(mpParking.players).forEach((p) => {
+            if (p.id === mpParking.localId || !p.hasGhost || p.round !== mpParking.round) return;
+            ctx.save();
+            ctx.globalAlpha = 0.46;
+            drawVehicle({
+                x: p.x, y: p.y, angle: p.angle,
+                w: VEHICLE_TYPES.sedan.w, h: VEHICLE_TYPES.sedan.h,
+                color: p.color,
+                vtype: 'sedan',
+                isPlayer: false,
+                steerAngle: p.steer || 0,
+                braking: Boolean(p.brk),
+                reversing: Boolean(p.rev),
+                headlights: false
+            });
+            ctx.globalAlpha = 0.92;
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = p.color;
+            ctx.fillText(String(p.name || 'Rival').slice(0, 10), p.x, p.y - 34);
+            ctx.restore();
+        });
+    }
+
     // Player car with turning front wheels & realistic lights
-    const playerType = (VEHICLES.find(v => v.id === equippedVehicle) || VEHICLES[0]).type;
+    const playerType = (mpIsActive() && mpParking.mode === '1v1')
+        ? 'sedan'
+        : (VEHICLES.find(v => v.id === equippedVehicle) || VEHICLES[0]).type;
     drawVehicle({
         x: car.x, y: car.y, angle: car.angle,
         w: VW, h: VH, color: playerPaint(),
@@ -3051,6 +3155,13 @@ document.getElementById('menuSoundBtn').addEventListener('click', () => {
     syncMobileMenuSound();
 });
 document.getElementById('menuHelpBtn').addEventListener('click', () => openHelp(true));
+const menuMpBtn = document.getElementById('menuMpBtn');
+if (menuMpBtn) {
+    menuMpBtn.addEventListener('click', () => {
+        openMobileMenu(false);
+        if (window.CGMP) CGMP.openModal();
+    });
+}
 
 // HUD gear pill toggle
 if (hudGearBtn) {
@@ -3131,6 +3242,13 @@ window.addEventListener('keydown', e => {
     }
 
     if (gameState === STATE_COMPLETE) {
+        if (mpIsActive()) {
+            if (!mpParking.localFinished && (e.code === 'Space' || e.code === 'Enter')) {
+                mpParkingAdvanceLot();
+                e.preventDefault();
+            }
+            return;
+        }
         if (e.code === 'Space' || e.code === 'Enter') {
             selectLevel = levelIndex + 2;
             startLevel(levelIndex + 1);
@@ -3143,6 +3261,7 @@ window.addEventListener('keydown', e => {
     }
 
     if (gameState === STATE_FAILED) {
+        if (mpIsActive() && mpParking.ended) return;
         if (key === 'r' || key === 'R' || e.code === 'Space' || e.code === 'Enter') {
             startLevel(levelIndex);
             e.preventDefault();
@@ -3197,9 +3316,14 @@ canvas.addEventListener('pointerdown', (e) => {
         }
         startLevel(selectLevel - 1);
     } else if (gameState === STATE_COMPLETE) {
+        if (mpIsActive()) {
+            if (!mpParking.localFinished) mpParkingAdvanceLot();
+            return;
+        }
         selectLevel = levelIndex + 2;
         startLevel(levelIndex + 1);
     } else if (gameState === STATE_FAILED) {
+        if (mpIsActive() && mpParking.ended) return;
         startLevel(levelIndex);
     }
 });
@@ -3279,6 +3403,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 document.addEventListener('visibilitychange', () => {
+    if (mpIsActive()) return;
     if (document.hidden && gameState === STATE_PLAYING && !paused) setPaused(true);
 });
 
@@ -3344,3 +3469,287 @@ gameState = STATE_START;
 saveData();
 syncMobileMenuSound();
 requestAnimationFrame(gameLoop);
+
+// ----- MULTIPLAYER ADAPTER (2-4P Ghost Valet Time-Trial + Co-op Fleet) -----
+function mpParkingRefreshHud() {
+    if (!mpIsActive()) return;
+    const all = Object.values(mpParking.players);
+    const sorted = all.slice().sort((a, b) => (b.score - a.score) || (b.clears - a.clears) || (a.elapsed - b.elapsed));
+    const rows = sorted.map((p) => ({
+        id: p.id,
+        name: p.name,
+        value: mpParking.mode === 'coop'
+            ? `${p.score} (${p.clears}L)`
+            : (p.finished ? `✓ ${p.score} (${p.elapsed.toFixed(1)}s)` : `L${Math.min(p.clears + 1, mpParking.totalLots)}/${mpParking.totalLots} · ${p.score}`),
+        active: p.id === mpParking.localId && !p.finished,
+        dead: false
+    }));
+    const status = mpParking.mode === 'coop'
+        ? `Fleet ${mpParking.teamScore}/${mpParking.teamTarget} · Lives ${Math.max(0, mpParking.maxWrecks - mpParking.teamWrecks)}`
+        : (mpParking.localFinished ? 'Finished — waiting for rivals…' : `Lot ${mpParking.round + 1}/${mpParking.totalLots} Ghost Valet`);
+    if (typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(rows, status);
+    } else if (typeof CGMP.setHud === 'function') {
+        const me = mpParking.players[mpParking.localId];
+        const peer = sorted.find(p => p.id !== mpParking.localId);
+        CGMP.setHud({
+            localLabel: me ? me.name : 'You',
+            localValue: `${mpParking.localScoreTotal} (${mpParking.localClears}L)`,
+            peerLabel: peer ? peer.name : 'Rival',
+            peerValue: peer ? `${peer.score} (${peer.clears}L)` : '0',
+            status
+        });
+    }
+}
+
+function mpParkingAdvanceLot() {
+    if (mpParking.nextLotTimer) {
+        clearTimeout(mpParking.nextLotTimer);
+        mpParking.nextLotTimer = null;
+    }
+    if (!mpIsActive() || mpParking.ended || mpParking.localFinished) return;
+    mpParking.round++;
+    startLevel(mpParking.round);
+    mpParkingRefreshHud();
+}
+
+function mpParkingOnLotComplete(pts, lotElapsed) {
+    mpParking.localScoreTotal += pts;
+    mpParking.localClears += 1;
+    mpParking.localElapsedTotal += lotElapsed;
+    const me = mpParking.players[mpParking.localId];
+    if (me) {
+        me.score = mpParking.localScoreTotal;
+        me.clears = mpParking.localClears;
+        me.elapsed = Math.round(mpParking.localElapsedTotal * 10) / 10;
+    }
+
+    if (mpParking.mode === 'coop') {
+        mpParking.teamScore += pts;
+        mpParking.teamClears += 1;
+        CGMP.send('lot_clear', {
+            pts,
+            score: mpParking.localScoreTotal,
+            clears: mpParking.localClears,
+            elapsed: Math.round(mpParking.localElapsedTotal * 10) / 10
+        });
+        mpParkingRefreshHud();
+        if (mpParking.teamScore >= mpParking.teamTarget && !mpParking.ended) {
+            mpParking.ended = true;
+            CGMP.send('coop_end', { won: true, total: mpParking.teamScore });
+            mpParkingShowCoopResult(true, mpParking.teamScore);
+            return;
+        }
+        mpParking.nextLotTimer = setTimeout(mpParkingAdvanceLot, 1100);
+        return;
+    }
+
+    const doneAll = mpParking.localClears >= mpParking.totalLots;
+    if (doneAll) {
+        mpParking.localFinished = true;
+        if (me) me.finished = true;
+    }
+    CGMP.send('lot_clear', {
+        pts,
+        score: mpParking.localScoreTotal,
+        clears: mpParking.localClears,
+        elapsed: Math.round(mpParking.localElapsedTotal * 10) / 10,
+        finished: doneAll
+    });
+    mpParkingRefreshHud();
+    if (doneAll) {
+        mpParkingCheckPvpEnd();
+    } else {
+        mpParking.nextLotTimer = setTimeout(mpParkingAdvanceLot, 1100);
+    }
+}
+
+function mpParkingOnWreck() {
+    mpParking.localElapsedTotal += elapsed;
+    if (mpParking.mode === 'coop') {
+        mpParking.teamWrecks++;
+        CGMP.send('wreck', { teamWrecks: mpParking.teamWrecks });
+        mpParkingRefreshHud();
+        if (mpParking.teamWrecks >= mpParking.maxWrecks && !mpParking.ended) {
+            mpParking.ended = true;
+            CGMP.send('coop_end', { won: false, total: mpParking.teamScore });
+            mpParkingShowCoopResult(false, mpParking.teamScore);
+        }
+    } else {
+        CGMP.send('wreck', {});
+        mpParkingRefreshHud();
+    }
+}
+
+function mpParkingShowCoopResult(won, total) {
+    if (mpParking.nextLotTimer) { clearTimeout(mpParking.nextLotTimer); mpParking.nextLotTimer = null; }
+    const sorted = Object.values(mpParking.players).sort((a, b) => b.score - a.score);
+    CGMP.showResult({
+        outcome: won ? 'coop-win' : 'coop-loss',
+        title: won ? 'Fleet Target Cleared!' : 'Fleet Out of Cars!',
+        subtitle: `Team scored ${total} / ${mpParking.teamTarget} (${mpParking.teamClears} lots cleared)`,
+        stats: sorted.map(p => ({ label: p.name, value: `${p.score} pts (${p.clears}L)` }))
+    });
+}
+
+function mpParkingCheckPvpEnd() {
+    if (mpParking.ended || mpParking.mode !== '1v1') return;
+    const all = Object.values(mpParking.players);
+    if (!all.length || !all.every(p => p.finished)) return;
+    mpParking.ended = true;
+    const sorted = all.slice().sort((a, b) => (b.score - a.score) || (a.elapsed - b.elapsed));
+    const top = sorted[0];
+    const winners = sorted.filter(p => p.score === top.score && p.elapsed === top.elapsed);
+    const localWon = winners.some(p => p.id === mpParking.localId);
+    const outcome = localWon ? (winners.length > 1 ? 'draw' : 'win') : 'loss';
+    CGMP.showResult({
+        outcome,
+        title: outcome === 'win' ? 'Champion Valet!' : (outcome === 'draw' ? 'Dead-Heat Finish!' : `${top.name} Won the Time-Trial!`),
+        subtitle: `${mpParking.totalLots}-Lot Ghost Valet · Standard Sedan`,
+        stats: sorted.map((p, idx) => ({ label: `#${idx + 1} ${p.name}`, value: `${p.score} pts · ${p.elapsed.toFixed(1)}s` }))
+    });
+}
+
+if (window.CGMP) {
+    CGMP.register({
+        id: 'parking',
+        name: 'Parking Mania',
+        href: 'games/parking.html',
+        maxPlayers: 4,
+        modes: [
+            { id: '1v1', label: '2–4P Ghost Valet', desc: 'Same seeded lots, standard sedan, live rival ghosts' },
+            { id: 'coop', label: '2–4P Co-op Fleet', desc: 'Clear lots together to reach the fleet score target' }
+        ],
+        options: [
+            {
+                id: 'lots',
+                label: 'Run Length',
+                choices: [
+                    { value: '1', label: '1 Lot Sprint' },
+                    { value: '3', label: '3 Lots' },
+                    { value: '5', label: '5 Lots' }
+                ],
+                default: '3'
+            },
+            {
+                id: 'track',
+                label: 'Lot Pool',
+                choices: [
+                    { value: 'seeded', label: 'Seeded Lots' },
+                    { value: 'classic', label: 'Campaign Lots' }
+                ],
+                default: 'seeded'
+            }
+        ],
+        onStart(ctx) {
+            if (mpParking.nextLotTimer) { clearTimeout(mpParking.nextLotTimer); mpParking.nextLotTimer = null; }
+            mpParking.mode = ctx.mode || '1v1';
+            mpParking.track = (ctx.options && ctx.options.track) || 'seeded';
+            mpParking.totalLots = parseInt(ctx.options && ctx.options.lots, 10) || 3;
+            mpParking.round = 0;
+            mpParking.seedHash = CGMP.hashSeed ? CGMP.hashSeed(ctx.seed) : 1337;
+            const rng = ctx.rng || CGMP.createRng(ctx.seed);
+            const indices = LEVELS.map((_, i) => i);
+            mpParking.lotSeq = rng.shuffle ? rng.shuffle(indices) : indices;
+            mpParking.localId = ctx.localId || (ctx.localPlayer && ctx.localPlayer.id) || (ctx.isHost ? 'host' : 'guest');
+            const roster = Array.isArray(ctx.players) && ctx.players.length
+                ? ctx.players
+                : [
+                    { id: mpParking.localId, name: (ctx.localPlayer && ctx.localPlayer.name) || 'You', index: ctx.playerIndex || 0 },
+                    ...(ctx.peerPlayer ? [{ id: ctx.peerPlayer.id || 'peer', name: ctx.peerPlayer.name || 'Rival', index: ctx.isHost ? 1 : 0 }] : [])
+                ];
+            mpParking.playerCount = roster.length;
+            mpParking.players = {};
+            roster.forEach((p, idx) => {
+                mpParking.players[p.id] = {
+                    id: p.id,
+                    name: p.name || `P${idx + 1}`,
+                    index: typeof p.index === 'number' ? p.index : idx,
+                    x: 220, y: 540, angle: 0, steer: 0, rev: false, brk: false,
+                    hasGhost: false,
+                    round: 0,
+                    score: 0,
+                    clears: 0,
+                    elapsed: 0,
+                    finished: false,
+                    color: MP_GHOST_COLORS[idx % MP_GHOST_COLORS.length]
+                };
+            });
+            mpParking.teamScore = 0;
+            mpParking.teamClears = 0;
+            mpParking.teamTarget = 450 * mpParking.totalLots * mpParking.playerCount;
+            mpParking.teamWrecks = 0;
+            mpParking.maxWrecks = 3 * mpParking.playerCount;
+            mpParking.localElapsedTotal = 0;
+            mpParking.localScoreTotal = 0;
+            mpParking.localClears = 0;
+            mpParking.localFinished = false;
+            mpParking.ended = false;
+            closeAllModals();
+            startLevel(0);
+            mpParkingRefreshHud();
+        },
+        onMessage(type, payload, ctx, fromPeerId) {
+            const senderId = fromPeerId || (ctx.peerPlayer && ctx.peerPlayer.id) || 'peer';
+            const p = mpParking.players[senderId];
+            if (type === 'ghost' && payload && p) {
+                p.x = payload.x;
+                p.y = payload.y;
+                p.angle = payload.angle || 0;
+                p.steer = payload.steer || 0;
+                p.rev = Boolean(payload.rev);
+                p.brk = Boolean(payload.brk);
+                p.round = payload.round || 0;
+                p.score = payload.score != null ? payload.score : p.score;
+                p.clears = payload.clears != null ? payload.clears : p.clears;
+                p.elapsed = payload.elapsed != null ? payload.elapsed : p.elapsed;
+                p.hasGhost = true;
+            } else if (type === 'lot_clear' && payload && p) {
+                p.score = payload.score != null ? payload.score : p.score;
+                p.clears = payload.clears != null ? payload.clears : p.clears;
+                p.elapsed = payload.elapsed != null ? payload.elapsed : p.elapsed;
+                if (payload.finished) p.finished = true;
+                if (mpParking.mode === 'coop') {
+                    mpParking.teamScore += (payload.pts || 0);
+                    mpParking.teamClears += 1;
+                    if (mpParking.teamScore >= mpParking.teamTarget && !mpParking.ended) {
+                        mpParking.ended = true;
+                        mpParkingShowCoopResult(true, mpParking.teamScore);
+                    }
+                } else {
+                    mpParkingCheckPvpEnd();
+                }
+                mpParkingRefreshHud();
+            } else if (type === 'wreck' && mpParking.mode === 'coop') {
+                mpParking.teamWrecks++;
+                mpParkingRefreshHud();
+                if (mpParking.teamWrecks >= mpParking.maxWrecks && !mpParking.ended) {
+                    mpParking.ended = true;
+                    mpParkingShowCoopResult(false, mpParking.teamScore);
+                }
+            } else if (type === 'coop_end' && payload && !mpParking.ended) {
+                mpParking.ended = true;
+                mpParkingShowCoopResult(Boolean(payload.won), payload.total || mpParking.teamScore);
+            }
+        },
+        onPeerLeave(ctx) {
+            const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
+            Object.keys(mpParking.players).forEach((id) => {
+                if (id !== mpParking.localId && activeIds.size && !activeIds.has(id)) {
+                    mpParking.players[id].finished = true;
+                    mpParking.players[id].hasGhost = false;
+                }
+            });
+            mpParkingRefreshHud();
+            mpParkingCheckPvpEnd();
+        },
+        onExit() {
+            if (mpParking.nextLotTimer) { clearTimeout(mpParking.nextLotTimer); mpParking.nextLotTimer = null; }
+            mpParking.ended = false;
+            syncVehicle();
+            buildLevel(selectLevel - 1);
+            gameState = STATE_START;
+            stopEngineSound();
+        }
+    });
+}
