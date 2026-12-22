@@ -17,6 +17,10 @@
     const sfxBtn = document.getElementById('sfxBtn');
     const sfxIcon = document.getElementById('sfxIcon');
     const sfxLabel = document.getElementById('sfxLabel');
+    const performanceBtn = document.getElementById('performanceBtn');
+    const performanceLabel = performanceBtn ? performanceBtn.querySelector('.btn-label') : null;
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
     const newGameBtn = document.getElementById('newGameBtn');
 
     const gameOverOverlay = document.getElementById('gameOverOverlay');
@@ -54,6 +58,24 @@
             /* ignore storage quota/privacy restrictions */
         }
     }
+
+    let performanceMode = safeGetStorage('blockudoku_performance', 'off') === 'on';
+    if (fx) fx.setEnabled(!performanceMode);
+
+    function setSettingsOpen(isOpen) {
+        settingsPanel.hidden = !isOpen;
+        settingsBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    settingsBtn.addEventListener('click', () => {
+        setSettingsOpen(settingsPanel.hidden);
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!settingsPanel.contains(event.target) && !settingsBtn.contains(event.target)) {
+            setSettingsOpen(false);
+        }
+    });
 
     // --- Audio Engine ---
     let audioCtx = null;
@@ -210,9 +232,34 @@
     function syncSfxUI() {
         if (!sfxBtn || !sfxIcon || !sfxLabel) return;
         sfxBtn.classList.toggle('muted', !sfxEnabled);
-        sfxBtn.setAttribute('aria-pressed', String(!sfxEnabled));
+        sfxBtn.setAttribute('aria-pressed', String(sfxEnabled));
         sfxIcon.className = sfxEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-        sfxLabel.textContent = sfxEnabled ? 'SFX' : 'Mute';
+        sfxLabel.textContent = `Sound: ${sfxEnabled ? 'On' : 'Off'}`;
+        sfxBtn.title = `Sound effects: ${sfxEnabled ? 'on' : 'off'}`;
+    }
+
+    function syncPerformanceUI() {
+        if (!performanceBtn) return;
+        performanceBtn.classList.toggle('performance-on', performanceMode);
+        performanceBtn.setAttribute('aria-pressed', String(performanceMode));
+        performanceBtn.title = `Performance mode: ${performanceMode ? 'on' : 'off'}`;
+        if (performanceLabel) {
+            performanceLabel.textContent = `Performance Mode: ${performanceMode ? 'On' : 'Off'}`;
+        }
+    }
+
+    if (performanceBtn) {
+        performanceBtn.addEventListener('click', () => {
+            performanceMode = !performanceMode;
+            safeSetStorage('blockudoku_performance', performanceMode ? 'on' : 'off');
+            if (fx) fx.setEnabled(!performanceMode);
+            if (performanceMode) {
+                placedAnimations = [];
+                clearingCells = [];
+            }
+            syncPerformanceUI();
+            resizeCanvas();
+        });
     }
 
     if (sfxBtn) {
@@ -268,11 +315,13 @@
     let placedAnimations = []; // { row, col, color, elapsed }
     let clearingCells = []; // { row, col, color, elapsed }
     let lastTime = 0;
+    let lastDrawTime = 0;
     let pulseTime = 0;
     let needsDraw = true;
 
     highScoreEl.textContent = highScore;
     syncSfxUI();
+    syncPerformanceUI();
 
     // --- HiDPI Canvas Sizing ---
     function resizeCanvas() {
@@ -289,9 +338,10 @@
         boardPx = cellSize * GRID_SIZE;
 
         if (window.BlockFX) {
-            window.BlockFX.setupHiDPICanvas(canvas, boardPx, boardPx);
+            const maxDpr = performanceMode ? 1 : 2.5;
+            window.BlockFX.setupHiDPICanvas(canvas, boardPx, boardPx, maxDpr);
             if (dragCanvas) {
-                const res = window.BlockFX.setupHiDPICanvas(dragCanvas, window.innerWidth, window.innerHeight);
+                const res = window.BlockFX.setupHiDPICanvas(dragCanvas, window.innerWidth, window.innerHeight, maxDpr);
                 dragCtx = res.ctx;
             }
         } else {
@@ -456,12 +506,14 @@
             for (let c = 0; c < cols; c++) {
                 if (piece.matrix[r][c]) {
                     board[row + r][col + c] = piece.color;
-                    placedAnimations.push({
-                        row: row + r,
-                        col: col + c,
-                        color: piece.color,
-                        elapsed: 0
-                    });
+                    if (!performanceMode) {
+                        placedAnimations.push({
+                            row: row + r,
+                            col: col + c,
+                            color: piece.color,
+                            elapsed: 0
+                        });
+                    }
                     placedBlocks++;
                 }
             }
@@ -551,12 +603,14 @@
         let cellCount = 0;
 
         toClearMap.forEach(cell => {
-            clearingCells.push({
-                row: cell.row,
-                col: cell.col,
-                color: cell.color,
-                elapsed: 0
-            });
+            if (!performanceMode) {
+                clearingCells.push({
+                    row: cell.row,
+                    col: cell.col,
+                    color: cell.color,
+                    elapsed: 0
+                });
+            }
             // Remove any snap-in animation for cells immediately being cleared
             placedAnimations = placedAnimations.filter(a => !(a.row === cell.row && a.col === cell.col));
             board[cell.row][cell.col] = 0;
@@ -848,8 +902,16 @@
     }
 
     function draw() {
+        const drawTime = performance.now();
+        if (performanceMode && drawTime - lastDrawTime < 1000 / 30) {
+            needsDraw = true;
+            return;
+        }
+        lastDrawTime = drawTime;
+        needsDraw = false;
+
         const shake = fx ? fx.getShakeOffset() : { x: 0, y: 0 };
-        const pulse = 0.5 + 0.5 * Math.sin(pulseTime * 7);
+        const pulse = performanceMode ? 0.5 : 0.5 + 0.5 * Math.sin(pulseTime * 7);
 
         ctx.save();
         ctx.clearRect(0, 0, boardPx, boardPx);
@@ -974,7 +1036,7 @@
 
         let pCtx;
         if (window.BlockFX) {
-            pCtx = window.BlockFX.setupHiDPICanvas(pieceCanvas, cssW, cssH).ctx;
+            pCtx = window.BlockFX.setupHiDPICanvas(pieceCanvas, cssW, cssH, performanceMode ? 1 : 2.5).ctx;
         } else {
             pieceCanvas.width = cssW;
             pieceCanvas.height = cssH;
@@ -1406,10 +1468,7 @@
             pulseTime = 0;
         }
 
-        if (active) {
-            needsDraw = false;
-            draw();
-        }
+        if (active) draw();
 
         requestAnimationFrame(animate);
     }

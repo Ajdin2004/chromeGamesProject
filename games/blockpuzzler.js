@@ -19,6 +19,11 @@
 
     const pauseBtn = document.getElementById('pauseBtn');
     const sfxBtn = document.getElementById('sfxBtn');
+    const sfxLabel = document.getElementById('sfxLabel');
+    const performanceBtn = document.getElementById('performanceBtn');
+    const performanceLabel = document.getElementById('performanceLabel');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
     const restartBtnHeader = document.getElementById('restartBtnHeader');
 
     const pauseOverlay = document.getElementById('pauseOverlay');
@@ -77,7 +82,24 @@
 
     let bestScore = Math.max(0, parseInt(readStorage(HIGHSCORE_KEY, '0'), 10) || 0);
     let sfxMuted = readStorage(SFX_KEY, 'on') === 'off';
+    let performanceMode = readStorage('blockpuzzler_performance', 'off') === 'on';
     let brokeRecordThisRun = false;
+    fx.setEnabled(!performanceMode);
+
+    function setSettingsOpen(isOpen) {
+        settingsPanel.hidden = !isOpen;
+        settingsBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    settingsBtn.addEventListener('click', () => {
+        setSettingsOpen(settingsPanel.hidden);
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!settingsPanel.contains(event.target) && !settingsBtn.contains(event.target)) {
+            setSettingsOpen(false);
+        }
+    });
 
     // --- Web Audio Synthesizer ---
     let audioCtx = null;
@@ -297,6 +319,7 @@
     let isPaused = false;
     let isGameOver = false;
     let lastFrameTime = 0;
+    let lastDrawTime = 0;
 
     function createEmptyBoard() {
         return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -338,6 +361,9 @@
     // --- HUD & Overlay Updates ---
     function syncSfxButton() {
         sfxBtn.classList.toggle('is-muted', sfxMuted);
+        sfxBtn.setAttribute('aria-pressed', String(!sfxMuted));
+        sfxBtn.title = `Sound effects: ${sfxMuted ? 'off' : 'on'} (M)`;
+        sfxLabel.textContent = `Sound: ${sfxMuted ? 'Off' : 'On'}`;
     }
 
     function syncPauseUI() {
@@ -404,7 +430,8 @@
         boardW = blockSize * COLS;
         boardH = blockSize * ROWS;
 
-        const mainRes = BlockFX.setupHiDPICanvas(canvas, boardW, boardH);
+        const maxDpr = performanceMode ? 1 : 2.5;
+        const mainRes = BlockFX.setupHiDPICanvas(canvas, boardW, boardH, maxDpr);
         ctx = mainRes.ctx;
 
         const isMobile = window.innerWidth <= 719;
@@ -413,10 +440,10 @@
         nextW = isMobile ? 70 : 120;
         nextH = isMobile ? 128 : 204;
 
-        const holdRes = BlockFX.setupHiDPICanvas(holdCanvas, holdW, holdH);
+        const holdRes = BlockFX.setupHiDPICanvas(holdCanvas, holdW, holdH, maxDpr);
         holdCtx = holdRes.ctx;
 
-        const nextRes = BlockFX.setupHiDPICanvas(nextCanvas, nextW, nextH);
+        const nextRes = BlockFX.setupHiDPICanvas(nextCanvas, nextW, nextH, maxDpr);
         nextCtx = nextRes.ctx;
 
         drawNextPieces();
@@ -510,6 +537,7 @@
         pieceX = Math.floor((COLS - activePiece.matrix[0].length) / 2);
         pieceY = activePiece.name === 'I' ? -1 : 0;
         spawnAnimAge = 0;
+        if (performanceMode) spawnAnimAge = SPAWN_ANIM_DUR;
         dropAccumulator = 0;
         lockTimer = 0;
         lockResets = 0;
@@ -597,6 +625,29 @@
         writeStorage(SFX_KEY, sfxMuted ? 'off' : 'on');
         syncSfxButton();
         if (!sfxMuted) initAudio();
+    }
+
+    function syncPerformanceButton() {
+        performanceBtn.classList.toggle('is-active', performanceMode);
+        performanceBtn.setAttribute('aria-pressed', String(performanceMode));
+        performanceBtn.title = `Performance mode: ${performanceMode ? 'on' : 'off'}`;
+        performanceLabel.textContent = `Performance: ${performanceMode ? 'On' : 'Off'}`;
+    }
+
+    function togglePerformanceMode() {
+        performanceMode = !performanceMode;
+        writeStorage('blockpuzzler_performance', performanceMode ? 'on' : 'off');
+        fx.setEnabled(!performanceMode);
+        if (performanceMode) {
+            for (const row of board) {
+                for (const cell of row) {
+                    if (cell) cell.animAge = LOCK_ANIM_DUR;
+                }
+            }
+            spawnAnimAge = SPAWN_ANIM_DUR;
+        }
+        syncPerformanceButton();
+        resizeCanvas();
     }
 
     // --- Piece Movement & Locking ---
@@ -701,7 +752,7 @@
                 } else if (by < ROWS && bx >= 0 && bx < COLS) {
                     board[by][bx] = {
                         color: activePiece.color,
-                        animAge: 0
+                        animAge: performanceMode ? LOCK_ANIM_DUR : 0
                     };
                 }
             }
@@ -1222,6 +1273,8 @@
         toggleSfx();
     });
 
+    performanceBtn.addEventListener('click', togglePerformanceMode);
+
     restartBtnHeader.addEventListener('click', () => {
         initAudio();
         resetGame();
@@ -1293,7 +1346,10 @@
         }
 
         fx.update(dtSec);
-        draw();
+        if (!performanceMode || now - lastDrawTime >= 1000 / 30) {
+            lastDrawTime = now;
+            draw();
+        }
         requestAnimationFrame(update);
     }
 

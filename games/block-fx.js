@@ -137,10 +137,13 @@
         ctx.closePath();
     }
 
-    function setupHiDPICanvas(canvas, cssWidth, cssHeight) {
+    function setupHiDPICanvas(canvas, cssWidth, cssHeight, maxDpr = 2.5) {
         const width = Math.max(0, Number(cssWidth) || 0);
         const height = Math.max(0, Number(cssHeight) || 0);
-        const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2.5);
+        const dpr = Math.min(
+            (typeof window !== 'undefined' && window.devicePixelRatio) || 1,
+            Math.max(1, Number(maxDpr) || 2.5)
+        );
         const backingW = Math.max(1, Math.round(width * dpr));
         const backingH = Math.max(1, Math.round(height * dpr));
 
@@ -333,10 +336,12 @@
         let shakeOffsetX = 0;
         let shakeOffsetY = 0;
         let shakePhase = 0;
+        let enabled = true;
 
         const MAX_PARTICLES = 320;
 
         function burst(x, y, color, count = 10) {
+            if (!enabled) return;
             const rgb = parseColor(color);
             const n = Math.max(0, Math.min(60, Math.round(count)));
             for (let i = 0; i < n; i++) {
@@ -363,6 +368,7 @@
         }
 
         function ring(x, y, color, maxRadius = 40) {
+            if (!enabled) return;
             const rgb = parseColor(color);
             const rMax = Math.max(8, Number(maxRadius) || 40);
             rings.push({
@@ -377,6 +383,7 @@
         }
 
         function sweep(x, y, w, h, color) {
+            if (!enabled) return;
             const rgb = parseColor(color);
             sweeps.push({
                 x,
@@ -391,6 +398,7 @@
         }
 
         function trail(x, y1, y2, w, color) {
+            if (!enabled) return;
             const rgb = parseColor(color);
             const top = Math.min(y1, y2);
             const bottom = Math.max(y1, y2);
@@ -409,7 +417,7 @@
         }
 
         function popup(text, x, y, color = '#facc15', scale = 1) {
-            if (text === undefined || text === null || text === '') return;
+            if (!enabled || text === undefined || text === null || text === '') return;
             const rgb = parseColor(color);
             popups.push({
                 text: String(text),
@@ -423,6 +431,7 @@
         }
 
         function shake(intensity) {
+            if (!enabled) return;
             const val = Number(intensity);
             if (!Number.isFinite(val) || val <= 0) return;
             shakeIntensity = Math.min(18, Math.max(shakeIntensity, val));
@@ -441,7 +450,7 @@
         }
 
         function update(dtSec) {
-            if (!Number.isFinite(dtSec) || dtSec <= 0) return;
+            if (!enabled || !Number.isFinite(dtSec) || dtSec <= 0) return;
             const dt = Math.min(dtSec, 0.05);
 
             updateList(trails, dt, (t, step) => {
@@ -494,7 +503,7 @@
         }
 
         function draw(ctx) {
-            if (!ctx) return;
+            if (!enabled || !ctx) return;
 
             // 1. Hard-drop vertical light trails
             if (trails.length > 0) {
@@ -649,6 +658,11 @@
             shakePhase = 0;
         }
 
+        function setEnabled(value) {
+            enabled = Boolean(value);
+            if (!enabled) clear();
+        }
+
         return {
             burst,
             ring,
@@ -660,7 +674,8 @@
             update,
             draw,
             hasActive,
-            clear
+            clear,
+            setEnabled
         };
     }
 

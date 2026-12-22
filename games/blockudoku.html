@@ -73,6 +73,8 @@
 
         /* --- Top Header Bar --- */
         .header-bar {
+            position: relative;
+            z-index: 5;
             width: 100%;
             display: flex;
             align-items: center;
@@ -133,9 +135,50 @@
         }
 
         .header-actions {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 0.4rem;
+        }
+
+        .settings-panel {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            z-index: 20;
+            display: grid;
+            gap: 0.45rem;
+            width: 210px;
+            padding: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 12px;
+            background: rgba(7, 11, 20, 0.97);
+            box-shadow: 0 16px 36px rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .settings-panel[hidden] {
+            display: none;
+        }
+
+        .settings-heading {
+            padding: 0.1rem 0.3rem;
+            color: var(--text-muted);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .settings-panel .icon-btn {
+            width: 100%;
+            justify-content: flex-start;
+            min-height: 34px;
+        }
+
+        .settings-panel .btn-label {
+            display: inline;
         }
 
         .icon-btn {
@@ -169,6 +212,12 @@
 
         .icon-btn.muted i {
             color: var(--accent-rose);
+        }
+
+        .icon-btn.performance-on {
+            border-color: rgba(56, 189, 248, 0.5);
+            color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.12);
         }
 
         /* --- HUD Stat Pills --- */
@@ -533,10 +582,21 @@
             </div>
 
             <div class="header-actions">
+                <button type="button" class="icon-btn settings-toggle" id="settingsBtn" aria-label="Open settings" title="Open settings" aria-expanded="false" aria-controls="settingsPanel">
+                    <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                    <span class="btn-label">Settings</span>
+                </button>
+                <div class="settings-panel" id="settingsPanel" role="group" aria-label="Game settings" hidden>
+                    <div class="settings-heading">Game settings</div>
                 <button type="button" class="icon-btn" id="sfxBtn" aria-label="Toggle sound effects" title="Toggle SFX">
                     <i class="fa-solid fa-volume-high" id="sfxIcon"></i>
                     <span class="btn-label" id="sfxLabel">SFX</span>
                 </button>
+                <button type="button" class="icon-btn" id="performanceBtn" aria-label="Toggle performance mode" title="Performance mode: off" aria-pressed="false">
+                    <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                    <span class="btn-label">Performance Mode: Off</span>
+                </button>
+                </div>
                 <button type="button" class="icon-btn" id="newGameBtn" aria-label="Start new game" title="New Game">
                     <i class="fa-solid fa-rotate-right"></i>
                     <span class="btn-label">New</span>
