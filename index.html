@@ -2349,7 +2349,7 @@ function syncSegBtns() {
         const xpRingFg = document.getElementById('xp-ring-fg');
         const xpRingEl = document.getElementById('xp-ring');
         const SCORE_KEYS = [
-            'wordle_streak', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak',
+            'wordle_streak', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak', 'solartrivia_best_streak',
             'orbitallaunch_best_alt', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
             'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips',
             'blockudoku_highscore', 'pacman_highscore', 'asteroids_highscore', 'invaders_highscore',
@@ -2528,8 +2528,8 @@ function syncSegBtns() {
             silverpalacedle: 'https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30'
         };
         const MULTIPLAYER_SLUGS = new Set([
-            // 21 Word & Daily Games (all up to 4P)
-            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'panoguessr',
+            // 22 Word & Daily Games (all up to 4P)
+            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
             'orbitallaunch', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
             // 22 Arcade, Action, Puzzle & Strategy Games
@@ -2538,8 +2538,8 @@ function syncSegBtns() {
             'chess', 'checkers', 'tictactoe', 'solitaire', 'poker', 'blackjack', 'pool'
         ]);
         const MAX_4P_SLUGS = new Set([
-            // All 21 Word & Daily Games
-            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'panoguessr',
+            // All 22 Word & Daily Games
+            'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
             'orbitallaunch', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
             // 16 2–4P Arcade / Puzzle / Card Games (excluding 2P-only: chess, checkers, tictactoe, pong, spaceinvaders, pool)
@@ -2554,6 +2554,7 @@ function syncSegBtns() {
             ['Flagguessr', 'wordGames/flagguessr.html', 'fa-flag', 'word', 'Guess the country from its flag'],
             ['Earthdle', 'wordGames/earthdle.html', 'fa-earth-americas', 'word', 'Identify the place from clues'],
             ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'word', 'Pin the country behind world facts and live trivia'],
+            ['Solar Trivia', 'wordGames/solartrivia.html', 'fa-sun', 'word', 'Explore a 3D solar system and guess the world behind space facts'],
             ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'word', 'Explore 360° panoramas and pin where you are'],
             ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'word', 'League of Legends daily guessing'],
             ['Deadlockdle', 'wordGames/deadlockdle.html', 'fa-crosshairs', 'word', 'Guess the Deadlock hero'],
@@ -3171,6 +3172,7 @@ function syncSegBtns() {
             { name: 'Flagguessr', key: 'flagguessr_streak', icon: 'fa-flag', href: 'wordGames/flagguessr.html' },
             { name: 'Box Office', key: 'boxoffice_best_streak', icon: 'fa-film', href: 'wordGames/boxoffice.html' },
             { name: 'Earth Trivia', key: 'earthtrivia_best_streak', icon: 'fa-earth-europe', href: 'wordGames/earthtrivia.html' },
+            { name: 'Solar Trivia', key: 'solartrivia_best_streak', icon: 'fa-sun', href: 'wordGames/solartrivia.html' },
             { name: 'Orbital Launch', key: 'orbitallaunch_best_alt', icon: 'fa-rocket', href: 'wordGames/orbitallaunch.html' },
             { name: 'Gauntlet', key: 'gauntlet_best_score', icon: 'fa-shield-halved', href: 'wordGames/gauntlet.html' },
             { name: 'PanoGuessr', key: 'panoguessr_highscore', icon: 'fa-street-view', href: 'wordGames/panoguessr.html' },

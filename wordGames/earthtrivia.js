@@ -190,6 +190,7 @@
     let roundOver = false;
     let soundOn = true;
     let autoRotate = true;
+    let isPanelHidden = false;
     let audioCtx = null;
 
     let stats = {
@@ -352,6 +353,8 @@
     const globeHoverLabel = document.getElementById('globe_hover_label');
     const btnGlobeRotate = document.getElementById('btn_globe_rotate');
     const btnGlobeReset = document.getElementById('btn_globe_reset');
+    const btnPanelToggle = document.getElementById('btn_panel_toggle');
+    const triviaPanel = document.getElementById('trivia_panel');
 
     const dailyProgressBar = document.getElementById('daily_progress_bar');
     const dailyCountdownEl = document.getElementById('daily_countdown');
@@ -795,14 +798,18 @@
         if (!ctx) return;
 
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const stars = Array.from({ length: 240 }, () => ({
+        const stars = Array.from({ length: 420 }, () => ({
             x: Math.random(),
             y: Math.random(),
-            r: 0.45 + Math.random() * 1.7,
-            speed: 0.002 + Math.random() * 0.006,
+            r: 0.35 + Math.random() * 0.85,
+            speed: 0.0012 + Math.random() * 0.0038,
             phase: Math.random() * Math.PI * 2,
-            twinkleSpeed: 0.9 + Math.random() * 1.8,
-            tint: Math.random() > 0.84 ? 'rgba(167, 243, 208,' : (Math.random() > 0.72 ? 'rgba(191, 219, 254,' : 'rgba(248, 250, 252,')
+            twinkleSpeed: 0.8 + Math.random() * 1.9,
+            tint: Math.random() > 0.85
+                ? 'rgba(167, 243, 208,'
+                : (Math.random() > 0.72
+                    ? 'rgba(191, 219, 254,'
+                    : (Math.random() > 0.82 ? 'rgba(253, 230, 138,' : 'rgba(248, 250, 252,'))
         }));
 
         const shooters = [];
@@ -902,6 +909,37 @@
         }
     }
 
+    function updateGlobeViewportOffset() {
+        if (!worldGlobe || typeof worldGlobe.camera !== 'function' || !globeContainer) return;
+        const cam = worldGlobe.camera();
+        if (!cam || typeof cam.setViewOffset !== 'function') return;
+        const rect = globeContainer.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        if (!isPanelHidden && window.innerWidth > 960 && triviaPanel) {
+            const pRect = triviaPanel.getBoundingClientRect();
+            const offsetPx = pRect.width > 0 ? Math.round((pRect.width + 14) / 2) : 200;
+            cam.setViewOffset(rect.width, rect.height, offsetPx, 0, rect.width, rect.height);
+        } else if (typeof cam.clearViewOffset === 'function') {
+            cam.clearViewOffset();
+        }
+        cam.updateProjectionMatrix();
+    }
+
+    function toggleCluePanel() {
+        isPanelHidden = !isPanelHidden;
+        if (triviaPanel) triviaPanel.classList.toggle('panel-hidden', isPanelHidden);
+        document.body.classList.toggle('panel-hidden', isPanelHidden);
+        if (btnPanelToggle) {
+            btnPanelToggle.classList.toggle('active', isPanelHidden);
+            const icon = btnPanelToggle.querySelector('i');
+            const label = btnPanelToggle.querySelector('.btn-text-opt');
+            if (icon) icon.className = isPanelHidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+            if (label) label.textContent = isPanelHidden ? 'Show Clue' : 'Hide Clue';
+            btnPanelToggle.title = isPanelHidden ? 'Show Clue Drawer (Esc)' : 'Hide Clue Drawer';
+        }
+        updateGlobeViewportOffset();
+    }
+
     function initGlobe() {
         if (typeof Globe !== 'function' || !globeContainer) {
             globeOfflineFallback.classList.add('visible');
@@ -934,14 +972,15 @@
                 const rect = globeContainer.getBoundingClientRect();
                 if (rect.width > 0 && rect.height > 0) {
                     worldGlobe.width(rect.width).height(rect.height);
+                    updateGlobeViewportOffset();
                 }
             };
             resizeGlobe();
+            window.addEventListener('resize', resizeGlobe);
             if (typeof ResizeObserver === 'function') {
                 new ResizeObserver(resizeGlobe).observe(globeContainer);
-            } else {
-                window.addEventListener('resize', resizeGlobe);
             }
+            setTimeout(updateGlobeViewportOffset, 120);
         } catch (err) {
             worldGlobe = null;
             globeOfflineFallback.classList.add('visible');
@@ -1799,6 +1838,25 @@
         btnGlobeReset.addEventListener('click', () => {
             if (!worldGlobe) return;
             worldGlobe.pointOfView({ lat: 20, lng: 14, altitude: 2.15 }, 800);
+        });
+
+        if (btnPanelToggle) {
+            btnPanelToggle.addEventListener('click', toggleCluePanel);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const anyModal = summaryModal.classList.contains('active')
+                    || statsModal.classList.contains('active')
+                    || helpModal.classList.contains('active');
+                if (anyModal) {
+                    summaryModal.classList.remove('active');
+                    statsModal.classList.remove('active');
+                    helpModal.classList.remove('active');
+                } else if (isPanelHidden) {
+                    toggleCluePanel();
+                }
+            }
         });
 
         countryInput.addEventListener('input', renderSuggestions);

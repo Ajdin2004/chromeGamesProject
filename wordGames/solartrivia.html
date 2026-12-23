@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#02050d">
+    <title>Solar Trivia | Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/solartrivia.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="atelier-shared.css">
+    <style>
+        /* ============================================================
+           Solar Trivia — Fullscreen 3D Space Sandbox + Floating Glass HUD
+           ============================================================ */
+        :root {
+            --accent: #38bdf8;
+            --accent-fg: #041926;
+            --accent-soft: rgba(56, 189, 248, 0.16);
+            --gold: #f59e0b;
+            --gold-soft: rgba(245, 158, 11, 0.16);
+            --win: #10b981;
+            --win-soft: rgba(16, 185, 129, 0.16);
+            --glass-bg: rgba(6, 12, 24, 0.72);
+            --glass-bg-strong: rgba(6, 12, 24, 0.78);
+            --glass-border: rgba(148, 163, 184, 0.22);
+            --wallpaper: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #02050d;
+        }
+
+        body::before,
+        body::after {
+            display: none !important;
+        }
+
+        /* Keep atelier mobile burger drawer cleanly above all floating HUD */
+        #atelier-mobile-drawer,
+        .atelier-mobile-drawer,
+        .atelier-drawer-backdrop {
+            z-index: 600 !important;
+        }
+
+        /* ---- Full-Bleed 3D Solar System Canvas ---- */
+        .sim-card {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            min-height: 100dvh;
+            max-height: none;
+            z-index: 1;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            background: #02050d;
+            overflow: hidden;
+        }
+
+        #solar-sim-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+            overflow: hidden;
+        }
+
+        #solar-sim-container:active {
+            cursor: grabbing;
+        }
+
+        .sim-offline-fallback {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 0.75rem;
+            padding: 2rem;
+            background: radial-gradient(circle at 42% 48%, rgba(14, 30, 58, 0.65), #02050d 72%);
+            color: var(--ink-muted);
+        }
+
+        .sim-offline-fallback.visible {
+            display: flex;
+        }
+
+        .sim-offline-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--r-md);
+            background: var(--accent-soft);
+            border: var(--b-w) solid var(--accent);
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            font-size: 2rem;
+        }
+
+        /* ---- Floating Translucent Header ---- */
+        .header-bar {
+            position: fixed;
+            top: 0.7rem;
+            left: 0.85rem;
+            right: 0.85rem;
+            width: auto;
+            max-width: none;
+            margin: 0;
+            z-index: 30;
+            padding: 0.46rem 0.76rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-md);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+        }
+
+        .header-title em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        .header-title i {
+            color: var(--gold);
+        }
+
+        .header-bar .stats-bar,
+        .header-bar .mode-toggle,
+        .header-bar .icon-btn,
+        .header-bar .back-btn {
+            background: rgba(15, 23, 42, 0.62);
+            border-color: rgba(148, 163, 184, 0.22);
+        }
+
+        .header-bar .icon-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* ---- Floating Top-Left Sandbox Stack (Controls + Inspector) ---- */
+        .sim-left-stack {
+            position: fixed;
+            top: 4.35rem;
+            left: 0.85rem;
+            z-index: 22;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.58rem;
+            pointer-events: none;
+            max-width: calc(100vw - 440px);
+        }
+
+        body.panel-hidden .sim-left-stack {
+            max-width: calc(100vw - 1.7rem);
+        }
+
+        .sim-hud-top {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            pointer-events: none;
+        }
+
+        .sim-pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            padding: 0.36rem 0.64rem;
+            font: 700 0.69rem var(--font-mono);
+            color: var(--ink);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+            max-width: min(310px, 100%);
+        }
+
+        .sim-pill i {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .sim-pill span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sim-controls {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.32rem;
+            flex-wrap: wrap;
+        }
+
+        .sim-mini-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            height: 30px;
+            padding: 0 0.56rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font: 700 0.65rem var(--font-mono);
+            cursor: pointer;
+            transition: all 0.14s ease;
+            white-space: nowrap;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
+        }
+
+        .sim-mini-btn:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+            background: rgba(14, 24, 44, 0.84);
+        }
+
+        .sim-mini-btn.active {
+            color: var(--accent-fg);
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .sim-mini-btn.habitable.active {
+            background: var(--win);
+            border-color: var(--win);
+            color: #032116;
+        }
+
+        /* ---- Focused Body Inspector Overlay (Spoiler-Free) ---- */
+        .body-inspector {
+            display: none;
+            pointer-events: auto;
+            width: 292px;
+            max-width: calc(100vw - 1.7rem);
+            background: var(--glass-bg-strong);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            border-radius: var(--r-md);
+            padding: 0.78rem 0.86rem;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+            flex-direction: column;
+            gap: 0.56rem;
+            animation: fadeIn 0.18s ease;
+        }
+
+        .body-inspector.visible {
+            display: flex;
+        }
+
+        .insp-top {
+            display: flex;
+            align-items: center;
+            gap: 0.62rem;
+        }
+
+        .insp-title-wrap {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .insp-name {
+            font: 700 1rem/1.15 var(--font-display);
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .insp-badges {
+            display: flex;
+            align-items: center;
+            gap: 0.36rem;
+            margin-top: 0.22rem;
+            flex-wrap: wrap;
+        }
+
+        .insp-type-pill {
+            font: 800 0.6rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0.14rem 0.42rem;
+            border-radius: 3px;
+            background: var(--accent-soft);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: var(--accent);
+        }
+
+        .insp-zone-label {
+            font: 600 0.62rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .insp-close-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: var(--r-sm);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-muted);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            font-size: 0.78rem;
+            flex-shrink: 0;
+            transition: all 0.14s ease;
+        }
+
+        .insp-close-btn:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .insp-tagline {
+            font: 500 0.69rem/1.4 var(--font-mono);
+            color: var(--ink-muted);
+            padding-top: 0.05rem;
+        }
+
+        .insp-jumps {
+            display: none;
+            align-items: center;
+            gap: 0.32rem;
+            flex-wrap: wrap;
+        }
+
+        .insp-jumps.visible {
+            display: flex;
+        }
+
+        .insp-jumps-label {
+            font: 700 0.6rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--ink-muted);
+            margin-right: 0.1rem;
+        }
+
+        .jump-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.2rem 0.48rem;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-soft);
+            color: var(--ink);
+            font: 700 0.64rem var(--font-mono);
+            cursor: pointer;
+            transition: all 0.13s ease;
+        }
+
+        .jump-chip:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .jump-chip.active {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .jump-chip.parent-chip {
+            border-color: rgba(245, 158, 11, 0.5);
+            color: #fbbf24;
+            background: var(--gold-soft);
+        }
+
+        .insp-actions {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+
+        .btn-insp-guess {
+            flex: 1;
+            min-width: 0;
+            background: var(--accent);
+            border: 1px solid var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.72rem var(--font-body);
+            letter-spacing: 0.35px;
+            padding: 0.48rem 0.65rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: transform 0.12s ease, opacity 0.14s ease;
+        }
+
+        .btn-insp-guess:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+        }
+
+        .btn-insp-guess:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-insp-overview {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-soft);
+            color: var(--ink);
+            font: 700 0.68rem var(--font-mono);
+            padding: 0.48rem 0.6rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.13s ease;
+        }
+
+        .btn-insp-overview:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ---- Floating Bottom Bar (Time Warp + Legend + Quick Planet Dock) ---- */
+        .sim-hud-bottom {
+            position: fixed;
+            left: 0.85rem;
+            right: 0.85rem;
+            bottom: 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.44rem;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .sim-bottom-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            max-width: calc(100% - 410px);
+            transition: max-width 0.25s ease;
+        }
+
+        body.panel-hidden .sim-bottom-meta {
+            max-width: 100%;
+        }
+
+        .time-warp-bar {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            padding: 3px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .warp-label {
+            font: 700 0.6rem var(--font-mono);
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0 0.4rem 0 0.3rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .warp-label i {
+            color: var(--gold);
+        }
+
+        .warp-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-muted);
+            font: 700 0.66rem var(--font-mono);
+            padding: 0.26rem 0.46rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            min-width: 30px;
+        }
+
+        .warp-btn:hover {
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .warp-btn.active {
+            background: var(--gold);
+            color: #1f1300;
+        }
+
+        .heat-legend {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.52rem;
+            flex-wrap: wrap;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            padding: 0.33rem 0.62rem;
+            font: 700 0.63rem var(--font-mono);
+            color: var(--ink-muted);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+        }
+
+        .legend-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.26rem;
+            white-space: nowrap;
+        }
+
+        .legend-swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Quick Planet Dock */
+        .planet-dock {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.32rem;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.4) transparent;
+            padding: 0.3rem 0.38rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-sm);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .planet-dock::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .planet-dock::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45);
+            border-radius: 4px;
+        }
+
+        .dock-chip {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 3px;
+            color: var(--ink-muted);
+            font: 700 0.67rem var(--font-mono);
+            padding: 0.28rem 0.56rem;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            white-space: nowrap;
+        }
+
+        .dock-chip:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.12);
+        }
+
+        .dock-chip.focused {
+            color: var(--ink);
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.22);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+
+        .dock-chip.state-win { border-color: #10b981; color: #6ee7b7; }
+        .dock-chip.state-same_system { border-color: #38bdf8; color: #7dd3fc; }
+        .dock-chip.state-close { border-color: #facc15; color: #fef08a; }
+        .dock-chip.state-warm { border-color: #f97316; color: #fed7aa; }
+        .dock-chip.state-far { border-color: #ef4444; color: #fca5a5; }
+
+        /* ---- Celestial Orb Helper ---- */
+        .planet-orb {
+            position: relative;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: inline-block;
+            box-shadow: inset -2px -2px 5px rgba(0, 0, 0, 0.55);
+        }
+
+        .planet-orb.orb-ringed::after {
+            content: '';
+            position: absolute;
+            left: -35%;
+            right: -35%;
+            top: 40%;
+            height: 24%;
+            border-radius: 50%;
+            border: 1.5px solid rgba(234, 214, 168, 0.85);
+            transform: rotate(-18deg);
+            pointer-events: none;
+        }
+
+        .orb-xs { width: 10px; height: 10px; box-shadow: inset -1px -1px 2px rgba(0,0,0,0.45); }
+        .orb-sm { width: 18px; height: 18px; }
+        .orb-md { width: 32px; height: 32px; box-shadow: inset -4px -4px 8px rgba(0,0,0,0.55); }
+        .orb-lg { width: 48px; height: 48px; box-shadow: inset -6px -6px 12px rgba(0,0,0,0.58); }
+
+        /* ---- Right Floating Clue & Orbital Radar Drawer ---- */
+        .trivia-panel {
+            position: fixed;
+            top: 4.35rem;
+            right: 0.85rem;
+            bottom: 4.35rem;
+            width: min(390px, 31vw);
+            min-width: 330px;
+            max-height: none;
+            min-height: 0;
+            z-index: 22;
+            background: rgba(6, 12, 24, 0.76);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            border-radius: var(--r-md);
+            padding: 1rem;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
+            display: flex;
+            flex-direction: column;
+            gap: 0.78rem;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+        }
+
+        .trivia-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .trivia-panel::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.35);
+            border-radius: 5px;
+        }
+
+        .trivia-panel.panel-hidden {
+            transform: translateX(calc(100% + 1.5rem));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .submode-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .daily-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            width: 100%;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.68);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: var(--r-sm);
+            padding: 0.45rem 0.65rem;
+        }
+
+        .daily-pips {
+            display: flex;
+            align-items: center;
+            gap: 0.32rem;
+        }
+
+        .daily-pip {
+            width: 26px;
+            height: 22px;
+            border-radius: 3px;
+            border: 1px solid var(--line-soft);
+            background: rgba(9, 14, 24, 0.75);
+            color: var(--ink-muted);
+            font: 700 0.7rem var(--font-mono);
+            display: grid;
+            place-items: center;
+        }
+
+        .daily-pip.current {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .daily-pip.won {
+            border-color: var(--win);
+            background: var(--win-soft);
+            color: #6ee7b7;
+        }
+
+        .daily-pip.lost {
+            border-color: var(--wrong-red);
+            background: var(--wrong-dim);
+            color: var(--wrong-ink);
+        }
+
+        .category-bar {
+            display: none;
+            width: 100%;
+            gap: 0.32rem;
+            flex-wrap: wrap;
+        }
+
+        .category-bar.visible {
+            display: flex;
+        }
+
+        .cat-chip {
+            flex: 1 1 auto;
+            background: rgba(15, 23, 42, 0.68);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font: 700 0.64rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            padding: 0.38rem 0.48rem;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .cat-chip:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .cat-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        /* Clue Card */
+        .clue-card {
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--r-sm);
+            padding: 0.88rem 0.94rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.52rem;
+        }
+
+        .clue-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 0.36rem;
+            flex-wrap: wrap;
+        }
+
+        .cat-badge {
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font: 800 0.6rem var(--font-mono);
+            letter-spacing: 0.75px;
+            text-transform: uppercase;
+            padding: 0.19rem 0.48rem;
+            border-radius: 3px;
+        }
+
+        .stat-badge {
+            background: var(--gold-soft);
+            border: 1px solid rgba(245, 158, 11, 0.6);
+            color: #fbbf24;
+            font: 800 0.6rem var(--font-mono);
+            letter-spacing: 0.65px;
+            text-transform: uppercase;
+            padding: 0.19rem 0.48rem;
+            border-radius: 3px;
+        }
+
+        .attempt-pips {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .attempt-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            background: rgba(9, 14, 24, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .attempt-dot.used-wrong {
+            background: var(--wrong-red);
+            border-color: var(--wrong-red);
+        }
+
+        .attempt-dot.used-win {
+            background: var(--win);
+            border-color: var(--win);
+        }
+
+        .clue-text {
+            font: 600 0.96rem/1.5 var(--font-body);
+            color: var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .clue-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            padding-top: 0.1rem;
+        }
+
+        .btn-hint-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.36rem;
+            background: rgba(9, 14, 24, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: var(--r-sm);
+            color: #fbbf24;
+            font: 700 0.7rem var(--font-mono);
+            padding: 0.33rem 0.6rem;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .btn-hint-inline:hover:not(:disabled) {
+            border-color: var(--gold);
+            background: var(--gold-soft);
+        }
+
+        .btn-hint-inline:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .hint-inline-text {
+            font: 700 0.72rem var(--font-mono);
+            color: #fbbf24;
+        }
+
+        /* Guess Input + Autocomplete */
+        .guess-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font: 700 0.65rem var(--font-mono);
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.55px;
+        }
+
+        .trivia-panel .input-box input {
+            background: rgba(12, 19, 34, 0.8);
+            border-color: rgba(148, 163, 184, 0.25);
+            padding: 0.66rem 0.82rem;
+            font-size: 0.92rem;
+        }
+
+        .trivia-panel .btn-submit {
+            min-height: 44px;
+            padding: 0 1.05rem;
+        }
+
+        .trivia-panel .suggestions {
+            background: rgba(8, 14, 26, 0.95);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+
+        .alias-tag {
+            font: 700 0.66rem var(--font-mono);
+            color: var(--accent);
+            opacity: 0.9;
+        }
+
+        /* Orbital Radar Guess History Rows */
+        .guess-history {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .guess-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+            background: rgba(15, 23, 42, 0.74);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-left-width: 4px;
+            border-radius: var(--r-sm);
+            padding: 0.48rem 0.66rem;
+            cursor: pointer;
+            transition: background 0.14s ease, border-color 0.14s ease;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .guess-item:hover {
+            background: rgba(24, 35, 56, 0.88);
+        }
+
+        .guess-item.heat-win { border-left-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+        .guess-item.heat-same_system { border-left-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+        .guess-item.heat-close { border-left-color: #facc15; }
+        .guess-item.heat-warm { border-left-color: #f97316; }
+        .guess-item.heat-far { border-left-color: #ef4444; }
+
+        .guess-row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .guess-body-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .guess-name {
+            font: 700 0.86rem var(--font-body);
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .guess-row-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.36rem;
+            flex-wrap: wrap;
+            font: 700 0.67rem var(--font-mono);
+        }
+
+        .radar-badge {
+            padding: 0.16rem 0.4rem;
+            border-radius: 3px;
+            background: rgba(6, 12, 24, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            color: var(--ink);
+        }
+
+        .class-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.26rem;
+            padding: 0.16rem 0.38rem;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            color: var(--ink-muted);
+            font-size: 0.61rem;
+        }
+
+        .class-badge.match {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.6);
+            color: #6ee7b7;
+        }
+
+        .heat-pill {
+            padding: 0.15rem 0.45rem;
+            border-radius: 3px;
+            font: 800 0.62rem var(--font-mono);
+            text-transform: uppercase;
+            border: 1px solid;
+            flex-shrink: 0;
+        }
+
+        .heat-pill.win { color: #34d399; border-color: #10b981; background: rgba(16, 185, 129, 0.18); }
+        .heat-pill.same_system { color: #7dd3fc; border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+        .heat-pill.close { color: #fde047; border-color: #eab308; background: rgba(234, 179, 8, 0.16); }
+        .heat-pill.warm { color: #fdba74; border-color: #f97316; background: rgba(249, 115, 22, 0.16); }
+        .heat-pill.far { color: #fca5a5; border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
+
+        /* Reveal Card */
+        .reveal-card {
+            display: none;
+            flex-direction: column;
+            gap: 0.62rem;
+            background: rgba(13, 21, 36, 0.86);
+            border: 1.5px solid var(--win);
+            border-radius: var(--r-sm);
+            padding: 0.85rem 0.92rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            animation: fadeIn 0.24s ease;
+        }
+
+        .reveal-card.visible {
+            display: flex;
+        }
+
+        .reveal-card.missed {
+            border-color: var(--wrong-red);
+        }
+
+        .reveal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.74rem;
+        }
+
+        .reveal-orb-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), transparent 72%);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .reveal-title-wrap {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .reveal-status {
+            font: 800 0.63rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--win);
+        }
+
+        .reveal-card.missed .reveal-status {
+            color: var(--wrong-red);
+        }
+
+        .reveal-body-name {
+            font: 800 1.08rem var(--font-display);
+            color: var(--ink);
+            line-height: 1.2;
+        }
+
+        .reveal-meta {
+            font: 600 0.68rem var(--font-mono);
+            color: var(--accent);
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.36rem;
+        }
+
+        .telemetry-cell {
+            background: rgba(6, 12, 24, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 3px;
+            padding: 0.34rem 0.42rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.08rem;
+        }
+
+        .telemetry-label {
+            font: 700 0.55rem var(--font-mono);
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .telemetry-value {
+            font: 700 0.69rem var(--font-mono);
+            color: var(--ink);
+            line-height: 1.25;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .reveal-fact {
+            font: 400 0.83rem/1.52 var(--font-body);
+            color: var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .reveal-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary-action {
+            flex: 1;
+            min-width: 132px;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.77rem var(--font-body);
+            letter-spacing: 0.45px;
+            text-transform: uppercase;
+            padding: 0.62rem 0.9rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.42rem;
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .btn-primary-action:hover:not(:disabled) {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
+
+        .btn-primary-action:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .daily-summary-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.75rem;
+            font: 700 0.78rem var(--font-mono);
+            text-align: left;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .summary-body {
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .summary-pips {
+            flex-shrink: 0;
+        }
+
+        /* ---- Responsive Mobile / Tablet (<= 960px) ---- */
+        @media (max-width: 960px) {
+            .header-bar {
+                top: 0.5rem;
+                left: 0.6rem;
+                right: 0.6rem;
+                padding: 0.42rem 0.62rem;
+            }
+            .sim-left-stack {
+                top: 3.95rem;
+                left: 0.6rem;
+                right: 0.6rem;
+                max-width: none;
+            }
+            .sim-hud-top {
+                width: 100%;
+                gap: 0.34rem;
+            }
+            .sim-pill {
+                padding: 0.28rem 0.48rem;
+                font-size: 0.63rem;
+            }
+            .sim-mini-btn {
+                height: 29px;
+                padding: 0 0.46rem;
+                font-size: 0.62rem;
+            }
+            .sim-mini-btn .btn-text-opt {
+                display: none;
+            }
+            #btn_sim_expand .btn-text-opt {
+                display: inline;
+            }
+            .body-inspector {
+                width: min(290px, calc(100vw - 1.2rem));
+                padding: 0.62rem 0.72rem;
+                gap: 0.42rem;
+            }
+            .trivia-panel {
+                left: 0.6rem;
+                right: 0.6rem;
+                bottom: 0.6rem;
+                top: auto;
+                width: auto;
+                min-width: 0;
+                max-height: 46dvh;
+                padding: 0.85rem;
+                gap: 0.66rem;
+                z-index: 26;
+            }
+            .trivia-panel.panel-hidden {
+                transform: translateY(calc(100% + 1.2rem));
+            }
+            .sim-hud-bottom {
+                left: 0.6rem;
+                right: 0.6rem;
+                bottom: 0.6rem;
+                transition: opacity 0.2s ease, transform 0.24s ease;
+            }
+            body:not(.panel-hidden) .sim-hud-bottom {
+                opacity: 0;
+                pointer-events: none;
+                transform: translateY(16px);
+            }
+            .sim-bottom-meta {
+                max-width: 100%;
+            }
+            .heat-legend {
+                display: none;
+            }
+            .telemetry-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .input-box input {
+                font-size: 1rem;
+                min-height: 44px;
+            }
+            .btn-submit {
+                min-height: 44px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            body.atelier-mobile-nav .header-bar .header-title {
+                font-size: 0.86rem;
+            }
+            body.atelier-mobile-nav .header-bar .stats-bar {
+                font-size: 0.62rem;
+                gap: 0.3rem;
+                padding: 0.24rem 0.38rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Full-bleed 3D Solar System Simulation Canvas -->
+    <section class="sim-card" id="sim_card" aria-label="Interactive 3D Solar System">
+        <div id="solar-sim-container"></div>
+    </section>
+
+    <div class="sim-offline-fallback" id="sim_offline_fallback">
+        <div class="sim-offline-icon"><i class="fa-solid fa-meteor"></i></div>
+        <strong style="color: var(--ink); font-size: 1rem;">3D Solar Simulation Unavailable</strong>
+        <p style="font-size: 0.85rem; line-height: 1.5; max-width: 340px;">
+            The interactive starfield could not initialize right now, but you can play every clue using the search box, quick dock, and orbital radar!
+        </p>
+    </div>
+
+    <!-- Floating Translucent Header -->
+    <header class="header-bar">
+        <div class="header-left">
+            <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
+            <h1 class="header-title"><i class="fa-solid fa-sun"></i> Solar <em>Trivia</em></h1>
+        </div>
+        <div class="header-controls">
+            <div class="stats-bar">
+                <span class="stat-item"><i class="fa-solid fa-fire"></i> Streak <strong id="hud_streak">0</strong></span>
+                <span class="stat-item"><i class="fa-solid fa-trophy"></i> Best <strong id="hud_best">0</strong></span>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="Game Mode">
+                <button type="button" class="mode-btn active" id="btn_mode_daily" data-mode="daily">Daily 5</button>
+                <button type="button" class="mode-btn" id="btn_mode_endless" data-mode="endless">Endless</button>
+            </div>
+            <button type="button" id="btn_sound" class="icon-btn active" title="Toggle sound" aria-label="Toggle sound"><i class="fa-solid fa-volume-high"></i></button>
+            <button type="button" id="btn_stats" class="icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+            <button type="button" id="btn_help" class="icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+        </div>
+    </header>
+
+    <!-- Floating Top-Left Sandbox Controls & Focused Body Inspector -->
+    <div class="sim-left-stack">
+        <div class="sim-hud-top">
+            <div class="sim-pill" id="sim_hover_pill">
+                <i class="fa-solid fa-crosshairs"></i>
+                <span id="sim_hover_label">Click any planet or moon to inspect</span>
+            </div>
+            <div class="sim-controls">
+                <button type="button" id="btn_sim_reset" class="sim-mini-btn" title="System Overview">
+                    <i class="fa-solid fa-earth-americas"></i> <span class="btn-text-opt">Overview</span>
+                </button>
+                <button type="button" id="btn_sim_topdown" class="sim-mini-btn" title="Top-Down Ecliptic View">
+                    <i class="fa-solid fa-compass"></i> <span class="btn-text-opt">Top-Down</span>
+                </button>
+                <button type="button" id="btn_sim_orbits" class="sim-mini-btn active" title="Toggle Orbit Paths">
+                    <i class="fa-solid fa-circle-notch"></i> <span class="btn-text-opt">Orbits</span>
+                </button>
+                <button type="button" id="btn_sim_labels" class="sim-mini-btn active" title="Toggle Body Labels">
+                    <i class="fa-solid fa-tag"></i> <span class="btn-text-opt">Labels</span>
+                </button>
+                <button type="button" id="btn_sim_habitable" class="sim-mini-btn habitable" title="Toggle Habitable Zone">
+                    <i class="fa-solid fa-seedling"></i> <span class="btn-text-opt">Habitable</span>
+                </button>
+                <button type="button" id="btn_sim_expand" class="sim-mini-btn" title="Hide Clue Drawer">
+                    <i class="fa-solid fa-eye-slash"></i> <span class="btn-text-opt">Hide Clue</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Focused Body Inspector Overlay (Spoiler-Free) -->
+        <div class="body-inspector" id="body_inspector" role="region" aria-label="Focused celestial body">
+            <div class="insp-top">
+                <span class="planet-orb orb-md" id="insp_orb"></span>
+                <div class="insp-title-wrap">
+                    <div class="insp-name" id="insp_name">Planet</div>
+                    <div class="insp-badges">
+                        <span class="insp-type-pill" id="insp_type">Type</span>
+                        <span class="insp-zone-label" id="insp_zone">Zone</span>
+                    </div>
+                </div>
+                <button type="button" class="insp-close-btn" id="btn_insp_close" title="Return to System View" aria-label="Close inspector">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="insp-tagline" id="insp_tagline">Drag to orbit · Scroll to zoom · Double-click to guess</div>
+            <div class="insp-jumps" id="insp_jumps"></div>
+            <div class="insp-actions">
+                <button type="button" class="btn-insp-guess" id="btn_insp_guess">
+                    <i class="fa-solid fa-bullseye"></i> <span id="insp_guess_label">Guess</span>
+                </button>
+                <button type="button" class="btn-insp-overview" id="btn_insp_overview">System View</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Right Clue & Orbital Radar Drawer -->
+    <aside class="trivia-panel" id="trivia_panel" aria-label="Clue and Orbital Radar">
+        <div class="submode-bar">
+            <div class="daily-progress" id="daily_progress_bar">
+                <span class="countdown"><i class="fa-regular fa-clock"></i> Next Daily <strong id="daily_countdown">--:--:--</strong></span>
+                <div class="daily-pips" id="daily_pips"></div>
+            </div>
+
+            <div class="category-bar" id="category_bar">
+                <button type="button" class="cat-chip active" data-cat="all">All</button>
+                <button type="button" class="cat-chip" data-cat="planets">8 Planets</button>
+                <button type="button" class="cat-chip" data-cat="moons_dwarfs">Moons &amp; Dwarfs</button>
+                <button type="button" class="cat-chip" data-cat="extremes">Extremes</button>
+                <button type="button" class="cat-chip" data-cat="missions">Missions</button>
+            </div>
+        </div>
+
+        <div class="clue-card">
+            <div class="clue-meta">
+                <div class="badge-group">
+                    <span class="cat-badge" id="clue_category_badge">SOLAR TRIVIA</span>
+                    <span class="stat-badge" id="clue_stat_badge">LOADING...</span>
+                </div>
+                <div class="attempt-pips" id="attempt_pips"></div>
+            </div>
+            <p class="clue-text" id="clue_text">Loading solar system trivia clues...</p>
+            <div class="clue-actions-row">
+                <button type="button" id="btn_hint" class="btn-hint-inline">
+                    <i class="fa-solid fa-lightbulb"></i> Hint (Zone · Class · Letter)
+                </button>
+                <span class="hint-inline-text" id="hint_inline_text"></span>
+            </div>
+        </div>
+
+        <div class="search-container">
+            <div class="guess-label-row">
+                <span>Click a world or search name</span>
+                <span id="bodies_loaded_label">18 worlds</span>
+            </div>
+            <div class="input-box" style="margin-top: 0.32rem;">
+                <input type="text" id="body_input" placeholder="Type planet, moon, or alias..." autocomplete="off">
+                <button type="button" id="btn_guess" class="btn-submit">GUESS</button>
+            </div>
+            <div id="suggestions" class="suggestions"></div>
+        </div>
+
+        <div id="toast" class="toast">Explore the 3D solar system and identify today's target world!</div>
+
+        <div id="guess_history" class="guess-history"></div>
+
+        <div id="reveal_card" class="reveal-card">
+            <div class="reveal-header">
+                <div class="reveal-orb-wrap">
+                    <span class="planet-orb orb-lg" id="reveal_orb"></span>
+                </div>
+                <div class="reveal-title-wrap">
+                    <div class="reveal-status" id="reveal_status">DISCOVERED</div>
+                    <div class="reveal-body-name" id="reveal_body_name">World</div>
+                    <div class="reveal-meta" id="reveal_meta">Type · Zone</div>
+                </div>
+            </div>
+            <div class="telemetry-grid" id="reveal_telemetry"></div>
+            <p class="reveal-fact" id="reveal_fact"></p>
+            <div class="reveal-actions">
+                <button type="button" id="btn_next_clue" class="btn-primary-action">
+                    <i class="fa-solid fa-forward"></i> <span id="btn_next_label">Next Clue</span>
+                </button>
+                <button type="button" id="btn_daily_summary" class="btn-share" style="display:none; width:auto; flex:1;">
+                    <i class="fa-solid fa-share-nodes"></i> Daily Result &amp; Share
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Floating Bottom Bar: Time Warp + Heat Legend + Quick Planet Dock -->
+    <div class="sim-hud-bottom">
+        <div class="sim-bottom-meta">
+            <div class="time-warp-bar" id="time_warp_bar" role="group" aria-label="Simulation Time Warp">
+                <span class="warp-label"><i class="fa-solid fa-gauge-high"></i> Time</span>
+                <button type="button" class="warp-btn" data-speed="0" title="Pause"><i class="fa-solid fa-pause"></i></button>
+                <button type="button" class="warp-btn active" data-speed="0.5">0.5×</button>
+                <button type="button" class="warp-btn" data-speed="1">1×</button>
+                <button type="button" class="warp-btn" data-speed="5">5×</button>
+                <button type="button" class="warp-btn" data-speed="25">25×</button>
+                <button type="button" class="warp-btn" data-speed="100">100×</button>
+            </div>
+            <div class="heat-legend">
+                <span class="legend-dot"><span class="legend-swatch" style="background:#10b981;"></span>Solved</span>
+                <span class="legend-dot"><span class="legend-swatch" style="background:#38bdf8;"></span>Same System</span>
+                <span class="legend-dot"><span class="legend-swatch" style="background:#facc15;"></span>Close</span>
+                <span class="legend-dot"><span class="legend-swatch" style="background:#f97316;"></span>Warm</span>
+                <span class="legend-dot"><span class="legend-swatch" style="background:#ef4444;"></span>Far</span>
+            </div>
+        </div>
+        <div class="planet-dock" id="planet_dock" role="navigation" aria-label="Quick Planet Jump Dock"></div>
+    </div>
+
+    <!-- Daily 5 Summary Modal -->
+    <div id="summary_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title" id="summary_title">Daily 5 Complete</h2>
+            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="stat-cell"><div class="stat-num" id="sum_score">0/5</div><div class="stat-label">Solved</div></div>
+                <div class="stat-cell"><div class="stat-num" id="sum_streak">0</div><div class="stat-label">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="sum_best">0</div><div class="stat-label">Best</div></div>
+            </div>
+            <div class="daily-summary-grid" id="summary_grid"></div>
+            <button type="button" id="btn_share_daily" class="btn-share"><i class="fa-solid fa-copy"></i> Copy Shareable Grid</button>
+            <button type="button" id="btn_play_endless_from_summary" class="btn-primary-action" style="width:100%;"><i class="fa-solid fa-infinity"></i> Continue in Endless</button>
+            <button type="button" id="btn_close_summary" class="btn-close-win" style="background:var(--bg-2); color:var(--ink); border-color:var(--line-soft);">Close</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="stats_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title">Solar Trivia Stats</h2>
+            <div class="stats-grid">
+                <div class="stat-cell"><div class="stat-num" id="stat_played">0</div><div class="stat-label">Clues</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_winrate">0%</div><div class="stat-label">Solved %</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_streak">0</div><div class="stat-label">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stat_best">0</div><div class="stat-label">Best</div></div>
+            </div>
+            <div style="width:100%; text-align:left; font:700 0.72rem var(--font-mono); color:var(--ink-muted); text-transform:uppercase;">Guesses Used Distribution</div>
+            <div id="guess_distribution" class="guess-distribution"></div>
+            <button type="button" id="btn_close_stats" class="btn-close-win">Close</button>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help_modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="modal-title">How to Play</h2>
+            <div class="help-content">
+                <p>Read the space clue and <strong>identify the celestial body</strong>—fly around the interactive 3D Solar System, jump to moons, or search by name/alias (e.g. <em>Sol</em>, <em>Luna</em>, <em>Red Planet</em>).</p>
+                <ul>
+                    <li><strong>4 Attempts:</strong> You get up to 4 guesses per clue.</li>
+                    <li><strong>Inspect &amp; Jump:</strong> Click any world (or use the bottom dock) to fly in close. Click moon chips in the inspector to hop between a host planet and its moons! Double-click a world in 3D to guess it fast.</li>
+                    <li><strong>Orbital Radar:</strong> Wrong guesses show direction (<em>INWARD</em> / <em>OUTWARD</em>), AU distance delta, body class match, and heat rings directly on the 3D simulation.</li>
+                    <li><strong>Same System:</strong> Guessing Jupiter when the answer is Europa (or Io for Ganymede) lights up cyan as <strong>SYSTEM</strong>!</li>
+                    <li><strong>1 Optional Hint:</strong> Reveals the target's Zone, Class, and starting letter.</li>
+                    <li><strong>Sandbox Controls:</strong> Use <em>Time Warp</em> (Pause up to 100×), <em>Top-Down</em>, <em>Orbits</em>, <em>Labels</em>, <em>Habitable Zone</em>, and <em>Hide Clue</em> anytime for an unobstructed view.</li>
+                </ul>
+            </div>
+            <button type="button" id="btn_close_help" class="btn-close-win">Launch</button>
+        </div>
+    </div>
+
+    <script src="atelier-shell.js"></script>
+    <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+    <script src="../shared/cg-mp.js"></script>
+    <script src="solartrivia-sim.js"></script>
+    <script src="solartrivia.js"></script>
+</body>
+</html>
