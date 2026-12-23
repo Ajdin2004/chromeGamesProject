@@ -402,16 +402,20 @@
         .layout-btn:hover { color: var(--ink); }
         .layout-btn.active { background: var(--accent); color: var(--accent-fg); }
 
-        /* Grid layout mode (alternative to horizontal shelves) */
-        body[data-layout="grid"] #shelves { display: none; }
-        body[data-layout="shelves"] #grid-view,
-        body:not([data-layout]) #grid-view { display: none; }
+        /* Grid layout mode (default; Shelves is alternative horizontal view) */
+        body[data-layout="grid"] #shelves,
+        body:not([data-layout]) #shelves { display: none; }
+        body[data-layout="shelves"] #grid-view { display: none; }
         .grid-view { margin-bottom: calc(2rem + var(--pad)); animation: surfaceIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .grid-view-track {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
             gap: 1rem;
             padding: 8px 2px 12px;
+        }
+        .grid-view-track .game-card.tile {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 260px;
         }
         body[data-density="compact"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
         body[data-density="spacious"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); }
@@ -498,77 +502,97 @@
         }
         .shelf-nav-btn:hover { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
         .shelf-nav-btn:disabled { opacity: 0.28; pointer-events: none; }
-        /* ---------- 9. GAME TILE (3D tilt preserved) ---------- */
+        /* ---------- 9. GAME TILE (GPU-composited hover reveal) ---------- */
         .game-card.tile {
             scroll-snap-align: start;
             position: relative; min-width: 0; min-height: 172px;
-            padding: var(--tile-pad); border-radius: var(--r-md);
+            padding: 0; border-radius: var(--r-md);
             border: var(--b-w) solid var(--line-soft);
             background: var(--surface);
-            display: flex; flex-direction: column; gap: 0.6rem;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            contain: layout style paint;
             text-decoration: none; color: inherit;
             box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.22);
-            transform-style: preserve-3d; will-change: transform;
-            transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
-            transition: transform 0.24s ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
+            transform: translate3d(0, 0, 0);
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
             animation: cardIn 0.35s ease backwards;
         }
-        @keyframes cardIn { from { opacity: 0; transform: translateY(12px); } }
-        .game-card.tile:hover { border-color: var(--accent); box-shadow: 5px 5px 0 var(--accent-contrast); z-index: 2; }
-        .game-card.tile::after {
-            content: '';
-            position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-            background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), var(--accent-soft), transparent 55%);
-            opacity: 0; transition: opacity 0.3s ease; z-index: 1;
+        @keyframes cardIn { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+        .game-card.tile:hover { transform: translate3d(0, -3px, 0); border-color: var(--accent); box-shadow: 5px 5px 0 var(--accent-contrast); z-index: 2; }
+        @keyframes previewShimmer {
+            0% { transform: translate3d(-100%, 0, 0); }
+            100% { transform: translate3d(100%, 0, 0); }
         }
-        .game-card.tile:hover::after { opacity: 1; }
         .tile-preview {
-            position: absolute; inset: 0; height: auto; margin: 0; z-index: 0;
+            position: absolute; inset: 0; margin: 0; z-index: 0;
             overflow: hidden; background: linear-gradient(135deg, var(--t1, #444), var(--t2, #888));
             border: none; border-radius: inherit; isolation: isolate;
-            clip-path: inset(0 0 calc(100% - var(--preview-height)) 0 round var(--r-md));
-            transition: clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s ease;
+        }
+        .tile-preview.is-loading::before {
+            content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: linear-gradient(110deg, transparent 20%, var(--line-soft) 45%, rgba(255, 255, 255, 0.16) 50%, var(--line-soft) 55%, transparent 80%);
+            animation: previewShimmer 1.35s ease-in-out infinite;
         }
         .tile-preview > img.tile-preview-img, .tile-preview video {
             position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-            transition: opacity 0.25s ease, transform 0.45s ease; z-index: 1;
+            transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1;
         }
-        .tile-preview > img.tile-preview-img { opacity: 0.88; }
+        .tile-preview > img.tile-preview-img { opacity: 1; }
+        .tile-preview.is-loading > img.tile-preview-img { opacity: 0; }
+        .tile-preview.is-loaded > img.tile-preview-img { opacity: 1; }
         .tile-preview video { opacity: 0; pointer-events: none; }
-        .game-card.tile:hover .tile-preview > img.tile-preview-img { transform: scale(1.04); }
-        .game-card.tile:hover .tile-preview video { opacity: 0.9; }
+        .game-card.tile:hover .tile-preview video { opacity: 1; }
         .tile-preview::after {
             content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.5));
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.34));
+            opacity: 1; transition: opacity 0.34s ease;
         }
         .tile-preview-fallback {
             position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
             color: #fff; font-size: 2rem; opacity: 0.82; z-index: 0;
         }
         .tile-preview-badge {
-            position: absolute; right: 0.55rem; bottom: 0.45rem; z-index: 3;
-            color: #fff; font: 700 0.58rem var(--font-mono); letter-spacing: 0.6px;
-            text-transform: uppercase; text-shadow: 0 1px 3px #000;
+            position: absolute; top: 8px; left: 8px; z-index: 4;
+            color: #fff; background: rgba(0, 0, 0, 0.48);
+            padding: 0.14rem 0.44rem; border-radius: var(--r-sm);
+            font: 700 0.56rem var(--font-mono); letter-spacing: 0.6px;
+            text-transform: uppercase;
+            transition: opacity 0.25s ease;
         }
         .tile-preview-badge i { margin-right: 0.25rem; }
-        .tile-preview + .tile-head { margin-top: var(--preview-height); }
-        @media (hover: hover) and (pointer: fine) {
-            .game-card.tile:hover .tile-preview,
-            .game-card.tile:focus-visible .tile-preview {
-                z-index: 4; clip-path: inset(0 round var(--r-md));
-            }
-            .game-card.tile:hover .tile-preview > img.tile-preview-img,
-            .game-card.tile:focus-visible .tile-preview > img.tile-preview-img { opacity: 1; transform: scale(1.02); }
-            .game-card.tile:hover .tile-preview video,
-            .game-card.tile:focus-visible .tile-preview video { opacity: 1; }
-            .game-card.tile:hover .tile-head,
-            .game-card.tile:hover .tile-desc,
-            .game-card.tile:hover .tile-foot,
-            .game-card.tile:focus-visible .tile-head,
-            .game-card.tile:focus-visible .tile-desc,
-            .game-card.tile:focus-visible .tile-foot { opacity: 0; }
+        .tile-body {
+            position: relative; z-index: 2;
+            margin-top: var(--preview-height);
+            padding: var(--tile-pad);
+            flex: 1; display: flex; flex-direction: column; gap: 0.55rem;
+            background: var(--surface);
+            border-top: 1px solid var(--line-soft);
+            transform: translate3d(0, 0, 0);
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .tile-head { display: flex; align-items: center; gap: 0.7rem; min-width: 0; position: relative; z-index: 3; }
+        .game-card.tile:hover .tile-body,
+        .game-card.tile:focus-visible .tile-body {
+            transform: translate3d(0, calc(100% + 2px), 0);
+            pointer-events: none;
+        }
+        .game-card.tile:hover .tile-preview::after,
+        .game-card.tile:focus-visible .tile-preview::after {
+            opacity: 0;
+        }
+        .game-card.tile:hover .tile-preview-badge,
+        .game-card.tile:focus-visible .tile-preview-badge {
+            opacity: 0;
+        }
+        .game-card.tile:hover .tile-preview video,
+        .game-card.tile:focus-visible .tile-preview video { opacity: 1; }
+        @media (hover: none) and (pointer: coarse) {
+            .game-card.tile:hover .tile-body { transform: translate3d(0, 0, 0); pointer-events: auto; }
+            .game-card.tile:hover .tile-preview::after { opacity: 1; }
+            .game-card.tile:hover .tile-preview-badge { opacity: 1; }
+        }
+        .tile-head { display: flex; align-items: center; gap: 0.7rem; min-width: 0; position: relative; }
         .tile-icon {
             width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px;
             overflow: hidden; background: transparent; border: none;
@@ -579,10 +603,9 @@
         .tile-icon:has(> i) { background: linear-gradient(135deg, var(--t1, #444), var(--t2, #888)); }
         .tile-favicon { width: 100%; height: 100%; object-fit: contain; display: block; }
         .tile-preview-fallback .tile-favicon { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; }
-        .game-card.tile:hover .tile-icon { transform: rotate(-4deg) scale(1.06); filter: saturate(1.1); }
         .tile-head h3 { font-size: 0.95rem; font-weight: 800; line-height: 1.25; margin: 0; min-width: 0; overflow-wrap: break-word; }
-        .tile-desc { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; margin: 0; flex-grow: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; position: relative; z-index: 3; }
+        .tile-desc { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; margin: 0; flex-grow: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; position: relative; z-index: 1; transition: opacity 0.24s ease; }
+        .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; position: relative; z-index: 1; transition: opacity 0.24s ease; }
         .genre-tag {
             font-size: 0.6rem; padding: 0.2rem 0.5rem; border-radius: 2px;
             background: var(--bg-2); border: 1px solid var(--line-soft);
@@ -608,6 +631,10 @@
             font-size: 0.56rem; font-weight: 800; padding: 0.16rem 0.5rem;
             border-radius: 2px; text-transform: uppercase; letter-spacing: 0.6px;
             z-index: 3; box-shadow: 2px 2px 0 var(--accent-contrast);
+        }
+        .game-card.tile .badge {
+            z-index: 5;
+            transition: opacity 0.24s ease;
         }
         .badge.popular { background: var(--star-color); color: #211200; }
         .badge.new { background: var(--accent); color: var(--accent-fg); }
@@ -654,6 +681,12 @@
             transition: all 0.18s ease; flex-shrink: 0;
         }
         .close-btn:hover { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+        .lb-tabs { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.22rem; background: var(--bg-2); border: var(--b-w) solid var(--line-soft); border-radius: var(--r-sm); margin-bottom: 1rem; }
+        .lb-tab-btn { border: none; background: transparent; color: var(--ink-muted); font-size: 0.76rem; font-weight: 700; padding: 0.42rem 0.8rem; border-radius: 2px; cursor: pointer; transition: background 0.18s ease, color 0.18s ease; white-space: nowrap; }
+        .lb-tab-btn:hover { color: var(--ink); }
+        .lb-tab-btn.active { color: var(--accent-fg); background: var(--accent); }
+        .audio-mixer-slot { display: inline-flex; align-items: center; position: relative; }
+        .hub-widget-mount:empty { display: none; }
         .leaderboard-table { width: 100%; border-collapse: collapse; }
         .leaderboard-table th, .leaderboard-table td { padding: 0.8rem 0.5rem; text-align: left; }
         .leaderboard-table th { color: var(--ink-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: var(--b-w) solid var(--line); }
@@ -1107,9 +1140,7 @@
             .shelf-track { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; overflow-x: visible; scrollbar-width: none; }
             .grid-view-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
             .shelf-track::-webkit-scrollbar { display: none; }
-            .game-card.tile { min-height: 165px; }
-            .tile-preview { clip-path: inset(0 0 calc(100% - 96px) 0 round var(--r-md)); }
-            .tile-preview + .tile-head { margin-top: 96px; }
+            .game-card.tile { min-height: 165px; --preview-height: 96px; }
             .shelf-nav { display: none; }
             .hero { flex-direction: column; align-items: flex-start; }
             .tagline { text-align: left; }
@@ -1130,14 +1161,23 @@
             .personalize-btn .gear-text { display: inline; }
             .seg { display: none; }
         }
+        /* Respect OS reduced motion unless the user explicitly enabled Motion = Animated (data-anim="on"),
+           and disable transitions/animations when Motion = Still (data-anim="off"). */
+        body[data-anim="off"] .tile-body,
+        body[data-anim="off"] .tile-preview,
+        body[data-anim="off"] .tile-preview > img.tile-preview-img,
+        body[data-anim="off"] .tile-preview::after,
+        body[data-anim="off"] .tile-preview-badge,
+        body[data-anim="off"] .tile-preview video,
+        body[data-anim="off"] .tile-icon { transition: none; }
+        body[data-anim="off"] .tile-preview.is-loading::before { animation: none; opacity: 0.45; }
         @media (prefers-reduced-motion: reduce) {
-            .game-card, .bento-tile, .hero, .controls-bar, .shelf, .creator-hub, .about-section, .faq-section, .changelog-section, .coming-soon-section, .brand-title, .accent-block { animation: none; opacity: 1; transform: none; }
-            .game-card:hover, .bento-tile:hover, a.creator-card:hover { transform: none; }
-            .tile-preview, .tile-preview > img.tile-preview-img, .tile-preview video, .tile-icon { transition: none; }
-            .toast, .modal-card { animation: none; }
+            body:not([data-anim="on"]) .game-card, body:not([data-anim="on"]) .bento-tile, body:not([data-anim="on"]) .hero, body:not([data-anim="on"]) .controls-bar, body:not([data-anim="on"]) .shelf, body:not([data-anim="on"]) .creator-hub, body:not([data-anim="on"]) .about-section, body:not([data-anim="on"]) .faq-section, body:not([data-anim="on"]) .changelog-section, body:not([data-anim="on"]) .coming-soon-section, body:not([data-anim="on"]) .brand-title, body:not([data-anim="on"]) .accent-block { animation: none; opacity: 1; transform: none; }
+            body:not([data-anim="on"]) .game-card:hover, body:not([data-anim="on"]) .bento-tile:hover, body:not([data-anim="on"]) a.creator-card:hover { transform: none; }
+            body:not([data-anim="on"]) .tile-body, body:not([data-anim="on"]) .tile-preview, body:not([data-anim="on"]) .tile-preview > img.tile-preview-img, body:not([data-anim="on"]) .tile-preview::after, body:not([data-anim="on"]) .tile-preview-badge, body:not([data-anim="on"]) .tile-preview video, body:not([data-anim="on"]) .tile-icon, body:not([data-anim="on"]) .tile-head, body:not([data-anim="on"]) .tile-desc, body:not([data-anim="on"]) .tile-foot, body:not([data-anim="on"]) .game-card.tile .badge { transition: none; }
+            body:not([data-anim="on"]) .tile-preview.is-loading::before { animation: none; opacity: 0.45; }
+            body:not([data-anim="on"]) .toast, body:not([data-anim="on"]) .modal-card { animation: none; }
         }
-        body.low-end .game-card.tile,
-        body.low-end .bento-tile { transition: none; will-change: auto; }
 
         /* ---------- 16. TOGGLEABLE AMBIENT MOTION (Studio · 06 Motion) ----------
            Idle/ambient animations inspired by the legacy hub (aurora blobs,
@@ -1213,19 +1253,9 @@
         }
         @keyframes gridDrift { from { background-position: 0 0, 0 0; } to { background-position: 64px 64px, 64px 64px; } }
 
-        /* Reduced motion: kill every toggleable ambient animation too */
+        /* Reduced motion: disable ambient layers unless the user explicitly chose Motion = Animated */
         @media (prefers-reduced-motion: reduce) {
-            .ambient-shape { display: none; }
-            body[data-anim="on"] .brand-title .accent-block::after,
-            body[data-anim="on"] .player-avatar,
-            body[data-anim="on"] .random-btn i,
-            body[data-anim="on"] #continue-btn i,
-            body[data-anim="on"] .dev-banner,
-            body[data-anim="on"] .dev-banner-content i,
-            body[data-anim="on"] #personalize-btn.hint,
-            body[data-anim="on"] .about-icon,
-            body[data-anim="on"]::after { animation: none; }
-            body[data-anim="on"] .about-section::before { display: none; }
+            body:not([data-anim="on"]) .ambient-shape { display: none; }
         }
 
         /* Low-end devices: drop the large repaint-heavy ambient layers */
@@ -1243,17 +1273,15 @@
         }
         .preview-zoom-overlay.active { background-color: var(--bg-0); }
         .preview-zoom-frame {
-            position: fixed; overflow: hidden; background: var(--surface);
-            transition:
-                top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                height 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            position: fixed; inset: 0; width: 100vw; height: 100vh;
+            overflow: hidden; background: var(--surface);
+            will-change: clip-path;
+            transition: clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .preview-zoom-frame img {
             position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
-            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, filter 0.45s ease;
+            will-change: transform, opacity, filter;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease, filter 0.38s ease;
         }
 
         /* ---------- 18. SHELF DRAG-TO-SCROLL (desktop) ----------
@@ -1262,6 +1290,7 @@
         .shelf-track { user-select: none; }
         .shelf-track img, .hero-bento img { -webkit-user-drag: none; }
     </style>
+    <link rel="stylesheet" href="shared/cg-hub-features.css">
 </head>
 <body>
     <canvas id="bg-canvas"></canvas>
@@ -1311,6 +1340,7 @@
                 <button id="sfx-toggle-btn" class="icon-btn" title="Toggle sound effects" aria-pressed="true">
                     <i class="fa-solid fa-volume-high"></i>
                 </button>
+                <span id="audio-mixer-slot" class="audio-mixer-slot"></span>
                 <button id="personalize-btn" class="personalize-btn" title="Personalize the page">
                     <i class="fa-solid fa-palette"></i>
                 </button>
@@ -1360,10 +1390,10 @@
             </div>
             <div class="controls-right">
                 <div class="layout-toggle" role="group" aria-label="Game layout">
-                    <button type="button" class="layout-btn active" data-layout="shelves" title="Horizontal shelves">
+                    <button type="button" class="layout-btn" data-layout="shelves" title="Horizontal shelves">
                         <i class="fa-solid fa-bars-staggered"></i> Shelves
                     </button>
-                    <button type="button" class="layout-btn" data-layout="grid" title="All games grid">
+                    <button type="button" class="layout-btn active" data-layout="grid" title="All games grid">
                         <i class="fa-solid fa-grip"></i> Grid
                     </button>
                 </div>
@@ -1409,6 +1439,11 @@
                 </div>
             </a>
         </section>
+
+        <!-- Hub Feature Mounts -->
+        <section id="daily-checklist-mount" class="hub-widget-mount" aria-label="Daily Checklist"></section>
+        <!--<section id="weekly-gauntlet-mount" class="hub-widget-mount" aria-label="Weekly Arcade Gauntlet"></section> -->
+        <section id="smart-recs-mount" class="hub-widget-mount" aria-label="Recommended for You"></section>
 
         <!-- Category Shelves (tiles rendered by JS) -->
         <div id="shelves"></div>
@@ -1474,18 +1509,25 @@
                     <button id="close-modal-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body">
-                    <table class="leaderboard-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Game</th>
-                                <th>Icon</th>
-                                <th class="text-right">High Score</th>
-                                <th class="text-right">Plays</th>
-                            </tr>
-                        </thead>
-                        <tbody id="leaderboard-rows"></tbody>
-                    </table>
+                    <div class="lb-tabs" role="tablist" aria-label="Leaderboard view">
+                        <button type="button" class="lb-tab-btn active" role="tab" aria-selected="true" data-lb-tab="all">All Games</button>
+                        <button type="button" class="lb-tab-btn" role="tab" aria-selected="false" data-lb-tab="gauntlet">Weekly Gauntlet</button>
+                    </div>
+                    <div id="all-games-leaderboard-mount">
+                        <table class="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Game</th>
+                                    <th>Icon</th>
+                                    <th class="text-right">High Score</th>
+                                    <th class="text-right">Plays</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-rows"></tbody>
+                        </table>
+                    </div>
+                    <div id="gauntlet-leaderboard-mount" class="hidden"></div>
                 </div>
             </div>
         </div>
@@ -1546,6 +1588,8 @@
                     <span class="avatar-picker-label">Profile icon</span>
                     <div id="avatar-options" class="avatar-options"></div>
                 </div>
+                <div id="profile-achievements-mount"></div>
+                <div id="profile-sync-mount"></div>
                 <p class="muted">Your name and icon are saved on this device. Your level is based on your best scores across all games.</p>
             </div>
         </div>
@@ -1850,6 +1894,7 @@
         let stars = [];
         let bgAnimId = null;
         let bgVisible = true;
+        let bgStarsActive = true;
         let bgLastFrame = 0;
         let cachedAccent = '#e4572e';
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1879,20 +1924,28 @@ if (bgCtx) {
                 bgCanvas.height = window.innerHeight;
                 if (stars.length > 0) initStars();
             }
-            window.addEventListener('resize', resizeBg);
+            let resizeBgTimer = 0;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeBgTimer);
+                resizeBgTimer = setTimeout(resizeBg, 150);
+            });
             resizeBg();
 
             window.addEventListener('mousemove', (e) => {
-                if (isCoarsePointer) return;
+                if (isCoarsePointer || !bgStarsActive) return;
                 mouse.x = e.x;
                 mouse.y = e.y;
-            });
+            }, { passive: true });
 
             document.addEventListener('visibilitychange', () => {
                 bgVisible = !document.hidden;
-                if (bgVisible && animateBackground && ambientMotion) {
+                if (bgVisible && bgStarsActive && ambientMotion && !saveData) {
                     bgLastFrame = 0;
-                    requestAnimationFrame(bgAnimate);
+                    if (bgAnimId) cancelAnimationFrame(bgAnimId);
+                    bgAnimId = requestAnimationFrame(bgAnimate);
+                } else if (!bgVisible && bgAnimId) {
+                    cancelAnimationFrame(bgAnimId);
+                    bgAnimId = null;
                 }
             });
 
@@ -1903,7 +1956,7 @@ if (bgCtx) {
                     this.layer = layer < 0.6 ? 0 : (layer < 0.9 ? 1 : 2);
                     this.x = Math.random() * bgCanvas.width;
                     this.y = Math.random() * bgCanvas.height;
-                    this.size = [0.6, 1.1, 1.9][this.layer] + Math.random() * 0.6;
+                    this.size = [0.7, 1.2, 1.8][this.layer] + Math.random() * 0.5;
                     this.baseAlpha = 0.3 + Math.random() * 0.5;
                     this.twinkleSpeed = 0.4 + Math.random() * 1.4;
                     this.twinkleOffset = Math.random() * Math.PI * 2;
@@ -1936,36 +1989,46 @@ if (bgCtx) {
                     const twinkle = 0.7 + 0.3 * Math.sin(this.t * this.twinkleSpeed + this.twinkleOffset);
                     ctx.globalAlpha = this.baseAlpha * twinkle * (0.65 + (this.layer + 1) * 0.2);
                     ctx.fillStyle = this.color;
-                    ctx.beginPath();
-                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                    ctx.fill();
+                    if (this.layer < 2) {
+                        const d = this.size * 1.8;
+                        ctx.fillRect(this.x - this.size, this.y - this.size, d, d);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
                 }
             }
 
             function initStars() {
                 stars = [];
-                const divisor = isLowEnd ? 30000 : 12000;
-                const count = Math.min(Math.floor((bgCanvas.width * bgCanvas.height) / divisor), isLowEnd ? 50 : 150);
+                const divisor = isLowEnd ? 36000 : 18000;
+                const count = Math.min(Math.floor((bgCanvas.width * bgCanvas.height) / divisor), isLowEnd ? 40 : 95);
                 for (let i = 0; i < count; i++) stars.push(new Star());
             }
             initStars();
 
             function bgAnimate(now) {
-                if (!bgVisible || !animateBackground || !ambientMotion) return;
-                if (now - bgLastFrame < (isLowEnd ? 50 : 20)) {
+                if (!bgVisible || !bgStarsActive || !ambientMotion || saveData) {
+                    bgAnimId = null;
+                    return;
+                }
+                if (now - bgLastFrame < (isLowEnd ? 66 : 33)) {
                     bgAnimId = requestAnimationFrame(bgAnimate);
                     return;
                 }
                 bgLastFrame = now;
-                const dt = Math.min(1.6, (now - (bgAnimate._prev || now)) / 16.67) || 1;
+                const dt = Math.min(1.8, (now - (bgAnimate._prev || now)) / 16.67) || 1;
                 bgAnimate._prev = now;
                 const t = now * 0.001;
                 bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-                stars.forEach((s) => s.update(dt, t));
-                stars.forEach((s) => s.draw(bgCtx));
+                for (let i = 0; i < stars.length; i++) {
+                    stars[i].update(dt, t);
+                    stars[i].draw(bgCtx);
+                }
                 bgAnimId = requestAnimationFrame(bgAnimate);
             }
-            if (animateBackground) bgAnimId = requestAnimationFrame(bgAnimate);
+            if (animateBackground && bgStarsActive) bgAnimId = requestAnimationFrame(bgAnimate);
             else {
                 bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
                 stars.forEach((s) => { s.t = 0; s.draw(bgCtx); });
@@ -1976,12 +2039,10 @@ if (bgCtx) {
         function setAmbientMotion(on) {
             ambientMotion = on;
             if (!bgCtx) return;
-            if (on) {
-                if (animateBackground && bgVisible) {
-                    bgLastFrame = 0;
-                    if (bgAnimId) cancelAnimationFrame(bgAnimId);
-                    bgAnimId = requestAnimationFrame(bgAnimate);
-                }
+            if (on && bgStarsActive && !saveData && bgVisible) {
+                bgLastFrame = 0;
+                if (bgAnimId) cancelAnimationFrame(bgAnimId);
+                bgAnimId = requestAnimationFrame(bgAnimate);
             } else if (bgAnimId) {
                 cancelAnimationFrame(bgAnimId);
                 bgAnimId = null;
@@ -2086,8 +2147,9 @@ if (bgCtx) {
         function applyPersonal(pr) {
             document.body.setAttribute('data-bg', pr.bg);
             document.body.setAttribute('data-anim', pr.motion);
+            bgStarsActive = pr.bg === 'stars';
             setAmbientMotion(pr.motion === 'on');
-            if (bgCanvas) bgCanvas.style.setProperty('opacity', pr.bg === 'stars' ? '0.54' : '0', 'important');
+            if (bgCanvas) bgCanvas.style.setProperty('opacity', bgStarsActive ? '0.54' : '0', 'important');
             document.body.setAttribute('data-radius', pr.radius);
             document.body.setAttribute('data-density', pr.density);
             document.body.setAttribute('data-scale', pr.scale);
@@ -2179,6 +2241,7 @@ function syncSegBtns() {
             markSaved();
             showToast('Personalization saved', 'fa-floppy-disk');
             sfx('click');
+            window.dispatchEvent(new CustomEvent('cg-studio-saved'));
         });
         document.getElementById('studio-reset-btn').addEventListener('click', () => {
             personal = { ...DEFAULT_PERSONAL };
@@ -2324,20 +2387,25 @@ function syncSegBtns() {
             sfxToggleBtn.setAttribute('aria-pressed', String(!sfxMuted));
             sfxToggleBtn.title = sfxMuted ? 'Unmute sound effects' : 'Mute sound effects';
         }
+        function syncAudioPrefs() {
+            try { sfxMuted = localStorage.getItem(SFX_KEY) === '1'; } catch (_) { sfxMuted = false; }
+            syncMasterGain();
+            updateSfxBtn();
+        }
         sfxToggleBtn.addEventListener('click', () => {
             sfxMuted = !sfxMuted;
             try { localStorage.setItem(SFX_KEY, sfxMuted ? '1' : '0'); } catch (e) { /* ignore */ }
             syncMasterGain();
             updateSfxBtn();
+            window.dispatchEvent(new CustomEvent('cg-audio-change', { detail: { source: 'hub', muted: sfxMuted, volume: readCgVolume() } }));
             if (!sfxMuted) sfx('click');
         });
         window.addEventListener('storage', (e) => {
             if (e.key === VOLUME_KEY) syncMasterGain();
-            if (e.key === SFX_KEY) {
-                try { sfxMuted = localStorage.getItem(SFX_KEY) === '1'; } catch (_) { sfxMuted = false; }
-                syncMasterGain();
-                updateSfxBtn();
-            }
+            if (e.key === SFX_KEY) syncAudioPrefs();
+        });
+        window.addEventListener('cg-audio-change', () => {
+            syncAudioPrefs();
         });
         updateSfxBtn();
 
@@ -2363,6 +2431,9 @@ function syncSegBtns() {
         function getScoreTotal() {
             let total = 0;
             for (const key of SCORE_KEYS) total += Math.min(readScore(key), 1000);
+            if (window.CG_HUB && typeof window.CG_HUB.getBonusXP === 'function') {
+                total += Number(window.CG_HUB.getBonusXP()) || 0;
+            }
             return total;
         }
         function levelInfo() {
@@ -2642,10 +2713,20 @@ function syncSegBtns() {
             tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag} ${game.multiplayer ? (game.maxPlayers >= 4 ? '4p multiplayer co-op' : '1v1 multiplayer co-op') : ''}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
             const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            const mpBadge = game.multiplayer
-                ? (game.maxPlayers >= 4 ? '<span class="badge new">Up to 4P · Co-op</span>' : '<span class="badge new">1v1 · Co-op</span>')
-                : '';
-            tile.innerHTML = `${mpBadge}<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false" onerror="this.hidden=true"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div>`;
+            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview is-loading" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-body"><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div></div>`;
+            const previewBox = tile.querySelector('.tile-preview');
+            const previewImg = tile.querySelector('img.tile-preview-img');
+            if (previewBox && previewImg) {
+                const onLoad = () => { previewBox.classList.remove('is-loading'); previewBox.classList.add('is-loaded'); };
+                const onError = () => { previewBox.classList.remove('is-loading'); previewImg.hidden = true; };
+                if (previewImg.complete) {
+                    if (previewImg.naturalWidth > 0) onLoad();
+                    else onError();
+                } else {
+                    previewImg.addEventListener('load', onLoad, { once: true });
+                    previewImg.addEventListener('error', onError, { once: true });
+                }
+            }
             const previewVideo = tile.querySelector('video');
             if (previewVideo) {
                 tile.addEventListener('mouseenter', () => previewVideo.play().catch(() => {}));
@@ -2836,7 +2917,7 @@ function syncSegBtns() {
 
         const LAYOUT_KEY = 'cg_layout_mode';
         function setLayoutMode(mode) {
-            const next = mode === 'grid' ? 'grid' : 'shelves';
+            const next = mode === 'shelves' ? 'shelves' : 'grid';
             document.body.dataset.layout = next;
             try { localStorage.setItem(LAYOUT_KEY, next); } catch (e) { /* ignore */ }
             document.querySelectorAll('.layout-btn').forEach(btn => {
@@ -2849,7 +2930,7 @@ function syncSegBtns() {
                 if (typeof sfx === 'function') sfx('click');
             });
         });
-        setLayoutMode((() => { try { return localStorage.getItem(LAYOUT_KEY); } catch (e) { return null; } })() || 'shelves');
+        setLayoutMode((() => { try { return localStorage.getItem(LAYOUT_KEY); } catch (e) { return null; } })() || 'grid');
 
         let cards = Array.from(document.querySelectorAll('.game-card'));
         cards.forEach((card, i) => { card._defaultIndex = i; });
@@ -2868,13 +2949,17 @@ function syncSegBtns() {
         function updateCardMeta() { 
             const favs = getFavorites(); 
             const recent = getRecent(); 
-            cards.forEach(card => { 
+            document.querySelectorAll('.game-card').forEach(card => { 
                 const href = normalizePath(card.getAttribute('href')); 
-                card.querySelector('.fav-star').classList.toggle('active', favs.includes(href)); 
+                const star = card.querySelector('.fav-star');
+                if (star) star.classList.toggle('active', favs.includes(href)); 
                 const label = card.querySelector('.last-played'); 
-                label.classList.toggle('visible', recent.includes(href)); 
-                label.textContent = recent[0] === href ? 'Played recently' : 'Played'; }); 
-            }
+                if (label) {
+                    label.classList.toggle('visible', recent.includes(href)); 
+                    label.textContent = recent[0] === href ? 'Played recently' : 'Played';
+                }
+            }); 
+        }
        
         function filterGames() { 
             const query = searchInput.value.trim().toLowerCase(); 
@@ -2933,7 +3018,8 @@ function syncSegBtns() {
             setJSON(PLAYS_KEY, plays); 
             updateCardMeta(); 
             updateStats(); 
-            updateRecentVisibility(); 
+            updateRecentVisibility();
+            window.dispatchEvent(new CustomEvent('cg-hub-record-play', { detail: { href: path } }));
         }
 
         document.querySelectorAll('.category-btn').forEach(button => button.addEventListener('click', () => { 
@@ -2960,7 +3046,7 @@ function syncSegBtns() {
            middle/ctrl/shift+clicks, reduced motion, save-data, or when the
            Studio "Motion" toggle is set to Still.
            ============================================================ */
-        const ZOOM_MS = 560;
+        const ZOOM_MS = 520;
         let zoomInFlight = false;
         let zoomLaunchTimer = 0;
         let zoomGeneration = 0;
@@ -2981,28 +3067,29 @@ function syncSegBtns() {
         function launchWithPreviewZoom(container, href, event) {
             if (zoomInFlight) return false;
             if (event && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return false;
-            if (prefersReducedMotion || saveData || document.body.getAttribute('data-anim') === 'off') return false;
+            const motionAttr = document.body.getAttribute('data-anim');
+            if (saveData || motionAttr === 'off' || (prefersReducedMotion && motionAttr !== 'on')) return false;
             const previewEl = container.querySelector('.tile-preview, .bento-preview');
             if (!previewEl) return false;
-            // Bento previews ARE the <img> itself; shelf previews wrap one in .tile-preview.
+            // Bento previews ARE the <img> itself; shelf/grid previews wrap one in .tile-preview.
             const sourceImg = previewEl.tagName === 'IMG' ? previewEl : previewEl.querySelector(':scope > img.tile-preview-img');
             if (!sourceImg || sourceImg.hidden || !sourceImg.getAttribute('src') || (sourceImg.complete && sourceImg.naturalWidth === 0)) return false;
 
-            event.preventDefault();
+            const isBento = container.classList.contains('bento-tile');
+            const startRect = container.getBoundingClientRect();
+            if (!startRect.width || !startRect.height) return false;
+
+            if (event) event.preventDefault();
             zoomInFlight = true;
             const generation = ++zoomGeneration;
 
-            // Start rectangle = the preview area the user actually sees
-            // (whole card once hover/focus expands the clip, top band otherwise).
-            const isBento = container.classList.contains('bento-tile');
-            const startRect = (isBento ? container : previewEl).getBoundingClientRect();
-            const clipPath = getComputedStyle(previewEl).clipPath || '';
-            const bandMatch = isBento ? null : clipPath.match(/calc\(100% - ([\d.]+)px\)/);
-            const bandH = bandMatch ? Math.min(parseFloat(bandMatch[1]), startRect.height) : startRect.height;
-            const radiusMatch = clipPath.match(/round\s+([\d.]+)px/);
-            const startRadius = isBento
-                ? getComputedStyle(container).borderTopLeftRadius
-                : `${radiusMatch ? parseFloat(radiusMatch[1]) : 6}px`;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const topInset = Math.max(0, Math.round(startRect.top));
+            const leftInset = Math.max(0, Math.round(startRect.left));
+            const rightInset = Math.max(0, Math.round(vw - startRect.right));
+            const bottomInset = Math.max(0, Math.round(vh - startRect.bottom));
+            const startRadius = Math.max(0, parseFloat(getComputedStyle(container).borderTopLeftRadius) || 6);
             const srcCs = getComputedStyle(sourceImg);
 
             const overlay = document.createElement('div');
@@ -3014,39 +3101,31 @@ function syncSegBtns() {
             img.alt = '';
             frame.appendChild(img);
             if (isBento) {
-                // Replicate the bento tile's legibility gradient, faded out during the zoom.
                 const shade = document.createElement('div');
-                shade.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,12,0.08) 15%,rgba(10,10,12,0.82) 100%);opacity:1;transition:opacity 0.45s ease;';
+                shade.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,12,0.08) 15%,rgba(10,10,12,0.82) 100%);opacity:1;transition:opacity 0.4s ease;';
                 frame.appendChild(shade);
                 requestAnimationFrame(() => { shade.style.opacity = '0'; });
             }
             overlay.appendChild(frame);
             document.body.appendChild(overlay);
 
-            // Frame 0: sit exactly on the visible preview, matching its crop.
-            frame.style.top = `${startRect.top}px`;
-            frame.style.left = `${startRect.left}px`;
-            frame.style.width = `${startRect.width}px`;
-            frame.style.height = `${bandH}px`;
-            frame.style.borderRadius = bandH < startRect.height ? `${startRadius} ${startRadius} 0 0` : startRadius;
+            // Frame 0: pure-pixel clip-path inset matching the tile rect (100% GPU composited).
+            frame.style.clipPath = `inset(${topInset}px ${rightInset}px ${bottomInset}px ${leftInset}px round ${startRadius}px)`;
             img.style.opacity = srcCs.opacity;
             if (srcCs.filter && srcCs.filter !== 'none') img.style.filter = srcCs.filter;
-            // Keep the band crop identical to the tile while the frame is band-sized.
-            const cropShift = (startRect.height - bandH) / 2;
-            img.style.transform = `${srcCs.transform === 'none' ? '' : srcCs.transform + ' '}translateY(${cropShift}px)`;
+            img.style.transform = 'scale(1.04) translateZ(0)';
 
-            requestAnimationFrame(() => requestAnimationFrame(() => {
+            // Flush initial state once before starting GPU transition.
+            void frame.offsetWidth;
+
+            requestAnimationFrame(() => {
                 if (generation !== zoomGeneration) return;
                 overlay.classList.add('active');
-                frame.style.top = '0px';
-                frame.style.left = '0px';
-                frame.style.width = `${window.innerWidth}px`;
-                frame.style.height = `${window.innerHeight}px`;
-                frame.style.borderRadius = '0px';
-                img.style.transform = 'none';
+                frame.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
+                img.style.transform = 'scale(1) translateZ(0)';
                 img.style.opacity = '1';
                 img.style.filter = 'none';
-            }));
+            });
 
             let launched = false;
             const launch = () => {
@@ -3056,28 +3135,38 @@ function syncSegBtns() {
                 zoomLaunchTimer = 0;
                 window.location.href = href;
             };
-            frame.addEventListener('transitionend', (e) => { if (e.target === frame && e.propertyName === 'height') launch(); });
-            zoomLaunchTimer = window.setTimeout(launch, ZOOM_MS + 140); // fallback if transitionend never fires
+            frame.addEventListener('transitionend', (e) => { if (e.target === frame && e.propertyName === 'clip-path') launch(); });
+            zoomLaunchTimer = window.setTimeout(launch, ZOOM_MS + 140);
             return true;
         }
 
-        cards.forEach(card => {
+        function registerCardHandlers(card) {
+            if (!card || card._cgHandlersBound) return card;
+            card._cgHandlersBound = true;
             card.addEventListener('click', event => {
                 if (event.target.closest('.fav-star')) return;
                 recordPlay(card.getAttribute('href'));
                 launchWithPreviewZoom(card, card.getAttribute('href'), event);
-             });
-             card.querySelector('.fav-star').addEventListener('click', event => { event.preventDefault(); 
-                event.stopPropagation(); 
-                const href = normalizePath(card.getAttribute('href')); 
-                const favs = getFavorites(); 
-                const next = favs.includes(href) ? favs.filter(item => item !== href) : [...favs, href]; setJSON(FAV_KEY, next); 
-                updateCardMeta(); 
-                updateStats(); 
-                filterGames(); 
-                showToast(next.includes(href) ? 'Added to favorites' : 'Removed from favorites', 'fa-star');
-             }); 
             });
+            const star = card.querySelector('.fav-star');
+            if (star) {
+                star.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const href = normalizePath(card.getAttribute('href'));
+                    const favs = getFavorites();
+                    const next = favs.includes(href) ? favs.filter(item => item !== href) : [...favs, href];
+                    setJSON(FAV_KEY, next);
+                    updateCardMeta();
+                    updateStats();
+                    filterGames();
+                    showToast(next.includes(href) ? 'Added to favorites' : 'Removed from favorites', 'fa-star');
+                });
+            }
+            return card;
+        }
+
+        cards.forEach(registerCardHandlers);
 
         function setBentoPreview(kind, game) {
             const preview = document.getElementById(`bento-${kind}-preview`);
@@ -3220,6 +3309,22 @@ function syncSegBtns() {
             });
         }
         const leaderboardModal = document.getElementById('leaderboard-modal');
+        const allGamesLbMount = document.getElementById('all-games-leaderboard-mount');
+        const gauntletLbMount = document.getElementById('gauntlet-leaderboard-mount');
+        document.querySelectorAll('.lb-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.lbTab;
+                document.querySelectorAll('.lb-tab-btn').forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', String(active));
+                });
+                if (allGamesLbMount) allGamesLbMount.classList.toggle('hidden', tab !== 'all');
+                if (gauntletLbMount) gauntletLbMount.classList.toggle('hidden', tab !== 'gauntlet');
+                window.dispatchEvent(new CustomEvent('cg-leaderboard-tab', { detail: { tab } }));
+                sfx('click');
+            });
+        });
         document.getElementById('open-leaderboard-btn').addEventListener('click', () => {
             populateLeaderboard();
             leaderboardModal.classList.remove('hidden');
@@ -3404,7 +3509,74 @@ function syncSegBtns() {
             hubRoomSubmit.addEventListener('click', lookupAndJoin);
             hubRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') lookupAndJoin(); });
         }
+
+        window.CG_HUB = {
+            GAMES, LEADERBOARD_CONFIG, SCORE_KEYS,
+            KEYS: {
+                FAV: FAV_KEY,
+                RECENT: RECENT_KEY,
+                PLAYS: PLAYS_KEY,
+                PLAYER: PLAYER_KEY,
+                AVATAR: AVATAR_KEY,
+                PERSONAL: PERSONAL_KEY,
+                SFX: SFX_KEY,
+                VOLUME: VOLUME_KEY
+            },
+            normalizePath, getJSON, setJSON, getFavorites, getRecent, getPlayCount, findGame, readScore,
+            getScoreTotal, getBonusXP: () => 0, levelInfo, xpLevel, xpPct, updateXPCard, addXP,
+            showToast, sfx, recordPlay, buildTile, renderGameFavicon, launchWithPreviewZoom,
+            registerCardHandlers, updateCardMeta, updateStats, filterGames,
+            refreshAll: () => {
+                try {
+                    const savedName = localStorage.getItem(PLAYER_KEY);
+                    if (savedName) {
+                        playerName = savedName;
+                        const pn = document.getElementById('player-name');
+                        const ppn = document.getElementById('profile-player-name');
+                        const pni = document.getElementById('player-name-input');
+                        if (pn) pn.textContent = playerName;
+                        if (ppn) ppn.textContent = playerName;
+                        if (pni) pni.value = playerName;
+                    }
+                    const savedAvatar = localStorage.getItem(AVATAR_KEY);
+                    if (savedAvatar && AVATARS.includes(savedAvatar)) currentAvatar = savedAvatar;
+                    syncAvatars();
+
+                    const savedPersonalRaw = localStorage.getItem(PERSONAL_KEY);
+                    if (savedPersonalRaw) {
+                        const sp = JSON.parse(savedPersonalRaw);
+                        personal = {
+                            bg: (sp.bg && BG_GROUPS.includes(sp.bg)) ? sp.bg : DEFAULT_PERSONAL.bg,
+                            accent: /^#[0-9a-f]{6}$/i.test(sp.accent || '') ? sp.accent : DEFAULT_PERSONAL.accent,
+                            radius: ['sharp', 'soft', 'round'].includes(sp.radius) ? sp.radius : DEFAULT_PERSONAL.radius,
+                            density: ['compact', 'cozy', 'spacious'].includes(sp.density) ? sp.density : DEFAULT_PERSONAL.density,
+                            scale: ['small', 'regular', 'large'].includes(sp.scale) ? sp.scale : DEFAULT_PERSONAL.scale,
+                            motion: ['on', 'off'].includes(sp.motion) ? sp.motion : DEFAULT_PERSONAL.motion
+                        };
+                    } else {
+                        personal = { ...DEFAULT_PERSONAL };
+                    }
+                    applyPersonal(personal);
+
+                    sfxMuted = localStorage.getItem(SFX_KEY) === '1';
+                    syncMasterGain();
+                    updateSfxBtn();
+                } catch (e) { /* ignore */ }
+                updateXPCard();
+                const ppl = document.getElementById('profile-player-level');
+                if (ppl) ppl.textContent = `LVL ${xpLevel()} · ${Math.round(xpPct() * 100)}% to next level`;
+                updateCardMeta();
+                updateStats();
+                updateRecentVisibility();
+                updateContinue();
+                buildBento();
+                filterGames();
+            }
+        };
     </script>
     <script src="shared/cg-mp.js"></script>
+    <script src="shared/cg-audio.js"></script>
+    <script src="shared/cg-gamepad.js"></script>
+    <script src="shared/cg-hub-features.js"></script>
 </body>
 </html>

@@ -1492,6 +1492,18 @@
             container.appendChild(muteBtn);
         }
 
+        if (cfg.audioMixer !== false && !container.querySelector('.cg-mixer-slot')) {
+            var mixerSlot = document.createElement('span');
+            mixerSlot.className = 'cg-mixer-slot';
+            var muteRef = container.querySelector('.cg-mute-btn');
+            if (muteRef && muteRef.nextSibling) {
+                container.insertBefore(mixerSlot, muteRef.nextSibling);
+            } else {
+                container.appendChild(mixerSlot);
+            }
+            mountAudioMixerTrigger(mixerSlot);
+        }
+
         if (cfg.themePicker !== false && !container.querySelector('.cg-theme-btn')) {
             var themeBtn = document.createElement('button');
             themeBtn.type = 'button';
@@ -1572,6 +1584,21 @@
         return sfxMuted;
     }
 
+    var isSelfAudioDispatch = false;
+
+    function emitAudioChangeEvent() {
+        isSelfAudioDispatch = true;
+        try {
+            if (typeof CustomEvent === 'function' && typeof window.dispatchEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('cg-audio-change', {
+                    detail: { sfxMuted: sfxMuted, sfxVolume: masterVolume }
+                }));
+            }
+        } catch (e) { /* ignore */ } finally {
+            isSelfAudioDispatch = false;
+        }
+    }
+
     function setMuted(val) {
         sfxMuted = Boolean(val);
         try {
@@ -1582,6 +1609,7 @@
         syncRegisteredMedia();
         syncVolumeUI();
         notifyMuteListeners();
+        emitAudioChangeEvent();
         return sfxMuted;
     }
 
@@ -1609,6 +1637,7 @@
         syncRegisteredMedia();
         syncVolumeUI();
         notifyVolumeListeners();
+        emitAudioChangeEvent();
         return masterVolume;
     }
 
@@ -1621,11 +1650,217 @@
         };
     }
 
+    /* ---------- Companion Runtime Loader (cg-audio.js & cg-gamepad.js) ---------- */
+    function getSharedBaseUrl() {
+        try {
+            var scripts = document.getElementsByTagName ? document.getElementsByTagName('script') : [];
+            for (var i = scripts.length - 1; i >= 0; i--) {
+                var src = scripts[i].getAttribute('src') || '';
+                if (/cg-shell\.js(\?.*)?$/i.test(src)) {
+                    return src.replace(/cg-shell\.js(\?.*)?$/i, '');
+                }
+            }
+        } catch (e) { /* ignore */ }
+        try {
+            var path = (window.location && window.location.pathname) ? window.location.pathname : '';
+            if (/\/(games|wordGames)\//i.test(path)) {
+                return '../shared/';
+            }
+        } catch (e) { /* ignore */ }
+        return 'shared/';
+    }
+
+    function mountAudioMixerTrigger(slot) {
+        if (!slot) return;
+        if (window.CGAudio && typeof window.CGAudio.mountTrigger === 'function') {
+            window.CGAudio.mountTrigger(slot);
+            return;
+        }
+        var onReadyAudio = function () {
+            window.removeEventListener('cg-audio-ready', onReadyAudio);
+            if (window.CGAudio && typeof window.CGAudio.mountTrigger === 'function') {
+                window.CGAudio.mountTrigger(slot);
+            }
+        };
+        window.addEventListener('cg-audio-ready', onReadyAudio);
+    }
+
+    function loadCompanionScript(filename, globalName) {
+        try {
+            if (!document || !document.createElement || !document.head) return;
+            if (window[globalName]) return;
+            if (document.querySelector && document.querySelector('script[src*="' + filename + '"]')) return;
+            var s = document.createElement('script');
+            s.src = getSharedBaseUrl() + filename;
+            s.async = true;
+            document.head.appendChild(s);
+        } catch (e) { /* ignore */ }
+    }
+
+    function ensureCompanionScripts() {
+        if (typeof window === 'undefined' || !document || !document.head) return;
+        loadCompanionScript('cg-audio.js', 'CGAudio');
+        loadCompanionScript('cg-gamepad.js', 'CGGamepad');
+    }
+
+    /* ---------- Weekly Gauntlet In-Game Banner (?gauntlet=1) ---------- */
+    var GAUNTLET_STORAGE_KEY = 'cg_weekly_gauntlet_v1';
+
+    function readRawNumericScore(key) {
+        if (!key) return 0;
+        var raw = null;
+        try {
+            raw = window.localStorage.getItem(key);
+        } catch (e) {
+            return 0;
+        }
+        if (raw === null || raw === '') return 0;
+        var n = parseFloat(raw);
+        if (isFinite(n)) return Math.max(0, Math.floor(n));
+        try {
+            var parsed = JSON.parse(raw);
+            if (typeof parsed === 'number' && isFinite(parsed)) return Math.max(0, Math.floor(parsed));
+            if (parsed && typeof parsed === 'object') {
+                var cand = parsed.best !== undefined ? parsed.best : (parsed.highScore !== undefined ? parsed.highScore : parsed.score);
+                var cn = parseFloat(cand);
+                if (isFinite(cn)) return Math.max(0, Math.floor(cn));
+            }
+        } catch (e) { /* ignore */ }
+        return 0;
+    }
+
+    function initGauntletBanner() {
+        if (!document.body || typeof URLSearchParams !== 'function') return;
+        if (document.getElementById('cg-gauntlet-pill')) return;
+        var search = '';
+        try { search = window.location.search || ''; } catch (e) { return; }
+        var params = new URLSearchParams(search);
+        if (params.get('gauntlet') !== '1') return;
+
+        var stageParam = parseInt(params.get('stage'), 10);
+        var stageIdx = isFinite(stageParam) ? clamp(stageParam, 0, 2) : 0;
+        var weekParam = params.get('week') || '';
+
+        var state = null;
+        try {
+            var rawG = window.localStorage.getItem(GAUNTLET_STORAGE_KEY);
+            if (rawG) state = JSON.parse(rawG);
+        } catch (e) { state = null; }
+
+        var stageObj = (state && Array.isArray(state.stages) && state.stages[stageIdx]) ? state.stages[stageIdx] : null;
+        var baseline = stageObj ? (Number(stageObj.baseline) || 0) : 0;
+        var scoreKey = stageObj ? stageObj.key : '';
+        var initialRaw = readRawNumericScore(scoreKey);
+        var initialDelta = Math.max(0, initialRaw - baseline);
+
+        var pill = document.createElement('div');
+        pill.id = 'cg-gauntlet-pill';
+        pill.className = 'cg-gauntlet-pill';
+        pill.setAttribute('role', 'region');
+        pill.setAttribute('aria-label', 'Weekly Gauntlet Stage Banner');
+
+        var label = document.createElement('span');
+        label.className = 'cg-gauntlet-label';
+        label.textContent = 'Weekly Gauntlet \u00B7 Stage ' + (stageIdx + 1) + '/3';
+
+        var scoreInput = document.createElement('input');
+        scoreInput.type = 'number';
+        scoreInput.min = '0';
+        scoreInput.step = '1';
+        scoreInput.className = 'cg-gauntlet-input';
+        scoreInput.placeholder = 'Run score';
+        scoreInput.setAttribute('aria-label', 'Optional stage run score');
+        if (initialDelta > 0) {
+            scoreInput.value = String(initialDelta);
+        }
+
+        var finishBtn = document.createElement('button');
+        finishBtn.type = 'button';
+        finishBtn.className = 'cg-gauntlet-finish';
+        finishBtn.textContent = 'Finish Stage & Return to Hub';
+
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'cg-gauntlet-toggle';
+        toggleBtn.title = 'Minimize banner';
+        toggleBtn.setAttribute('aria-label', 'Minimize Weekly Gauntlet banner');
+        toggleBtn.textContent = '\u2014';
+
+        toggleBtn.addEventListener('click', function () {
+            var collapsed = pill.classList.toggle('is-collapsed');
+            toggleBtn.textContent = collapsed ? '+' : '\u2014';
+            toggleBtn.title = collapsed ? 'Expand banner' : 'Minimize banner';
+            toggleBtn.setAttribute('aria-label', collapsed ? 'Expand Weekly Gauntlet banner' : 'Minimize Weekly Gauntlet banner');
+        });
+
+        finishBtn.addEventListener('click', function () {
+            var fresh = null;
+            try {
+                var rawFresh = window.localStorage.getItem(GAUNTLET_STORAGE_KEY);
+                if (rawFresh) fresh = JSON.parse(rawFresh);
+            } catch (e) { fresh = null; }
+
+            if (!fresh || !Array.isArray(fresh.stages)) {
+                fresh = {
+                    weekId: weekParam || '',
+                    stages: [{}, {}, {}],
+                    totalScore: 0,
+                    completedAt: null,
+                    history: []
+                };
+            }
+            while (fresh.stages.length < 3) fresh.stages.push({});
+            var st = fresh.stages[stageIdx] || {};
+            var stBase = Number(st.baseline) || 0;
+            var latestRaw = readRawNumericScore(st.key || scoreKey);
+            var autoDelta = Math.max(0, latestRaw - stBase);
+
+            var manualRaw = scoreInput.value.trim();
+            var finalScore = autoDelta;
+            if (manualRaw !== '') {
+                var parsedManual = parseFloat(manualRaw);
+                if (isFinite(parsedManual) && parsedManual >= 0) {
+                    finalScore = Math.floor(parsedManual);
+                }
+            }
+
+            st.score = Math.max(0, finalScore);
+            st.bestDelta = Math.max(Number(st.bestDelta) || 0, autoDelta);
+            st.completed = true;
+            fresh.stages[stageIdx] = st;
+
+            var total = 0;
+            var allDone = true;
+            for (var i = 0; i < fresh.stages.length; i++) {
+                var sItem = fresh.stages[i];
+                total += Number(sItem && sItem.score) || 0;
+                if (!sItem || !sItem.completed) allDone = false;
+            }
+            fresh.totalScore = total;
+            if (allDone && !fresh.completedAt) {
+                fresh.completedAt = Date.now();
+            }
+
+            try {
+                window.localStorage.setItem(GAUNTLET_STORAGE_KEY, JSON.stringify(fresh));
+            } catch (e) { /* ignore */ }
+
+            window.location.href = '../index.html#gauntlet';
+        });
+
+        pill.appendChild(label);
+        pill.appendChild(scoreInput);
+        pill.appendChild(finishBtn);
+        pill.appendChild(toggleBtn);
+        document.body.appendChild(pill);
+    }
+
     /* ---------- DOMContentLoaded Auto-Wiring ---------- */
     function onReady() {
         applyPersonalToDOM();
         ensureBackdrop();
         bindI18nListener();
+        ensureCompanionScripts();
 
         if (!document.body.hasAttribute('data-cg-no-stars')) {
             initStars('auto');
@@ -1634,6 +1869,8 @@
         if (document.querySelector('.cg-topbar-actions')) {
             mountActions();
         }
+
+        initGauntletBanner();
     }
 
     if (document.readyState === 'loading') {
@@ -1641,6 +1878,18 @@
     } else {
         onReady();
     }
+
+    window.addEventListener('cg-audio-change', function () {
+        if (isSelfAudioDispatch) return;
+        sfxMuted = readMutedFromStorage();
+        masterVolume = readVolumeFromStorage();
+        syncMuteButtons();
+        syncAudioBusGain();
+        syncRegisteredMedia();
+        syncVolumeUI();
+        notifyMuteListeners();
+        notifyVolumeListeners();
+    });
 
     window.addEventListener('storage', function (e) {
         if (e.key === PERSONAL_KEY || e.key === LEGACY_THEME_KEY) {
