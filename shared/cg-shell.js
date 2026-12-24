@@ -1492,18 +1492,6 @@
             container.appendChild(muteBtn);
         }
 
-        if (cfg.audioMixer !== false && !container.querySelector('.cg-mixer-slot')) {
-            var mixerSlot = document.createElement('span');
-            mixerSlot.className = 'cg-mixer-slot';
-            var muteRef = container.querySelector('.cg-mute-btn');
-            if (muteRef && muteRef.nextSibling) {
-                container.insertBefore(mixerSlot, muteRef.nextSibling);
-            } else {
-                container.appendChild(mixerSlot);
-            }
-            mountAudioMixerTrigger(mixerSlot);
-        }
-
         if (cfg.themePicker !== false && !container.querySelector('.cg-theme-btn')) {
             var themeBtn = document.createElement('button');
             themeBtn.type = 'button';
@@ -1650,7 +1638,7 @@
         };
     }
 
-    /* ---------- Companion Runtime Loader (cg-audio.js & cg-gamepad.js) ---------- */
+    /* ---------- Companion Runtime Loader (cg-gamepad.js) ---------- */
     function getSharedBaseUrl() {
         try {
             var scripts = document.getElementsByTagName ? document.getElementsByTagName('script') : [];
@@ -1670,21 +1658,6 @@
         return 'shared/';
     }
 
-    function mountAudioMixerTrigger(slot) {
-        if (!slot) return;
-        if (window.CGAudio && typeof window.CGAudio.mountTrigger === 'function') {
-            window.CGAudio.mountTrigger(slot);
-            return;
-        }
-        var onReadyAudio = function () {
-            window.removeEventListener('cg-audio-ready', onReadyAudio);
-            if (window.CGAudio && typeof window.CGAudio.mountTrigger === 'function') {
-                window.CGAudio.mountTrigger(slot);
-            }
-        };
-        window.addEventListener('cg-audio-ready', onReadyAudio);
-    }
-
     function loadCompanionScript(filename, globalName) {
         try {
             if (!document || !document.createElement || !document.head) return;
@@ -1699,7 +1672,6 @@
 
     function ensureCompanionScripts() {
         if (typeof window === 'undefined' || !document || !document.head) return;
-        loadCompanionScript('cg-audio.js', 'CGAudio');
         loadCompanionScript('cg-gamepad.js', 'CGGamepad');
     }
 

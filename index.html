@@ -685,7 +685,6 @@
         .lb-tab-btn { border: none; background: transparent; color: var(--ink-muted); font-size: 0.76rem; font-weight: 700; padding: 0.42rem 0.8rem; border-radius: 2px; cursor: pointer; transition: background 0.18s ease, color 0.18s ease; white-space: nowrap; }
         .lb-tab-btn:hover { color: var(--ink); }
         .lb-tab-btn.active { color: var(--accent-fg); background: var(--accent); }
-        .audio-mixer-slot { display: inline-flex; align-items: center; position: relative; }
         .hub-widget-mount:empty { display: none; }
         .leaderboard-table { width: 100%; border-collapse: collapse; }
         .leaderboard-table th, .leaderboard-table td { padding: 0.8rem 0.5rem; text-align: left; }
@@ -1340,7 +1339,6 @@
                 <button id="sfx-toggle-btn" class="icon-btn" title="Toggle sound effects" aria-pressed="true">
                     <i class="fa-solid fa-volume-high"></i>
                 </button>
-                <span id="audio-mixer-slot" class="audio-mixer-slot"></span>
                 <button id="personalize-btn" class="personalize-btn" title="Personalize the page">
                     <i class="fa-solid fa-palette"></i>
                 </button>
@@ -3575,7 +3573,6 @@ function syncSegBtns() {
         };
     </script>
     <script src="shared/cg-mp.js"></script>
-    <script src="shared/cg-audio.js"></script>
     <script src="shared/cg-gamepad.js"></script>
     <script src="shared/cg-hub-features.js"></script>
 </body>

@@ -59,6 +59,57 @@
     pluto: 1.92
   };
 
+  // J2000.0 (2000-01-01 12:00:00 UTC) mean heliocentric/planetocentric elements
+  // for approximate real-time solar system orientation.
+  // L0: mean longitude at J2000 (deg), w: longitude of perihelion (deg),
+  // e: orbital eccentricity, periodDays: sidereal orbital period in Earth days (negative = retrograde).
+  const J2000_UTC_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+  const MS_PER_DAY = 86400000;
+  const EPHEMERIS_J2000 = {
+    mercury:   { L0: 252.25, w: 77.46,  e: 0.2056, periodDays: 87.9691 },
+    venus:     { L0: 181.98, w: 131.53, e: 0.0068, periodDays: 224.701 },
+    earth:     { L0: 100.46, w: 102.94, e: 0.0167, periodDays: 365.25636 },
+    moon:      { L0: 218.32, w: 83.35,  e: 0.0549, periodDays: 27.321661 },
+    mars:      { L0: 355.45, w: 336.04, e: 0.0934, periodDays: 686.980 },
+    ceres:     { L0: 153.94, w: 153.90, e: 0.0758, periodDays: 1681.63 },
+    jupiter:   { L0: 34.40,  w: 14.75,  e: 0.0489, periodDays: 4332.589 },
+    io:        { L0: 106.08, w: 0,      e: 0.0041, periodDays: 1.769138 },
+    europa:    { L0: 175.73, w: 0,      e: 0.0090, periodDays: 3.551181 },
+    ganymede:  { L0: 120.56, w: 0,      e: 0.0013, periodDays: 7.154553 },
+    saturn:    { L0: 49.94,  w: 92.43,  e: 0.0565, periodDays: 10759.22 },
+    enceladus: { L0: 200.30, w: 0,      e: 0.0047, periodDays: 1.370218 },
+    titan:     { L0: 15.90,  w: 0,      e: 0.0288, periodDays: 15.945421 },
+    uranus:    { L0: 313.23, w: 170.96, e: 0.0457, periodDays: 30688.5 },
+    neptune:   { L0: 304.88, w: 44.97,  e: 0.0113, periodDays: 60195.0 },
+    triton:    { L0: 142.00, w: 0,      e: 0.0000, periodDays: -5.876854 },
+    pluto:     { L0: 238.93, w: 224.07, e: 0.2488, periodDays: 90560.0 }
+  };
+
+  function computeRealtimeAngle(body, nowMs) {
+    const eph = EPHEMERIS_J2000[body.id];
+    if (!eph || !eph.periodDays) return 0;
+    const days = ((nowMs != null ? nowMs : Date.now()) - J2000_UTC_MS) / MS_PER_DAY;
+    const meanLonDeg = eph.L0 + (days / eph.periodDays) * 360;
+    const meanAnomRad = ((meanLonDeg - eph.w) * Math.PI) / 180;
+    // First-order equation of center for elliptical orbits
+    const eqCenterRad = 2 * eph.e * Math.sin(meanAnomRad) + 1.25 * eph.e * eph.e * Math.sin(2 * meanAnomRad);
+    const trueLonRad = (meanLonDeg * Math.PI) / 180 + eqCenterRad;
+    const node = ASCENDING_NODES[body.id] || 0;
+    return trueLonRad - node;
+  }
+
+  function shortestAngleDelta(from, to) {
+    const twoPi = Math.PI * 2;
+    let d = (to - from) % twoPi;
+    if (d > Math.PI) d -= twoPi;
+    if (d < -Math.PI) d += twoPi;
+    return d;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
   const STYLE_ID = 'solartrivia-sim-styles';
 
   function injectSimStyles() {
@@ -1345,6 +1396,10 @@
 
     // State
     let timeScale = 0.5;
+    let realtimeMode = false;
+    let realtimeBlending = false;
+    let realtimeBlendStart = 0;
+    const REALTIME_BLEND_MS = 1200;
     let showOrbits = true;
     let showLabels = true;
     let showHabitableZone = false;
@@ -1719,6 +1774,15 @@
           }
           tiltGroup.add(createAtmosphereMesh(b.radiusSim * 1.075, '#4aa8ff', 2.8, 0.72, false));
           tiltGroup.add(createAtmosphereMesh(b.radiusSim * 1.14, '#2563eb', 4.2, 0.35, true));
+          // Same satellite Earth as Earthdle / Earth Trivia (shared globe engine)
+          if (window.CGGlobe && typeof window.CGGlobe.applySimEarth === 'function') {
+            window.CGGlobe.applySimEarth(THREE, {
+              renderer: renderer,
+              material: mat,
+              nightMaterial: nightMesh ? nightMesh.material : null,
+              isDisposed: function () { return destroyed; }
+            });
+          }
         } else if (b.id === 'venus') {
           tiltGroup.add(createAtmosphereMesh(b.radiusSim * 1.06, '#f6c87a', 3.0, 0.56, false));
         } else if (b.id === 'mars') {
@@ -2247,13 +2311,59 @@
       notifyFocusChange(prevId);
     }
 
+    function beginRealtimeBlend(instant) {
+      const ts = Date.now();
+      if (reduced || instant) {
+        realtimeBlending = false;
+        bodyEntries.forEach((entry) => {
+          const b = entry.body;
+          if (b.orbitRadiusSim > 0) {
+            entry.angle = computeRealtimeAngle(b, ts);
+            computeLocalOrbitPoint(b, entry.angle, tempPt);
+            entry.pivot.position.set(tempPt.x, tempPt.y, tempPt.z);
+          }
+        });
+        updateTrails();
+        return;
+      }
+      realtimeBlendStart = performance.now();
+      realtimeBlending = true;
+      bodyEntries.forEach((entry) => {
+        const b = entry.body;
+        if (b.orbitRadiusSim > 0) {
+          const target = computeRealtimeAngle(b, ts);
+          entry.rtStartAngle = entry.angle;
+          entry.rtDelta = shortestAngleDelta(entry.angle, target);
+        }
+      });
+    }
+
     function setTimeScale(scale) {
       const n = Number(scale);
-      if (Number.isFinite(n) && n >= 0) timeScale = n;
+      if (Number.isFinite(n) && n >= 0) {
+        realtimeMode = false;
+        realtimeBlending = false;
+        timeScale = n;
+      }
+    }
+
+    function setRealtime(enabled, rOpts) {
+      const next = Boolean(enabled);
+      const wasRealtime = realtimeMode;
+      realtimeMode = next;
+      if (realtimeMode && !wasRealtime) {
+        beginRealtimeBlend(Boolean(rOpts && rOpts.instant));
+      } else if (!realtimeMode) {
+        realtimeBlending = false;
+      }
+    }
+
+    function isRealtime() {
+      return realtimeMode;
     }
 
     function getTimeScale() {
-      return timeScale;
+      return realtimeMode ? 'realtime' : timeScale;
     }
 
     function setShowOrbits(bool) {
@@ -2316,28 +2426,45 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       elapsed += dt;
-      const simDt = dt * timeScale;
+      const simDt = realtimeMode ? 0 : dt * timeScale;
+      const nowEpochMs = realtimeMode ? Date.now() : 0;
+      let rtEase = 1;
+      if (realtimeMode && realtimeBlending) {
+        const rawT = clamp((now - realtimeBlendStart) / REALTIME_BLEND_MS, 0, 1);
+        rtEase = easeInOutCubic(rawT);
+        if (rawT >= 1) realtimeBlending = false;
+      }
 
       // Advance orbits & rotations
       bodyEntries.forEach((entry) => {
         const b = entry.body;
         if (b.orbitRadiusSim > 0) {
-          entry.angle += b.orbitSpeed * simDt;
+          if (realtimeMode) {
+            if (realtimeBlending && entry.rtStartAngle !== undefined) {
+              entry.angle = entry.rtStartAngle + entry.rtDelta * rtEase;
+            } else {
+              entry.angle = computeRealtimeAngle(b, nowEpochMs);
+            }
+          } else {
+            entry.angle += b.orbitSpeed * simDt;
+          }
           computeLocalOrbitPoint(b, entry.angle, tempPt);
           entry.pivot.position.set(tempPt.x, tempPt.y, tempPt.z);
         }
         if (entry.mainMesh) {
-          entry.mainMesh.rotation.y += b.rotationSpeed * (simDt > 0 ? simDt : dt * 0.08);
+          entry.mainMesh.rotation.y += b.rotationSpeed * (realtimeMode ? dt * 0.04 : (simDt > 0 ? simDt : dt * 0.08));
         }
         if (entry.cloudMesh) {
-          entry.cloudMesh.rotation.y += b.rotationSpeed * 1.18 * (simDt > 0 ? simDt : dt * 0.1);
+          entry.cloudMesh.rotation.y += b.rotationSpeed * 1.18 * (realtimeMode ? dt * 0.05 : (simDt > 0 ? simDt : dt * 0.1));
         }
       });
 
-      if (simDt > 0) {
+      if (simDt > 0 || realtimeMode) {
         updateTrails();
-        asteroidBelt.rotation.y += 0.007 * simDt;
-        kuiperBelt.rotation.y += 0.002 * simDt;
+        if (simDt > 0) {
+          asteroidBelt.rotation.y += 0.007 * simDt;
+          kuiperBelt.rotation.y += 0.002 * simDt;
+        }
       }
 
       // Sun boiling texture drift & soft corona breathing
@@ -2512,6 +2639,8 @@
       resetView,
       setTopDownView,
       setTimeScale,
+      setRealtime,
+      isRealtime,
       getTimeScale,
       setShowOrbits,
       setShowLabels,
@@ -2547,6 +2676,10 @@
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     let timeScale = 0.5;
+    let realtimeMode = false;
+    let realtimeBlending = false;
+    let realtimeBlendStart = 0;
+    const REALTIME_BLEND_MS = 1200;
     let showOrbits = true;
     let showLabels = true;
     let showHabitableZone = false;
@@ -2761,7 +2894,14 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
       lastT = now;
       elapsed += dt;
-      const simDt = dt * timeScale;
+      const simDt = realtimeMode ? 0 : dt * timeScale;
+      const nowEpochMs = realtimeMode ? Date.now() : 0;
+      let rtEase = 1;
+      if (realtimeMode && realtimeBlending) {
+        const rawT = clamp((now - realtimeBlendStart) / REALTIME_BLEND_MS, 0, 1);
+        rtEase = easeInOutCubic(rawT);
+        if (rawT >= 1) realtimeBlending = false;
+      }
 
       if (autoOrbit && !dragging && now > userPauseUntil) {
         targetYaw += (focusedBody ? 0.04 : 0.018) * dt;
@@ -2770,7 +2910,17 @@
       // Compute world positions (parents first)
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i];
-        if (e.body.orbitRadiusSim > 0) e.angle += e.body.orbitSpeed * simDt;
+        if (e.body.orbitRadiusSim > 0) {
+          if (realtimeMode) {
+            if (realtimeBlending && e.rtStartAngle !== undefined) {
+              e.angle = e.rtStartAngle + e.rtDelta * rtEase;
+            } else {
+              e.angle = computeRealtimeAngle(e.body, nowEpochMs);
+            }
+          } else {
+            e.angle += e.body.orbitSpeed * simDt;
+          }
+        }
         if (!e.isMoon) {
           computeLocalOrbitPoint(e.body, e.angle, tempPt);
           e.wx = tempPt.x; e.wy = tempPt.y; e.wz = tempPt.z;
@@ -2980,8 +3130,36 @@
       focusBody,
       resetView,
       setTopDownView,
-      setTimeScale(s) { const n = Number(s); if (Number.isFinite(n) && n >= 0) timeScale = n; },
-      getTimeScale: () => timeScale,
+      setTimeScale(s) { const n = Number(s); if (Number.isFinite(n) && n >= 0) { realtimeMode = false; realtimeBlending = false; timeScale = n; } },
+      setRealtime(enabled, rOpts) {
+        const next = Boolean(enabled);
+        const wasRealtime = realtimeMode;
+        realtimeMode = next;
+        if (realtimeMode && !wasRealtime) {
+          const ts = Date.now();
+          if (reduced || (rOpts && rOpts.instant)) {
+            realtimeBlending = false;
+            for (let i = 0; i < entries.length; i++) {
+              if (entries[i].body.orbitRadiusSim > 0) entries[i].angle = computeRealtimeAngle(entries[i].body, ts);
+            }
+          } else {
+            realtimeBlendStart = performance.now();
+            realtimeBlending = true;
+            for (let i = 0; i < entries.length; i++) {
+              const e = entries[i];
+              if (e.body.orbitRadiusSim > 0) {
+                const target = computeRealtimeAngle(e.body, ts);
+                e.rtStartAngle = e.angle;
+                e.rtDelta = shortestAngleDelta(e.angle, target);
+              }
+            }
+          }
+        } else if (!realtimeMode) {
+          realtimeBlending = false;
+        }
+      },
+      isRealtime: () => realtimeMode,
+      getTimeScale: () => (realtimeMode ? 'realtime' : timeScale),
       setShowOrbits(b) { showOrbits = Boolean(b); },
       setShowLabels(b) { showLabels = Boolean(b); labelOverlay.layer.style.display = showLabels ? '' : 'none'; },
       setShowHabitableZone(b) { showHabitableZone = Boolean(b); },
@@ -3018,6 +3196,8 @@
       resetView() {},
       setTopDownView() {},
       setTimeScale() {},
+      setRealtime() {},
+      isRealtime: () => false,
       getTimeScale: () => 0.5,
       setShowOrbits() {},
       setShowLabels() {},

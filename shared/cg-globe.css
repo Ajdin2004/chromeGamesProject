@@ -1,0 +1,241 @@
+/* ============================================================
+   Shared globe-game header (Earthdle, Earth Trivia, Solar Trivia)
+   One compact plate:  [ Hub  Title ]  [ live pill ......... ]  [ controls ]
+   Builds on the Atelier plate look from atelier-shared.css.
+   ============================================================ */
+
+.header-bar.gg-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.7rem;
+    min-height: 54px;
+    padding: 0.38rem 0.5rem 0.38rem 0.42rem;
+    background: linear-gradient(180deg, rgba(20, 27, 40, 0.9), rgba(10, 14, 24, 0.9));
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    backdrop-filter: blur(14px) saturate(1.25);
+    border: var(--b-w) solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* left: back + title */
+.gg-header .header-left {
+    flex: 0 0 auto;
+    gap: 0.6rem;
+}
+.gg-header .back-btn {
+    height: 36px;
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line-soft);
+}
+.gg-header .header-title {
+    gap: 0.55rem;
+    font-size: 1.08rem;
+    white-space: nowrap;
+}
+.gg-header .header-title > i,
+.gg-header .header-title > .gg-title-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.88rem;
+}
+.gg-header .header-title em {
+    font-style: normal;
+    color: var(--accent);
+}
+
+/* centre: live hover pill grows into the free space */
+.gg-header .header-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 380px;
+    margin: 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 36px;
+    padding: 0 0.8rem;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-sm);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font: 700 0.72rem var(--font-mono);
+    color: var(--ink);
+    pointer-events: auto;
+}
+.gg-header .header-pill i { color: var(--accent); flex-shrink: 0; }
+.gg-header .header-pill span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* right: stats, mode switch, icon buttons */
+.gg-header .header-controls,
+.gg-header .header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+.gg-header .header-pill + .header-controls,
+.gg-header .header-pill + .header-actions {
+    margin-left: 0;
+}
+.gg-header .stats-bar,
+.gg-header .mode-toggle {
+    height: 36px;
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line-soft);
+}
+.gg-header .stats-bar { padding: 0 0.7rem; flex-wrap: nowrap; }
+.gg-header .icon-btn {
+    min-width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-soft);
+}
+.gg-header .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.gg-header .icon-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+}
+
+/* Large screens: Hub button sits in the right corner of the header */
+@media (min-width: 961px) {
+    .gg-header .header-left { display: contents; }
+    .gg-header .header-title { order: 0; }
+    .gg-header .header-pill { order: 1; }
+    .gg-header .header-controls,
+    .gg-header .header-actions { order: 2; }
+    .gg-header .back-btn { order: 3; margin-left: 0.2rem; }
+    .gg-header .header-title { margin-right: auto; }
+    .gg-header .header-pill { margin-left: 0; margin-right: auto; }
+    .gg-header .header-title:has(+ .header-pill) { margin-right: 0; }
+}
+
+/* shared floating globe HUD buttons (below the header) */
+.globe-mini-btn,
+.sim-mini-btn {
+    border-radius: var(--r-sm);
+}
+
+@media (max-width: 1100px) {
+    .gg-header .header-pill { max-width: 220px; }
+    .gg-header .stats-bar .stat-item { gap: 0.25rem; }
+}
+
+@media (max-width: 960px) {
+    /* hover info is meaningless on touch and the room is needed for controls */
+    .gg-header .header-pill { display: none; }
+    .header-bar.gg-header {
+        flex-wrap: wrap;
+        min-height: 0;
+        gap: 0.45rem 0.6rem;
+        padding: 0.4rem 0.5rem;
+    }
+    .gg-header .header-controls,
+    .gg-header .header-actions { margin-left: auto; flex-wrap: wrap; }
+}
+
+/* ============================================================
+   Trivia games on small screens: header / globe / panel stacked,
+   same structure as Earthdle (globe on top, panel underneath).
+   ============================================================ */
+@media (max-width: 960px) {
+    body.gg-trivia {
+        --gg-view-h: clamp(190px, 34dvh, 320px);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        height: 100dvh;
+        padding: max(0.5rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right))
+                 max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+        overflow: hidden;
+    }
+    body.gg-trivia .header-bar.gg-header {
+        position: relative;
+        top: auto; left: auto; right: auto;
+        width: 100%;
+        order: 0;
+        flex: 0 0 auto;
+        margin: 0;
+        z-index: 40;
+    }
+    body.gg-trivia .globe-card,
+    body.gg-trivia .sim-card {
+        position: relative;
+        inset: auto;
+        order: 1;
+        flex: 0 0 auto;
+        width: 100%;
+        height: var(--gg-view-h);
+        min-height: 0;
+        max-height: none;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        z-index: 1;
+    }
+    /* HUD buttons float over the bottom-left of the globe */
+    body.gg-trivia .globe-hud-top {
+        position: relative;
+        top: auto; left: auto; right: auto;
+        order: 2;
+        height: 0;
+        margin: 0 0 -0.5rem;
+        padding-left: 0.5rem;
+        max-width: none;
+        align-items: flex-end;
+        transform: translateY(-2.9rem);
+        z-index: 20;
+    }
+    /* solar HUD + inspector float over the top-left of the sim */
+    body.gg-trivia .sim-left-stack {
+        position: relative;
+        top: auto; left: auto; right: auto;
+        order: 2;
+        height: 0;
+        margin: 0 0 -0.5rem;
+        padding: 0 0.5rem;
+        max-width: none;
+        transform: translateY(calc(-1 * var(--gg-view-h) - 0.1rem));
+        z-index: 20;
+    }
+    body.gg-trivia .body-inspector {
+        max-height: calc(var(--gg-view-h) - 3.4rem);
+        overflow-y: auto;
+    }
+    body.gg-trivia #btn_panel_toggle,
+    body.gg-trivia #btn_sim_expand { display: none; }
+
+    body.gg-trivia .trivia-panel,
+    body.gg-trivia .trivia-panel.panel-hidden {
+        position: relative;
+        order: 3;
+        inset: auto;
+        top: auto; left: auto; right: auto; bottom: auto;
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        max-height: none;
+        transform: none;
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 5;
+    }
+}

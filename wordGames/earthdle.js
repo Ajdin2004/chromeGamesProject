@@ -135,7 +135,7 @@ const Sound = {
 };
 
 // --- Settings ---
-const DEFAULT_SETTINGS = { sound: true, rotate: true, theme: 'dark' };
+const DEFAULT_SETTINGS = { sound: true, rotate: true };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
     try {
@@ -172,6 +172,7 @@ function recordGame(won, guessesUsed) {
         stats.currentStreak = 0;
     }
     saveStats();
+    updateHudStats();
     checkAchievements(won, guessesUsed);
 }
 
@@ -551,7 +552,7 @@ const btnCloseSettings = document.getElementById('btn-close-settings');
 const btnResetStats = document.getElementById('btn-reset-stats');
 const settingSound = document.getElementById('setting-sound');
 const settingRotate = document.getElementById('setting-rotate');
-const settingTheme = document.getElementById('setting-theme');
+
 const btnShare = document.getElementById('btn-share');
 const btnFacts = document.getElementById('btn-facts');
 const btnNextRound = document.getElementById('btn-next-round');
@@ -570,12 +571,30 @@ const countdownTimerEl = document.getElementById('countdown-timer');
 const confettiCanvas = document.getElementById('confetti-canvas');
 const globeHoverPill = document.getElementById('globe-hover-pill');
 const globeHoverLabel = document.getElementById('globe-hover-label');
+const earthdlePanel = document.getElementById('earthdle-panel');
+const globeContainer = document.getElementById('globe-container');
+const globeOfflineFallback = document.getElementById('globe-offline-fallback');
+const btnGlobeReset = document.getElementById('btn-globe-reset');
+const btnPanelToggle = document.getElementById('btn-panel-toggle');
+const btnSound = document.getElementById('btn-sound');
+const hudStreakEl = document.getElementById('hud-streak');
+const hudBestEl = document.getElementById('hud-best');
+const modeBadgeEl = document.getElementById('mode-badge');
+const diffBadgeEl = document.getElementById('diff-badge');
+const missionTextEl = document.getElementById('mission-text');
+const attemptPipsEl = document.getElementById('attempt-pips');
+const countriesLoadedLabel = document.getElementById('countries-loaded-label');
+const revealCard = document.getElementById('reveal-card');
+const revealFlag = document.getElementById('reveal-flag');
+const revealStatus = document.getElementById('reveal-status');
+const revealCountry = document.getElementById('reveal-country');
+const revealContinent = document.getElementById('reveal-continent');
+const revealFact = document.getElementById('reveal-fact');
 let currentMatches = [];
 let suggestionActiveIndex = -1;
 let hoveredFeature = null;
-let globePointerDown = null;
-let globeMaxDragDist = 0;
-let globeLastDragDist = 0;
+let globeDrag = null;
+let isPanelHidden = false;
 const GLOBE_CLICK_MAX_DRAG_PX = 6;
 
 function escapeHtml(str) {
@@ -607,32 +626,32 @@ function getGuessForFeature(d) {
 function getPolygonCapColor(d) {
     const name = getFeatureCountryName(d);
     if (gameOver && TARGET_COUNTRY && name === TARGET_COUNTRY.name) {
-        return 'rgba(34, 197, 94, 0.85)';
+        return 'rgba(16, 185, 129, 0.92)';
     }
     const g = getGuessForFeature(d);
     if (g) {
-        return g.isCorrect ? 'rgba(34, 197, 94, 0.85)' : getProximityColor(g.dist);
+        return g.isCorrect ? 'rgba(16, 185, 129, 0.92)' : getProximityColor(g.dist);
     }
     if (hoveredFeature && getFeatureCountryName(hoveredFeature) === name) {
-        return 'rgba(0, 242, 254, 0.35)';
+        return 'rgba(16, 185, 129, 0.36)';
     }
-    return 'rgba(15, 23, 42, 0.6)';
+    return 'rgba(20, 32, 30, 0.72)';
 }
 
 function getPolygonStrokeColor(d) {
     const name = getFeatureCountryName(d);
-    if (gameOver && TARGET_COUNTRY && name === TARGET_COUNTRY.name) return '#86efac';
-    if (hoveredFeature && getFeatureCountryName(hoveredFeature) === name) return '#7ef9ff';
-    return '#00f2fe';
+    if (gameOver && TARGET_COUNTRY && name === TARGET_COUNTRY.name) return '#a7f3d0';
+    if (hoveredFeature && getFeatureCountryName(hoveredFeature) === name) return '#34d399';
+    return 'rgba(16, 185, 129, 0.42)';
 }
 
 function getPolygonAltitude(d) {
     const name = getFeatureCountryName(d);
-    if (gameOver && TARGET_COUNTRY && name === TARGET_COUNTRY.name) return 0.06;
+    if (gameOver && TARGET_COUNTRY && name === TARGET_COUNTRY.name) return 0.065;
     const g = getGuessForFeature(d);
-    if (g) return g.isCorrect ? 0.05 : 0.04;
+    if (g) return g.isCorrect ? 0.06 : 0.036;
     if (hoveredFeature && getFeatureCountryName(hoveredFeature) === name) return 0.025;
-    return 0.01;
+    return 0.008;
 }
 
 function formatPolygonLabel(d) {
@@ -642,14 +661,14 @@ function formatPolygonLabel(d) {
     let extra = cont ? `<div style="color:#9f9c95;font-size:11px;">${escapeHtml(cont)}</div>` : '';
     if (g) {
         if (g.isCorrect) {
-            extra += `<div style="color:#34d399;font-size:11px;font-weight:700;">🎯 Correct Target</div>`;
+            extra += `<div style="color:#34d399;font-size:11px;font-weight:700;">Pinned Target</div>`;
         } else if (currentDifficulty === 'hard') {
             extra += `<div style="color:#fbbf24;font-size:11px;font-weight:700;">${g.dist.toLocaleString()} km</div>`;
         } else {
             extra += `<div style="color:#fbbf24;font-size:11px;font-weight:700;">${escapeHtml(g.arrow)} ${g.dist.toLocaleString()} km</div>`;
         }
     }
-    return `<div style="background:rgba(16,16,18,0.94);border:1px solid #00f2fe;border-radius:4px;padding:6px 9px;font-family:Inter,sans-serif;font-size:12px;color:#f2f0eb;box-shadow:0 4px 12px rgba(0,0,0,0.45);"><strong>${escapeHtml(name)}</strong>${extra}</div>`;
+    return `<div style="background:rgba(16,16,18,0.94);border:1px solid #10b981;border-radius:4px;padding:6px 9px;font-family:Inter,sans-serif;font-size:12px;color:#f2f0eb;box-shadow:0 4px 12px rgba(0,0,0,0.45);"><strong>${escapeHtml(name)}</strong>${extra}</div>`;
 }
 
 function refreshGlobeAppearance() {
@@ -688,14 +707,7 @@ function handlePolygonClick(d, event) {
         toastEl.textContent = `Wait for ${cur ? cur.name : 'teammate'}'s turn!`;
         return;
     }
-    let dragDist = globeLastDragDist;
-    if (globePointerDown && event && typeof event.clientX === 'number') {
-        dragDist = Math.max(
-            globeMaxDragDist,
-            Math.hypot(event.clientX - globePointerDown.x, event.clientY - globePointerDown.y)
-        );
-    }
-    if (dragDist > GLOBE_CLICK_MAX_DRAG_PX) return;
+    if (globeDrag && globeDrag.wasDrag(event)) return;
 
     const name = getFeatureCountryName(d);
     const country = COUNTRIES.find(c => c.name === name);
@@ -704,72 +716,275 @@ function handlePolygonClick(d, event) {
     }
 }
 
+// --- Deep Space Backdrop (Matches Earth Trivia) ---
+function initSpaceBackdrop() {
+    const canvas = document.getElementById('space-bg-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stars = Array.from({ length: 420 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.35 + Math.random() * 0.85,
+        speed: 0.0012 + Math.random() * 0.0038,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.8 + Math.random() * 1.9,
+        tint: Math.random() > 0.85
+            ? 'rgba(167, 243, 208,'
+            : (Math.random() > 0.72
+                ? 'rgba(191, 219, 254,'
+                : (Math.random() > 0.82 ? 'rgba(253, 230, 138,' : 'rgba(248, 250, 252,'))
+    }));
+
+    const shooters = [];
+    let nextShooterAt = performance.now() + 2600;
+    let lastTs = performance.now();
+
+    function drawFrame(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+
+        const dpr = window.devicePixelRatio || 1;
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        if (canvas.width !== Math.floor(W * dpr) || canvas.height !== Math.floor(H * dpr)) {
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
+        bg.addColorStop(0, '#03060d');
+        bg.addColorStop(0.55, '#07111c');
+        bg.addColorStop(1, '#040710');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const n1 = ctx.createRadialGradient(W * 0.28, H * 0.45, 20, W * 0.28, H * 0.45, W * 0.48);
+        n1.addColorStop(0, 'rgba(16, 185, 129, 0.13)');
+        n1.addColorStop(0.5, 'rgba(14, 116, 144, 0.06)');
+        n1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = n1;
+        ctx.fillRect(0, 0, W, H);
+
+        const n2 = ctx.createRadialGradient(W * 0.78, H * 0.22, 10, W * 0.78, H * 0.22, W * 0.36);
+        n2.addColorStop(0, 'rgba(79, 70, 229, 0.12)');
+        n2.addColorStop(0.55, 'rgba(168, 85, 247, 0.05)');
+        n2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = n2;
+        ctx.fillRect(0, 0, W, H);
+
+        const tSec = now / 1000;
+        for (const s of stars) {
+            if (!reducedMotion) {
+                s.x = (s.x + s.speed * dt) % 1;
+            }
+            const tw = reducedMotion ? 0.7 : (0.4 + 0.6 * Math.sin(tSec * s.twinkleSpeed + s.phase));
+            ctx.fillStyle = `${s.tint}${(tw * 0.92).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (!reducedMotion && now >= nextShooterAt) {
+            nextShooterAt = now + 3800 + Math.random() * 5200;
+            shooters.push({
+                x: Math.random() * W * 0.75 + W * 0.1,
+                y: Math.random() * H * 0.35 + 20,
+                vx: 460 + Math.random() * 220,
+                vy: 180 + Math.random() * 140,
+                life: 1
+            });
+        }
+
+        for (let i = shooters.length - 1; i >= 0; i--) {
+            const st = shooters[i];
+            st.x += st.vx * dt;
+            st.y += st.vy * dt;
+            st.life -= dt * 1.45;
+            if (st.life <= 0) {
+                shooters.splice(i, 1);
+                continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = st.life * 0.75;
+            const sg = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 0.12, st.y - st.vy * 0.12);
+            sg.addColorStop(0, '#ecfeff');
+            sg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.strokeStyle = sg;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(st.x - st.vx * 0.12, st.y - st.vy * 0.12);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        if (!reducedMotion) requestAnimationFrame(drawFrame);
+    }
+
+    requestAnimationFrame(drawFrame);
+    if (reducedMotion) {
+        window.addEventListener('resize', () => drawFrame(performance.now()));
+    }
+}
+
+function updateGlobeViewportOffset() {
+    if (!worldGlobe || typeof worldGlobe.camera !== 'function' || !globeContainer) return;
+    const cam = worldGlobe.camera();
+    if (!cam || typeof cam.setViewOffset !== 'function') return;
+    const rect = globeContainer.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (!isPanelHidden && window.innerWidth > 960 && earthdlePanel) {
+        const pRect = earthdlePanel.getBoundingClientRect();
+        const offsetPx = pRect.width > 0 ? Math.round((pRect.width + 14) / 2) : 200;
+        cam.setViewOffset(rect.width, rect.height, offsetPx, 0, rect.width, rect.height);
+    } else if (typeof cam.clearViewOffset === 'function') {
+        cam.clearViewOffset();
+    }
+    cam.updateProjectionMatrix();
+}
+
+function togglePanel() {
+    isPanelHidden = !isPanelHidden;
+    if (earthdlePanel) earthdlePanel.classList.toggle('panel-hidden', isPanelHidden);
+    document.body.classList.toggle('panel-hidden', isPanelHidden);
+    if (btnPanelToggle) {
+        btnPanelToggle.classList.toggle('active', isPanelHidden);
+        const icon = btnPanelToggle.querySelector('i');
+        const label = btnPanelToggle.querySelector('.btn-text-opt');
+        if (icon) icon.className = isPanelHidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        if (label) label.textContent = isPanelHidden ? 'Show Panel' : 'Hide Panel';
+        btnPanelToggle.title = isPanelHidden ? 'Show Game Drawer (Esc)' : 'Hide Game Drawer';
+    }
+    updateGlobeViewportOffset();
+}
+
+function updateHudStats() {
+    if (hudStreakEl) hudStreakEl.textContent = String(stats.currentStreak || 0);
+    if (hudBestEl) hudBestEl.textContent = String(stats.bestStreak || 0);
+}
+
+function updateSoundButton() {
+    if (btnSound) {
+        btnSound.classList.toggle('active', Boolean(settings.sound));
+        const icon = btnSound.querySelector('i');
+        if (icon) icon.className = settings.sound ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+    }
+    if (settingSound) settingSound.checked = Boolean(settings.sound);
+}
+
+function renderAttemptPips() {
+    if (!attemptPipsEl) return;
+    attemptPipsEl.innerHTML = `<span>${guessesHistory.length}/${MAX_GUESSES}</span>`;
+    for (let i = 0; i < MAX_GUESSES; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'attempt-dot';
+        const g = guessesHistory[i];
+        if (g) {
+            dot.classList.add(g.isCorrect ? 'used-win' : 'used-wrong');
+        }
+        attemptPipsEl.appendChild(dot);
+    }
+}
+
+function updateModeBadges() {
+    if (modeBadgeEl) {
+        if (mpState.active) {
+            modeBadgeEl.textContent = mpState.mode === 'coop' ? 'CO-OP SHARED GLOBE' : 'MULTIPLAYER RACE';
+        } else {
+            modeBadgeEl.textContent = currentMode === 'daily' ? 'DAILY MYSTERY' : `ENDLESS · ROUND ${endlessRound}`;
+        }
+    }
+    if (diffBadgeEl) {
+        diffBadgeEl.textContent = currentDifficulty.toUpperCase();
+    }
+    if (missionTextEl) {
+        if (currentDifficulty === 'hard') {
+            missionTextEl.textContent = 'Hard Mode: Pin the mystery country in 6 guesses using geodesic distance only (compass & proximity hidden).';
+        } else {
+            missionTextEl.textContent = 'Pin the mystery country on the 3D globe in 6 guesses using geodesic distance and compass bearings.';
+        }
+    }
+}
+
+function showRevealCard(won) {
+    if (!revealCard || !TARGET_COUNTRY) return;
+    revealCard.classList.add('visible');
+    revealCard.classList.toggle('missed', !won);
+
+    const flagEntry = getFlagEntry(TARGET_COUNTRY.name);
+    const legacy = COUNTRY_FACTS[TARGET_COUNTRY.name];
+    if (revealFlag) {
+        if (flagEntry && flagEntry.code) {
+            revealFlag.src = `${FLAG_CDN}${flagEntry.code.toLowerCase()}.png`;
+            revealFlag.alt = `Flag of ${TARGET_COUNTRY.name}`;
+            revealFlag.style.display = 'block';
+        } else {
+            revealFlag.style.display = 'none';
+        }
+    }
+    if (revealStatus) {
+        revealStatus.textContent = won
+            ? `SOLVED IN ${guessesHistory.length}/${MAX_GUESSES}`
+            : 'OUT OF ATTEMPTS · ANSWER REVEALED';
+    }
+    if (revealCountry) revealCountry.textContent = TARGET_COUNTRY.name;
+    if (revealContinent) {
+        revealContinent.textContent = (flagEntry && flagEntry.continent) || (legacy && legacy.continent) || getContinent(TARGET_COUNTRY.name) || 'World';
+    }
+    if (revealFact) {
+        const parts = [];
+        const cap = (flagEntry && flagEntry.capital) || (legacy && legacy.capital);
+        const pop = (flagEntry && flagEntry.population) || (legacy && legacy.population);
+        const area = legacy && legacy.area;
+        if (cap) parts.push(`Capital: ${cap}`);
+        if (pop) parts.push(`Pop: ${pop}`);
+        if (area) parts.push(`Area: ${area}`);
+        revealFact.textContent = parts.length ? parts.join(' · ') : 'Inspect the globe or open Facts for more details.';
+    }
+}
+
+function hideRevealCard() {
+    if (revealCard) {
+        revealCard.classList.remove('visible', 'missed');
+    }
+}
+
 // --- Init Globe with stars ---
 function initGlobe() {
-    const container = document.getElementById('globe-container');
-    if (typeof Globe !== 'function' || !container) {
-        if (toastEl) toastEl.textContent = '3D globe library failed to load. Check your connection.';
+    if (typeof Globe !== 'function' || !window.CGGlobe || !globeContainer) {
+        if (globeOfflineFallback) globeOfflineFallback.classList.add('visible');
+        if (toastEl) toastEl.textContent = '3D globe library failed to load. You can still search by country name.';
         return;
     }
 
-    worldGlobe = Globe()
-        (container)
-        .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
-        .backgroundColor('rgba(0,0,0,0)')
-        .globeImageUrl(getGlobeTexture())
-        .polygonSideColor(() => 'rgba(0, 242, 254, 0.15)')
-        .polygonStrokeColor(getPolygonStrokeColor)
-        .polygonCapColor(getPolygonCapColor)
-        .polygonAltitude(getPolygonAltitude)
-        .polygonLabel(formatPolygonLabel)
-        .onPolygonHover(handlePolygonHover)
-        .onPolygonClick(handlePolygonClick);
-
-    if (typeof worldGlobe.stars === 'function') {
-        worldGlobe.stars(true);
+    try {
+        worldGlobe = window.CGGlobe.create(globeContainer, {
+            accent: '#10b981',
+            autoRotate: settings.rotate,
+            autoRotateSpeed: 0.45,
+            pov: { lat: 20, lng: 14, altitude: 2.15 },
+            polygons: {
+                strokeColor: getPolygonStrokeColor,
+                capColor: getPolygonCapColor,
+                altitude: getPolygonAltitude,
+                label: formatPolygonLabel,
+                onHover: handlePolygonHover,
+                onClick: handlePolygonClick
+            }
+        });
+        if (!worldGlobe) throw new Error('globe unavailable');
+        syncRotateButton();
+        globeDrag = window.CGGlobe.dragGuard(globeContainer, GLOBE_CLICK_MAX_DRAG_PX);
+        setTimeout(updateGlobeViewportOffset, 120);
+    } catch (err) {
+        worldGlobe = null;
+        if (globeOfflineFallback) globeOfflineFallback.classList.add('visible');
+        if (toastEl) toastEl.textContent = '3D globe unavailable. Search countries by name below.';
     }
-
-    worldGlobe.controls().autoRotate = settings.rotate;
-    worldGlobe.controls().autoRotateSpeed = 0.6;
-    syncRotateButton();
-
-    // Track pointerdown -> pointerup distance so dragging to spin never triggers a guess
-    container.addEventListener('pointerdown', e => {
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        globePointerDown = { x: e.clientX, y: e.clientY };
-        globeMaxDragDist = 0;
-        globeLastDragDist = 0;
-    });
-    window.addEventListener('pointermove', e => {
-        if (!globePointerDown) return;
-        const dist = Math.hypot(e.clientX - globePointerDown.x, e.clientY - globePointerDown.y);
-        if (dist > globeMaxDragDist) globeMaxDragDist = dist;
-    }, true);
-    window.addEventListener('pointerup', e => {
-        if (!globePointerDown) return;
-        const dist = Math.hypot(e.clientX - globePointerDown.x, e.clientY - globePointerDown.y);
-        globeLastDragDist = Math.max(globeMaxDragDist, dist);
-        globePointerDown = null;
-    }, true);
-    window.addEventListener('pointercancel', () => {
-        globePointerDown = null;
-    }, true);
-}
-
-function getGlobeTexture() {
-    switch (settings.theme) {
-        case 'satellite':
-        case 'blue':
-            return 'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg';
-        default:
-            return 'https://unpkg.com/three-globe/example/img/earth-dark.jpg';
-    }
-}
-
-function applyGlobeTheme() {
-    if (!worldGlobe) return;
-    worldGlobe.globeImageUrl(getGlobeTexture());
-    refreshGlobeAppearance();
 }
 
 // --- Fetch GeoJSON ---
@@ -794,8 +1009,11 @@ async function fetchGeoJsonDataset() {
             };
         }).sort((a, b) => a.name.localeCompare(b.name));
 
+        if (countriesLoadedLabel) countriesLoadedLabel.textContent = `${COUNTRIES.length} nations`;
         setupDailyTarget();
-        toastEl.textContent = "Guess today's mystery country!";
+        updateModeBadges();
+        renderAttemptPips();
+        toastEl.textContent = "Pin today's mystery country!";
         restoreProgress();
     } catch (err) {
         toastEl.textContent = "Error loading 3D map data.";
@@ -1025,14 +1243,16 @@ function useHint(fromRemote = false) {
     initAudio();
     hintsUsed++;
     hintCountEl.textContent = 2 - hintsUsed;
+    if (btnHint) btnHint.disabled = hintsUsed >= 2;
     Sound.hint();
 
     if (hintsUsed === 1) {
         const continent = getContinent(TARGET_COUNTRY.name);
-        hintDisplayEl.textContent = `💡 Hint 1: The country is in ${continent}`;
+        hintDisplayEl.textContent = `Continent: ${continent}`;
     } else if (hintsUsed === 2) {
         const firstLetter = TARGET_COUNTRY.name[0];
-        hintDisplayEl.textContent = `💡 Hint 2: The country starts with "${firstLetter}"`;
+        const continent = getContinent(TARGET_COUNTRY.name);
+        hintDisplayEl.textContent = `${continent} · Starts with "${firstLetter}"`;
     }
     if (mpState.active && mpState.mode === 'coop' && !fromRemote) {
         CGMP.send('coop_hint', { fromId: mpState.localId, hintsUsed });
@@ -1163,6 +1383,7 @@ function resetGameState() {
     hoveredFeature = null;
     hintsUsed = 0;
     hintCountEl.textContent = '2';
+    if (btnHint) btnHint.disabled = false;
     hintDisplayEl.textContent = '';
     guessesContainer.innerHTML = '';
     inputEl.disabled = false;
@@ -1172,11 +1393,15 @@ function resetGameState() {
     btnShare.style.display = 'none';
     btnFacts.style.display = 'none';
     btnNextRound.style.display = 'none';
+    hideRevealCard();
+    renderAttemptPips();
+    updateModeBadges();
     updateHoverPill(null);
     updateAllGuessesOnGlobe();
     if (worldGlobe) {
         worldGlobe.controls().autoRotate = settings.rotate;
-        worldGlobe.controls().autoRotateSpeed = 0.6;
+        worldGlobe.controls().autoRotateSpeed = 0.45;
+        syncRotateButton();
     }
 }
 
@@ -1186,7 +1411,8 @@ function startEndlessRound() {
     endlessRoundNum.textContent = endlessRound;
     endlessWinsNum.textContent = endlessWins;
     endlessStreakNum.textContent = endlessStreak;
-    toastEl.textContent = `Round ${endlessRound}: Guess the mystery country!`;
+    updateModeBadges();
+    toastEl.textContent = `Round ${endlessRound}: Pin the mystery country!`;
 }
 
 function switchMode(mode) {
@@ -1202,7 +1428,7 @@ function switchMode(mode) {
     });
     
     if (mode === 'daily') {
-        gameTitle.textContent = 'Daily 3D Earthdle';
+        gameTitle.innerHTML = 'Daily <em>Earthdle</em>';
         endlessScoreEl.style.display = 'none';
         difficultySelectorEl.style.display = 'none';
         dailyCountdownEl.style.display = 'flex';
@@ -1210,7 +1436,7 @@ function switchMode(mode) {
         setupDailyTarget();
         restoreProgress();
     } else {
-        gameTitle.textContent = 'Endless Earthdle';
+        gameTitle.innerHTML = 'Endless <em>Earthdle</em>';
         endlessScoreEl.style.display = 'flex';
         difficultySelectorEl.style.display = 'flex';
         dailyCountdownEl.style.display = 'none';
@@ -1284,6 +1510,7 @@ function handleGuess(countryObj = null, fromRemote = false) {
 
     guessesHistory.push(guessData);
     renderRowUI(guessData);
+    renderAttemptPips();
     highlightCountryOnGlobe(guessedCountry, isCorrect);
     Sound.guess();
 
@@ -1309,7 +1536,9 @@ function handleGuess(countryObj = null, fromRemote = false) {
                     worldGlobe.controls().autoRotateSpeed = 1.5;
                     worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
                 }
-                btnFacts.style.display = 'block';
+                btnFacts.style.display = 'inline-flex';
+                showRevealCard(true);
+                if (btnHint) btnHint.disabled = true;
                 mpUpdateStandings('Solved!');
                 mpFinishCoop(true);
             } else if (guessesHistory.length >= MAX_GUESSES) {
@@ -1321,7 +1550,9 @@ function handleGuess(countryObj = null, fromRemote = false) {
                 if (worldGlobe) worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
                 inputEl.disabled = true;
                 btnGuess.disabled = true;
-                btnFacts.style.display = 'block';
+                btnFacts.style.display = 'inline-flex';
+                showRevealCard(false);
+                if (btnHint) btnHint.disabled = true;
                 mpUpdateStandings('Out of guesses');
                 mpFinishCoop(false);
             } else {
@@ -1368,7 +1599,9 @@ function handleGuess(countryObj = null, fromRemote = false) {
                 worldGlobe.controls().autoRotateSpeed = 1.5;
                 worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
             }
-            btnFacts.style.display = 'block';
+            btnFacts.style.display = 'inline-flex';
+            showRevealCard(true);
+            if (btnHint) btnHint.disabled = true;
         } else if (failed) {
             gameOver = true;
             Sound.lose();
@@ -1378,7 +1611,9 @@ function handleGuess(countryObj = null, fromRemote = false) {
             if (worldGlobe) worldGlobe.pointOfView({ lat: TARGET_COUNTRY.lat, lng: TARGET_COUNTRY.lon, altitude: 1.5 }, 1500);
             inputEl.disabled = true;
             btnGuess.disabled = true;
-            btnFacts.style.display = 'block';
+            btnFacts.style.display = 'inline-flex';
+            showRevealCard(false);
+            if (btnHint) btnHint.disabled = true;
         }
         mpUpdateStandings();
         if (solved || failed) mpCheckVersusEnd(true);
@@ -1412,9 +1647,11 @@ function handleGuess(countryObj = null, fromRemote = false) {
         }
         
         shareText = buildShareText(true);
-        btnShare.style.display = 'block';
-        btnFacts.style.display = 'block';
-        if (currentMode === 'endless') btnNextRound.style.display = 'block';
+        btnShare.style.display = 'inline-flex';
+        btnFacts.style.display = 'inline-flex';
+        if (currentMode === 'endless') btnNextRound.style.display = 'inline-flex';
+        if (btnHint) btnHint.disabled = true;
+        showRevealCard(true);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
         Sound.lose();
@@ -1435,39 +1672,59 @@ function handleGuess(countryObj = null, fromRemote = false) {
         }
         
         shareText = buildShareText(false);
-        btnShare.style.display = 'block';
-        btnFacts.style.display = 'block';
-        if (currentMode === 'endless') btnNextRound.style.display = 'block';
+        btnShare.style.display = 'inline-flex';
+        btnFacts.style.display = 'inline-flex';
+        if (currentMode === 'endless') btnNextRound.style.display = 'inline-flex';
+        if (btnHint) btnHint.disabled = true;
+        showRevealCard(false);
     } else {
         if (currentMode === 'daily') saveProgress(false);
     }
 }
 
+function getHeatTierForGuess(guess) {
+    if (guess.isCorrect) return 'win';
+    const prox = getProximity(guess.dist);
+    if (prox >= 70) return 'hot';
+    if (prox >= 50) return 'close';
+    if (prox >= 30) return 'warm';
+    return 'far';
+}
+
 function renderRowUI(guess) {
-    const row = document.createElement('div');
-    row.className = `guess-row ${guess.isCorrect ? 'correct' : ''}`;
-    
-    let proximityCell = '';
+    const tier = getHeatTierForGuess(guess);
+    const flagEntry = getFlagEntry(guess.name);
+    const flagUrl = flagEntry && flagEntry.code ? `https://flagcdn.com/w80/${flagEntry.code.toLowerCase()}.png` : '';
+
+    let proximityLabel = '';
     if (guess.isCorrect) {
-        proximityCell = '100%';
+        proximityLabel = '100%';
     } else if (currentDifficulty === 'hard') {
-        proximityCell = '—';
+        proximityLabel = '—';
     } else {
-        proximityCell = getProximity(guess.dist) + '%';
+        proximityLabel = `${getProximity(guess.dist)}%`;
     }
-    
-    let directionCell = '';
-    if (currentDifficulty === 'hard' && !guess.isCorrect) {
-        directionCell = '—';
+
+    let bearingText = '';
+    if (guess.isCorrect) {
+        bearingText = '🎯 0 km';
+    } else if (currentDifficulty === 'hard') {
+        bearingText = `${guess.dist.toLocaleString()} km`;
     } else {
-        directionCell = guess.arrow;
+        bearingText = `${escapeHtml(guess.arrow)} ${guess.dist.toLocaleString()} km`;
     }
-    
+
+    const row = document.createElement('div');
+    row.className = `guess-item heat-${tier}`;
     row.innerHTML = `
-        <span class="country-name">${guess.name}</span>
-        <span class="distance">${guess.dist.toLocaleString()} km</span>
-        <span class="direction">${directionCell}</span>
-        <span>${proximityCell}</span>
+        <div class="guess-country-wrap">
+            ${flagUrl ? `<img class="guess-flag-thumb" src="${flagUrl}" alt="" onerror="this.style.display='none'">` : ''}
+            <span class="guess-name">${escapeHtml(guess.name)}</span>
+        </div>
+        <div class="guess-metrics">
+            <span class="bearing-badge">${bearingText}</span>
+            <span class="heat-pill ${tier}">${proximityLabel}</span>
+        </div>
     `;
     guessesContainer.appendChild(row);
 }
@@ -1482,11 +1739,13 @@ function restoreProgress() {
     gameOver = saved.gameOver;
     hintsUsed = saved.hintsUsed || 0;
     hintCountEl.textContent = 2 - hintsUsed;
+    if (btnHint) btnHint.disabled = gameOver || hintsUsed >= 2;
     if (saved.hintText) hintDisplayEl.textContent = saved.hintText;
     
     guessesHistory.forEach(guess => {
         renderRowUI(guess);
     });
+    renderAttemptPips();
     updateAllGuessesOnGlobe();
     
     if (gameOver) {
@@ -1494,8 +1753,9 @@ function restoreProgress() {
         btnGuess.disabled = true;
         toastEl.textContent = saved.passed ? "Daily Earthdle Solved!" : `Mystery Country was: ${TARGET_COUNTRY.name}`;
         shareText = buildShareText(saved.passed);
-        btnShare.style.display = 'block';
-        btnFacts.style.display = 'block';
+        btnShare.style.display = 'inline-flex';
+        btnFacts.style.display = 'inline-flex';
+        showRevealCard(Boolean(saved.passed));
         updateHoverPill(hoveredFeature);
     }
 }
@@ -1527,12 +1787,8 @@ function updateStatsModal() {
     stats.distribution.forEach((count, idx) => {
         const row = document.createElement('div');
         row.className = 'dist-row';
-        const pct = (count / maxCount) * 100;
-        row.innerHTML = `
-            <span class="dist-label">${idx + 1}</span>
-            <div class="dist-bar"><div class="dist-fill" style="width: ${pct}%"></div></div>
-            <span class="dist-count">${count}</span>
-        `;
+        const pct = Math.max(10, Math.round((count / maxCount) * 100));
+        row.innerHTML = `<span class="dist-label">${idx + 1}</span><div class="dist-bar${count > 0 ? ' highlight' : ''}" style="width:${pct}%">${count}</div>`;
         distEl.appendChild(row);
     });
 }
@@ -1563,20 +1819,25 @@ function setGlobeRotation(enabled, showFeedback = false) {
 function updateSettingsUI() {
     settingSound.checked = settings.sound;
     settingRotate.checked = settings.rotate;
-    settingTheme.value = settings.theme;
     syncRotateButton();
 }
 
 // --- Resize ---
 function setupDynamicResize() {
-    const container = document.getElementById('globe-container');
-    const resizeObserver = new ResizeObserver(() => {
-        if (worldGlobe) {
-            worldGlobe.width(container.clientWidth);
-            worldGlobe.height(container.clientHeight);
+    if (!globeContainer) return;
+    const resizeGlobe = () => {
+        if (!worldGlobe || !globeContainer) return;
+        const rect = globeContainer.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            worldGlobe.width(rect.width).height(rect.height);
+            updateGlobeViewportOffset();
         }
-    });
-    resizeObserver.observe(container);
+    };
+    resizeGlobe();
+    window.addEventListener('resize', resizeGlobe);
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(resizeGlobe).observe(globeContainer);
+    }
 }
 
 // --- Event Listeners ---
@@ -1584,6 +1845,45 @@ btnHelp.addEventListener('click', () => helpModal.classList.add('active'));
 btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('active'));
 
 btnHint.addEventListener('click', () => useHint(false));
+
+if (btnSound) {
+    btnSound.addEventListener('click', () => {
+        settings.sound = !settings.sound;
+        saveSettings();
+        syncMasterGain();
+        updateSoundButton();
+    });
+}
+
+if (btnGlobeReset) {
+    btnGlobeReset.addEventListener('click', () => {
+        if (!worldGlobe) return;
+        worldGlobe.pointOfView({ lat: 20, lng: 14, altitude: 2.15 }, 700);
+        updateGlobeViewportOffset();
+    });
+}
+
+if (btnPanelToggle) {
+    btnPanelToggle.addEventListener('click', togglePanel);
+}
+
+[helpModal, statsModal, settingsModal, factsModal].forEach(modal => {
+    if (!modal) return;
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('active');
+    });
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const openModal = [helpModal, statsModal, settingsModal, factsModal].find(m => m && m.classList.contains('active'));
+        if (openModal) {
+            openModal.classList.remove('active');
+        } else if (isPanelHidden) {
+            togglePanel();
+        }
+    }
+});
 
 btnStats.addEventListener('click', () => {
     updateStatsModal();
@@ -1601,6 +1901,7 @@ btnResetStats.addEventListener('click', () => {
     if (confirm('Reset all statistics?')) {
         stats = { played: 0, wins: 0, currentStreak: 0, bestStreak: 0, distribution: [0,0,0,0,0,0] };
         saveStats();
+        updateHudStats();
         updateStatsModal();
         toastEl.textContent = "Statistics reset!";
     }
@@ -1609,6 +1910,8 @@ btnResetStats.addEventListener('click', () => {
 settingSound.addEventListener('change', () => {
     settings.sound = settingSound.checked;
     saveSettings();
+    syncMasterGain();
+    updateSoundButton();
 });
 settingRotate.addEventListener('change', () => {
     setGlobeRotation(settingRotate.checked);
@@ -1619,12 +1922,6 @@ if (btnRotate) {
         setGlobeRotation(!isCurrentlyRotating, true);
     });
 }
-settingTheme.addEventListener('change', () => {
-    settings.theme = settingTheme.value;
-    saveSettings();
-    applyGlobeTheme();
-});
-
 btnShare.addEventListener('click', shareResult);
 btnFacts.addEventListener('click', () => showFacts(TARGET_COUNTRY.name));
 btnNextRound.addEventListener('click', () => {
@@ -1807,7 +2104,7 @@ function mpStartMatch(ctx) {
     endlessScoreEl.style.display = 'none';
     difficultySelectorEl.style.display = 'none';
     dailyCountdownEl.style.display = 'none';
-    gameTitle.textContent = mpState.mode === 'coop' ? 'Co-op 3D Earthdle' : 'Earthdle Globe Race';
+    gameTitle.innerHTML = mpState.mode === 'coop' ? 'Co-op <em>Earthdle</em>' : '<em>Earthdle</em> Race';
 
     const rng = (ctx && ctx.rng) || (window.CGMP ? CGMP.createRng((ctx && ctx.seed) || 'earthdle') : Math.random);
     const idx = Math.floor(rng() * COUNTRIES.length);
@@ -1892,7 +2189,7 @@ if (window.CGMP && typeof CGMP.register === 'function') {
             mpState.ctx = null;
             mpState.matchEnded = false;
             if (currentMode === 'daily') {
-                gameTitle.textContent = 'Daily Earthdle';
+                gameTitle.innerHTML = 'Daily <em>Earthdle</em>';
                 dailyCountdownEl.style.display = 'flex';
                 endlessScoreEl.style.display = 'none';
                 difficultySelectorEl.style.display = 'none';
@@ -1902,7 +2199,7 @@ if (window.CGMP && typeof CGMP.register === 'function') {
                     restoreProgress();
                 }
             } else {
-                gameTitle.textContent = 'Endless Earthdle';
+                gameTitle.innerHTML = 'Endless <em>Earthdle</em>';
                 dailyCountdownEl.style.display = 'none';
                 endlessScoreEl.style.display = 'flex';
                 difficultySelectorEl.style.display = 'flex';
@@ -1916,6 +2213,11 @@ if (window.CGMP && typeof CGMP.register === 'function') {
 loadSettings();
 loadStats();
 loadAchievements();
+updateHudStats();
+updateSoundButton();
+renderAttemptPips();
+updateModeBadges();
+initSpaceBackdrop();
 fetchFlagsData();
 initGlobe();
 setupDynamicResize();

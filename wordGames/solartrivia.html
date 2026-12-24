@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-globe.css">
     <style>
         /* ============================================================
            Solar Trivia — Fullscreen 3D Space Sandbox + Floating Glass HUD
@@ -120,13 +121,6 @@
             max-width: none;
             margin: 0;
             z-index: 30;
-            padding: 0.46rem 0.76rem;
-            background: var(--glass-bg);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--r-md);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
         }
 
         .header-title em {
@@ -136,20 +130,6 @@
 
         .header-title i {
             color: var(--gold);
-        }
-
-        .header-bar .stats-bar,
-        .header-bar .mode-toggle,
-        .header-bar .icon-btn,
-        .header-bar .back-btn {
-            background: rgba(15, 23, 42, 0.62);
-            border-color: rgba(148, 163, 184, 0.22);
-        }
-
-        .header-bar .icon-btn.active {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: var(--accent-fg);
         }
 
         /* ---- Floating Top-Left Sandbox Stack (Controls + Inspector) ---- */
@@ -1305,7 +1285,7 @@
         }
     </style>
 </head>
-<body>
+<body class="gg-trivia">
     <!-- Full-bleed 3D Solar System Simulation Canvas -->
     <section class="sim-card" id="sim_card" aria-label="Interactive 3D Solar System">
         <div id="solar-sim-container"></div>
@@ -1320,11 +1300,15 @@
     </div>
 
     <!-- Floating Translucent Header -->
-    <header class="header-bar">
+    <header class="header-bar gg-header">
         <div class="header-left">
             <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
             <h1 class="header-title"><i class="fa-solid fa-sun"></i> Solar <em>Trivia</em></h1>
         </div>
+        <div class="sim-pill header-pill" id="sim_hover_pill">
+                <i class="fa-solid fa-crosshairs"></i>
+                <span id="sim_hover_label">Click any planet or moon to inspect</span>
+            </div>
         <div class="header-controls">
             <div class="stats-bar">
                 <span class="stat-item"><i class="fa-solid fa-fire"></i> Streak <strong id="hud_streak">0</strong></span>
@@ -1343,16 +1327,15 @@
     <!-- Floating Top-Left Sandbox Controls & Focused Body Inspector -->
     <div class="sim-left-stack">
         <div class="sim-hud-top">
-            <div class="sim-pill" id="sim_hover_pill">
-                <i class="fa-solid fa-crosshairs"></i>
-                <span id="sim_hover_label">Click any planet or moon to inspect</span>
-            </div>
             <div class="sim-controls">
                 <button type="button" id="btn_sim_reset" class="sim-mini-btn" title="System Overview">
                     <i class="fa-solid fa-earth-americas"></i> <span class="btn-text-opt">Overview</span>
                 </button>
                 <button type="button" id="btn_sim_topdown" class="sim-mini-btn" title="Top-Down Ecliptic View">
                     <i class="fa-solid fa-compass"></i> <span class="btn-text-opt">Top-Down</span>
+                </button>
+                <button type="button" id="btn_sim_rotate" class="sim-mini-btn active" title="Toggle Camera Rotation">
+                    <i class="fa-solid fa-rotate"></i> <span class="btn-text-opt">Rotate</span>
                 </button>
                 <button type="button" id="btn_sim_orbits" class="sim-mini-btn active" title="Toggle Orbit Paths">
                     <i class="fa-solid fa-circle-notch"></i> <span class="btn-text-opt">Orbits</span>
@@ -1475,11 +1458,10 @@
             <div class="time-warp-bar" id="time_warp_bar" role="group" aria-label="Simulation Time Warp">
                 <span class="warp-label"><i class="fa-solid fa-gauge-high"></i> Time</span>
                 <button type="button" class="warp-btn" data-speed="0" title="Pause"><i class="fa-solid fa-pause"></i></button>
-                <button type="button" class="warp-btn active" data-speed="0.5">0.5×</button>
+                <button type="button" class="warp-btn" data-speed="0.5">0.5×</button>
                 <button type="button" class="warp-btn" data-speed="1">1×</button>
                 <button type="button" class="warp-btn" data-speed="5">5×</button>
-                <button type="button" class="warp-btn" data-speed="25">25×</button>
-                <button type="button" class="warp-btn" data-speed="100">100×</button>
+                <button type="button" class="warp-btn active" data-speed="realtime" title="Sync to current real-world solar system orientation"><i class="fa-regular fa-clock"></i> Real-Time</button>
             </div>
             <div class="heat-legend">
                 <span class="legend-dot"><span class="legend-swatch" style="background:#10b981;"></span>Solved</span>
@@ -1536,7 +1518,7 @@
                     <li><strong>Orbital Radar:</strong> Wrong guesses show direction (<em>INWARD</em> / <em>OUTWARD</em>), AU distance delta, body class match, and heat rings directly on the 3D simulation.</li>
                     <li><strong>Same System:</strong> Guessing Jupiter when the answer is Europa (or Io for Ganymede) lights up cyan as <strong>SYSTEM</strong>!</li>
                     <li><strong>1 Optional Hint:</strong> Reveals the target's Zone, Class, and starting letter.</li>
-                    <li><strong>Sandbox Controls:</strong> Use <em>Time Warp</em> (Pause up to 100×), <em>Top-Down</em>, <em>Orbits</em>, <em>Labels</em>, <em>Habitable Zone</em>, and <em>Hide Clue</em> anytime for an unobstructed view.</li>
+                    <li><strong>Sandbox Controls:</strong> Use <em>Time Warp</em> (Pause, 0.5×–5×, or Real-Time), <em>Top-Down</em>, <em>Orbits</em>, <em>Labels</em>, <em>Habitable Zone</em>, and <em>Hide Clue</em> anytime for an unobstructed view.</li>
                 </ul>
             </div>
             <button type="button" id="btn_close_help" class="btn-close-win">Launch</button>
@@ -1546,6 +1528,7 @@
     <script src="atelier-shell.js"></script>
     <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
     <script src="../shared/cg-mp.js"></script>
+    <script src="../shared/cg-globe.js"></script>
     <script src="solartrivia-sim.js"></script>
     <script src="solartrivia.js"></script>
 </body>

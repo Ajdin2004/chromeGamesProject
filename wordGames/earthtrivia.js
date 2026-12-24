@@ -941,31 +941,26 @@
     }
 
     function initGlobe() {
-        if (typeof Globe !== 'function' || !globeContainer) {
+        if (typeof Globe !== 'function' || !window.CGGlobe || !globeContainer) {
             globeOfflineFallback.classList.add('visible');
             return;
         }
         try {
-            worldGlobe = Globe()(globeContainer)
-                .backgroundColor('rgba(0,0,0,0)')
-                .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-dark.jpg')
-                .showAtmosphere(true)
-                .atmosphereColor('#10b981')
-                .atmosphereAltitude(0.16)
-                .polygonSideColor(() => 'rgba(16, 185, 129, 0.14)')
-                .polygonStrokeColor(getPolygonStrokeColor)
-                .polygonCapColor(getPolygonCapColor)
-                .polygonAltitude(getPolygonAltitude)
-                .polygonLabel(formatPolygonLabel)
-                .onPolygonHover(handlePolygonHover)
-                .onPolygonClick(handlePolygonClick);
-
-            const controls = worldGlobe.controls();
-            controls.autoRotate = autoRotate;
-            controls.autoRotateSpeed = 0.45;
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.08;
-            worldGlobe.pointOfView({ lat: 20, lng: 14, altitude: 2.15 }, 0);
+            worldGlobe = window.CGGlobe.create(globeContainer, {
+                accent: '#10b981',
+                autoRotate: autoRotate,
+                autoRotateSpeed: 0.45,
+                pov: { lat: 20, lng: 14, altitude: 2.15 },
+                polygons: {
+                    strokeColor: getPolygonStrokeColor,
+                    capColor: getPolygonCapColor,
+                    altitude: getPolygonAltitude,
+                    label: formatPolygonLabel,
+                    onHover: handlePolygonHover,
+                    onClick: handlePolygonClick
+                }
+            });
+            if (!worldGlobe) throw new Error('globe unavailable');
 
             const resizeGlobe = () => {
                 if (!worldGlobe || !globeContainer) return;

@@ -51,8 +51,9 @@
     let showOrbits = true;
     let showLabels = true;
     let showHabitable = false;
+    let autoRotateCamera = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     let isPanelHidden = false;
-    let currentTimeScale = 0.5;
+    let currentTimeScale = 'realtime';
     let focusedBody = null;
     let hoveredBody = null;
 
@@ -117,6 +118,7 @@
     const simHoverLabel = document.getElementById('sim_hover_label');
     const btnSimReset = document.getElementById('btn_sim_reset');
     const btnSimTopdown = document.getElementById('btn_sim_topdown');
+    const btnSimRotate = document.getElementById('btn_sim_rotate');
     const btnSimOrbits = document.getElementById('btn_sim_orbits');
     const btnSimLabels = document.getElementById('btn_sim_labels');
     const btnSimHabitable = document.getElementById('btn_sim_habitable');
@@ -682,7 +684,13 @@
             sim.setShowOrbits(showOrbits);
             sim.setShowLabels(showLabels);
             sim.setShowHabitableZone(showHabitable);
-            sim.setTimeScale(currentTimeScale);
+            sim.setAutoOrbit(autoRotateCamera);
+            if (btnSimRotate) btnSimRotate.classList.toggle('active', autoRotateCamera);
+            if (currentTimeScale === 'realtime' && typeof sim.setRealtime === 'function') {
+                sim.setRealtime(true, { instant: true });
+            } else {
+                sim.setTimeScale(currentTimeScale);
+            }
             updateViewportOffset();
             simOfflineFallback.classList.remove('visible');
         } catch (err) {
@@ -1505,6 +1513,15 @@
             else handleFocusChange(null);
         });
 
+        if (btnSimRotate) {
+            btnSimRotate.classList.toggle('active', autoRotateCamera);
+            btnSimRotate.addEventListener('click', () => {
+                autoRotateCamera = !autoRotateCamera;
+                btnSimRotate.classList.toggle('active', autoRotateCamera);
+                if (sim) sim.setAutoOrbit(autoRotateCamera);
+            });
+        }
+
         btnSimOrbits.addEventListener('click', () => {
             showOrbits = !showOrbits;
             btnSimOrbits.classList.toggle('active', showOrbits);
@@ -1543,7 +1560,14 @@
         // Time Warp buttons
         timeWarpBar.querySelectorAll('.warp-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const spd = parseFloat(btn.dataset.speed);
+                const raw = btn.dataset.speed;
+                if (raw === 'realtime') {
+                    currentTimeScale = 'realtime';
+                    timeWarpBar.querySelectorAll('.warp-btn').forEach(b => b.classList.toggle('active', b === btn));
+                    if (sim && typeof sim.setRealtime === 'function') sim.setRealtime(true);
+                    return;
+                }
+                const spd = parseFloat(raw);
                 if (!Number.isFinite(spd)) return;
                 currentTimeScale = spd;
                 timeWarpBar.querySelectorAll('.warp-btn').forEach(b => b.classList.toggle('active', b === btn));

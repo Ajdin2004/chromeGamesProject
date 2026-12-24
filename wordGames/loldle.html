@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -208,6 +208,376 @@
             font-size: 0.74rem;
         }
 
+        /* Ability Mode Stage */
+        .ability-stage {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: clamp(0.6rem, 1.5vh, 1rem);
+            padding: 0.75rem 0.5rem 0.5rem;
+        }
+        .ability-stage.visible {
+            display: flex;
+        }
+        .ability-frame-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .ability-frame {
+            width: clamp(124px, 22vh, 176px);
+            height: clamp(124px, 22vh, 176px);
+            border-radius: var(--r-md, 10px);
+            border: 2px solid var(--accent);
+            background: var(--bg-1);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ability-icon-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            user-select: none;
+            pointer-events: none;
+        }
+        .ability-icon-canvas.revealed {
+            image-rendering: auto;
+        }
+
+        /* Groups (6x4 Connections) Mode Stage */
+        .groups-stage {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.25rem 0.25rem 0.5rem;
+            width: 100%;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+        .groups-stage.visible {
+            display: flex;
+        }
+        .groups-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 0.5rem 0.75rem;
+            flex-wrap: wrap;
+            font: 700 0.76rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+        .groups-diff-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line);
+            background: var(--bg-2);
+        }
+        .groups-diff-btn {
+            border: none;
+            background: transparent;
+            color: var(--ink-muted);
+            font: 700 0.66rem var(--font-mono);
+            padding: 0.22rem 0.52rem;
+            border-radius: calc(var(--r-sm) - 2px);
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .groups-diff-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+        .groups-mistakes {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .mistake-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .mistake-dot.used {
+            opacity: 0.18;
+            transform: scale(0.75);
+        }
+        .groups-solved-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+        .group-banner {
+            width: 100%;
+            border-radius: var(--r-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-2);
+            border: 2px solid var(--group-accent, var(--accent));
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+        }
+        .group-banner.banner-pop {
+            animation: groupBannerPop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+        }
+        .group-banner-title {
+            padding: 0.24rem 0.6rem;
+            background: var(--group-accent, var(--accent));
+            color: #11131a;
+            font: 800 0.68rem var(--font-mono);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+        .group-banner-avatars {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 2px;
+            background: rgba(0, 0, 0, 0.35);
+            width: 100%;
+        }
+        .group-banner-card {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            overflow: hidden;
+            background: var(--bg-1);
+        }
+        .group-banner-card img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+        .group-banner-card span {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 0.32rem 0.24rem 0.18rem;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0) 100%);
+            color: #ffffff;
+            font: 700 clamp(0.6rem, 1.25vh, 0.72rem) var(--font-body);
+            line-height: 1.05;
+            text-align: center;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .group-color-0 { --group-accent: #f9df6d; }
+        .group-color-1 { --group-accent: #a0c35a; }
+        .group-color-2 { --group-accent: #b0c4ef; }
+        .group-color-3 { --group-accent: #ba81c5; }
+        .group-color-4 { --group-accent: #f4a261; }
+        .group-color-5 { --group-accent: #6fd3c8; }
+        @keyframes groupBannerPop {
+            0% { transform: scale(0.86) translateY(-8px); opacity: 0; }
+            65% { transform: scale(1.03) translateY(0); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes groupTilePulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1.02); }
+        }
+        .group-tile.grouping-pulse {
+            animation: groupTilePulse 0.28s ease;
+            z-index: 4;
+        }
+        .group-fly-clone {
+            position: fixed;
+            z-index: 9999;
+            margin: 0;
+            pointer-events: none;
+            border-radius: var(--r-sm);
+            overflow: hidden;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+            will-change: transform, opacity;
+            transition: transform 0.48s cubic-bezier(0.22, 0.9, 0.28, 1), opacity 0.48s ease;
+        }
+        .group-fly-clone img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+        .groups-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.45rem;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+        .group-tile {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            padding: 0;
+            overflow: hidden;
+            border-radius: var(--r-sm);
+            border: 2px solid var(--line);
+            background: var(--bg-2);
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+        }
+        .group-tile:hover:not(:disabled) {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .group-tile.selected {
+            border-color: #ffffff;
+            box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 2px var(--accent);
+            transform: scale(0.95);
+        }
+        .group-tile.selected::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(110, 79, 246, 0.34);
+            pointer-events: none;
+        }
+        .group-tile img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            pointer-events: none;
+        }
+        .group-tile span {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            padding: 0.35rem 0.28rem 0.22rem;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0) 100%);
+            font: 700 clamp(0.64rem, 1.35vh, 0.78rem) var(--font-body);
+            line-height: 1.1;
+            text-align: center;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .groups-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            width: 100%;
+            padding-top: 0.15rem;
+        }
+        .groups-btn {
+            min-height: 38px;
+            padding: 0.4rem 0.95rem;
+            border-radius: var(--r-sm);
+            border: 1.5px solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink);
+            font: 700 0.76rem var(--font-body);
+            cursor: pointer;
+            transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        .groups-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+        }
+        .groups-btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .groups-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+        .groups-grid.shake {
+            animation: shake 0.35s ease;
+        }
+        @media (max-width: 520px) {
+            .groups-grid {
+                gap: 0.32rem;
+            }
+        }
+        .ability-meta {
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink-muted);
+            letter-spacing: 0.04em;
+        }
+        .ability-meta strong {
+            color: var(--accent);
+        }
+        .ability-hints {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            max-width: 680px;
+            width: 100%;
+        }
+        .ability-guess-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            max-width: 720px;
+            width: 100%;
+        }
+        .ability-guess-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.32rem 0.65rem 0.32rem 0.38rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--wrong-red);
+            background: var(--wrong-dim);
+            color: var(--wrong-ink);
+            font: 600 0.8rem var(--font-body);
+        }
+        .ability-guess-chip.correct {
+            border-color: var(--correct-green);
+            background: var(--correct-dim);
+            color: var(--correct-ink);
+        }
+        .ability-guess-chip img {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .ability-guess-chip .ability-chip-status {
+            font-size: 0.72rem;
+            opacity: 0.9;
+        }
+
         /* Emoji grid preview in modals */
         .emoji-grid-preview {
             font-size: 0.95rem;
@@ -264,9 +634,10 @@
             <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
             <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
         </div>
-        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Difficulty">
-            <button id="btn-diff-classic" type="button" class="mode-btn active" title="Classic: 8 guesses">Classic</button>
-            <button id="btn-diff-hardcore" type="button" class="mode-btn" title="Hardcore: 6 guesses">Hard</button>
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game type">
+            <button id="btn-type-classic" type="button" class="mode-btn active" title="Guess by attributes">Traits</button>
+            <button id="btn-type-ability" type="button" class="mode-btn" title="Guess by pixelated ability icon">Ability</button>
+            <button id="btn-type-groups" type="button" class="mode-btn" title="Find groups of 4 champions with something in common">Groups</button>
         </div>
         <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
@@ -303,7 +674,40 @@
         <div id="trait-helper" class="trait-helper" aria-label="Confirmed and eliminated traits"></div>
         <div id="hint-box" class="clue-strip" aria-live="polite"></div>
 
-        <div class="table-scroll-wrapper">
+        <div id="ability-stage" class="ability-stage" aria-label="Ability icon guessing stage">
+            <div class="ability-frame-wrap">
+                <div class="ability-frame">
+                    <canvas id="ability-icon-canvas" class="ability-icon-canvas" width="256" height="256" aria-label="Mystery champion ability icon"></canvas>
+                </div>
+                <div class="ability-meta">
+                    <span id="ability-clarity">Clarity: <strong>0%</strong></span>
+                    <span class="cg-hud-sep">·</span>
+                    <span id="ability-guesses-left">8 guesses left</span>
+                </div>
+            </div>
+            <div id="ability-hints" class="ability-hints" aria-live="polite"></div>
+            <div id="ability-guess-list" class="ability-guess-list"></div>
+        </div>
+
+        <div id="groups-stage" class="groups-stage" aria-label="Find groups of 4 similar champions">
+            <div class="groups-status-bar">
+                <div class="groups-diff-pill" role="group" aria-label="Groups difficulty">
+                    <button id="btn-groups-normal" type="button" class="groups-diff-btn active" title="4 groups of 4 (4x4)">Normal 4×4</button>
+                    <button id="btn-groups-hard" type="button" class="groups-diff-btn" title="6 groups of 4 (6x4)">Hard 6×4</button>
+                </div>
+                <span id="groups-progress">Solved: <strong>0</strong> / 4</span>
+                <span class="groups-mistakes">Mistakes left: <span id="groups-mistake-dots" style="display:inline-flex;gap:0.3rem;"></span></span>
+            </div>
+            <div id="groups-solved-list" class="groups-solved-list"></div>
+            <div id="groups-grid" class="groups-grid"></div>
+            <div class="groups-actions">
+                <button id="btn-groups-shuffle" type="button" class="groups-btn"><i class="fa-solid fa-shuffle"></i> Shuffle</button>
+                <button id="btn-groups-clear" type="button" class="groups-btn" disabled>Clear</button>
+                <button id="btn-groups-submit" type="button" class="groups-btn primary" disabled>Submit (0/4)</button>
+            </div>
+        </div>
+
+        <div class="table-scroll-wrapper" id="table-scroll-wrapper">
             <div class="grid-header">
                 <span><i class="fa-solid fa-user"></i> Champion</span>
                 <span><i class="fa-solid fa-venus-mars"></i> Gender</span>
@@ -343,6 +747,7 @@
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
             <div class="guess-distribution" id="guess-distribution"></div>
 
+            <button id="btn-try-ability" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Try Ability Mode</button>
             <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
             <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
             <button id="btn-close-win" type="button" class="btn-close-win">CONTINUE</button>
@@ -367,6 +772,7 @@
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
 
+            <button id="btn-try-ability-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Try Ability Mode</button>
             <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
             <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
             <button id="btn-close-lose" type="button" class="btn-close-win">CLOSE</button>
@@ -398,7 +804,7 @@
             <div class="modal-title">How to Play</div>
             <div class="help-content">
                 <h3>Objective</h3>
-                <p>Guess today's mystery champion in <strong>8 attempts</strong> (or <strong>6</strong> in Hardcore)!</p>
+                <p>Guess today's mystery champion in <strong>8 attempts</strong>!</p>
                 
                 <h3>Attributes</h3>
                 <p>Each guess reveals how close you are across 6 attributes:</p>
@@ -414,7 +820,13 @@
                 </ul>
 
                 <h3>Progressive Clues</h3>
-                <p>Clues unlock automatically after failed guesses: <strong>Title</strong> (3), <strong>Release Year &amp; Initial</strong> (5), and <strong>Ability Icon</strong> (7) — or at 2 / 4 / 5 in Hardcore.</p>
+                <p>Clues unlock automatically after failed guesses: <strong>Title</strong> (3), <strong>Release Year &amp; Initial</strong> (5), and <strong>Ability Icon</strong> (7).</p>
+
+                <h3>Ability Mode</h3>
+                <p>Switch to <strong>Ability</strong> to guess the champion from a pixelated ability icon. Each wrong guess increases the resolution, with <strong>2 hints</strong> unlocking at <strong>2</strong> (Region &amp; Position) and <strong>4</strong> (Ability Name &amp; Year) wrong guesses.</p>
+
+                <h3>Groups Mode</h3>
+                <p>Switch to <strong>Groups</strong> to pick <strong>4 champions</strong> that share something in common (same region, release year, species, resource, role, or range). Play <strong>Normal (4×4)</strong> for 4 groups or <strong>Hard (6×4)</strong> for 6 groups.</p>
 
                 <h3>Endless Mode</h3>
                 <p>Switch to <strong>Endless</strong> mode to chase an endless win streak without affecting daily stats.</p>

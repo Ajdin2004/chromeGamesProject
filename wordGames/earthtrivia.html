@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-globe.css">
     <style>
         /* ============================================================
            Earth Trivia — Fullscreen 3D Globe + Floating Glass HUD
@@ -129,32 +130,11 @@
             max-width: none;
             margin: 0;
             z-index: 30;
-            padding: 0.46rem 0.76rem;
-            background: var(--glass-bg);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--r-md);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
         }
 
         .header-title em {
             font-style: normal;
             color: var(--accent);
-        }
-
-        .header-bar .stats-bar,
-        .header-bar .mode-toggle,
-        .header-bar .icon-btn,
-        .header-bar .back-btn {
-            background: rgba(15, 23, 42, 0.62);
-            border-color: rgba(148, 163, 184, 0.22);
-        }
-
-        .header-bar .icon-btn.active {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: var(--accent-fg);
         }
 
         /* ---- Top-Left Floating Globe Controls ---- */
@@ -880,7 +860,7 @@
         }
     </style>
 </head>
-<body>
+<body class="gg-trivia">
     <canvas id="space-bg-canvas" aria-hidden="true"></canvas>
 
     <!-- Full-bleed 3D Earth Globe -->
@@ -897,10 +877,14 @@
     </div>
 
     <!-- Floating Translucent Header -->
-    <header class="header-bar">
+    <header class="header-bar gg-header">
         <div class="header-left">
             <a href="../index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Hub</a>
             <h1 class="header-title"><i class="fa-solid fa-earth-americas"></i> Earth <em>Trivia</em></h1>
+        </div>
+        <div class="globe-pill header-pill" id="globe_hover_pill">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span id="globe_hover_label">Click any country on Earth</span>
         </div>
         <div class="header-controls">
             <div class="stats-bar">
@@ -919,10 +903,6 @@
 
     <!-- Floating Top-Left Globe Controls -->
     <div class="globe-hud-top">
-        <div class="globe-pill" id="globe_hover_pill">
-            <i class="fa-solid fa-location-crosshairs"></i>
-            <span id="globe_hover_label">Click any country on Earth</span>
-        </div>
         <div class="globe-controls">
             <button type="button" id="btn_globe_rotate" class="globe-mini-btn active" title="Toggle auto-rotation">
                 <i class="fa-solid fa-rotate"></i> <span class="btn-text-opt">Spin</span>
@@ -1069,8 +1049,9 @@
     </div>
 
     <script src="atelier-shell.js"></script>
-    <script src="https://unpkg.com/globe.gl"></script>
+    <script src="https://unpkg.com/globe.gl@2.22.0/dist/globe.gl.min.js"></script>
     <script src="../shared/cg-mp.js"></script>
+    <script src="../shared/cg-globe.js"></script>
     <script src="earthtrivia.js"></script>
 </body>
 </html>
