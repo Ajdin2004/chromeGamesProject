@@ -361,6 +361,151 @@ function resumeGame() {
     focusInput();
 }
 
+// ---- Live Typed-Letter Background Wall ----
+const typedBgCanvas = document.getElementById('typed-bg-canvas');
+const bgFillCountEl = document.getElementById('bg-fill-count');
+let bgCols = 0;
+let bgRows = 0;
+let bgTotalCells = 0;
+let bgCellW = 56;
+let bgCellH = 60;
+let bgTypedChars = []; // Array of { ch, ok, t }
+let bgFillAnimId = null;
+
+function resizeTypedBg() {
+    if (!typedBgCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    typedBgCanvas.width = Math.max(1, Math.floor(w * dpr));
+    typedBgCanvas.height = Math.max(1, Math.floor(h * dpr));
+    typedBgCanvas.style.width = w + 'px';
+    typedBgCanvas.style.height = h + 'px';
+
+    // Chunky, readable mosaic cells (~350-650 cells on typical desktop)
+    bgCellW = w < 600 ? 40 : 60;
+    bgCellH = w < 600 ? 44 : 64;
+    bgCols = Math.max(4, Math.floor(w / bgCellW));
+    bgRows = Math.max(4, Math.floor(h / bgCellH));
+    bgCellW = w / bgCols;
+    bgCellH = h / bgRows;
+    bgTotalCells = bgCols * bgRows;
+    updateBgFillBadge();
+    drawTypedBg();
+}
+
+function updateBgFillBadge() {
+    if (!bgFillCountEl) return;
+    const pct = bgTotalCells > 0 ? Math.min(100, Math.round((bgTypedChars.length / bgTotalCells) * 100)) : 0;
+    bgFillCountEl.textContent = `${bgTypedChars.length}/${bgTotalCells} (${pct}%)`;
+}
+
+function resetTypedBg() {
+    bgTypedChars = [];
+    updateBgFillBadge();
+    drawTypedBg();
+}
+
+function stampTypedBgChar(ch, isCorrect) {
+    if (!typedBgCanvas || !bgTotalCells) return;
+    if (bgTypedChars.length >= bgTotalCells) return;
+    bgTypedChars.push({ ch: ch.toUpperCase(), ok: isCorrect, t: performance.now() });
+    updateBgFillBadge();
+    if (!bgFillAnimId) {
+        bgFillAnimId = requestAnimationFrame(drawTypedBgLoop);
+    }
+    if (bgTypedChars.length >= bgTotalCells && state === 'playing') {
+        endGame(true);
+    }
+}
+
+function drawTypedBg() {
+    if (!typedBgCanvas) return false;
+    const ctx = typedBgCanvas.getContext('2d');
+    if (!ctx) return false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = typedBgCanvas.width / dpr;
+    const h = typedBgCanvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const isLight = document.body.getAttribute('data-theme-mode') === 'light';
+    ctx.fillStyle = isLight ? '#eceff4' : '#0b0e14';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle empty cell guide dots
+    ctx.fillStyle = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+    for (let r = 0; r < bgRows; r++) {
+        for (let c = 0; c < bgCols; c++) {
+            const idx = r * bgCols + c;
+            if (idx >= bgTypedChars.length) {
+                ctx.fillRect(c * bgCellW + bgCellW / 2 - 1, r * bgCellH + bgCellH / 2 - 1, 2, 2);
+            }
+        }
+    }
+
+    const now = performance.now();
+    const fontSize = Math.round(Math.min(bgCellW, bgCellH) * 0.56);
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    let stillAnimating = false;
+    for (let i = 0; i < bgTypedChars.length && i < bgTotalCells; i++) {
+        const entry = bgTypedChars[i];
+        const col = i % bgCols;
+        const row = Math.floor(i / bgCols);
+        const cx = col * bgCellW + bgCellW / 2;
+        const cy = row * bgCellH + bgCellH / 2;
+        const age = Math.max(0, now - entry.t);
+        const flash = age < 320 ? 1 - age / 320 : 0;
+        if (flash > 0) stillAnimating = true;
+
+        // Subtle tinted tile behind each typed letter
+        if (entry.ok) {
+            ctx.fillStyle = isLight
+                ? `rgba(14, 165, 233, ${0.09 + flash * 0.28})`
+                : `rgba(56, 189, 248, ${0.08 + flash * 0.3})`;
+        } else {
+            ctx.fillStyle = isLight
+                ? `rgba(239, 68, 68, ${0.1 + flash * 0.3})`
+                : `rgba(239, 68, 68, ${0.11 + flash * 0.32})`;
+        }
+        ctx.fillRect(col * bgCellW + 2, row * bgCellH + 2, bgCellW - 4, bgCellH - 4);
+
+        // Letter glyph with pop scale on stamp
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (flash > 0) {
+            const s = 1 + flash * 0.35;
+            ctx.scale(s, s);
+        }
+        if (entry.ok) {
+            ctx.fillStyle = isLight
+                ? `rgba(15, 23, 42, ${0.52 + flash * 0.45})`
+                : `rgba(125, 211, 252, ${0.42 + flash * 0.55})`;
+        } else {
+            ctx.fillStyle = isLight
+                ? `rgba(185, 28, 28, ${0.6 + flash * 0.38})`
+                : `rgba(248, 113, 113, ${0.58 + flash * 0.4})`;
+        }
+        ctx.fillText(entry.ch, 0, 1);
+        ctx.restore();
+    }
+    return stillAnimating;
+}
+
+function drawTypedBgLoop() {
+    const animating = drawTypedBg();
+    if (animating) {
+        bgFillAnimId = requestAnimationFrame(drawTypedBgLoop);
+    } else {
+        bgFillAnimId = null;
+    }
+}
+
+resizeTypedBg();
+window.addEventListener('resize', resizeTypedBg);
+
 // ---- Input Handling ----
 function handleChar(ch) {
     if (state !== 'playing' || lock) return;
@@ -370,8 +515,11 @@ function handleChar(ch) {
     totalKeys++;
     const expected = currentWord[progress] || '';
     const tiles = els.wordTiles.children;
+    const isHit = ch === expected;
+    stampTypedBgChar(ch, isHit);
+    if (state !== 'playing') return;
 
-    if (ch === expected) {
+    if (isHit) {
         totalCorrectKeys++;
         playSfx('move');
         const tile = tiles[progress];
@@ -587,6 +735,7 @@ async function startGame(selectedMode) {
 
     renderModeTag();
     renderHearts();
+    resetTypedBg();
     state = 'playing';
     renderHUD();
     showFeedback('');
@@ -598,7 +747,7 @@ async function startGame(selectedMode) {
     playSfx('click');
 }
 
-function endGame() {
+function endGame(filledWall = false) {
     state = 'over';
     stopTimer();
     clearTimeout(transitionTimer);
@@ -614,7 +763,9 @@ function endGame() {
     try { localStorage.setItem(HIGHSCORE_KEY, String(bestScore)); } catch (e) { /* ignore */ }
     saveStats(wpm, acc);
 
-    els.goTitle.textContent = mode === 'zen' ? '60s Sprint Complete!' : 'Game Over';
+    els.goTitle.textContent = filledWall
+        ? 'Background Filled!'
+        : (mode === 'zen' ? '60s Sprint Complete!' : 'Game Over');
     els.goScore.textContent = score.toLocaleString();
     els.goWords.textContent = String(wordsCompleted);
     els.goTier.textContent = maxTierReached + '/' + TIER_COUNT;
@@ -627,7 +778,7 @@ function endGame() {
     els.wordTiles.classList.remove('len9', 'len12');
     els.feedback.textContent = '';
     els.gameoverOverlay.classList.add('active');
-    playSfx(mode === 'zen' ? 'win' : 'fail');
+    playSfx((filledWall || mode === 'zen') ? 'win' : 'fail');
 }
 
 function saveStats(finalWpm) {

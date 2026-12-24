@@ -825,12 +825,12 @@ function showShareRow() {
     btn.className = 'share-btn';
     btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid';
     btn.addEventListener('click', () => {
-        const text = buildShareText();
+        const text = window.location.href.split(/[?#]/)[0];
         playSfx('click');
         try {
             navigator.clipboard.writeText(text).then(() => {
                 btn.textContent = '✓ Copied!';
-                setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid'; }, 1500);
+                setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share'; }, 1500);
             }, () => fallbackCopy(text, btn));
         } catch (e) { fallbackCopy(text, btn); }
     });

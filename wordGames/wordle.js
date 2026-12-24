@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    WORDLE — Daily & Endless 5-letter word puzzle
    Preserves: wordle_stats, wordle_streak, wordle_save_${TODAY},
               wordle_wordlist_v1, wordle_wallpaper
@@ -864,13 +864,13 @@ async function copyShareResult() {
         ? `X/${MAX_ATTEMPTS}`
         : `${boardStateHistory.length}/${MAX_ATTEMPTS}`;
     const hardMark = hardMode ? '*' : '';
-    const text = `${label} (Chromium Games) ${scoreStr}${hardMark}\n\n${buildShareGrid()}`;
+    const text = window.location.href.split(/[?#]/)[0];
     try {
         await navigator.clipboard.writeText(text);
-        showToast('Result copied to clipboard!');
+        showToast('Link copied to clipboard!');
         playSfx('score');
     } catch (e) {
-        showToast("Couldn't copy result");
+        showToast("Couldn't copy link");
     }
 }
 

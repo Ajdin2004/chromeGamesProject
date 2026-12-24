@@ -1935,7 +1935,7 @@
             switchMode('endless');
         });
         btnShareDaily.addEventListener('click', async () => {
-            const text = buildDailyShareText();
+            const text = window.location.href.split(/[?#]/)[0];
             try {
                 await navigator.clipboard.writeText(text);
             } catch (e) {
@@ -1947,7 +1947,7 @@
                 document.body.removeChild(ta);
             }
             btnShareDaily.classList.add('copied');
-            btnShareDaily.innerHTML = '<i class="fa-solid fa-check"></i> Copied Grid!';
+            btnShareDaily.innerHTML = '<i class="fa-solid fa-check"></i> Copied Link!';
             setTimeout(() => {
                 btnShareDaily.classList.remove('copied');
                 btnShareDaily.innerHTML = '<i class="fa-solid fa-copy"></i> Copy Shareable Grid';

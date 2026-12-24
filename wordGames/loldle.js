@@ -1004,21 +1004,8 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
-function buildShareText(won) {
-    const lines = [];
-    const typeLabel = gameType === 'ability'
-        ? ' Ability'
-        : (gameType === 'groups' ? ` Groups (${groupsDifficulty === 'hard' ? '6x4' : '4x4'})` : '');
-    const score = gameType === 'groups'
-        ? `${groupsSolved.length}/${groupsData.length || groupsTargetCount} (${groupsMistakesLeft} left)`
-        : `${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
-    const header = gameMode === 'endless'
-        ? `Loldle${typeLabel} Endless Rd #${endlessRound} ${score}`
-        : `Loldle${typeLabel} ${TODAY_DATE_STR} ${score}`;
-    lines.push(header);
-    lines.push('');
-    lines.push(...getEmojiGridRows());
-    return lines.join('\n');
+function buildShareText() {
+    return window.location.href.split(/[?#]/)[0];
 }
 
 function renderEmojiGridPreview(container) {
@@ -2000,6 +1987,17 @@ inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
 
 if (window.AtelierDleMP) {
+    let mpFreeCoop = false;
+    const enterEndlessNoSideEffect = (type) => {
+        gameMode = 'endless';
+        btnEndlessMode.classList.add('active');
+        btnDailyMode.classList.remove('active');
+        endlessCounterEl.classList.add('visible');
+        if (countdownBar) countdownBar.style.display = 'none';
+        gameType = type;
+        syncGameTypeUI();
+        resetBoard();
+    };
     AtelierDleMP.attach({
         id: 'loldle', name: 'Loldle', href: 'wordGames/loldle.html',
         inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
@@ -2007,12 +2005,47 @@ if (window.AtelierDleMP) {
         getTarget: () => TARGET_CHAMP,
         getHistory: () => guessesHistory,
         getMaxGuesses: () => MAX_GUESSES,
+        freeCoopActive: () => mpFreeCoop,
+        extraModes: [
+            { id: 'ability_coop', label: '2–4P Ability Co-op', desc: 'Team up & guess together from a pixelated ability icon' }
+        ],
+        onCustomStart(ctx) {
+            if (ctx.mode !== 'ability_coop') return;
+            mpFreeCoop = true;
+            const pool = CHAMPIONS.filter(c => Boolean(c.abilityIcon));
+            if (!pool.length) return;
+            enterEndlessNoSideEffect('ability');
+            TARGET_CHAMP = ctx.rng.pick(pool);
+            updateAbilityStage();
+            if (window.CGMP && CGMP.setHud) {
+                CGMP.setHud({ localLabel: 'Team Guesses', localValue: `0/${MAX_GUESSES}`, peerLabel: 'Mode', peerValue: 'Ability Co-op', status: 'Free-for-all — anyone can guess!', turn: 'local' });
+            }
+            if (toastEl) toastEl.textContent = 'Ability Co-op! Anyone can guess!';
+        },
+        onCustomExit() { mpFreeCoop = false; },
+        onModeSwitch(type, seed) {
+            const s = Math.abs(Number(seed) || 0);
+            mpFreeCoop = type !== 'classic';
+            enterEndlessNoSideEffect(type);
+            if (type === 'groups') {
+                startGroupsGame(s);
+                if (toastEl) toastEl.textContent = 'Host switched to Groups mode!';
+            } else if (type === 'ability') {
+                const pool = CHAMPIONS.filter(c => Boolean(c.abilityIcon));
+                TARGET_CHAMP = pool[s % pool.length] || CHAMPIONS[0];
+                updateAbilityStage();
+                if (toastEl) toastEl.textContent = 'Host switched to Ability mode!';
+            } else {
+                TARGET_CHAMP = CHAMPIONS[s % CHAMPIONS.length] || CHAMPIONS[0];
+                if (toastEl) toastEl.textContent = 'Host switched to Traits mode!';
+            }
+        },
         startOnlineRound(picked) {
-            setGameMode('endless');
-            resetBoard();
+            mpFreeCoop = false;
+            enterEndlessNoSideEffect('classic');
             TARGET_CHAMP = picked;
         },
         submitName(name) { inputEl.value = name; submitGuess(); },
-        exitOnline() { setGameMode('daily'); }
+        exitOnline() { mpFreeCoop = false; setGameMode('daily'); }
     });
 }

@@ -50,6 +50,59 @@ function debounce(fn, wait = 150) {
 // Local bundled agents dataset
 const AGENTS_URL = '../data/zenlessdle_characters.json';
 
+const ELEMENT_ICONS = {
+    "Auric Ink": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/31/Icon_Auric_Ink.png",
+    "Electric": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/1c/Icon_Electric.png",
+    "Ether": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d2/Icon_Ether.png",
+    "Fire": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/0a/Icon_Fire.png",
+    "Frost": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/88/Icon_Frost.png",
+    "Honed Edge": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/3e/Icon_Honed_Edge.png",
+    "Ice": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/52/Icon_Ice.png",
+    "Physical": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ce/Icon_Physical.png",
+    "Wind": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a7/Icon_Wind.png",
+    "Genesis Flare": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/07/Icon_Genesis_Flare.png",
+    "Lumiflux": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/9d/Icon_Lumiflux.png"
+};
+const SPECIALTY_ICONS = {
+    "Anomaly": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d2/Icon_Anomaly.png",
+    "Armorer": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/ba/Icon_Armorer.png",
+    "Attack": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/30/Icon_Attack.png",
+    "Defense": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Icon_Defense.png",
+    "Rupture": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ef/Icon_Rupture.png",
+    "Stun": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/53/Icon_Stun.png",
+    "Support": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2f/Icon_Support.png"
+};
+const FACTION_ICONS = {
+    "Airspace Patrol Department": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ef/Faction_Airspace_Patrol_Department_Icon.png",
+    "Angels of Delusion": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/81/Faction_Angels_of_Delusion_Icon.png",
+    "Belobog Heavy Industries": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/66/Faction_Belobog_Heavy_Industries_Icon.png",
+    "Covenant of Dayat": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/55/Faction_Covenant_of_Dayat_Icon.png",
+    "Criminal Investigation Special Response Team": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/23/Faction_Criminal_Investigation_Special_Response_Team_Icon.png",
+    "Cunning Hares": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d6/Faction_Gentle_House_Icon.png",
+    "Defense Force - Silver Squad": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b5/Faction_Defense_Force_-_Silver_Squad_Icon.png",
+    "External Strategy Department": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/88/Faction_External_Strategy_Department_Icon.png",
+    "Flint Workshop": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e6/Faction_Flint_Workshop_Icon.png",
+    "Hollow Special Operations Section 6": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/dd/Faction_Hollow_Special_Operations_Section_6_Icon.png",
+    "Krampus Compliance Authority": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b5/Faction_Krampus_Compliance_Authority_Icon.png",
+    "Metropolitan Order Division": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/82/Faction_Metropolitan_Order_Division_Icon.png",
+    "Mockingbird": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5f/Faction_Mockingbird_Icon.png",
+    "Obol Squad": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/68/Faction_Obol_Squad_Icon.png",
+    "Phaethon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fd/Faction_Phaethon_Icon.png",
+    "Roscaelifer": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4f/Faction_Roscaelifer_Icon.png",
+    "Sons of Calydon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/36/Faction_Sons_of_Calydon_Icon.png",
+    "Spook Shack": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/18/Faction_Spook_Shack_Icon.png",
+    "Stars of Lyra": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d8/Faction_Stars_of_Lyra_Icon.png",
+    "Unknown Realm": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/05/Faction_Unknown_Realm_Icon.png",
+    "Victoria Housekeeping Co.": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a4/Faction_Victoria_Housekeeping_Co._Icon.png",
+    "Yunkui Summit": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/59/Faction_Yunkui_Summit_Icon.png"
+};
+function getAttrIconUrl(key, val) {
+    if (key === 'element') return ELEMENT_ICONS[val] || '';
+    if (key === 'specialty') return SPECIALTY_ICONS[val] || '';
+    if (key === 'faction') return FACTION_ICONS[val] || '';
+    return '';
+}
+
 let AGENTS = [];
 let TARGET_AGENT = null;
 let TODAY_DATE_STR = getLocalDateStr();
@@ -63,7 +116,9 @@ let currentMatches = [];
 let suggestionActiveIndex = -1;
 let lastGameWon = false;
 let gameMode = 'daily';
+let gameType = 'classic'; // 'classic', 'quote', or 'skill'
 let endlessRound = 1;
+let currentQuote = null;
 
 // DOM Elements
 const inputEl = document.getElementById('agent-input');
@@ -87,6 +142,31 @@ const endlessBestEl = document.getElementById('endless-best');
 const countdownBar = document.getElementById('countdown-bar');
 const btnNextRound = document.getElementById('btn-next-round');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
+const btnFooterNextRound = document.getElementById('btn-footer-next-round');
+const btnTypeClassic = document.getElementById('btn-type-classic');
+const btnTypeQuote = document.getElementById('btn-type-quote');
+const btnTypeSkill = document.getElementById('btn-type-skill');
+const tableScrollWrapper = document.getElementById('table-scroll-wrapper');
+const quoteStageEl = document.getElementById('quote-stage');
+const quoteArtCanvas = document.getElementById('quote-art-canvas');
+const quoteClarityEl = document.getElementById('quote-clarity');
+const quoteMetaEl = document.getElementById('quote-meta');
+const quoteHintsEl = document.getElementById('quote-hints');
+const quoteGuessListEl = document.getElementById('quote-guess-list');
+let quoteArtImgObj = null;
+let quoteArtImgSrc = '';
+const skillStageEl = document.getElementById('skill-stage');
+const skillIconCanvas = document.getElementById('skill-icon-canvas');
+const skillClarityEl = document.getElementById('skill-clarity');
+const skillGuessesLeftEl = document.getElementById('skill-guesses-left');
+const skillHintsEl = document.getElementById('skill-hints');
+const skillGuessListEl = document.getElementById('skill-guess-list');
+let quoteAudioPlayer = null;
+let quoteAudioPlaying = false;
+let duckedBgMusicVolume = null;
+let skillImageObj = null;
+let skillImageSrc = '';
+const SKILL_PIXEL_LEVELS = [5, 7, 10, 13, 18, 24, 32, 44];
 
 // Modal elements
 const victoryModal = document.getElementById('victory-modal');
@@ -110,6 +190,7 @@ const winVersion = document.getElementById('win-version');
 const winFaction = document.getElementById('win-faction');
 const winGender = document.getElementById('win-gender');
 const winEmojiGrid = document.getElementById('win-emoji-grid');
+const winOtherModesEl = document.getElementById('win-other-modes');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
 const btnCloseWin = document.getElementById('btn-close-win');
@@ -124,6 +205,7 @@ const loseVersion = document.getElementById('lose-version');
 const loseFaction = document.getElementById('lose-faction');
 const loseGender = document.getElementById('lose-gender');
 const loseEmojiGrid = document.getElementById('lose-emoji-grid');
+const loseOtherModesEl = document.getElementById('lose-other-modes');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
 
@@ -250,6 +332,10 @@ function updateCountdown() {
 
 // --- Share Function ---
 function getEmojiGridRows() {
+    if (gameType === 'quote' || gameType === 'skill') {
+        const row = guessesHistory.map(n => n === TARGET_AGENT.name ? '🟩' : '🟥').join('');
+        return row ? [row] : [];
+    }
     const attrKeys = ['gender', 'element', 'specialty', 'rarity', 'releaseVersion', 'faction'];
     return guessesHistory.map(agentName => {
         const agent = AGENTS.find(a => a.name === agentName);
@@ -263,15 +349,8 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
-function buildShareText(won) {
-    const lines = [];
-    const header = gameMode === 'endless'
-        ? `Zenlessdle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Zenlessdle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
-    lines.push(header);
-    lines.push('');
-    lines.push(...getEmojiGridRows());
-    return lines.join('\n');
+function buildShareText() {
+    return window.location.href.split(/[?#]/)[0];
 }
 
 function renderEmojiGridPreview(container) {
@@ -476,8 +555,292 @@ function setGameMode(mode) {
     }
 }
 
+
+function getSaveKey() {
+    if (gameType === 'quote') return `zenlessdle_mindscape_save_${TODAY_DATE_STR}`;
+    if (gameType === 'skill') return `zenlessdle_skill_save_${TODAY_DATE_STR}`;
+    return `zenlessdle_save_${TODAY_DATE_STR}`;
+}
+
+function getPoolForType(type = gameType) {
+    if (type === 'quote') return AGENTS.filter(x => Boolean(x.artIcon));
+    if (type === 'skill') return AGENTS.filter(x => Boolean(x.skillIcon));
+    return AGENTS;
+}
+
+function getDailyTarget(type = gameType) {
+    const pool = getPoolForType(type);
+    if (!pool.length) return null;
+    const now = new Date();
+    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    if (type === 'quote') return pool[(seed * 17 + 11) % pool.length];
+    if (type === 'skill') return pool[(seed * 31 + 23) % pool.length];
+    return pool[seed % pool.length];
+}
+
+function pickQuoteForTarget(item, seedVal) {
+    if (!item || !Array.isArray(item.voicelines) || item.voicelines.length === 0) return null;
+    const withAudio = item.voicelines.filter(v => Boolean(v.audio));
+    const pool = withAudio.length > 0 ? withAudio : item.voicelines;
+    return pool[Math.abs(seedVal) % pool.length];
+}
+
+function getPlayableQuoteAudio(item) {
+    if (currentQuote && currentQuote.audio) return currentQuote.audio;
+    if (!item || !Array.isArray(item.voicelines)) return '';
+    const found = item.voicelines.find(v => Boolean(v.audio));
+    return found ? found.audio : '';
+}
+
+function getWrongCount() {
+    if (!TARGET_AGENT) return 0;
+    return guessesHistory.filter(name => name !== TARGET_AGENT.name).length;
+}
+
+function stopQuoteAudio() { /* Mindscape mode has no audio */ }
+
+function syncGameTypeUI() {
+    if (btnTypeClassic) btnTypeClassic.classList.toggle('active', gameType === 'classic');
+    if (btnTypeQuote) btnTypeQuote.classList.toggle('active', gameType === 'quote');
+    if (btnTypeSkill) btnTypeSkill.classList.toggle('active', gameType === 'skill');
+    if (tableScrollWrapper) tableScrollWrapper.style.display = gameType === 'classic' ? '' : 'none';
+    if (quoteStageEl) quoteStageEl.classList.toggle('visible', gameType === 'quote');
+    if (skillStageEl) skillStageEl.classList.toggle('visible', gameType === 'skill');
+    if (gameType !== 'classic') {
+        if (traitHelperEl) { traitHelperEl.classList.remove('visible'); traitHelperEl.innerHTML = ''; }
+        if (hintBox) { hintBox.classList.remove('visible'); hintBox.innerHTML = ''; }
+    }
+}
+
+function syncFooterNextButton() {
+    if (!btnFooterNextRound) return;
+    btnFooterNextRound.classList.toggle('visible', gameOver);
+    if (gameOver) {
+        btnFooterNextRound.innerHTML = gameMode === 'endless'
+            ? '<i class="fa-solid fa-forward"></i> Next Round'
+            : '<i class="fa-solid fa-infinity"></i> Play Endless';
+    }
+}
+
+function setGameType(next) {
+    if (next === gameType) return;
+    gameType = next;
+    syncGameTypeUI();
+    if (window.CG) window.CG.sfx('click');
+    if (gameMode === 'endless') startEndlessRound();
+    else resetToDaily();
+}
+
+function renderStageGuessChip(container, item, isCorrect) {
+    if (!container || !item) return;
+    const chip = document.createElement('div');
+    chip.className = 'stage-guess-chip' + (isCorrect ? ' correct' : '');
+    const img = document.createElement('img');
+    img.src = item.image;
+    img.alt = item.name;
+    const name = document.createElement('span');
+    name.textContent = item.name;
+    const status = document.createElement('i');
+    status.className = `fa-solid ${isCorrect ? 'fa-check' : 'fa-xmark'} chip-status`;
+    chip.appendChild(img);
+    chip.appendChild(name);
+    chip.appendChild(status);
+    container.insertBefore(chip, container.firstChild);
+}
+
+function drawPixelatedOnCanvas(canvas, img, pixelSize) {
+    if (!canvas || !img || !img.complete || !img.naturalWidth) return;
+    const w = canvas.width, h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+
+    // Preserve image aspect ratio with cover-crop so wide Mindscape art never stretches
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const sw = w / scale, sh = h / scale;
+    const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+
+    if (!pixelSize || pixelSize <= 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+        canvas.classList.add('revealed');
+        return;
+    }
+    canvas.classList.remove('revealed');
+    const pw = Math.max(1, Math.round(pixelSize * (w / h)));
+    const ph = Math.max(1, pixelSize);
+    const off = document.createElement('canvas');
+    off.width = pw; off.height = ph;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, sx, sy, sw, sh, 0, 0, pw, ph);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pw, ph, 0, 0, w, h);
+}
+
+function updateQuoteStage() {
+    if (!quoteStageEl || !TARGET_AGENT || gameType !== 'quote') return;
+    const wrongCount = getWrongCount();
+    const revealed = gameOver;
+    const pixelSize = getSkillPixelSize(wrongCount, revealed);
+    const clarityPct = revealed ? 100 : Math.max(0, Math.min(99, Math.round((wrongCount / MAX_GUESSES) * 100)));
+    const targetSrc = TARGET_AGENT.artIcon || TARGET_AGENT.image || '';
+    if (quoteArtCanvas && targetSrc) {
+        if (quoteArtImgSrc !== targetSrc || !quoteArtImgObj) {
+            quoteArtImgSrc = targetSrc;
+            const img = new Image();
+            img.onload = () => {
+                if (quoteArtImgSrc !== targetSrc) return;
+                quoteArtImgObj = img;
+                drawPixelatedOnCanvas(quoteArtCanvas, img, getSkillPixelSize(getWrongCount(), gameOver));
+            };
+            img.src = targetSrc;
+            quoteArtImgObj = img;
+            const ctx = quoteArtCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, quoteArtCanvas.width, quoteArtCanvas.height);
+        } else if (quoteArtImgObj.complete && quoteArtImgObj.naturalWidth) {
+            drawPixelatedOnCanvas(quoteArtCanvas, quoteArtImgObj, pixelSize);
+        }
+    }
+    if (quoteClarityEl) {
+        quoteClarityEl.innerHTML = revealed
+            ? `Clarity: <strong>100%</strong>`
+            : `Clarity: <strong>${clarityPct}%</strong> (${pixelSize}&times;${pixelSize})`;
+    }
+    if (quoteMetaEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        quoteMetaEl.textContent = revealed
+            ? (lastGameWon ? `Solved in ${guessesHistory.length}/${MAX_GUESSES}` : `Answer: ${TARGET_AGENT.name}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (quoteHintsEl) {
+        quoteHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 2 || revealed)
+            ? `<i class="fa-solid fa-fire"></i> <strong>${TARGET_AGENT.element}</strong> &middot; ${TARGET_AGENT.specialty}`
+            : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
+        quoteHintsEl.appendChild(h1);
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 4 || revealed)
+            ? `<i class="fa-solid fa-flag"></i> <strong>${TARGET_AGENT.faction}</strong> &middot; v${TARGET_AGENT.releaseVersion}`
+            : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
+        quoteHintsEl.appendChild(h2);
+    }
+}
+
+function getSkillPixelSize(wrongCount, revealed) {
+    if (revealed) return 0;
+    return SKILL_PIXEL_LEVELS[Math.min(wrongCount, SKILL_PIXEL_LEVELS.length - 1)];
+}
+
+function drawPixelatedSkillIcon(img, pixelSize) {
+    if (!skillIconCanvas || !img || !img.complete || !img.naturalWidth) return;
+    const w = skillIconCanvas.width, h = skillIconCanvas.height;
+    const ctx = skillIconCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    if (!pixelSize || pixelSize <= 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(img, 0, 0, w, h);
+        skillIconCanvas.classList.add('revealed');
+        return;
+    }
+    skillIconCanvas.classList.remove('revealed');
+    const off = document.createElement('canvas');
+    off.width = pixelSize; off.height = pixelSize;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, 0, 0, pixelSize, pixelSize);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pixelSize, pixelSize, 0, 0, w, h);
+}
+
+function updateSkillStage() {
+    if (!skillStageEl || !TARGET_AGENT || gameType !== 'skill') return;
+    const wrongCount = getWrongCount();
+    const revealed = gameOver;
+    const pixelSize = getSkillPixelSize(wrongCount, revealed);
+    const clarityPct = revealed ? 100 : Math.max(0, Math.min(99, Math.round((wrongCount / MAX_GUESSES) * 100)));
+    const targetSrc = TARGET_AGENT.skillIcon || '';
+    if (skillIconCanvas && targetSrc) {
+        if (skillImageSrc !== targetSrc || !skillImageObj) {
+            skillImageSrc = targetSrc;
+            const img = new Image();
+            img.onload = () => {
+                if (skillImageSrc !== targetSrc) return;
+                skillImageObj = img;
+                drawPixelatedSkillIcon(img, getSkillPixelSize(getWrongCount(), gameOver));
+            };
+            img.src = targetSrc;
+            skillImageObj = img;
+            const ctx = skillIconCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, skillIconCanvas.width, skillIconCanvas.height);
+        } else if (skillImageObj.complete && skillImageObj.naturalWidth) {
+            drawPixelatedSkillIcon(skillImageObj, pixelSize);
+        }
+    }
+    if (skillClarityEl) {
+        skillClarityEl.innerHTML = revealed
+            ? `Clarity: <strong>100%</strong>`
+            : `Clarity: <strong>${clarityPct}%</strong> (${pixelSize}&times;${pixelSize})`;
+    }
+    if (skillGuessesLeftEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        skillGuessesLeftEl.textContent = revealed
+            ? (lastGameWon ? `Solved in ${guessesHistory.length}/${MAX_GUESSES}` : `Answer: ${TARGET_AGENT.name}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (skillHintsEl) {
+        skillHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 2 || revealed)
+            ? `<i class="fa-solid fa-fire"></i> <strong>${TARGET_AGENT.element}</strong> &middot; ${TARGET_AGENT.specialty}`
+            : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
+        skillHintsEl.appendChild(h1);
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 4 || revealed)
+            ? `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>"${TARGET_AGENT.skillName || 'W-Engine'}"</strong> &middot; ${TARGET_AGENT.faction}`
+            : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
+        skillHintsEl.appendChild(h2);
+    }
+}
+
+function renderOtherModeSuggestions(container, modal) {
+    if (!container) return;
+    const modes = [
+        { type: 'classic', label: 'Try Traits', icon: 'fa-table-cells' },
+        { type: 'quote', label: 'Try Mindscape', icon: 'fa-image' },
+        { type: 'skill', label: 'Try W-Engine', icon: 'fa-wand-magic-sparkles' }
+    ].filter(m => m.type !== gameType);
+    container.innerHTML = '';
+    modes.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mode-suggest';
+        btn.innerHTML = `<i class="fa-solid ${m.icon}"></i> ${m.label}`;
+        btn.addEventListener('click', () => {
+            if (modal) hideModal(modal);
+            stopConfetti();
+            setGameType(m.type);
+        });
+        container.appendChild(btn);
+    });
+}
+
 function resetBoard() {
+    stopQuoteAudio();
     guessesHistory = [];
+    if (quoteGuessListEl) quoteGuessListEl.innerHTML = '';
+    if (quoteHintsEl) quoteHintsEl.innerHTML = '';
+    if (skillGuessListEl) skillGuessListEl.innerHTML = '';
+    if (skillHintsEl) skillHintsEl.innerHTML = '';
     gameOver = false;
     lastGameWon = false;
     guessesContainer.innerHTML = '';
@@ -495,22 +858,41 @@ function resetBoard() {
     btnShareLose.style.display = 'flex';
     btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
     btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    syncFooterNextButton();
+    syncGameTypeUI();
 }
 
 function startEndlessRound() {
     resetBoard();
-    TARGET_AGENT = AGENTS[Math.floor(Math.random() * AGENTS.length)];
+    const pool = getPoolForType(gameType);
+    TARGET_AGENT = pool[Math.floor(Math.random() * pool.length)];
+    currentQuote = gameType === 'quote' ? pickQuoteForTarget(TARGET_AGENT, Math.floor(Math.random() * 1000)) : null;
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery agent!`;
+    if (gameType === 'quote') {
+        updateQuoteStage();
+        toastEl.textContent = `Mindscape Endless Round ${endlessRound}! Guess from the art!`;
+    } else if (gameType === 'skill') {
+        updateSkillStage();
+        toastEl.textContent = `W-Engine Endless Round ${endlessRound}! Guess from the icon!`;
+    } else {
+        toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery agent!`;
+    }
 }
 
 function resetToDaily() {
     resetBoard();
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    TARGET_AGENT = AGENTS[seed % AGENTS.length];
+    TARGET_AGENT = getDailyTarget(gameType);
+    currentQuote = gameType === 'quote' ? pickQuoteForTarget(TARGET_AGENT, seed) : null;
     restoreProgress();
-    if (!gameOver) {
+    if (gameType === 'quote') {
+        updateQuoteStage();
+        if (!gameOver) toastEl.textContent = "Guess today's agent from their pixelated Mindscape art!";
+    } else if (gameType === 'skill') {
+        updateSkillStage();
+        if (!gameOver) toastEl.textContent = "Guess today's agent from the pixelated icon!";
+    } else if (!gameOver) {
         toastEl.textContent = "Guess today's mystery agent!";
     }
 }
@@ -524,6 +906,16 @@ btnEndlessMode.addEventListener('click', () => {
     if (gameMode === 'endless') return;
     setGameMode('endless');
 });
+if (btnTypeClassic) btnTypeClassic.addEventListener('click', () => setGameType('classic'));
+if (btnTypeQuote) btnTypeQuote.addEventListener('click', () => setGameType('quote'));
+if (btnTypeSkill) btnTypeSkill.addEventListener('click', () => setGameType('skill'));
+if (btnFooterNextRound) {
+    btnFooterNextRound.addEventListener('click', () => {
+        if (gameMode === 'endless') { endlessRound++; startEndlessRound(); }
+        else setGameMode('endless');
+    });
+}
+syncGameTypeUI();
 
 btnNextRound.addEventListener('click', () => {
     hideModal(victoryModal);
@@ -580,7 +972,12 @@ async function fetchAgentsData() {
                 version: a.releaseVersion || a.version || 'Unknown',
                 faction: a.faction || 'Unknown',
                 gender: a.gender || 'Unknown',
-                releaseVersion: a.releaseVersion || a.version || 'Unknown'
+                releaseVersion: a.releaseVersion || a.version || 'Unknown',
+                voicelines: Array.isArray(a.voicelines) ? a.voicelines : [],
+                skillIcon: a.skillIcon || '',
+                skillName: a.skillName || '',
+                artIcon: a.artIcon || a.image || '',
+                artLabel: a.artLabel || 'Mindscape'
             };
         }).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -904,13 +1301,14 @@ function submitGuess() {
     }
 
     guessesHistory.push(guessedAgent.name);
-    renderRowUI(guessedAgent, true);
+    const isCorrect = guessedAgent.name === TARGET_AGENT.name;
+    if (gameType === 'quote') renderStageGuessChip(quoteGuessListEl, guessedAgent, isCorrect);
+    else if (gameType === 'skill') renderStageGuessChip(skillGuessListEl, guessedAgent, isCorrect);
+    else renderRowUI(guessedAgent, true);
     Sound.guess();
 
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
-
-    const isCorrect = guessedAgent.name === TARGET_AGENT.name;
 
     if (isCorrect) {
         gameOver = true;
@@ -921,13 +1319,14 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(true, guessesHistory.length);
+            if (gameType === 'classic') recordGameResult(true, guessesHistory.length);
             saveProgress(true);
         } else {
             recordEndlessResult(true);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerVictoryModal(TARGET_AGENT);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
@@ -938,18 +1337,20 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(false, 0);
+            if (gameType === 'classic') recordGameResult(false, 0);
             saveProgress(false);
         } else {
             recordEndlessResult(false);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerGameOverModal(TARGET_AGENT);
     } else {
         toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         if (gameMode === 'daily') saveProgress(false);
     }
 }
@@ -995,13 +1396,34 @@ function renderRowUI(agent, shouldAnimate = false) {
         }
 
         const iconKey = f.key === 'releaseVersion' ? 'version' : f.key;
-        const icon = document.createElement('i');
-        icon.className = `fa-solid ${ATTR_ICONS[iconKey] || 'fa-star'} attr-icon`;
-        box.appendChild(icon);
-
-        const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
-        box.appendChild(valueSpan);
+        const attrImgUrl = getAttrIconUrl(f.key, f.val);
+        if (attrImgUrl) {
+            box.classList.add('has-attr-img');
+            box.title = f.val;
+            box.setAttribute('aria-label', `${f.label}: ${f.val}`);
+            const img = document.createElement('img');
+            img.src = attrImgUrl;
+            img.alt = f.val;
+            img.className = 'attr-img';
+            img.onerror = () => {
+                img.remove();
+                box.classList.remove('has-attr-img');
+                const fbIcon = document.createElement('i');
+                fbIcon.className = `fa-solid ${ATTR_ICONS[iconKey] || 'fa-star'} attr-icon`;
+                const fbText = document.createElement('span');
+                fbText.textContent = f.val;
+                box.insertBefore(fbText, box.firstChild);
+                box.insertBefore(fbIcon, box.firstChild);
+            };
+            box.appendChild(img);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${ATTR_ICONS[iconKey] || 'fa-star'} attr-icon`;
+            box.appendChild(icon);
+            const valueSpan = document.createElement('span');
+            valueSpan.textContent = f.val;
+            box.appendChild(valueSpan);
+        }
 
         if (f.key === 'releaseVersion') {
             const direction = getVersionDirection(f.val, TARGET_AGENT.releaseVersion);
@@ -1041,11 +1463,13 @@ function triggerVictoryModal(agent) {
     winGender.textContent = agent.gender || 'Unknown';
 
     renderEmojiGridPreview(winEmojiGrid);
+    renderOtherModeSuggestions(winOtherModesEl, victoryModal);
 
     const stats = getStats();
     renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
 
     showModal(victoryModal);
+    syncFooterNextButton();
     runConfetti();
 }
 
@@ -1062,14 +1486,16 @@ function triggerGameOverModal(agent) {
     loseGender.textContent = agent.gender || 'Unknown';
 
     renderEmojiGridPreview(loseEmojiGrid);
+    renderOtherModeSuggestions(loseOtherModesEl, gameoverModal);
 
     showModal(gameoverModal);
+    syncFooterNextButton();
 }
 
 function restoreProgress() {
     let saved = null;
     try {
-        saved = JSON.parse(localStorage.getItem(`zenlessdle_save_${TODAY_DATE_STR}`));
+        saved = JSON.parse(localStorage.getItem(getSaveKey()));
     } catch (e) { saved = null; }
     if (!saved) return;
 
@@ -1079,12 +1505,17 @@ function restoreProgress() {
 
     guessesHistory.forEach(agentName => {
         const agent = AGENTS.find(a => a.name === agentName);
-        if (agent) renderRowUI(agent, false);
+        if (!agent) return;
+        if (gameType === 'quote') renderStageGuessChip(quoteGuessListEl, agent, agent.name === TARGET_AGENT.name);
+        else if (gameType === 'skill') renderStageGuessChip(skillGuessListEl, agent, agent.name === TARGET_AGENT.name);
+        else renderRowUI(agent, false);
     });
 
-    checkHintState();
-    updateTraitHelper();
+    if (gameType === 'quote') updateQuoteStage();
+    else if (gameType === 'skill') updateSkillStage();
+    else { checkHintState(); updateTraitHelper(); }
 
+    syncFooterNextButton();
     if (gameOver) {
         inputEl.disabled = true;
         btnGuess.disabled = true;
@@ -1098,7 +1529,7 @@ function restoreProgress() {
 
 function saveProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(`zenlessdle_save_${TODAY_DATE_STR}`, JSON.stringify({
+    localStorage.setItem(getSaveKey(), JSON.stringify({
         date: TODAY_DATE_STR,
         history: guessesHistory,
         gameOver: gameOver,
@@ -1113,6 +1544,17 @@ inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
 
 if (window.AtelierDleMP) {
+    let mpFreeCoop = false;
+    const enterEndlessNoSideEffect = (type) => {
+        gameMode = 'endless';
+        btnEndlessMode.classList.add('active');
+        btnDailyMode.classList.remove('active');
+        endlessCounterEl.classList.add('visible');
+        if (countdownBar) countdownBar.style.display = 'none';
+        gameType = type;
+        syncGameTypeUI();
+        resetBoard();
+    };
     AtelierDleMP.attach({
         id: 'zenlessdle', name: 'Zenlessdle', href: 'wordGames/zenlessdle.html',
         inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
@@ -1120,12 +1562,48 @@ if (window.AtelierDleMP) {
         getTarget: () => TARGET_AGENT,
         getHistory: () => guessesHistory,
         getMaxGuesses: () => MAX_GUESSES,
+        freeCoopActive: () => mpFreeCoop,
+        extraModes: [
+            { id: 'mindscape_coop', label: '2–4P Mindscape Co-op', desc: 'Guess together from pixelated Mindscape art' },
+            { id: 'skill_coop', label: '2–4P W-Engine Co-op', desc: 'Guess together from a pixelated W-Engine icon' }
+        ],
+        onCustomStart(ctx) {
+            mpFreeCoop = true;
+            const t = ctx.mode === 'mindscape_coop' ? 'quote' : 'skill';
+            const pool = getPoolForType(t);
+            if (!pool.length) return;
+            enterEndlessNoSideEffect(t);
+            TARGET_AGENT = ctx.rng.pick(pool);
+            if (t === 'quote') updateQuoteStage();
+            else updateSkillStage();
+            if (window.CGMP && CGMP.setHud) {
+                CGMP.setHud({ localLabel: 'Team Guesses', localValue: `0/${MAX_GUESSES}`, peerLabel: 'Mode', peerValue: t === 'quote' ? 'Mindscape Co-op' : 'W-Engine Co-op', status: 'Free-for-all — anyone can guess!', turn: 'local' });
+            }
+            if (toastEl) toastEl.textContent = `${t === 'quote' ? 'Mindscape' : 'W-Engine'} Co-op! Anyone can guess!`;
+        },
+        onCustomExit() { mpFreeCoop = false; },
+        onModeSwitch(type, seed) {
+            const s = Math.abs(Number(seed) || 0);
+            mpFreeCoop = type !== 'classic';
+            enterEndlessNoSideEffect(type);
+            const pool = getPoolForType(type);
+            TARGET_AGENT = pool[s % pool.length] || AGENTS[0];
+            if (type === 'quote') {
+                updateQuoteStage();
+                if (toastEl) toastEl.textContent = 'Host switched to Mindscape mode!';
+            } else if (type === 'skill') {
+                updateSkillStage();
+                if (toastEl) toastEl.textContent = 'Host switched to W-Engine mode!';
+            } else {
+                if (toastEl) toastEl.textContent = 'Host switched to Traits mode!';
+            }
+        },
         startOnlineRound(picked) {
-            setGameMode('endless');
-            resetBoard();
+            mpFreeCoop = false;
+            enterEndlessNoSideEffect('classic');
             TARGET_AGENT = picked;
         },
         submitName(name) { inputEl.value = name; submitGuess(); },
-        exitOnline() { setGameMode('daily'); }
+        exitOnline() { mpFreeCoop = false; setGameMode('daily'); }
     });
 }

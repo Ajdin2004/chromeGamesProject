@@ -8,7 +8,26 @@
     "faction": "Black Shores",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1c/Resonator_Aalto.png/revision/latest/scale-to-width-down/74?cb=20240523015427"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1c/Resonator_Aalto.png/revision/latest/scale-to-width-down/74?cb=20240523015427",
+    "voicelines": [
+      {
+        "title": "About Calcharo",
+        "text": "I always enjoy doing business with a Ghost Hound. They keep things clean, They're straightforward, and they don't goof around.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ab/Aalto_About_Calcharo.ogg/revision/latest?cb=20260724161632"
+      },
+      {
+        "title": "Greeting",
+        "text": "G'day. What does our loyal client wish to inquire about today?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/2/2c/Aalto_Greeting.ogg/revision/latest?cb=20240619133936"
+      },
+      {
+        "title": "About Baizhi",
+        "text": "Hmm… Seems unlikely she'll ever be my client. She's the type of person to trust the conclusions from her own research over information provided by anyone else.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0d/Aalto_About_Baizhi.ogg/revision/latest?cb=20260724161627"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/9/90/Skill_Shift_Trick.png",
+    "skillName": "Shift Trick"
   },
   "Aemeath": {
     "name": "Aemeath",
@@ -19,7 +38,16 @@
     "faction": "Startorch Academy",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e8/Resonator_Aemeath.png/revision/latest/scale-to-width-down/74?cb=20260203014703"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e8/Resonator_Aemeath.png/revision/latest/scale-to-width-down/74?cb=20260203014703",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Students at Startorch come from all over the world, and many bring along special delicacies and recipes from their hometowns. Food review posts are always trending on the Academy Forum, and if you ask me, I'm always up for trying out the latest food fad!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a6/Aemeath_Favorite_Food.ogg/revision/latest?cb=20260724164525"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/89/Skill_Shared_Voyage.png",
+    "skillName": "Shared Voyage"
   },
   "Augusta": {
     "name": "Augusta",
@@ -30,7 +58,21 @@
     "faction": "Septimont",
     "gender": "Female",
     "releaseVersion": "2.6",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a5/Resonator_Augusta.png/revision/latest/scale-to-width-down/74?cb=20250827031031"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a5/Resonator_Augusta.png/revision/latest/scale-to-width-down/74?cb=20250827031031",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "With the blazing sun as witness... Glory, bow before us.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/62/Augusta_Greeting.ogg/revision/latest?cb=20251124100155"
+      },
+      {
+        "title": "Thoughts: I",
+        "text": "Strong—that was my first impression of you. Few have ever made me think that, but you were an intriguing exception. It was then I decided: when the time came, we would fight by each other's side. And as you know, I seized that opportunity when it came.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/06/Augusta_Thoughts_I.ogg/revision/latest?cb=20251124201805"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/3c/Skill_Warrior%27s_Blade.png",
+    "skillName": "Warrior's Blade"
   },
   "Baizhi": {
     "name": "Baizhi",
@@ -41,7 +83,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/2a/Resonator_Baizhi.png/revision/latest/scale-to-width-down/74?cb=20240523015334"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/2a/Resonator_Baizhi.png/revision/latest/scale-to-width-down/74?cb=20240523015334",
+    "voicelines": [
+      {
+        "title": "About Yangyang",
+        "text": "Some people are good at listening, while some are good at counseling others. Yangyang is good at both. With her, you can just be yourself.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/5/53/Baizhi_About_Yangyang.ogg/revision/latest?cb=20240610172336"
+      },
+      {
+        "title": "Favorite Food",
+        "text": "Vegetables served cold are less prone to moisture loss, and they have a sweeter taste. I recommend iced Perilla salad if you enjoy vegetables, too.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/85/Baizhi_Favorite_Food.ogg/revision/latest?cb=20240610172633"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4a/Skill_Momentary_Union.png",
+    "skillName": "Momentary Union"
   },
   "Brant": {
     "name": "Brant",
@@ -52,7 +108,21 @@
     "faction": "Ragunna",
     "gender": "Male",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/df/Resonator_Brant.png/revision/latest/scale-to-width-down/74?cb=20250213184622"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/df/Resonator_Brant.png/revision/latest/scale-to-width-down/74?cb=20250213184622",
+    "voicelines": [
+      {
+        "title": "Thoughts: II",
+        "text": "When sailing the seas, always remember to set your course first, and then... adapt to whatever comes your way!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/84/Brant_Thoughts_II.ogg/revision/latest?cb=20260724165812"
+      },
+      {
+        "title": "About Zani",
+        "text": "Many wear masks to fit in, but not her. Whatever her past, whatever roles she's played, she's here now, true to herself.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f7/Brant_About_Zani.ogg/revision/latest?cb=20260724161949"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Skill_To_the_Horizon.png",
+    "skillName": "To the Horizon"
   },
   "Buling": {
     "name": "Buling",
@@ -63,7 +133,16 @@
     "faction": "Black Shores",
     "gender": "Female",
     "releaseVersion": "2.8",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/7/70/Resonator_Buling.png/revision/latest/scale-to-width-down/74?cb=20251018043729"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/7/70/Resonator_Buling.png/revision/latest/scale-to-width-down/74?cb=20251018043729",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Boss, what matter do you seek answers for today?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/7/7f/Buling_Greeting.ogg/revision/latest?cb=20260726141114"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/2/24/Skill_In_Shadow_Thunder_Stirs.png",
+    "skillName": "In Shadow Thunder Stirs"
   },
   "Calcharo": {
     "name": "Calcharo",
@@ -74,7 +153,21 @@
     "faction": "New Federation",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/16/Resonator_Calcharo.png/revision/latest/scale-to-width-down/74?cb=20240523015359"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/16/Resonator_Calcharo.png/revision/latest/scale-to-width-down/74?cb=20240523015359",
+    "voicelines": [
+      {
+        "title": "About Aalto",
+        "text": "Need to reach Aalto? Here's his contact. Mention my name for a twenty percent discount.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/9e/Calcharo_About_Aalto.ogg/revision/latest?cb=20260724161959"
+      },
+      {
+        "title": "About Verina",
+        "text": "I met her once. A prodigy in the field of botany at such a young age... Impressive.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d1/Calcharo_About_Verina.ogg/revision/latest?cb=20260724162059"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/35/Skill_Phantom_Etching.png",
+    "skillName": "Phantom Etching"
   },
   "Camellya": {
     "name": "Camellya",
@@ -85,7 +178,25 @@
     "faction": "Black Shores",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/9f/Resonator_Camellya.png/revision/latest/scale-to-width-down/74?cb=20241116001919"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/9f/Resonator_Camellya.png/revision/latest/scale-to-width-down/74?cb=20241116001919",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Fruit juice. Fresh, raw, and tangy. That gentle sweetness lingers... You want some?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4a/Camellya_Favorite_Food.ogg/revision/latest?cb=20260724170623"
+      },
+      {
+        "title": "About Encore",
+        "text": "Encore… Ah, that girl who loves stories! I hope she'll mature into a strong opponent one day, then we'll have so much fun together.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/c/c0/Camellya_About_Encore.ogg/revision/latest?cb=20260724162126"
+      },
+      {
+        "title": "Camellya's Hobby",
+        "text": "Napping in the sun on a warm afternoon is so cozy, I just need to find a quiet place. Sleeping in the warmth, nestled among branches and leaves..."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e9/Skill_Valse_of_Bloom_and_Blight.png",
+    "skillName": "Valse of Bloom and Blight"
   },
   "Cantarella": {
     "name": "Cantarella",
@@ -96,7 +207,26 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cd/Resonator_Cantarella.png/revision/latest/scale-to-width-down/74?cb=20250327030321"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cd/Resonator_Cantarella.png/revision/latest/scale-to-width-down/74?cb=20250327030321",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Food, stripped of extravagant \"seasonings.\" I can scarcely recall the natural taste of most foods.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a3/Cantarella_Favorite_Food.ogg/revision/latest?cb=20260724171045"
+      },
+      {
+        "title": "About Gardenia & Rosemary",
+        "text": "A lively Starfish and a gentle Sea Bunny... But I must admit, I can't tell them apart.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f4/Cantarella_About_Gardenia_%26_Rosemary.ogg/revision/latest?cb=20260724162400"
+      },
+      {
+        "title": "Greeting",
+        "text": "The sea is a mirror. It reflects the shape of your soul in its tides.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/82/Cantarella_Greeting.ogg/revision/latest?cb=20260724171110"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1f/Skill_Dance_with_Shadows.png",
+    "skillName": "Dance with Shadows"
   },
   "Carlotta": {
     "name": "Carlotta",
@@ -107,7 +237,16 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Carlotta.png/revision/latest/scale-to-width-down/74?cb=20250102025428"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Carlotta.png/revision/latest/scale-to-width-down/74?cb=20250102025428",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Fate has led you to me, and considering the terms I'm offering… You wouldn't refuse me, would you?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cc/Carlotta_Greeting.ogg/revision/latest?cb=20250705034711"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f0/Skill_Era_of_New_Wave.png",
+    "skillName": "Era of New Wave"
   },
   "Cartethyia": {
     "name": "Cartethyia",
@@ -118,7 +257,16 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Cartethyia.png/revision/latest/scale-to-width-down/74?cb=20250610083508"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Cartethyia.png/revision/latest/scale-to-width-down/74?cb=20250610083508",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "The crown of winds... has been engulfed by the sea. Tell me, are you the one who summoned this blade?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6d/Cartethyia_Greeting.ogg/revision/latest?cb=20250705031518"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/39/Skill_Tempest.png",
+    "skillName": "Tempest"
   },
   "Changli": {
     "name": "Changli",
@@ -129,7 +277,16 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/11/Resonator_Changli.png/revision/latest/scale-to-width-down/74?cb=20240629210403"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/11/Resonator_Changli.png/revision/latest/scale-to-width-down/74?cb=20240629210403",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Eons of time on this vast land, all encapsulated in a humble game... I am fortunate to have you as my opponent.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e6/Changli_Greeting.ogg/revision/latest?cb=20260725013256"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/7/75/Skill_Tripartite_Flames.png",
+    "skillName": "Tripartite Flames"
   },
   "Chisa": {
     "name": "Chisa",
@@ -140,7 +297,15 @@
     "faction": "Ashinohara",
     "gender": "Female",
     "releaseVersion": "2.8",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d7/Resonator_Chisa.png/revision/latest/scale-to-width-down/74?cb=20251018043830"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d7/Resonator_Chisa.png/revision/latest/scale-to-width-down/74?cb=20251018043830",
+    "voicelines": [
+      {
+        "title": "Chisa's Hobby",
+        "text": "Handcrafting, tailoring, plus... mathematics. Yes, I'd say I'm quite good at these."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/0/02/Skill_Fractured_Composition.png",
+    "skillName": "Fractured Composition"
   },
   "Chixia": {
     "name": "Chixia",
@@ -151,7 +316,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/10/Resonator_Chixia.png/revision/latest/scale-to-width-down/74?cb=20240523010958"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/10/Resonator_Chixia.png/revision/latest/scale-to-width-down/74?cb=20240523010958",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Victor Savor! That sauce is so good, you'll munch an old shoe with it.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/ec/Chixia_Favorite_Food.ogg/revision/latest?cb=20240610182704"
+      },
+      {
+        "title": "About Yangyang",
+        "text": "Yangyang's such a darling, even her words sound pretty! Sometimes I can't quite get what she says though. Whatcha call those again? Ah, poems, I think!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a8/Chixia_About_Yangyang.ogg/revision/latest?cb=20240610182623"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/7/7a/Skill_Whizzing_Fight_Spirit.png",
+    "skillName": "Whizzing Fight Spirit"
   },
   "Ciaccona": {
     "name": "Ciaccona",
@@ -162,7 +341,16 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/24/Resonator_Ciaccona.png/revision/latest/scale-to-width-down/74?cb=20250429222234"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/24/Resonator_Ciaccona.png/revision/latest/scale-to-width-down/74?cb=20250429222234",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Hear that? A twinkling star just tinkled to the ground!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/46/Ciaccona_Greeting.ogg/revision/latest?cb=20260725021641"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/6/66/Skill_Harmonic_Allegro.png",
+    "skillName": "Harmonic Allegro"
   },
   "Danjin": {
     "name": "Danjin",
@@ -173,7 +361,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1f/Resonator_Danjin.png/revision/latest/scale-to-width-down/74?cb=20240523015142"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1f/Resonator_Danjin.png/revision/latest/scale-to-width-down/74?cb=20240523015142",
+    "voicelines": [
+      {
+        "title": "About Chixia",
+        "text": "You can never go wrong by taking lost children to Chixia. While some kids may find me scary, they would never be scared of her.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ab/Danjin_About_Chixia.ogg/revision/latest?cb=20240611165332"
+      },
+      {
+        "title": "Thoughts: V",
+        "text": "With you by my side, I can fight without worry... Even if the crimson haze momentarily clouds my sight, you'll be there to help me break free from it, right?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e3/Danjin_Thoughts_V.ogg/revision/latest?cb=20240611165605"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8c/Skill_Crimson_Fragment.png",
+    "skillName": "Crimson Fragment"
   },
   "Denia": {
     "name": "Denia",
@@ -184,7 +386,16 @@
     "faction": "Fractsidus",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cc/Resonator_Denia.png/revision/latest/scale-to-width-down/74?cb=20260519215928"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cc/Resonator_Denia.png/revision/latest/scale-to-width-down/74?cb=20260519215928",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Shh... Keep this between us, will you?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d2/Denia_Greeting.ogg/revision/latest?cb=20260725023726"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0b/Skill_Bubbles_and_Baits.png",
+    "skillName": "Bubbles and Baits"
   },
   "Encore": {
     "name": "Encore",
@@ -195,7 +406,16 @@
     "faction": "Black Shores",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/42/Resonator_Encore.png/revision/latest/scale-to-width-down/74?cb=20240523015109"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/42/Resonator_Encore.png/revision/latest/scale-to-width-down/74?cb=20240523015109",
+    "voicelines": [
+      {
+        "title": "About Jiyan",
+        "text": "Grown-ups like him have to wear a long face all the time, you know. See? Being a grown-up is really tough!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f7/Encore_About_Jiyan.ogg/revision/latest?cb=20251002143802"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/2/2e/Skill_Angry_Cosmos.png",
+    "skillName": "Angry Cosmos"
   },
   "Galbrena": {
     "name": "Galbrena",
@@ -206,7 +426,25 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/5/57/Resonator_Galbrena.png/revision/latest/scale-to-width-down/74?cb=20251008035601"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/5/57/Resonator_Galbrena.png/revision/latest/scale-to-width-down/74?cb=20251008035601",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Sorbet, shaved ice, gelato… they're pretty much the same. The hellfire inside me never dies down. Cold things help keep it in check. But an added bit of sweetness works even better.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6e/Galbrena_Favorite_Food.ogg/revision/latest?cb=20260725031941"
+      },
+      {
+        "title": "Thoughts: V",
+        "text": "The showdown between me and Chimera will come, sooner or later. If the worst happens that day... then I want you to hunt me. Heh, don't worry. I never said I'd let Chimera win. Besides, I've got one more reason to win now.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/b/be/Galbrena_Thoughts_V.ogg/revision/latest?cb=20260724162620"
+      },
+      {
+        "title": "Galbrena's Hobby",
+        "text": "The sky offers a wide, unbroken view. From up there, I see everything—prey included. The moment they slip up, I strike, swift and silent. There's something... in watching from above. Keeps me away from crowds, too... I bring fear only when it's called for."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/38/Skill_Edge_Transcended.png",
+    "skillName": "Edge Transcended"
   },
   "Hiyuki": {
     "name": "Hiyuki",
@@ -217,7 +455,26 @@
     "faction": "Ashinohara",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8e/Resonator_Hiyuki.png/revision/latest/scale-to-width-down/74?cb=20260501160450"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8e/Resonator_Hiyuki.png/revision/latest/scale-to-width-down/74?cb=20260501160450",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "...Ephemeral are the blooms.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Hiyuki_Greeting.ogg/revision/latest?cb=20260725034141"
+      },
+      {
+        "title": "About Sigrika",
+        "text": "She bears an awful load for a child of her age. She seeks to shoulder the expectations placed upon a Solsworn far ahead her own time. I have noticed her watching the Shiratori I send forth. Perhaps I should fold one for her before I depart?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/ef/Hiyuki_About_Sigrika.ogg/revision/latest?cb=20260724162658"
+      },
+      {
+        "title": "Favorite Food",
+        "text": "Gyokuro tea. It is Ashinohara's specialty. When I was young, I would steal sips from the adults' cups. All I tasted then was bitterness. But by the time I learned to appreciate the sweet aftertaste, I realized I had begun to miss that bitterness instead.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/5/5e/Hiyuki_Favorite_Food.ogg/revision/latest?cb=20260725034132"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/c/c1/Skill_Frostblight.png",
+    "skillName": "Frostblight"
   },
   "Iuno": {
     "name": "Iuno",
@@ -228,7 +485,16 @@
     "faction": "Septimont",
     "gender": "Female",
     "releaseVersion": "2.6",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8c/Resonator_Iuno.png/revision/latest/scale-to-width-down/74?cb=20250827031142"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8c/Resonator_Iuno.png/revision/latest/scale-to-width-down/74?cb=20250827031142",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Beyond myself. Beyond every written start and end of the story. Till we rewrite our fate.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a9/Iuno_Greeting.ogg/revision/latest?cb=20251126192634"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8d/Skill_Foresight_Fugue.png",
+    "skillName": "Foresight Fugue"
   },
   "Jianxin": {
     "name": "Jianxin",
@@ -239,7 +505,26 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Resonator_Jianxin.png/revision/latest/scale-to-width-down/74?cb=20240523015413"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Resonator_Jianxin.png/revision/latest/scale-to-width-down/74?cb=20240523015413",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Release the wants, and the mind quiets. Cleanse the thoughts, and the soul clears.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6a/Jianxin_Greeting.ogg/revision/latest?cb=20240606231752"
+      },
+      {
+        "title": "Thoughts: I",
+        "text": "You're a seasoned fighter, I can tell. Let's have a bout sometime soon, shall we? Sparring is my passion, and I can't pass up an opportunity to fight someone like you!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/9e/Jianxin_Thoughts_I.ogg/revision/latest?cb=20240606231833"
+      },
+      {
+        "title": "About Chixia",
+        "text": "Chixia always invites me to spar. She's really good with her guns, and I've learned so much from those fights. I admire her dedication and genuineness. It's great to have made a friend while honing my fighting skills.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/ee/Jianxin_About_Chixia.ogg/revision/latest?cb=20240606231633"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/1/12/Skill_Purification_Force_Field.png",
+    "skillName": "Purification Force Field"
   },
   "Jinhsi": {
     "name": "Jinhsi",
@@ -250,7 +535,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f5/Resonator_Jinhsi.png/revision/latest/scale-to-width-down/74?cb=20240628171752"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f5/Resonator_Jinhsi.png/revision/latest/scale-to-width-down/74?cb=20240628171752",
+    "voicelines": [
+      {
+        "title": "About Taoqi",
+        "text": "Taoqi is able to breeze through mountains of workload with ease, despite her frequent yawns. Her efficiency is truly remarkable.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f8/Jinhsi_About_Taoqi.ogg/revision/latest?cb=20251003123310"
+      },
+      {
+        "title": "About Changli",
+        "text": "Over the years, my esteemed teacher Changli has taught me much… Yet her smiling eyes still hold mysteries that I cannot yet comprehend.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1d/Jinhsi_About_Changli.ogg/revision/latest?cb=20251003122427"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6e/Skill_Trailing_Lights_of_Eons.png",
+    "skillName": "Trailing Lights of Eons"
   },
   "Jiyan": {
     "name": "Jiyan",
@@ -261,7 +560,16 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Jiyan.png/revision/latest/scale-to-width-down/74?cb=20240523015123"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Jiyan.png/revision/latest/scale-to-width-down/74?cb=20240523015123",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "I have never regretted braving the long night.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/7/7d/Jiyan_Greeting.ogg/revision/latest?cb=20240608161514"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/d/dc/Skill_Windqueller.png",
+    "skillName": "Windqueller"
   },
   "Lingyang": {
     "name": "Lingyang",
@@ -272,7 +580,16 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/3/39/Resonator_Lingyang.png/revision/latest/scale-to-width-down/74?cb=20240523015345"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/3/39/Resonator_Lingyang.png/revision/latest/scale-to-width-down/74?cb=20240523015345",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Opening greeting—Foul spirits begone, all safe and sound!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6d/Lingyang_Greeting.ogg/revision/latest?cb=20240610161704"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/38/Skill_Ancient_Arts.png",
+    "skillName": "Ancient Arts"
   },
   "Lucilla": {
     "name": "Lucilla",
@@ -283,7 +600,26 @@
     "faction": "Startorch Academy",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a0/Resonator_Lucilla.png/revision/latest/scale-to-width-down/74?cb=20260608172652"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a0/Resonator_Lucilla.png/revision/latest/scale-to-width-down/74?cb=20260608172652",
+    "voicelines": [
+      {
+        "title": "About Denia",
+        "text": "She's kept it hidden so well, for so long. That just makes me blame myself and my heart ache for her more.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/5/51/Lucilla_About_Denia.ogg/revision/latest?cb=20260725044655"
+      },
+      {
+        "title": "Favorite Food",
+        "text": "Burnt cookies, soggy instant noodles, desserts where someone confused salt with sugar... If they made it for me, I love it.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/41/Lucilla_Favorite_Food.ogg/revision/latest?cb=20260725044905"
+      },
+      {
+        "title": "About Aemeath",
+        "text": "Behind that lovely smile is pure steel. I feel inspired just hearing her voice—Heh, see? You're a better teacher than I am!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/fa/Lucilla_About_Aemeath.ogg/revision/latest?cb=20260725044650"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/c/c6/Skill_Phantom_Frame.png",
+    "skillName": "Phantom Frame"
   },
   "Lucy": {
     "name": "Lucy",
@@ -294,7 +630,26 @@
     "faction": "Nightcity",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/5/57/Resonator_Lucy.png/revision/latest/scale-to-width-down/74?cb=20260608172024"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/5/57/Resonator_Lucy.png/revision/latest/scale-to-width-down/74?cb=20260608172024",
+    "voicelines": [
+      {
+        "title": "Thoughts: II",
+        "text": "...Askin' about my cyberware? Guess you're not sportin' a scanner. Sorry, but I ain't interested in talking about me or my specs... Rather change the subject.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/3/3e/Lucy_Thoughts_II.ogg/revision/latest?cb=20260725135643"
+      },
+      {
+        "title": "Greeting",
+        "text": "I know... the dream had to end.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/69/Lucy_Greeting.ogg/revision/latest?cb=20260725051157"
+      },
+      {
+        "title": "Thoughts: V",
+        "text": "You ever been to the Moon? I have, but it cost me a lot... Still remember exactly how I felt when I first arrived. Even though David couldn't take me, I knew we were there together.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Lucy_Thoughts_V.ogg/revision/latest?cb=20260725135658"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e4/Skill_Protocol_Breach.png",
+    "skillName": "Protocol Breach"
   },
   "Lumi": {
     "name": "Lumi",
@@ -305,7 +660,26 @@
     "faction": "Yuezhou",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f3/Resonator_Lumi.png/revision/latest/scale-to-width-down/74?cb=20241116002925"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f3/Resonator_Lumi.png/revision/latest/scale-to-width-down/74?cb=20241116002925",
+    "voicelines": [
+      {
+        "title": "About Baizhi",
+        "text": "Researcher Baizhi's packages weigh a ton! Mostly stacks of books, thick ones, and a bunch of other weird stuff. Said those are for research purposes...",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/68/Lumi_About_Baizhi.ogg/revision/latest?cb=20250807095705"
+      },
+      {
+        "title": "About Zhezhi",
+        "text": "Actually, I rarely get to meet Miss Zhezhi in person… She's a night owl, barely out during the day. So I've been dropping her paints and paper at her door.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ad/Lumi_About_Zhezhi.ogg/revision/latest?cb=20250807095703"
+      },
+      {
+        "title": "Thoughts: I",
+        "text": "Hey, I've been hearing about you for ages! How? Lollo Logistics has stations everywhere, so news travels fast! And, in case you don't know, you're the talk of Jinzhou!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d4/Lumi_Thoughts_I.ogg/revision/latest?cb=20250807095840"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8d/Skill_Pathfinding.png",
+    "skillName": "Pathfinding"
   },
   "Lupa": {
     "name": "Lupa",
@@ -316,7 +690,15 @@
     "faction": "Septimont",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d1/Resonator_Lupa.png/revision/latest/scale-to-width-down/74?cb=20250610083417"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d1/Resonator_Lupa.png/revision/latest/scale-to-width-down/74?cb=20250610083417",
+    "voicelines": [
+      {
+        "title": "Lupa's Hobby",
+        "text": "I love going to the Septimont baths after a training session. The warm water does wonders for easing weariness. You should give it a try."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d1/Skill_Shewolf%27s_Hunt.png",
+    "skillName": "Shewolf's Hunt"
   },
   "Luuk Herssen": {
     "name": "Luuk Herssen",
@@ -327,7 +709,21 @@
     "faction": "Startorch Academy",
     "gender": "Male",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/e/eb/Resonator_Luuk_Herssen.png/revision/latest/scale-to-width-down/74?cb=20260330181213"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/e/eb/Resonator_Luuk_Herssen.png/revision/latest/scale-to-width-down/74?cb=20260330181213",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "I've already bid farewell to the self buried beneath the frostlands. When the snow thaws... we'll meet again among the new blooms of spring.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ae/Luuk_Herssen_Greeting.ogg/revision/latest?cb=20260725143611"
+      },
+      {
+        "title": "Thoughts: V",
+        "text": "I've seen the sun in our pact. So now, it's my turn to lead the way. Whatever lies ahead—despair or hope—just as we once supported each other through the blizzard, let's walk together shoulder to shoulder.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Luuk_Herssen_Thoughts_V.ogg/revision/latest?cb=20260725145013"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ab/Skill_Reunion_of_All_the_Fallen.png",
+    "skillName": "Reunion of All the Fallen"
   },
   "Lynae": {
     "name": "Lynae",
@@ -338,7 +734,20 @@
     "faction": "Startorch Academy",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/3/34/Resonator_Lynae.png/revision/latest/scale-to-width-down/74?cb=20260101050739"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/3/34/Resonator_Lynae.png/revision/latest/scale-to-width-down/74?cb=20260101050739",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Outlaw Blue, Apollo Orange, Hazard Yellow, Acid Green... Wanna guess what color is my next pick?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/41/Lynae_Greeting.ogg/revision/latest?cb=20260725145824"
+      },
+      {
+        "title": "About Fractsidus",
+        "text": "An organization full of crazies. Too harsh? Doesn't make it less true. I'm done with them. Really hope I won't have to deal with them ever again."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4b/Skill_Lynae-Style_Palettes.png",
+    "skillName": "Lynae-Style Palettes"
   },
   "Mornye": {
     "name": "Mornye",
@@ -349,7 +758,16 @@
     "faction": "Spacetrek Collective",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/25/Resonator_Mornye.png/revision/latest/scale-to-width-down/74?cb=20260101050827"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/2/25/Resonator_Mornye.png/revision/latest/scale-to-width-down/74?cb=20260101050827",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "I need not wait for a starry night, nor tilt my gaze to seek the sky. For I have placed it at my back, in my hands, and upon my eyelids.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6a/Mornye_Greeting.ogg/revision/latest?cb=20260725151943"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/e/ec/Skill_Resolution_%28Mornye%29.png",
+    "skillName": "Resolution (Mornye)"
   },
   "Mortefi": {
     "name": "Mortefi",
@@ -360,7 +778,26 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4f/Resonator_Mortefi.png/revision/latest/scale-to-width-down/74?cb=20240523015259"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4f/Resonator_Mortefi.png/revision/latest/scale-to-width-down/74?cb=20240523015259",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Quit the chit-chat. Tell me what you need and I'll make it for you, provided your descriptions are reasonable.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f9/Mortefi_Greeting.ogg/revision/latest?cb=20240614121144"
+      },
+      {
+        "title": "About Xiangli Yao",
+        "text": "That Xiangli Yao... One day I'll outdo him, and create even better inventions!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6d/Mortefi_About_Xiangli_Yao.ogg/revision/latest?cb=20260726140028"
+      },
+      {
+        "title": "About Yangyang",
+        "text": "That girl, I think the name is Yangyang. I hear her humming from time to time. Surprisingly, her melodies always bring my mind to peace.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/44/Mortefi_About_Yangyang.ogg/revision/latest?cb=20260724162821"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/35/Skill_Passionate_Variation.png",
+    "skillName": "Passionate Variation"
   },
   "Phoebe": {
     "name": "Phoebe",
@@ -371,7 +808,16 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/b7/Resonator_Phoebe.png/revision/latest/scale-to-width-down/74?cb=20250213184424"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/b7/Resonator_Phoebe.png/revision/latest/scale-to-width-down/74?cb=20250213184424",
+    "voicelines": [
+      {
+        "title": "Thoughts: I",
+        "text": "Shhh.... how come you're all here? Ah, sorry , didn't mean to disturb you. I just wanted to pay you a visit. Didn't expect these guys to tag along...",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a9/Phoebe_Thoughts_I.ogg/revision/latest?cb=20260724162851"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/e/e3/Skill_Dawn_of_Enlightenment.png",
+    "skillName": "Dawn of Enlightenment"
   },
   "Phrolova": {
     "name": "Phrolova",
@@ -382,7 +828,26 @@
     "faction": "Fractsidus",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a2/Resonator_Phrolova.png/revision/latest/scale-to-width-down/74?cb=20250727105200"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a2/Resonator_Phrolova.png/revision/latest/scale-to-width-down/74?cb=20250727105200",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Come, let us finish this performance we've all been waiting for. Together.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/84/Phrolova_Greeting.ogg/revision/latest?cb=20260725161853"
+      },
+      {
+        "title": "About the Grand Architect",
+        "text": "A singular existence. A living purpose. A point of reference... Heh, given all this, isn't it comforting to openly acknowledge that he and I are both using each other for our own ends?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/98/Phrolova_About_the_Grand_Architect.ogg/revision/latest?cb=20260724162907"
+      },
+      {
+        "title": "Favorite Food",
+        "text": "The taste of redcurrants... the only thing that has left an impression on me. Its sour and bitter taste, perhaps? I find it quite tolerable actually. Maybe I've simply grown used to it...",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/b/b5/Phrolova_Favorite_Food.ogg/revision/latest?cb=20260725161844"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a3/Skill_Whispers_in_a_Fleeting_Dream.png",
+    "skillName": "Whispers in a Fleeting Dream"
   },
   "Qiuyuan": {
     "name": "Qiuyuan",
@@ -393,7 +858,26 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Qiuyuan.png/revision/latest/scale-to-width-down/74?cb=20251008035512"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Qiuyuan.png/revision/latest/scale-to-width-down/74?cb=20251008035512",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Name the target. I'll take care of the rest.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/7/70/Qiuyuan_Greeting.ogg/revision/latest?cb=20260725164202"
+      },
+      {
+        "title": "Thoughts: IV",
+        "text": "For all these years, I've never tasted defeat. Being blind hasn't dulled me. In fact, it sharpens my focus on swordplay. If the opportunity arises, I'd welcome a duel with you.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/f9/Qiuyuan_Thoughts_IV.ogg/revision/latest?cb=20260725165118"
+      },
+      {
+        "title": "Thoughts: I",
+        "text": "Mingting's eyes are everywhere. When war broke out in Jinzhou, your profile was submitted to the Grand Library. Within the hour, the briefs reached me. Hm? How do I read these? It's simple: text-to-speech.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/b/b7/Qiuyuan_Thoughts_I.ogg/revision/latest?cb=20260725165108"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/3f/Skill_Through_the_Groves.png",
+    "skillName": "Through the Groves"
   },
   "Rebecca": {
     "name": "Rebecca",
@@ -404,7 +888,26 @@
     "faction": "Nightcity",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bd/Resonator_Rebecca.png/revision/latest/scale-to-width-down/74?cb=20260608172211"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bd/Resonator_Rebecca.png/revision/latest/scale-to-width-down/74?cb=20260608172211",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Pizza is peak. Cheap, easy and, most importantly, it's great party fuel. Perfect for sharin' while kickin' it with the crew.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0c/Rebecca_Favorite_Food.ogg/revision/latest?cb=20260725165904"
+      },
+      {
+        "title": "Thoughts: I",
+        "text": "Gotta admit, Solaris ain't a bad place to live. But the peeps here are nova-level sticklers. So freakin' polite it's even got me swearin' less... Didn't know I could talk 'thout droppin' so many f*ckin' F-bombs.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/90/Rebecca_Thoughts_I.ogg/revision/latest?cb=20260725171310"
+      },
+      {
+        "title": "Thoughts: II",
+        "text": "Say, you ever had a dog? I did, name was Cup-Cup. Cutest little scruffball you ever saw. Knew how to listen, too. Had his own threads, a dog tag, the whole deal. Man... slept a helluva lot warmer with him around...",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/40/Rebecca_Thoughts_II.ogg/revision/latest?cb=20260725171315"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Skill_Tactical_Tweaks.png",
+    "skillName": "Tactical Tweaks"
   },
   "Roccia": {
     "name": "Roccia",
@@ -415,7 +918,26 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1a/Resonator_Roccia.png/revision/latest/scale-to-width-down/74?cb=20250102034114"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1a/Resonator_Roccia.png/revision/latest/scale-to-width-down/74?cb=20250102034114",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "Spaghetti Bolognese is great on its own, but it's even better when shared. Maybe... it's the company that makes it taste better?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/f/fd/Roccia_Favorite_Food.ogg/revision/latest?cb=20260725172041"
+      },
+      {
+        "title": "Thoughts: V",
+        "text": "People say family is about helping and comforting each other. I feel safe and warm around you... So, maybe you count as family after all?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a2/Roccia_Thoughts_V.ogg/revision/latest?cb=20260725173239"
+      },
+      {
+        "title": "About Zani",
+        "text": "Zani is the definition of a proper adult. Working with her is so easy, so comfortable, and I never have to worry about anything going wrong...",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a5/Roccia_About_Zani.ogg/revision/latest?cb=20260724162947"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/2/21/Skill_Acrobatic_Trick.png",
+    "skillName": "Acrobatic Trick"
   },
   "Rover-Aero": {
     "name": "Rover-Aero",
@@ -423,10 +945,26 @@
     "weapon": "Sword",
     "rarity": "5★",
     "role": "Support",
-    "faction": "Unknown",
+    "faction": "Homeland Civilization",
     "gender": "Other",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434",
+    "voicelines": [
+      {
+        "title": "Join Team: III",
+        "text": "I will be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Join Team: III",
+        "text": "Let me be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Ascension: V",
+        "text": "The place where the land ends is where the ocean begins. Our journey is far from ending."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/45/Skill_Resonating_Slashes.png",
+    "skillName": "Resonating Slashes"
   },
   "Rover-Electro": {
     "name": "Rover-Electro",
@@ -434,10 +972,26 @@
     "weapon": "Sword",
     "rarity": "5★",
     "role": "Sub-DPS",
-    "faction": "Unknown",
+    "faction": "Homeland Civilization",
     "gender": "Other",
     "releaseVersion": "3.5",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434",
+    "voicelines": [
+      {
+        "title": "Join Team: III",
+        "text": "I will be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Join Team: III",
+        "text": "Let me be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Ascension: V",
+        "text": "The place where the land ends is where the ocean begins. Our journey is far from ending."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/45/Skill_Resonating_Slashes.png",
+    "skillName": "Resonating Slashes"
   },
   "Rover-Havoc": {
     "name": "Rover-Havoc",
@@ -445,10 +999,26 @@
     "weapon": "Sword",
     "rarity": "5★",
     "role": "Main-DPS",
-    "faction": "Unknown",
+    "faction": "Homeland Civilization",
     "gender": "Other",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434",
+    "voicelines": [
+      {
+        "title": "Join Team: III",
+        "text": "I will be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Join Team: III",
+        "text": "Let me be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Ascension: V",
+        "text": "The place where the land ends is where the ocean begins. Our journey is far from ending."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/45/Skill_Resonating_Slashes.png",
+    "skillName": "Resonating Slashes"
   },
   "Rover-Spectro": {
     "name": "Rover-Spectro",
@@ -456,10 +1026,26 @@
     "weapon": "Sword",
     "rarity": "5★",
     "role": "Sub-DPS",
-    "faction": "Unknown",
+    "faction": "Homeland Civilization",
     "gender": "Other",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/47/Resonator_Rover.png/revision/latest/scale-to-width-down/74?cb=20240523011434",
+    "voicelines": [
+      {
+        "title": "Join Team: III",
+        "text": "I will be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Join Team: III",
+        "text": "Let me be there for everyone... As we head toward our shared future, leaving the past behind."
+      },
+      {
+        "title": "Ascension: V",
+        "text": "The place where the land ends is where the ocean begins. Our journey is far from ending."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/45/Skill_Resonating_Slashes.png",
+    "skillName": "Resonating Slashes"
   },
   "Sanhua": {
     "name": "Sanhua",
@@ -470,7 +1056,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d4/Resonator_Sanhua.png/revision/latest/scale-to-width-down/74?cb=20240523015219"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d4/Resonator_Sanhua.png/revision/latest/scale-to-width-down/74?cb=20240523015219",
+    "voicelines": [
+      {
+        "title": "About Jianxin",
+        "text": "Jianxin... her soul has a beautiful golden hue, and she is a person of respectable character.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/7/75/Sanhua_About_Jianxin.ogg/revision/latest?cb=20260724163031"
+      },
+      {
+        "title": "Greeting",
+        "text": "Greetings, Rover. I will escort you for the time being.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0d/Sanhua_Greeting.ogg/revision/latest?cb=20240613140803"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6a/Skill_Eternal_Frost.png",
+    "skillName": "Eternal Frost"
   },
   "Shorekeeper": {
     "name": "Shorekeeper",
@@ -481,7 +1081,21 @@
     "faction": "Black Shores",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Shorekeeper.png/revision/latest/scale-to-width-down/74?cb=20240929033648"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Resonator_Shorekeeper.png/revision/latest/scale-to-width-down/74?cb=20240929033648",
+    "voicelines": [
+      {
+        "title": "Thoughts: V",
+        "text": "Next time you journey to distant lands, could you bring me along? I don't want to watch from afar or hear secondhand about your adventures. I long to experience the unknown by your side, as your friend... Please, will you give me the chance?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/87/Shorekeeper_Thoughts_V.ogg/revision/latest?cb=20250719094618"
+      },
+      {
+        "title": "About the Tethys System",
+        "text": "The Tethys System and I are creations of the same civilization, and we are bound by similar obligations. By human standards, we are of the same kind. Yet, our perceptions of emotions, humanity, and existence diverge, leading us down distinctly separate paths.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/4/40/Shorekeeper_About_the_Tethys_System.ogg/revision/latest?cb=20250719094437"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1f/Skill_End_Loop.png",
+    "skillName": "End Loop"
   },
   "Sigrika": {
     "name": "Sigrika",
@@ -492,7 +1106,21 @@
     "faction": "Startorch Academy",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/6/67/Resonator_Sigrika.png/revision/latest/scale-to-width-down/74?cb=20260319201628"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/6/67/Resonator_Sigrika.png/revision/latest/scale-to-width-down/74?cb=20260319201628",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "I'll keep all of this in my heart forever.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/dc/Sigrika_Greeting.ogg/revision/latest?cb=20260725181006"
+      },
+      {
+        "title": "About Lynae",
+        "text": "Lynae always comes and goes like the wind. Wherever she passes, she leaves behind these dazzling colors. Those colors are her riddles, and the smile on her face? That's always the answer.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6a/Sigrika_About_Lynae.ogg/revision/latest?cb=20260724163111"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/38/Skill_Royan_Close_Quarters_Combat.png",
+    "skillName": "Royan Close Quarters Combat"
   },
   "Suisui": {
     "name": "Suisui",
@@ -503,7 +1131,16 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "3.5",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/7/78/Resonator_Suisui.png/revision/latest/scale-to-width-down/74?cb=20260710163042"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/7/78/Resonator_Suisui.png/revision/latest/scale-to-width-down/74?cb=20260710163042",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Where clear streams flow, there spring awaits.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/db/Suisui_Greeting.ogg/revision/latest?cb=20260801005405"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a5/Skill_Vernal_Screen.png",
+    "skillName": "Vernal Screen"
   },
   "Taoqi": {
     "name": "Taoqi",
@@ -514,7 +1151,20 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/6/66/Resonator_Taoqi.png/revision/latest/scale-to-width-down/74?cb=20240523015200"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/6/66/Resonator_Taoqi.png/revision/latest/scale-to-width-down/74?cb=20240523015200",
+    "voicelines": [
+      {
+        "title": "Taoqi's Hobby",
+        "text": "Had a great sleep. Ugh... time for work... Gotta get up... but... still 'eepy... Just one more nap..."
+      },
+      {
+        "title": "Greeting",
+        "text": "Time for another afternoon consultation, I see. What's on your mind today?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/8/89/Taoqi_Greeting.ogg/revision/latest?cb=20260725183353"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Skill_Unmovable.png",
+    "skillName": "Unmovable"
   },
   "Verina": {
     "name": "Verina",
@@ -525,7 +1175,21 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4d/Resonator_Verina.png/revision/latest/scale-to-width-down/74?cb=20240523015325"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4d/Resonator_Verina.png/revision/latest/scale-to-width-down/74?cb=20240523015325",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "This flower is for you. I hope it makes you happy!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/1/17/Verina_Greeting.ogg/revision/latest?cb=20240612123357"
+      },
+      {
+        "title": "Favorite Food",
+        "text": "My mom always said milk would help me grow taller, like how plants need fertilizer. And every time I drink it, I feel warm and cozy. Maybe that's what happiness feels like.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/0/09/Verina_Favorite_Food.ogg/revision/latest?cb=20240612125433"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/7/7e/Skill_Arboreal_Flourish.png",
+    "skillName": "Arboreal Flourish"
   },
   "Xiangli Yao": {
     "name": "Xiangli Yao",
@@ -536,7 +1200,20 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/16/Resonator_Xiangli_Yao.png/revision/latest/scale-to-width-down/74?cb=20260330182959"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/16/Resonator_Xiangli_Yao.png/revision/latest/scale-to-width-down/74?cb=20260330182959",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "As truthseekers, we gauge the universe from within a nutshell. I'd love to hear your insights.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/3/32/Xiangli_Yao_Greeting.ogg/revision/latest?cb=20240907115942"
+      },
+      {
+        "title": "Xiangli Yao's Hobby",
+        "text": "Writing a report alone, after completing research, is satisfying. My scattered thoughts and inspirations come together during this time, becoming clear and organized."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/5/57/Skill_Deduction.png",
+    "skillName": "Deduction"
   },
   "Yangyang": {
     "name": "Yangyang",
@@ -547,7 +1224,20 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cf/Resonator_Yangyang.png/revision/latest/scale-to-width-down/74?cb=20240523011247"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/c/cf/Resonator_Yangyang.png/revision/latest/scale-to-width-down/74?cb=20240523011247",
+    "voicelines": [
+      {
+        "title": "Yangyang's Hobby",
+        "text": "Songs are resonating thoughts from the bottom of our hearts. They represent a person's truest feelings."
+      },
+      {
+        "title": "Greeting",
+        "text": "The Streams have guided me to you. I have a feeling we'll be companions for many moons to come.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/c/c1/Yangyang_Greeting.ogg/revision/latest?cb=20240605092654"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/32/Skill_Zephyr_Domain.png",
+    "skillName": "Zephyr Domain"
   },
   "Yangyang: Xuanling": {
     "name": "Yangyang: Xuanling",
@@ -558,7 +1248,16 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "3.5",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0b/Resonator_Yangyang_Xuanling.png/revision/latest/scale-to-width-down/74?cb=20260710080633"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0b/Resonator_Yangyang_Xuanling.png/revision/latest/scale-to-width-down/74?cb=20260710080633",
+    "voicelines": [
+      {
+        "title": "Thoughts: I",
+        "text": "...I thought that when I saw you again, words would come pouring out—so many that I wouldn't know where to start. But... now that you're really here, my heart is so full of joy that it pushed everything else away.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/5/54/Yangyang_Thoughts_I.ogg/revision/latest?cb=20240525002109"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/87/Skill_Feather%27s_Edge.png",
+    "skillName": "Feather's Edge"
   },
   "Yinlin": {
     "name": "Yinlin",
@@ -569,7 +1268,16 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/41/Resonator_Yinlin.png/revision/latest/scale-to-width-down/74?cb=20240523015514"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/4/41/Resonator_Yinlin.png/revision/latest/scale-to-width-down/74?cb=20240523015514",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "What's that look on your face? Surprised to see me?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Yinlin_Greeting.ogg/revision/latest?cb=20240606230057"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/3/3a/Skill_Thundering_Wrath.png",
+    "skillName": "Thundering Wrath"
   },
   "Youhu": {
     "name": "Youhu",
@@ -580,7 +1288,26 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/93/Resonator_Youhu.png/revision/latest/scale-to-width-down/74?cb=20240929033850"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/93/Resonator_Youhu.png/revision/latest/scale-to-width-down/74?cb=20240929033850",
+    "voicelines": [
+      {
+        "title": "About Jianxin",
+        "text": "What's up with that mirror she carries, you ask? Oh my, oh my! That's a big, BIG secret. Not for your ears!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/2/26/Youhu_About_Jianxin.ogg/revision/latest?cb=20260724163212"
+      },
+      {
+        "title": "About Mortefi",
+        "text": "Even though I haven't chatted with him much, I can tell that Mortefi dude is a man of culture. Fingers crossed he becomes my client one day!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d2/Youhu_About_Mortefi.ogg/revision/latest?cb=20260724163222"
+      },
+      {
+        "title": "Greeting",
+        "text": "Woah! Hehe... Wanna catch me huh, you thieves?",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/b/b0/Youhu_Greeting.ogg/revision/latest?cb=20260725232502"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bc/Skill_Fortune%27s_Favor.png",
+    "skillName": "Fortune's Favor"
   },
   "Yuanwu": {
     "name": "Yuanwu",
@@ -591,7 +1318,25 @@
     "faction": "Jinzhou",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Yuanwu.png/revision/latest/scale-to-width-down/74?cb=20240523015241"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d6/Resonator_Yuanwu.png/revision/latest/scale-to-width-down/74?cb=20240523015241",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Whether you need help with working out or maintaining your health, feel free to come by my gym. We welcome all visitors.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6d/Yuanwu_Greeting.ogg/revision/latest?cb=20260725233917"
+      },
+      {
+        "title": "Yuanwu's Hobby",
+        "text": "A steaming cup of tea makes an excellent remedy for sore muscles after an intense workout. It's quite effective, you should give it a try."
+      },
+      {
+        "title": "About Danjin",
+        "text": "I can sense a dangerous aura from Danjin's way of fighting... I'm worried that she may have far too much burden on her shoulders at such a young age.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/2/2d/Yuanwu_About_Danjin.ogg/revision/latest?cb=20260724163231"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/6/6a/Skill_Leihuang_Master.png",
+    "skillName": "Leihuang Master"
   },
   "Zani": {
     "name": "Zani",
@@ -602,7 +1347,15 @@
     "faction": "Ragunna",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/12/Resonator_Zani.png/revision/latest/scale-to-width-down/74?cb=20250429222139"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/1/12/Resonator_Zani.png/revision/latest/scale-to-width-down/74?cb=20250429222139",
+    "voicelines": [
+      {
+        "title": "Zani's Hobby",
+        "text": "I love my job! Really. No joke. Was I smiling? No? Then you get the idea."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a0/Skill_Restless_Watch.png",
+    "skillName": "Restless Watch"
   },
   "Zhezhi": {
     "name": "Zhezhi",
@@ -613,7 +1366,16 @@
     "faction": "Jinzhou",
     "gender": "Female",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a0/Resonator_Zhezhi.png/revision/latest/scale-to-width-down/74?cb=20240812052258"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a0/Resonator_Zhezhi.png/revision/latest/scale-to-width-down/74?cb=20240812052258",
+    "voicelines": [
+      {
+        "title": "Favorite Food",
+        "text": "I have a sweet tooth. Sweet things always give me more energy!",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/e/ef/Zhezhi_Favorite_Food.ogg/revision/latest?cb=20240828162927"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/5/5a/Skill_Living_Canvas.png",
+    "skillName": "Living Canvas"
   },
   "Qingxiao": {
     "name": "Qingxiao",
@@ -624,7 +1386,16 @@
     "faction": "Mengzhou",
     "gender": "Female",
     "releaseVersion": "3.6",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ac/Resonator_Qingxiao.png/revision/latest/scale-to-width-down/74?cb=20260820164907"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/ac/Resonator_Qingxiao.png/revision/latest/scale-to-width-down/74?cb=20260820164907",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "On the qin strings do eons sing, eternal peace my blade shall bring.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/5/5d/Qingxiao_Greeting.ogg/revision/latest?cb=20260920152413"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/2/23/Skill_Severing_Note.png",
+    "skillName": "Severing Note"
   },
   "Jingran": {
     "name": "Jingran",
@@ -635,7 +1406,16 @@
     "faction": "Mengzhou",
     "gender": "Male",
     "releaseVersion": "3.6",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d0/Resonator_Jingran.png/revision/latest/scale-to-width-down/74?cb=20260820165054"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/d/d0/Resonator_Jingran.png/revision/latest/scale-to-width-down/74?cb=20260820165054",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Spirits kneel at my feet. Illusory dread can't take hold of me.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/1/1e/Jingran_Greeting.ogg/revision/latest?cb=20260920151027"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/4/4f/Skill_Malevolent_Encounter.png",
+    "skillName": "Malevolent Encounter"
   },
   "Hsin": {
     "name": "Hsin",
@@ -646,7 +1426,16 @@
     "faction": "Mengzhou",
     "gender": "Female",
     "releaseVersion": "3.7",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a7/Resonator_Hsin.png/revision/latest?cb=20260930170944"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a7/Resonator_Hsin.png/revision/latest?cb=20260930170944",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "I have tasted every longing beneath the heavens, and at last... I know where my heart belongs.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/9/9b/Hsin_Greeting.ogg/revision/latest?cb=20261002013855"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Skill_Heartward_by_Moon.png",
+    "skillName": "Heartward by Moon"
   },
   "Suoming": {
     "name": "Suoming",
@@ -657,7 +1446,16 @@
     "faction": "Mengzhou",
     "gender": "Female",
     "releaseVersion": "3.7",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bb/Resonator_Suoming.png/revision/latest?cb=20260930171029"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/b/bb/Resonator_Suoming.png/revision/latest?cb=20260930171029",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "When the Blight Rain and Miasmic Thunder fade, what remains is only... locked obsessions.",
+        "audio": "https://static.wikia.nocookie.net/wutheringwaves/images/a/a1/Suoming_Greeting.ogg/revision/latest?cb=20261024222115"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/5/55/Skill_Furled_Canopy_Rift_Cleaver.png",
+    "skillName": "Furled Canopy: Rift Cleaver"
   },
   "Lily": {
     "name": "Lily",
@@ -668,7 +1466,15 @@
     "faction": "New Federation",
     "gender": "Female",
     "releaseVersion": "3.8",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Resonator_Lily.png/revision/latest?cb=20261107075823"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/9/97/Resonator_Lily.png/revision/latest?cb=20261107075823",
+    "voicelines": [
+      {
+        "title": "Greeting",
+        "text": "Past sorrows scatter with the wind. I pray this fragrance guides you forward."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/wutheringwaves/images/8/8f/Skill_Dream_Blend.png",
+    "skillName": "Dream Blend"
   },
   "Anna": {
     "name": "Anna",
@@ -679,7 +1485,8 @@
     "faction": "New Federation",
     "gender": "Female",
     "releaseVersion": "4.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0a/Resonator_Anna.png/revision/latest?cb=20261119035107"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/0a/Resonator_Anna.png/revision/latest?cb=20261119035107",
+    "voicelines": []
   },
   "Lucielle": {
     "name": "Lucielle",
@@ -690,6 +1497,7 @@
     "faction": "New Federation",
     "gender": "Female",
     "releaseVersion": "4.0",
-    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/08/Resonator_Lucielle.png/revision/latest?cb=20261119052951"
+    "image": "https://static.wikia.nocookie.net/wutheringwaves/images/0/08/Resonator_Lucielle.png/revision/latest?cb=20261119052951",
+    "voicelines": []
   }
 }

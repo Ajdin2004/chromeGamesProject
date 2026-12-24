@@ -363,8 +363,8 @@ function buildShareText(won) {
     return lines.join('\n');
 }
 
-async function shareResults(btn, won) {
-    const text = buildShareText(won);
+async function shareResults(btn) {
+    const text = window.location.href.split(/[?#]/)[0];
     Sound.click();
     try {
         await navigator.clipboard.writeText(text);

@@ -1,0 +1,2687 @@
+[
+  {
+    "heroes": [
+      "Grey Talon",
+      "Abrams"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You know they're gonna have guns, right?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Yep. They're also going to have arrows through their necks.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_atlas_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Fair enough.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Apollo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Apollo_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "What happened to your grandchildren is unforgivable.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I don't need words. I need your sword.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_fencer_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "And you shall have it.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Bebop"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "I've... never worked with a golem before.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_bebop_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm not sure why you'd think it would be any different from working with a person.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Now I feel like an asshole.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_bebop_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Well, live and learn.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Billy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Billy_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "They got a group of trained killers, and we got a guy with a busted hip and one foot in the grave! This is fair!",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'll be fine.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_punkgoat_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Basically, this is five on six. The Patron must hate us.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "The Patron doesn't hate you. I do.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_punkgoat_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Calico"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Calico_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're looking good, Wesley.",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_nano_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "We both know that's a lie.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_nano_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm sorry I didn't come to the funeral... it didn't seem appropriate for me to-",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_nano_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I understand. You being here now means more.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_nano_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Celeste"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Celeste_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You look very... colorful.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_unicorn_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I am. You look like a sad bastard.",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I am.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_unicorn_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "The Doorman"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Doorman_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "I'm excited to get a front-row seat to you throwing your life away for revenge.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It's not throwing it away if they die.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_doorman_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm sure your wife will see it the same way.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Shut up.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_doorman_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I forget myself, please accept my apology.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_orion_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Drifter"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Drifter_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Did you do it?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_drifter_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Wesley... If I was gonna murder your grandkids, we both know I would've tied you down and made you watch.",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm going to kill you.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_drifter_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Oh, you certainly gonna try... but it ain't gonna be today. You need me.",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Dynamo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Dynamo_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "I don't wanna intrude-",
+        "audio": "https://cdn.deadlock.wiki/Dynamo_match_start_dynamo_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Then don't.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_dynamo_orion_convo01_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Graves"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Graves_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Can you... speak to the dead?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_necro_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm not sure how useful that is during a firefight.",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It's not. But... but afterwards, if we survive... would you mind talking to someone for me?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_necro_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Of course.",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Thank you.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_necro_orion_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Haze"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_haze_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Been a while, Wesley.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_haze_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It has.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_haze_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm sorry about Nathan.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_haze_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Thank you. We... we got your card.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_haze_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Holliday"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Holliday_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "What do you want from the Patron?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_astro_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Revenge.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_astro_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Looks like we have something in common.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_astro_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Infernus"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_infernus_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "The Baxter Society know what you up to?",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_inferno_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm retired. I don't need their permission.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_inferno_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Like you don't care what they think.",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_inferno_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I care what they think. But it doesn't change what I have to do.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_inferno_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Ivy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_ivy_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You have a big heart.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_tengu_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Thank you!",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_tengu_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Don't listen to it.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_tengu_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Excuse me?",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_tengu_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Today, kindness and mercy are just liabilities.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_tengu_orion_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Kelvin"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_kelvin_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "All that rage won't bring your family back.",
+        "audio": "https://cdn.deadlock.wiki/Kelvin_match_start_kelvin_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You don't know me. You don't know my family, and I'm willing to bet you don't know what real loss feels like. So kindly keep your dime store platitudes to yourself.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_kelvin_orion_convo01_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Lady Geist"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_lady_geist_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "That ward on your arm. It's impressive.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_ghost_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Thank you.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_ghost_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm sure the Baxter Society would love to speak to whoever designed it.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_ghost_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Oh, he... [Clears throat] He died.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_ghost_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "A pity.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_ghost_orion_convo01_05.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Indeed...",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_ghost_orion_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Lash"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_lash_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "How you feeling, old man?",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_lash_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I was feeling better before you started talking.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_lash_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I get it. It must be harder seeing a younger you tear shit up.",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_lash_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Your delusions of grandeur are impressive.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_lash_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "God damn right they are.",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_lash_orion_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "McGinnis"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_mcginnis_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You know they make things like guns if you ever wanna step into the 20th century.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_forge_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I see charm is not one of your talents.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_forge_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Charm doesn't win fights. You know what does? Guns. Which you don't have.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_forge_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'll be fine.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_forge_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Mo and Krill"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Mo_%26_krill_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're the man making life hell for the Friends of Humanity, yes?",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_krill_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I am.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_krill_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Thank you.",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_krill_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Paige"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_paige_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You remind me of my daughter-in-law.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_bookworm_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "H-Hopefully you like her!",
+        "audio": "https://cdn.deadlock.wiki/Bookworm_match_start_bookworm_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I did. Very much so.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_bookworm_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Pocket"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_pocket_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Why are you here?",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_orion_synth_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Someone hurt my family.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_synth_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "So what, you're looking for justice?",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_orion_synth_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No... justice is for children who don't know how the world works.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_synth_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Rem"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_rem_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Whose dream did you come from?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_familiar_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I don't think I'm supposed to tell you.",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Why?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_familiar_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Cause you're a stranger.",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Seven"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Seven_grey_talon_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "If I was still in the Baxter Society, they would probably ask me to hunt you down.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_gigawatt_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Fortunately for you, that's not the case.",
+        "audio": "https://cdn.deadlock.wiki/Gigawatt_match_start_gigawatt_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Someone's confident.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_gigawatt_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Someone's a visionary.",
+        "audio": "https://cdn.deadlock.wiki/Gigawatt_match_start_gigawatt_orion_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Shiv"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_shiv_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Makin' sure your protégé doesn't screw things up?",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_orion_shiv_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No, I'm here for my own reasons. Glad you're here, though. No one else I'd rather fight with.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_shiv_convo02_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "That's a lie and we both know it.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_orion_shiv_convo02_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're in the top 5.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_shiv_convo02_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Bullshit.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_orion_shiv_convo02_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Okay, Top 8... but I really do mean it.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_shiv_convo02_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Silver"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_silver_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Don't remember you looking so old.",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_orion_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm amazed you remember anything.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_werewolf_orion_convo02_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Someone woke up from his nap feelin' all feisty.",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_orion_convo02_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Venator"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_venator_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Your choice in protégé was... interesting.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_orion_convo03_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "He'll do fine.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_priest_orion_convo03_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "He should be dead.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_orion_convo03_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "He'll do fine.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_priest_orion_convo03_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "If he strays from the path, you won't be able to protect him from us.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_orion_convo03_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "He won't.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_priest_orion_convo03_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Victor"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_victor_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're hurting.",
+        "audio": "https://cdn.deadlock.wiki/Frank_match_start_frank_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm old. Of course I'm hurting.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_frank_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm not talking about your body.",
+        "audio": "https://cdn.deadlock.wiki/Frank_match_start_frank_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Vindicta"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_vindicta_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "This is our moment, Wesley.",
+        "audio": "https://cdn.deadlock.wiki/Hornet_match_start_orion_hornet_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It is. And we won't squander it.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_hornet_convo01_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Viscous"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_viscous_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "The Baxter Society hunts monsters, right?",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_orion_viscous_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "They do.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_viscous_convo02_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "If we fail to summon the Patron, do you think they can help stop the Adversary?",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_orion_viscous_convo02_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "If we fail to summon the Patron, we'll probably be dead.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_viscous_convo02_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You'll probably be dead. I'm goo. I'll be fine.",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_orion_viscous_convo02_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "[Sigh]... Bring them my bow. They'll listen to what you have to say.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_viscous_convo02_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Thanks.",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_orion_viscous_convo02_07.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Vyper"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_vyper_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "I'm not trained in CPR, by the way.",
+        "audio": "https://cdn.deadlock.wiki/Viper_match_start_viper_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "What?",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_viper_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Like, if you have a heart attack, you're gonna die, probably? 'Cause, I ain't helping ya!",
+        "audio": "https://cdn.deadlock.wiki/Viper_match_start_viper_orion_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Thanks for letting me know.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_viper_orion_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "[Clicks] You got it.",
+        "audio": "https://cdn.deadlock.wiki/Viper_match_start_viper_orion_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Wraith"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_wraith_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Someone's looking serious.",
+        "audio": "https://cdn.deadlock.wiki/Wraith_match_start_orion_wraith_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm not in the mood to chit-chat.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_orion_wraith_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Suit yourself!",
+        "audio": "https://cdn.deadlock.wiki/Wraith_match_start_orion_wraith_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Grey Talon",
+      "Yamato"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Grey_talon_yamato_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You're a predator.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_yamato_orion_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "So are you.",
+        "audio": "https://cdn.deadlock.wiki/Yamato_match_start_yamato_orion_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It's nice that we understand each other.",
+        "audio": "https://cdn.deadlock.wiki/Orion_match_start_yamato_orion_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Apollo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_apollo_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You're Mikhail's son, right?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_fencer_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You know my father?",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Not personally, obviously... we, uh, we don't exactly run in the same circles.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_fencer_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "We win today, and you will.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "What if we lose?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_fencer_atlas_convo01_05.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "With the two of us working together, we only lose if the sun implodes.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_atlas_convo01_06.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're confident.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_fencer_atlas_convo01_07.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Winners usually are.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_atlas_convo01_08.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Bebop"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_bebop_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Now, I'm not trying to cast aspersions, Detective, but in my experience organics don't tend to last long in a fight.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_atlas_bebop_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Pal, the only thing you gotta worry about is keeping up.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_bebop_convo02_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Billy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_billy_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You a cop?",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_punkgoat_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You look like a cop.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Why, cause I got a jacket?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_punkgoat_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You tryna interrogate me, pig?",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_atlas_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're ridiculous.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_punkgoat_atlas_convo01_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I got my eye on you.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_atlas_convo01_07.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Knock yourself out.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_punkgoat_atlas_convo01_08.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Calico"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_calico_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You gonna leave me hanging?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_nano_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Detective, I'm very good at my job and I assume that between the two of us we should have little trouble dispatching our enemies. But, if things go wrong, then yes, I am absolutely going to leave you to die.",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_atlas_nano_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Wasn't expecting that much honesty.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_nano_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Life's full of surprises.",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_atlas_nano_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Celeste"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_celeste_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "How's Lenny doing?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_unicorn_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "He's stressed.",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "He should've never taken out a marker.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_unicorn_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I know, I know. I tried to tell him, but you know Lenny, he's always going to Lenny.",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It's kind of you to help him.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_unicorn_atlas_convo01_05.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "What are friends for?",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_atlas_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "The Doorman"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_doorman_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Good luck unburdening yourself from the Tome, Detective.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Thanks... wait. What do you know about the Tome?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_doorman_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "The ritual is about to begin, perhaps we can discuss this later.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_atlas_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Drifter"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_drifter_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "I like your jacket.",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Thanks.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_drifter_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Who'd you kill for it?",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I bought it.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_drifter_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Huh. Disappointin'.",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_atlas_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Dynamo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_dynamo_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Stay close to me, Professor. I'll keep you safe.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_dynamo_convo02_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Detective, I was about to say the same thing to you.",
+        "audio": "https://cdn.deadlock.wiki/Dynamo_match_start_atlas_dynamo_convo02_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Graves"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_graves_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Cool book.",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It sucks the life out of people.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_necro_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Right. Cool book.",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_atlas_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Haze"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_haze_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You like being a Sandman?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_haze_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm good at my job.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_atlas_haze_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's not what I asked.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_haze_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Stay focused on the task at hand.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_atlas_haze_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Holliday"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Holliday_abrams_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You're the sheriff from Macomb, right?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_astro_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yeah.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_atlas_astro_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm so sorry.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_astro_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Thank you.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_atlas_astro_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Infernus"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_infernus_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Hey Fern, next time you're pouring me the good stuff, remember all the times I saved your life today.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_inferno_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You got it, buddy!",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_atlas_inferno_convo01_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Ivy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_ivy_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "So... you're the Savior of Spanish Harlem, huh?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_tengu_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I really hate that nickname.",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_atlas_tengu_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Heh. Not looking to be deified?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_tengu_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I just wanted to make my neighborhood safe.",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_atlas_tengu_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Kelvin"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_kelvin_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "If we work together, victory is assured.",
+        "audio": "https://cdn.deadlock.wiki/Kelvin_match_start_atlas_kelvin_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're... the most confident dead man I've ever met.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_kelvin_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "My friend, the grave has no time for pessimism.",
+        "audio": "https://cdn.deadlock.wiki/Kelvin_match_start_atlas_kelvin_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Lady Geist"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_lady_geist_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "And now I have to work alongside a brute.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_atlas_ghost_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm right here.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_ghost_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Correct. That's why I'm exasperated.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_atlas_ghost_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Lash"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_lash_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Ahhh, so... what does it feel like?",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_atlas_lash_convo03_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Excuse me?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_lash_convo03_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Bein' next to greatness. What does it feel like?",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_atlas_lash_convo03_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Nauseating?!",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_lash_convo03_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "No need to be nervous. I am approachable.",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_atlas_lash_convo03_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Oh, God...",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_lash_convo03_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "McGinnis"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_mcginnis_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Just wanna get this out of the way: I'm gonna be doing my best to support you, but shit happens and if you end up on the wrong side of a spectral wall... I'm sorry.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_atlas_forge_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That was... very specific.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_forge_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "It happens a lot.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_atlas_forge_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Ha, I picked up on that.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_forge_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Mina"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_mina_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "So... you one of those vampires who looks young, but is actually 200 years old? Or one of those vampires who's new to the party?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_vampirebat_atlas_convo03_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Does it matter?",
+        "audio": "https://cdn.deadlock.wiki/Vampirebat_match_start_vampirebat_atlas_convo03_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Yeah. Yeah, you're new.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_vampirebat_atlas_convo03_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Mirage"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_mirage_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "\"Detective\"... is that your rank?",
+        "audio": "https://cdn.deadlock.wiki/Mirage_match_start_atlas_mirage_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No, I don't work for the department.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_mirage_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Ah. So you value profit over civic duty.",
+        "audio": "https://cdn.deadlock.wiki/Mirage_match_start_atlas_mirage_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "[Scoffs] If you saw my apartment, you'd realize how bad I am at valuing profit.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_mirage_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Maybe you should find a new line of work.",
+        "audio": "https://cdn.deadlock.wiki/Mirage_match_start_atlas_mirage_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Maybe.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_mirage_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Mo and Krill"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_mo_%26_krill_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "So, do we wanna have a plan, or we just walk in there punching the hell out of everyone?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_krill_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I was thinking the latter but, if you wanna mastermind something, we're all ears!",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_atlas_krill_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Punching's good.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_krill_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Great.",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_atlas_krill_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Paige"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_paige_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Cool tome! Can I get a look at it?",
+        "audio": "https://cdn.deadlock.wiki/Bookworm_match_start_bookworm_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_bookworm_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Why?",
+        "audio": "https://cdn.deadlock.wiki/Bookworm_match_start_bookworm_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're gonna find out real soon, kid.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_bookworm_atlas_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Pocket"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_pocket_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "What's in the case?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_synth_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Something dangerous.",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_atlas_synth_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You in trouble, kid?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_synth_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yeah, but you're not the person who can help me.",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_atlas_synth_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Rem"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_rem_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're big.",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Yeah.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_familiar_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm not.",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's... that's very true.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_familiar_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Can you protect me?",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_atlas_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'll try.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_familiar_atlas_convo01_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yay!",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_atlas_convo01_07.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Seven"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_seven_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "That tome is pulling you into deep waters, Detective. Be careful.",
+        "audio": "https://cdn.deadlock.wiki/Gigawatt_match_start_atlas_gigawatt_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Ehh... don't know if I need life advice from somebody who was caught and executed.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_gigawatt_convo02_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yet, here I stand. Perhaps you should consider that I know what I'm talking about.",
+        "audio": "https://cdn.deadlock.wiki/Gigawatt_match_start_atlas_gigawatt_convo02_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Shiv"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_shiv_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "How long have you been with the Baxter Society?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_shiv_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Not long. A few years.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_atlas_shiv_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Didn't think they let guys like you in.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_shiv_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Wasn’t easy. Who knows, in a few more years they might actually start to respect me.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_atlas_shiv_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Silver"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_silver_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Good to see ya, Abe.",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Good to see you too, Lilah.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_werewolf_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "After the ritual, wanna make some bad decisions for old time's sake?",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I don't know if that's a good idea.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_werewolf_atlas_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "When did you become so boring?",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_atlas_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I've always been boring. You just never noticed cause I'm so damn handsome.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_werewolf_atlas_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Venator"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_venator_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You should have handed over the Tome the moment it came into your possession.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Last I checked, this doesn't belong to the Vatican.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_priest_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Doesn't belong to you either.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "No. But I'm the only the one I trust to get rid of it.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_priest_atlas_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Victor"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_victor_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Heard you love a good mystery.",
+        "audio": "https://cdn.deadlock.wiki/Frank_match_start_frank_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "\"Love\" might be pushing it.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_frank_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Can you help me with mine?",
+        "audio": "https://cdn.deadlock.wiki/Frank_match_start_frank_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Help me summon the Patron, and I'll see what I can do...",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_frank_atlas_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Vindicta"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_vindicta_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You need me to buy you a pair of shoes?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_hornet_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "No.",
+        "audio": "https://cdn.deadlock.wiki/Hornet_match_start_atlas_hornet_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You wanna walk in Times Square barefoot, be my guest!",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_hornet_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Viscous"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_viscous_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're blue!",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_atlas_viscous_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "You're green, so what?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_viscous_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I didn't mean to offend you. I'm just socially awkward!",
+        "audio": "https://cdn.deadlock.wiki/Viscous_match_start_atlas_viscous_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's, uh... that's good to know.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_viscous_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Vyper"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_vyper_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Who let you outta jail?",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_viper_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Who lets anyone outta jail?",
+        "audio": "https://cdn.deadlock.wiki/Viper_match_start_viper_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Oh, gods...",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_viper_atlas_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "We're gonna have a blast, Abe, don't sweat it.",
+        "audio": "https://cdn.deadlock.wiki/Viper_match_start_viper_atlas_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Wraith"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_wraith_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Missed you at the game.",
+        "audio": "https://cdn.deadlock.wiki/Wraith_match_start_atlas_wraith_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Been a little busy.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_wraith_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Just sell the damn book already.",
+        "audio": "https://cdn.deadlock.wiki/Wraith_match_start_atlas_wraith_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I can't.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_wraith_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yeah yeah, wrong hands, blah blah- Abe, you're not the chosen one. You're just a guy who was dealt a bad hand. Dump the book and get your life back.",
+        "audio": "https://cdn.deadlock.wiki/Wraith_match_start_atlas_wraith_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's what today is all about.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_atlas_wraith_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Abrams",
+      "Yamato"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Abrams_yamato_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Nice sword.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_yamato_atlas_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "ああ、コイツ話しかけてくる。(Ugh, this guy is talking to me.)",
+        "audio": "https://cdn.deadlock.wiki/Yamato_match_start_yamato_atlas_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Guess you're not feeling chatty.",
+        "audio": "https://cdn.deadlock.wiki/Atlas_match_start_yamato_atlas_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Apollo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Apollo_bebop_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Given the sword, I'm assuming you like to be up close?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_fencer_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I do.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Good. I'll bring 'em to us, you finish 'em off.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_fencer_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Sounds like a plan.",
+        "audio": "https://cdn.deadlock.wiki/Fencer_match_start_fencer_bebop_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Billy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_billy_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "So. You work at a scrapyard.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_bebop_convo02_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Live at a scrapyard.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_punkgoat_bebop_convo02_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "That's kinda cool.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_bebop_convo02_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That a compliment?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_punkgoat_bebop_convo02_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "That's the best you're gonna get, Tin Man.",
+        "audio": "https://cdn.deadlock.wiki/Punkgoat_match_start_punkgoat_bebop_convo02_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Calico"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_calico_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're a good little boy that does what he's told, aren't you?",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_bebop_nano_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "More or less.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_nano_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "How dreadfully boring.",
+        "audio": "https://cdn.deadlock.wiki/Nano_match_start_bebop_nano_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Celeste"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_celeste_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "I work with some pretty big Lash fans.",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "How unfortunate for ya.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_unicorn_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Hey! They're good guys!",
+        "audio": "https://cdn.deadlock.wiki/Unicorn_match_start_unicorn_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Are they?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_unicorn_bebop_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "The Doorman"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_doorman_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "So, uh... whatcha plan on doing once I pull 'em in?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_doorman_bebop_convo02_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I push them away.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_bebop_convo02_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That… kinda defeats the purpose of me pullin' ‘em in, right?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_doorman_bebop_convo02_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Kind of, yes…",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_bebop_convo02_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "This isn’t gonna go well, is it?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_doorman_bebop_convo02_05.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Not the ideal pairing, no... but I’m sure we can make it work.",
+        "audio": "https://cdn.deadlock.wiki/Doorman_match_start_doorman_bebop_convo02_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Drifter"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_drifter_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "How long are you planning on being in New York?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_drifter_bebop_convo03_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Hmph, countin' the days until I'm gone?",
+        "audio": "https://cdn.deadlock.wiki/Drifter_match_start_drifter_bebop_convo03_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Basically.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_drifter_bebop_convo03_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Dynamo"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_dynamo_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "So, who made you?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_dynamo_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Oh, I wasn't made, my body was just obliterated by an Astral Gate.",
+        "audio": "https://cdn.deadlock.wiki/Dynamo_match_start_bebop_dynamo_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Shame. I thought I'd found a kindred spirit.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_dynamo_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Listen, we're both just a couple of floating souls in iron bodies. I think there's plenty of common ground.",
+        "audio": "https://cdn.deadlock.wiki/Dynamo_match_start_bebop_dynamo_convo01_04.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Suppose you're right.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_dynamo_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Graves"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_graves_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "Your parents know you're out here?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_necro_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "No. Do yours?",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm a little older than you, miss.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_necro_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Can you get off my back, you little robo-hypocrite?",
+        "audio": "https://cdn.deadlock.wiki/Necro_match_start_necro_bebop_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Haze"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_haze_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "When this is over... the OSIC isn't gonna take me away from Miss Shelly, right?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_haze_convo03_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Of course not. We fight monsters, not act like them.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_bebop_haze_convo03_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Don't you kill people in their dreams?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_haze_convo03_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "That was more of a royal we.",
+        "audio": "https://cdn.deadlock.wiki/Haze_match_start_bebop_haze_convo03_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Holliday"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Holliday_bebop_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Don't see too many golems in Macomb.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_bebop_astro_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Don't see too many cowboys in New York.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_astro_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm not a cowboy.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_bebop_astro_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "What's with the hat?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_astro_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm a sheriff.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_bebop_astro_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Isn't a sheriff just a cowboy with a badge?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_astro_convo01_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Not in the Midwest.",
+        "audio": "https://cdn.deadlock.wiki/Astro_match_start_bebop_astro_convo01_07.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Infernus"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_infernus_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You worked at the scrapyard, right? The one the old lady runs?",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_bebop_inferno_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's right.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_inferno_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "How, uh... how's she doin'?",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_bebop_inferno_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I didn't realize you two were acquainted.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_inferno_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "We're not. I just, um... I just wanted to make sure she's doin' okay.",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_bebop_inferno_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "She's been better...",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_inferno_convo01_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Sorry to hear that.",
+        "audio": "https://cdn.deadlock.wiki/Inferno_match_start_bebop_inferno_convo01_07.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Ivy"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_ivy_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You want me to carry you around the city? It's kind of fun!",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_bebop_tengu_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Might be a little too heavy for you, miss.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_tengu_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I'm stronger than I look, mister golem!",
+        "audio": "https://cdn.deadlock.wiki/Tengu_match_start_bebop_tengu_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Kelvin"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_kelvin_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You look concerned, my friend.",
+        "audio": "https://cdn.deadlock.wiki/Kelvin_match_start_bebop_kelvin_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Ah, just worried about Miss Shelly, is all.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_kelvin_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "I understand. Just know that I'll do whatever I can to help you both.",
+        "audio": "https://cdn.deadlock.wiki/Kelvin_match_start_bebop_kelvin_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Lady Geist"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_lady_geist_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Great. I'm stuck working with an automaton.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_bebop_ghost_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Ah bien super, maintenant je suis coincé avec un bourgeois. (Ha, great. I'm stuck with an upper-class.)",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_ghost_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Apologies. I didn't realize I was working with a man of culture.",
+        "audio": "https://cdn.deadlock.wiki/Ghost_match_start_bebop_ghost_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Lash"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_lash_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You gonna throw this to make me look bad?",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_bebop_lash_convo03_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "My love for Miss Shelly is more than my hate for you. We're gonna win this thing... I just hope you die in the process.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_lash_convo03_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Then I guess it's a good thing that crushing hopes... is what I do best.",
+        "audio": "https://cdn.deadlock.wiki/Lash_match_start_bebop_lash_convo03_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "McGinnis"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_mcginnis_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "So, what sort of bindings did your creator put on you?",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_bebop_forge_convo03_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "What do you mean?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_forge_convo03_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Uh, rules that you're required to follow.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_bebop_forge_convo03_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Like... ethics?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_forge_convo03_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "More like... the unethical enforcement of ethics.",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_bebop_forge_convo03_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Oh, Miss Shelly doesn't believe in that sort of thing.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_forge_convo03_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "So, what's stopping you from mowing down humanity with that death laser?",
+        "audio": "https://cdn.deadlock.wiki/Forge_match_start_bebop_forge_convo03_07.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "It would disappoint Miss Shelly!",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_forge_convo03_08.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Mina"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_mina_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You smell like garbage and motor oil.",
+        "audio": "https://cdn.deadlock.wiki/Vampirebat_match_start_vampirebat_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I work in a scrap yard.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_vampirebat_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "What a promising career.",
+        "audio": "https://cdn.deadlock.wiki/Vampirebat_match_start_vampirebat_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Miss Shelly says you shouldn't judge someone based on what they do.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_vampirebat_bebop_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Yeah, well, Miss Shelly is probably poor, so of course she would say that.",
+        "audio": "https://cdn.deadlock.wiki/Vampirebat_match_start_vampirebat_bebop_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Don't you talk about my mother like that.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_vampirebat_bebop_convo01_06.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Touchy.",
+        "audio": "https://cdn.deadlock.wiki/Vampirebat_match_start_vampirebat_bebop_convo01_07.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Mirage"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_mirage_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You care about Nashala's safety, right?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_mirage_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Without question.",
+        "audio": "https://cdn.deadlock.wiki/Mirage_match_start_bebop_mirage_convo01_02.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Then why are you taking her into a fight?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_mirage_convo01_03.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "What would you have me do? Stick her in a dresser at her hotel? No. She's safer with me.",
+        "audio": "https://cdn.deadlock.wiki/Mirage_match_start_bebop_mirage_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Mo and Krill"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_mo_%26_krill_conversation_03.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "How's Miss Shelly doing?",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_bebop_krill_convo03_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Yeah, good, all things considered.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_krill_convo03_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Sorry we couldn't do more for her.",
+        "audio": "https://cdn.deadlock.wiki/Krill_match_start_bebop_krill_convo03_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Ah, you tried. That's good enough.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_krill_convo03_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Pocket"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_pocket_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "You're fighting to save your mom, right?",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_bebop_synth_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "That's right.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_synth_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Hah. Must be nice having a mother worth saving.",
+        "audio": "https://cdn.deadlock.wiki/Synth_match_start_bebop_synth_convo01_03.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Rem"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_rem_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Do golems dream?",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Uhh, you mean like... have aspirations, or see things when they sleep?",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_familiar_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Oh, when you sleep, silly! No one cares about your \"aspirations\".",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I'm afraid golems don't sleep.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_familiar_bebop_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Boo! [Blows raspberry]",
+        "audio": "https://cdn.deadlock.wiki/Familiar_match_start_familiar_bebop_convo01_05.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Sorry mate. Is what it is.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_familiar_bebop_convo01_06.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Seven"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_seven_conversation_02.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "You're not like the other organics.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_gigawatt_convo02_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "My dear scrap golem... I'm not like any man you've ever met in your life.",
+        "audio": "https://cdn.deadlock.wiki/Gigawatt_match_start_bebop_gigawatt_convo02_02.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Shiv"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_shiv_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "Seen you fight before. You got a flair for the dramatic.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_bebop_shiv_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I've found that pit fighting is two parts violence, one part theatrics. You should give it a try sometime. Bet you'd be a natural.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_shiv_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "You know, there was a time in my life when I probably woulda taken you up on that... but I like the new path I'm on.",
+        "audio": "https://cdn.deadlock.wiki/Shiv_match_start_bebop_shiv_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Suit yourself.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_bebop_shiv_convo01_04.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Silver"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_silver_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "B",
+        "text": "What's your deal, tin man?",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "I fight people for money.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_werewolf_bebop_convo01_02.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Hey, me too.",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_bebop_convo01_03.mp3"
+      },
+      {
+        "speaker": "A",
+        "text": "Never seen you in the Bear Pit.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_werewolf_bebop_convo01_04.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "Well, if I miss another car payment you just might.",
+        "audio": "https://cdn.deadlock.wiki/Werewolf_match_start_werewolf_bebop_convo01_05.mp3"
+      }
+    ]
+  },
+  {
+    "heroes": [
+      "Bebop",
+      "Venator"
+    ],
+    "audio": "https://cdn.deadlock.wiki/Bebop_venator_conversation_01.mp3",
+    "lines": [
+      {
+        "speaker": "A",
+        "text": "I don't think I've ever seen a priest like you before.",
+        "audio": "https://cdn.deadlock.wiki/Bebop_match_start_priest_bebop_convo01_01.mp3"
+      },
+      {
+        "speaker": "B",
+        "text": "That's good. It means your life hasn't been in peril.",
+        "audio": "https://cdn.deadlock.wiki/Priest_match_start_priest_bebop_convo01_02.mp3"
+      }
+    ]
+  }
+]

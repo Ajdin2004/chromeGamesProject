@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -209,6 +209,300 @@
         }
         .endless-stats-summary strong { color: var(--accent); }
 
+        /* Convo (2-Hero Interaction) & Ability Mode Stages */
+        .extra-stage {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: clamp(0.55rem, 1.4vh, 0.9rem);
+            padding: 0.5rem 0.5rem 0.5rem;
+        }
+        .extra-stage.visible { display: flex; }
+        .convo-speakers {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            width: 100%;
+            max-width: 680px;
+            flex-wrap: wrap;
+        }
+        .speaker-slot {
+            flex: 1 1 190px;
+            max-width: 270px;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.5rem 0.78rem;
+            border-radius: 3px;
+            border: 1.5px solid rgba(200, 160, 90, 0.38);
+            background: linear-gradient(135deg, rgba(22, 18, 13, 0.9), rgba(34, 28, 20, 0.85));
+            backdrop-filter: blur(6px);
+            font: 700 0.8rem Georgia, 'Inknut Antiqua', serif;
+            color: #d8ccb4;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+            position: relative;
+        }
+        .speaker-slot.solved {
+            border-color: #6bc47d;
+            background: linear-gradient(135deg, rgba(22, 38, 26, 0.92), rgba(28, 48, 32, 0.88));
+            color: #d9f9dc;
+        }
+        .speaker-slot.is-my-target {
+            border-width: 2px;
+            box-shadow: 0 0 0 2px rgba(230, 184, 92, 0.35), 0 6px 18px rgba(0, 0, 0, 0.4);
+        }
+        .speaker-slot.speaker-b.is-my-target {
+            box-shadow: 0 0 0 2px rgba(77, 184, 176, 0.35), 0 6px 18px rgba(0, 0, 0, 0.4);
+        }
+        .speaker-slot-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            min-width: 0;
+        }
+        .speaker-role-tag {
+            font: 800 0.58rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #e6b85c;
+            opacity: 0.9;
+        }
+        .speaker-b .speaker-role-tag { color: #4db8b0; }
+        .speaker-slot.solved .speaker-role-tag { color: #86efac; }
+        .speaker-slot-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .speaker-slot.is-speaking {
+            transform: translateY(-2px);
+        }
+        .speaker-slot.speaker-a.is-speaking {
+            border-color: #e6b85c;
+            box-shadow: 0 0 18px rgba(230, 184, 92, 0.48), inset 0 0 12px rgba(230, 184, 92, 0.14);
+        }
+        .speaker-slot.speaker-b.is-speaking {
+            border-color: #4db8b0;
+            box-shadow: 0 0 18px rgba(77, 184, 176, 0.48), inset 0 0 12px rgba(77, 184, 176, 0.14);
+        }
+        .speaker-slot img {
+            width: 36px;
+            height: 36px;
+            border-radius: 2px;
+            object-fit: cover;
+            border: 1.5px solid rgba(200, 160, 90, 0.6);
+        }
+        .speaker-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 1.5px solid rgba(200, 160, 90, 0.45);
+            background: rgba(15, 12, 9, 0.9);
+        }
+        .speaker-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border: none;
+        }
+        .speaker-badge.badge-a { border-color: rgba(230, 184, 92, 0.8); }
+        .speaker-badge.badge-b { border-color: rgba(77, 184, 176, 0.8); }
+        .eq-bars {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2.5px;
+            height: 16px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .is-speaking .eq-bars { opacity: 1; }
+        .eq-bars span {
+            width: 3px;
+            height: 5px;
+            border-radius: 1px;
+            background: #e6b85c;
+        }
+        .speaker-b .eq-bars span,
+        .side-b .eq-bars span { background: #4db8b0; }
+        .is-speaking .eq-bars span:nth-child(1) { animation: eqBounce 0.55s ease-in-out infinite; }
+        .is-speaking .eq-bars span:nth-child(2) { animation: eqBounce 0.55s ease-in-out 0.16s infinite; }
+        .is-speaking .eq-bars span:nth-child(3) { animation: eqBounce 0.55s ease-in-out 0.32s infinite; }
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 15px; }
+        }
+        .convo-card {
+            width: 100%;
+            max-width: 680px;
+            padding: 1rem 1.1rem 0.9rem;
+            border-radius: 3px;
+            border: 1.5px solid rgba(200, 160, 90, 0.55);
+            background: linear-gradient(180deg, rgba(18, 15, 11, 0.84) 0%, rgba(28, 23, 17, 0.8) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(232, 196, 124, 0.14);
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            position: relative;
+        }
+        .convo-card::before,
+        .convo-card::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: #e6b85c;
+            border-style: solid;
+            pointer-events: none;
+            opacity: 0.85;
+        }
+        .convo-card::before { top: -1.5px; left: -1.5px; border-width: 2.5px 0 0 2.5px; }
+        .convo-card::after { bottom: -1.5px; right: -1.5px; border-width: 0 2.5px 2.5px 0; }
+        .convo-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .convo-line {
+            max-width: 86%;
+            padding: 0.52rem 0.78rem;
+            border-radius: 3px;
+            font: 500 0.9rem var(--font-body);
+            line-height: 1.44;
+            color: #efe5cf;
+            background: rgba(255, 240, 210, 0.045);
+            border: 1px solid rgba(200, 160, 90, 0.18);
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+        .convo-line.side-a { align-self: flex-start; border-left: 3px solid #e6b85c; }
+        .convo-line.side-b { align-self: flex-end; border-right: 3px solid #4db8b0; text-align: right; }
+        .convo-line.dimmed { opacity: 0.5; }
+        .convo-line.clickable {
+            cursor: pointer;
+        }
+        .convo-line.clickable:hover {
+            border-color: rgba(230, 184, 92, 0.7);
+            background: rgba(255, 240, 210, 0.1);
+        }
+        .convo-line.clickable.side-b:hover {
+            border-color: rgba(77, 184, 176, 0.7);
+        }
+        .convo-line-replay {
+            font-size: 0.6rem;
+            opacity: 0.55;
+            margin-left: 0.2rem;
+        }
+        .convo-line.clickable:hover .convo-line-replay { opacity: 1; }
+        .convo-line.is-speaking.side-a {
+            background: rgba(230, 184, 92, 0.16);
+            border-color: rgba(230, 184, 92, 0.75);
+            box-shadow: 0 0 14px rgba(230, 184, 92, 0.28);
+            opacity: 1;
+        }
+        .convo-line.is-speaking.side-b {
+            background: rgba(77, 184, 176, 0.16);
+            border-color: rgba(77, 184, 176, 0.75);
+            box-shadow: 0 0 14px rgba(77, 184, 176, 0.28);
+            opacity: 1;
+        }
+        .convo-line-speaker {
+            font: 800 0.63rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.15rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .convo-line.side-a .convo-line-speaker { color: #e6b85c; }
+        .convo-line.side-b .convo-line-speaker { color: #4db8b0; }
+        .convo-progress-track {
+            width: 100%;
+            height: 3px;
+            border-radius: 2px;
+            background: rgba(200, 160, 90, 0.16);
+            overflow: hidden;
+            margin-top: 0.15rem;
+        }
+        .convo-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #e6b85c, #4db8b0);
+            transition: width 0.12s linear;
+        }
+        .quote-audio-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.2rem; }
+        .quote-audio-btn {
+            display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px;
+            padding: 0.38rem 1rem; border-radius: 2px;
+            border: 1.5px solid #c8a05a; background: rgba(200, 160, 90, 0.14);
+            color: #f3ead8; font: 700 0.72rem var(--font-mono); letter-spacing: 0.05em;
+            text-transform: uppercase; cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .quote-audio-btn:hover:not(:disabled),
+        .quote-audio-btn.playing { background: #c8a05a; color: #19130b; }
+        .quote-audio-btn:disabled { border-color: var(--line); background: var(--bg-2); color: var(--ink-muted); cursor: not-allowed; opacity: 0.75; }
+        .skill-frame-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; }
+        .skill-frame {
+            width: clamp(128px, 23vh, 180px); height: clamp(128px, 23vh, 180px);
+            border-radius: var(--r-md, 10px); border: 2px solid var(--accent);
+            background: #0d1420; overflow: hidden;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .skill-icon-canvas {
+            width: 100%; height: 100%; display: block;
+            image-rendering: pixelated; image-rendering: crisp-edges;
+            user-select: none; pointer-events: none;
+        }
+        .skill-icon-canvas.revealed { image-rendering: auto; }
+        .stage-meta { font: 700 0.72rem var(--font-mono); color: var(--ink-muted); letter-spacing: 0.04em; }
+        .stage-meta strong { color: var(--accent); }
+        .stage-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 680px; width: 100%; }
+        .stage-guess-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; max-width: 720px; width: 100%; }
+        .stage-guess-chip {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            padding: 0.32rem 0.65rem 0.32rem 0.38rem;
+            border-radius: var(--r-sm); border: 1px solid var(--wrong-red);
+            background: var(--wrong-dim); color: var(--wrong-ink);
+            font: 600 0.8rem var(--font-body);
+        }
+        .stage-guess-chip.correct { border-color: var(--correct-green); background: var(--correct-dim); color: var(--correct-ink); }
+        .stage-guess-chip img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); }
+        .stage-guess-chip .chip-status { font-size: 0.72rem; opacity: 0.9; }
+        .modal-other-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; width: 100%; }
+        .modal-other-modes .btn-mode-suggest {
+            flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+            min-height: 38px; padding: 0.45rem 0.75rem; border-radius: var(--r-sm);
+            border: 1px solid var(--accent); background: var(--accent-soft); color: var(--ink);
+            font: 700 0.74rem var(--font-body); cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .modal-other-modes .btn-mode-suggest:hover { background: var(--accent); color: var(--accent-fg); }
+        .footer-next-btn {
+            display: none; align-items: center; gap: 0.4rem; min-height: 34px;
+            padding: 0.35rem 0.85rem; border-radius: var(--r-sm);
+            border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-fg);
+            font: 700 0.74rem var(--font-mono); cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+        .footer-next-btn.visible { display: inline-flex; }
+        .footer-next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        #btn-next-round, #btn-next-round-lose { align-items: center; justify-content: center; gap: 0.45rem; }
+
         @media (pointer: coarse), (max-width: 780px) {
             .btn-share, .btn-close-win { min-height: 44px; }
         }
@@ -232,6 +526,11 @@
         <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode">
             <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
             <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
+        </div>
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game type">
+            <button id="btn-type-classic" type="button" class="mode-btn active" title="Guess by attributes">Traits</button>
+            <button id="btn-type-convo" type="button" class="mode-btn" title="Guess both heroes in an interaction dialogue">Convo</button>
+            <button id="btn-type-ability" type="button" class="mode-btn" title="Guess by pixelated ability icon">Ability</button>
         </div>
         <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak & Win Rate">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
@@ -268,7 +567,38 @@
         <div id="trait-helper" class="trait-helper" aria-label="Quick-compare summary of confirmed and eliminated traits"></div>
         <div id="hint-box" class="clue-strip" aria-live="polite"></div>
 
-        <div class="table-scroll-wrapper">
+        <div id="convo-stage" class="extra-stage" aria-label="Two-hero interaction guessing stage">
+            <div id="convo-speakers" class="convo-speakers"></div>
+            <div class="convo-card">
+                <div id="convo-lines" class="convo-lines"></div>
+                <div class="convo-progress-track"><div id="convo-progress-fill" class="convo-progress-fill"></div></div>
+                <div class="quote-audio-row">
+                    <button id="btn-play-convo-audio" type="button" class="quote-audio-btn">
+                        <i class="fa-solid fa-volume-high"></i> Play Conversation
+                    </button>
+                </div>
+            </div>
+            <div id="convo-meta" class="stage-meta">Find both heroes · 8 guesses left</div>
+            <div id="convo-hints" class="stage-hints" aria-live="polite"></div>
+            <div id="convo-guess-list" class="stage-guess-list"></div>
+        </div>
+
+        <div id="ability-stage" class="extra-stage" aria-label="Ability icon guessing stage">
+            <div class="skill-frame-wrap">
+                <div class="skill-frame">
+                    <canvas id="ability-icon-canvas" class="skill-icon-canvas" width="256" height="256" aria-label="Mystery hero ability icon"></canvas>
+                </div>
+                <div class="stage-meta">
+                    <span id="ability-clarity">Clarity: <strong>0%</strong></span>
+                    <span class="cg-hud-sep">·</span>
+                    <span id="ability-guesses-left">8 guesses left</span>
+                </div>
+            </div>
+            <div id="ability-hints" class="stage-hints" aria-live="polite"></div>
+            <div id="ability-guess-list" class="stage-guess-list"></div>
+        </div>
+
+        <div class="table-scroll-wrapper" id="table-scroll-wrapper">
             <div class="grid-header">
                 <span><i class="fa-solid fa-user"></i> Hero</span>
                 <span><i class="fa-solid fa-venus-mars"></i> Gender</span>
@@ -283,6 +613,7 @@
 
         <div class="cg-footer-bar">
             <div id="toast" class="toast">Loading hero data...</div>
+            <button id="btn-footer-next-round" type="button" class="footer-next-btn"><i class="fa-solid fa-forward"></i> Next Round</button>
             <div id="countdown-bar" class="countdown"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
         </div>
     </div>
@@ -306,9 +637,10 @@
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
             <div class="guess-distribution" id="guess-distribution"></div>
 
-            <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <div id="win-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-win" type="button" class="btn-share">CONTINUE</button>
             <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-win" type="button" class="btn-close-win">CONTINUE</button>
+            <button id="btn-next-round" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
         </div>
     </div>
 
@@ -329,9 +661,10 @@
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
 
-            <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <div id="lose-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-lose" type="button" class="btn-share">CLOSE</button>
             <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-lose" type="button" class="btn-close-win">CLOSE</button>
+            <button id="btn-next-round-lose" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
         </div>
     </div>
 
@@ -378,6 +711,12 @@
 
                 <h3>Progressive Clues</h3>
                 <p>Clues unlock at <strong>3</strong> (Hero Type &amp; Gun Style), <strong>5</strong> (Difficulty &amp; Initial), and <strong>7</strong> (Tag &amp; Silhouette) guesses.</p>
+
+                <h3>Convo Mode</h3>
+                <p>Switch to <strong>Convo</strong> to read and listen to a real in-game interaction between <strong>two heroes</strong>. Guess both heroes in <strong>8 attempts</strong>! Hints unlock at <strong>3</strong> and <strong>5</strong> wrong guesses.</p>
+
+                <h3>Ability Mode</h3>
+                <p>Switch to <strong>Ability</strong> to guess a hero from a pixelated ability icon. Each wrong guess sharpens the resolution, with hints at <strong>2</strong> (Type &amp; Gun) and <strong>4</strong> (Ability Name &amp; Difficulty) wrong guesses.</p>
 
                 <h3>Endless Mode</h3>
                 <p>Switch to <strong>Endless</strong> mode to chase an endless win streak without affecting daily stats.</p>

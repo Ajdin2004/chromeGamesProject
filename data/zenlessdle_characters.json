@@ -7,7 +7,25 @@
     "faction": "Victoria Housekeeping Co.",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/Agent_Alexandrina_Sebastiane_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/Agent_Alexandrina_Sebastiane_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 1",
+        "text": "Looking for someone to unwind with? Funny, I was just thinking the same thing!"
+      },
+      {
+        "title": "enterflowershop 1",
+        "text": "Interested in arranging flowers? Just let me know if you need any assistance."
+      },
+      {
+        "title": "eyek 1",
+        "text": "Oh my, you're staring at me so intently, what exactly are you trying to say?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/31/W-Engine_Weeping_Cradle.png",
+    "skillName": "Weeping Cradle",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c1/Mindscape_Alexandrina_Sebastiane_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Alice Thymefield": {
     "name": "Alice Thymefield",
@@ -18,7 +36,25 @@
     "gender": "Female",
     "weapon": "Unknown",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/7e/Agent_Alice_Thymefield_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/7e/Agent_Alice_Thymefield_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 4",
+        "text": "I've still got so many classes... But let's be rebels together today, shall we?!"
+      },
+      {
+        "title": "photo 1",
+        "text": "Oh! Did you want to take a photo? Sure... But make sure things look symmetrical!"
+      },
+      {
+        "title": "switchavatar 1",
+        "text": "You want me to lead the way? Acceptable... But no complaining about being bored!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/86/W-Engine_Practiced_Perfection.png",
+    "skillName": "Practiced Perfection",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/1f/Mindscape_Alice_Thymefield_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Anby Demara": {
     "name": "Anby Demara",
@@ -28,7 +64,25 @@
     "faction": "Cunning Hares",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b1/Agent_Anby_Demara_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b1/Agent_Anby_Demara_Icon.png",
+    "voicelines": [
+      {
+        "title": "switchavatar 2",
+        "text": "It's easier to observe the distribution of the nearby burger shops this way."
+      },
+      {
+        "title": "idle 1",
+        "text": "I'm listening to an interlude... In movies, long, empty scenes like this one are uncommon."
+      },
+      {
+        "title": "followstop 4",
+        "text": "I'm currently replaying the movie I watched last night in my head."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d5/W-Engine_Demara_Battery_Mark_II.png",
+    "skillName": "Demara Battery Mark II",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d7/Mindscape_Anby_Demara_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Anton Ivanov": {
     "name": "Anton Ivanov",
@@ -38,7 +92,25 @@
     "faction": "Belobog Heavy Industries",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/13/Agent_Anton_Ivanov_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/13/Agent_Anton_Ivanov_Icon.png",
+    "voicelines": [
+      {
+        "title": "gacha-getchar 3",
+        "text": "Ha, the word lose doesn't exist in my dictionary. There's only \"haven't won yet\"!"
+      },
+      {
+        "title": "switchavatar 1",
+        "text": "You want me to lead the way? Then let's charge forward with all our might!"
+      },
+      {
+        "title": "gacha-getchar 2",
+        "text": "I, Anton, proudly hold the title of second best driller in the company!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d4/W-Engine_Drill_Rig_-_Red_Axis.png",
+    "skillName": "Drill Rig - Red Axis",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/33/Mindscape_Anton_Ivanov_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Aria": {
     "name": "Aria",
@@ -48,7 +120,25 @@
     "faction": "Angels of Delusion",
     "gender": "Female",
     "releaseVersion": "2.6",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2d/Agent_Aria_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2d/Agent_Aria_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1 2",
+        "text": "|smile_1_file = Quality Time Smile 01, Quality Time Smile 02, Quality Time Smile 03"
+      },
+      {
+        "title": "exqte 1",
+        "text": "Let's create... the most beautiful stage!"
+      },
+      {
+        "title": "exqte 2",
+        "text": "Throught delusions right here, right now!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/67/W-Engine_Angel_in_the_Shell.png",
+    "skillName": "Angel in the Shell",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/65/Mindscape_Aria_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Asaba Harumasa": {
     "name": "Asaba Harumasa",
@@ -58,7 +148,25 @@
     "faction": "Hollow Special Operations Section 6",
     "gender": "Male",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fe/Agent_Asaba_Harumasa_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fe/Agent_Asaba_Harumasa_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 4",
+        "text": "Oops... looks like my bow's busted. Uh, mind if I head back and fix it for a bit?"
+      },
+      {
+        "title": "followstop 1",
+        "text": "Oh? You aren't thinking of sneaking off on your own, are you? Tsk, that won't do."
+      },
+      {
+        "title": "eyek 2",
+        "text": "What's up? If you're looking for scars, I don't have a single one on my face."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6d/W-Engine_Zanshin_Herb_Case.png",
+    "skillName": "Zanshin Herb Case",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/19/Mindscape_Asaba_Harumasa_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Astra Yao": {
     "name": "Astra Yao",
@@ -68,7 +176,25 @@
     "faction": "Stars of Lyra",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b8/Agent_Astra_Yao_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b8/Agent_Astra_Yao_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 1",
+        "text": "There's no need for disguises. We're heading out into the world with confidence!"
+      },
+      {
+        "title": "entergameshop 1",
+        "text": "You go ahead and pick. I don't mind even if it's a game I've never played before."
+      },
+      {
+        "title": "gameshop-lose 1",
+        "text": "Better luck next time... Don't take it to heart, there's always another chance!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/W-Engine_Elegant_Vanity.png",
+    "skillName": "Elegant Vanity",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/87/Mindscape_Astra_Yao_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Banyue": {
     "name": "Banyue",
@@ -78,7 +204,25 @@
     "faction": "Krampus Compliance Authority",
     "gender": "Male",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/70/Agent_Banyue_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/70/Agent_Banyue_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1 4",
+        "text": "|smile_1_file = Quality Time Smile 01, Quality Time Smile 02, Quality Time Smile 03"
+      },
+      {
+        "title": "gacha-getchar 1",
+        "text": "I stand as a barrier, no calamity shall pass. You're safe under my guard."
+      },
+      {
+        "title": "menuhello 1",
+        "text": "The sun sets beyond distant mountains... Have you been well these days?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/82/W-Engine_Wrathful_Vajra.png",
+    "skillName": "Wrathful Vajra",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d2/Mindscape_Banyue_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Ben Bigger": {
     "name": "Ben Bigger",
@@ -88,7 +232,25 @@
     "faction": "Belobog Heavy Industries",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/ba/Agent_Ben_Bigger_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/ba/Agent_Ben_Bigger_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 1",
+        "text": "Perhaps we should try not to daydream too much? After all, safety does come first."
+      },
+      {
+        "title": "gacha-getchar 2",
+        "text": "Aside from combat, I'm also equipped to support with financial matters."
+      },
+      {
+        "title": "entergameshop 1",
+        "text": "My fingers are too big. I doubt I'll have much luck with arcade games."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/1c/W-Engine_Big_Cylinder.png",
+    "skillName": "Big Cylinder",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f5/Mindscape_Ben_Bigger_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Billy Kid": {
     "name": "Billy Kid",
@@ -98,7 +260,25 @@
     "faction": "Cunning Hares",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/99/Agent_Billy_Kid_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/99/Agent_Billy_Kid_Icon.png",
+    "voicelines": [
+      {
+        "title": "followstop 2",
+        "text": "You do you! The Starlight Knight will be here for you any time! Just say the word!"
+      },
+      {
+        "title": "menuhello 2",
+        "text": "It's time to shine! ...Er, was I going a little overboard? Well, you lead the way, Manager."
+      },
+      {
+        "title": "entergameshop 1",
+        "text": "The game master duo has arrived! Time to show these newbies things they've never seen before!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/af/W-Engine_Starlight_Engine_Replica.png",
+    "skillName": "Starlight Engine Replica",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/00/Mindscape_Billy_Kid_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Burnice White": {
     "name": "Burnice White",
@@ -108,7 +288,25 @@
     "faction": "Sons of Calydon",
     "gender": "Female",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f9/Agent_Burnice_White_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f9/Agent_Burnice_White_Icon.png",
+    "voicelines": [
+      {
+        "title": "eyek 2",
+        "text": "And even if there were crumbs, they would've been blown away on the ride here!"
+      },
+      {
+        "title": "enterflowershop 1",
+        "text": "I'm not a pro at flower arranging, but I'll stick around to keep you company!"
+      },
+      {
+        "title": "menuhello 2",
+        "text": "Ooh! Where we going? Oh, you should show me around your neighborhood!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/dd/W-Engine_Flamemaker_Shaker.png",
+    "skillName": "Flamemaker Shaker",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/79/Mindscape_Burnice_White_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Caesar King": {
     "name": "Caesar King",
@@ -118,7 +316,25 @@
     "faction": "Sons of Calydon",
     "gender": "Female",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/af/Agent_Caesar_King_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/af/Agent_Caesar_King_Icon.png",
+    "voicelines": [
+      {
+        "title": "entergameshop 1",
+        "text": "It's been a while since I last played arcade games! Wanna give it a shot, Proxy?"
+      },
+      {
+        "title": "enterflowershop 1 2",
+        "text": "I'm definitely not great at controlling my grip. I hope I don't mess it up..."
+      },
+      {
+        "title": "enterflowershop 1 5",
+        "text": "Proxy, I know these flowers aren't exactly stunning... but would you like to take them?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/ff/W-Engine_Tusks_of_Fury.png",
+    "skillName": "Tusks of Fury",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/72/Mindscape_Caesar_King_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Cissia": {
     "name": "Cissia",
@@ -128,7 +344,12 @@
     "faction": "Metropolitan Order Division",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/be/Agent_Cissia_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/be/Agent_Cissia_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/11/W-Engine_Serpentine_Seeker.png",
+    "skillName": "Serpentine Seeker",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fa/Mindscape_Cissia_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Corin Wickes": {
     "name": "Corin Wickes",
@@ -138,7 +359,25 @@
     "faction": "Victoria Housekeeping Co.",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e4/Agent_Corin_Wickes_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e4/Agent_Corin_Wickes_Icon.png",
+    "voicelines": [
+      {
+        "title": "gacha-getchar 1",
+        "text": "Uh... Excuse me... Is there something I can do for you? Anything at all?"
+      },
+      {
+        "title": "idle 2",
+        "text": "We stopped... I-is it because I was secretly peeling apples with my saw?"
+      },
+      {
+        "title": "menuhello 1",
+        "text": "M-Master Proxy, where would you like to go? I'm fine with anything."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d8/W-Engine_Housekeeper.png",
+    "skillName": "Housekeeper",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4b/Mindscape_Corin_Wickes_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Dialyn": {
     "name": "Dialyn",
@@ -148,7 +387,25 @@
     "faction": "Krampus Compliance Authority",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/25/Agent_Dialyn_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/25/Agent_Dialyn_Icon.png",
+    "voicelines": [
+      {
+        "title": "switchavatar 1",
+        "text": "If you let me lead the way, you'd better be careful... I just might sell you off."
+      },
+      {
+        "title": "menuhello 2",
+        "text": "Good fortune and blessings~! Today is perfect for spending money on a trip."
+      },
+      {
+        "title": "idle 2",
+        "text": "You get a free half hour of premium chat service. Are you really just gonna zone out?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/43/W-Engine_Yesterday_Calls.png",
+    "skillName": "Yesterday Calls",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/69/Mindscape_Dialyn_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Ellen Joe": {
     "name": "Ellen Joe",
@@ -158,7 +415,25 @@
     "faction": "Victoria Housekeeping Co.",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ed/Agent_Ellen_Joe_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ed/Agent_Ellen_Joe_Icon.png",
+    "voicelines": [
+      {
+        "title": "gacha-getchar 2",
+        "text": "I'm not letting you touch my tail, even if you keep staring at me like that."
+      },
+      {
+        "title": "photo 1",
+        "text": "Not sure why, but the more I look at the camera, the sleepier I feel..."
+      },
+      {
+        "title": "gameshop-win 1",
+        "text": "Been a long time since I won. You must've given me some real good luck."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4d/W-Engine_Deep_Sea_Visitor.png",
+    "skillName": "Deep Sea Visitor",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/ff/Mindscape_Ellen_Joe_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Evelyn Chevalier": {
     "name": "Evelyn Chevalier",
@@ -168,7 +443,25 @@
     "faction": "Stars of Lyra",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/17/Agent_Evelyn_Chevalier_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/17/Agent_Evelyn_Chevalier_Icon.png",
+    "voicelines": [
+      {
+        "title": "followstop 4",
+        "text": "This spot isn't so bad, I've never really had the chance to appreciate it properly."
+      },
+      {
+        "title": "gameshop-lose 1",
+        "text": "Looks like my real-life combat skills aren't of any use here. Want to play another round?"
+      },
+      {
+        "title": "enterflowershop 1 2",
+        "text": "This florist has a real eye for aesthetics. Let's go take a look."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/79/W-Engine_Heartstring_Nocturne.png",
+    "skillName": "Heartstring Nocturne",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/91/Mindscape_Evelyn_Chevalier_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Grace Howard": {
     "name": "Grace Howard",
@@ -178,7 +471,25 @@
     "faction": "Belobog Heavy Industries",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e6/Agent_Grace_Howard_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e6/Agent_Grace_Howard_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1",
+        "text": "Flower arranging? Sure, I am pretty good at that kind of detail work."
+      },
+      {
+        "title": "enterflowershop 1 3",
+        "text": "What if I designed some mechanical parts to look like flowers? That could be pretty artistic~"
+      },
+      {
+        "title": "gameshop-lose 1",
+        "text": "Aww, so close~ Want to break it down and see where we slipped up?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f0/W-Engine_Fusion_Compiler.png",
+    "skillName": "Fusion Compiler",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/05/Mindscape_Grace_Howard_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Hoshimi Miyabi": {
     "name": "Hoshimi Miyabi",
@@ -188,7 +499,25 @@
     "faction": "Hollow Special Operations Section 6",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/94/Agent_Hoshimi_Miyabi_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/94/Agent_Hoshimi_Miyabi_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 2",
+        "text": "Hm? If there's nothing to do, we should practice the blade. You strike first."
+      },
+      {
+        "title": "sealspend 1",
+        "text": "Not a bad deal. As Yanagi would say... the cost-performance ratio is high."
+      },
+      {
+        "title": "menuhello 2",
+        "text": "I don't have anywhere I'd prefer to go in particular. I'll follow you."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/W-Engine_Hailstorm_Shrine.png",
+    "skillName": "Hailstorm Shrine",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/cf/Mindscape_Hoshimi_Miyabi_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Hugo Vlad": {
     "name": "Hugo Vlad",
@@ -198,7 +527,25 @@
     "faction": "Mockingbird",
     "gender": "Male",
     "releaseVersion": "1.7",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/99/Agent_Hugo_Vlad_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/99/Agent_Hugo_Vlad_Icon.png",
+    "voicelines": [
+      {
+        "title": "entergameshop 2",
+        "text": "Just between us friends, the life of a thief is far more exciting than any game."
+      },
+      {
+        "title": "photo 1",
+        "text": "The instant the camera captures a moment, that feeling stays frozen too, right?"
+      },
+      {
+        "title": "idle 1",
+        "text": "Heads represents lies, and tails, death. Yet the result has long been decided."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5b/W-Engine_Myriad_Eclipse.png",
+    "skillName": "Myriad Eclipse",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/15/Mindscape_Hugo_Vlad_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Jane Doe": {
     "name": "Jane Doe",
@@ -208,7 +555,25 @@
     "faction": "Criminal Investigation Special Response Team",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e7/Agent_Jane_Doe_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e7/Agent_Jane_Doe_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 1",
+        "text": "Hey there, Manager~ It's been a while. I've been looking forward to seeing you."
+      },
+      {
+        "title": "photo 1",
+        "text": "You don't want to be in the picture? I don't mind linking arms for a selfie~"
+      },
+      {
+        "title": "enterflowershop 1",
+        "text": "Flower arranging? Sure. I'll say yes to anything if it means spending time with you~"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/0c/W-Engine_Sharpened_Stinger.png",
+    "skillName": "Sharpened Stinger",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/92/Mindscape_Jane_Doe_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Ju Fufu": {
     "name": "Ju Fufu",
@@ -218,7 +583,25 @@
     "faction": "Yunkui Summit",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4a/Agent_Ju_Fufu_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4a/Agent_Ju_Fufu_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 4",
+        "text": "Shifu's fortune reading says today's perfect for going out with someone special!"
+      },
+      {
+        "title": "menuhello 3",
+        "text": "It's rare to have time to go out and have fun... It would be perfect if you could join!"
+      },
+      {
+        "title": "idle 2",
+        "text": "You're always on the quiet side, but today you're extra quiet... something on your mind?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/01/W-Engine_Roaring_Fur-nace.png",
+    "skillName": "Roaring Fur-nace",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/3e/Mindscape_Ju_Fufu_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Koleda Belobog": {
     "name": "Koleda Belobog",
@@ -228,7 +611,25 @@
     "faction": "Belobog Heavy Industries",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/Agent_Koleda_Belobog_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/Agent_Koleda_Belobog_Icon.png",
+    "voicelines": [
+      {
+        "title": "entergameshop 1",
+        "text": "They say games are a waste of time, but it's fine if I'm playing with you, right?"
+      },
+      {
+        "title": "idle 2",
+        "text": "I get it; sometimes us grown-ups get caught up in thinking about the future."
+      },
+      {
+        "title": "menuhello 1",
+        "text": "Let's go. No, I didn't have trouble falling asleep last night! I wasn't excited at all!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c8/W-Engine_Hellfire_Gears.png",
+    "skillName": "Hellfire Gears",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2a/Mindscape_Koleda_Belobog_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Komano Manato": {
     "name": "Komano Manato",
@@ -238,7 +639,25 @@
     "faction": "Spook Shack",
     "gender": "Male",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/7c/Agent_Komano_Manato_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/7c/Agent_Komano_Manato_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1",
+        "text": "Thanks to A-Cing and A-Yuet, I learned a lot about different kinds of flowers..."
+      },
+      {
+        "title": "turn 1",
+        "text": "It's all good. Got plenty of time. We can hang here a bit longer if you'd like."
+      },
+      {
+        "title": "menuhello 3",
+        "text": "If a teacher from the company school shows up, you didn't see nothin', got it?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c8/W-Engine_Grill_O%27Wisp.png",
+    "skillName": "Grill O'Wisp",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ec/Mindscape_Komano_Manato_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Lighter": {
     "name": "Lighter",
@@ -248,7 +667,25 @@
     "faction": "Sons of Calydon",
     "gender": "Male",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b5/Agent_Lighter_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b5/Agent_Lighter_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 2",
+        "text": "I'm always down for taking a break. Can the show really go on without me?"
+      },
+      {
+        "title": "ejection 1",
+        "text": "|unlockmap_1_tx = The obstacles have been eliminated. Let's go."
+      },
+      {
+        "title": "idle 4",
+        "text": "Anyone else wanna go for a round with the undefeated Champion?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f2/W-Engine_Blazing_Laurel.png",
+    "skillName": "Blazing Laurel",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/ae/Mindscape_Lighter_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Lucia Elowen": {
     "name": "Lucia Elowen",
@@ -258,7 +695,25 @@
     "faction": "Spook Shack",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/ff/Agent_Lucia_Elowen_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/ff/Agent_Lucia_Elowen_Icon.png",
+    "voicelines": [
+      {
+        "title": "gacha-getchar 2",
+        "text": "Wanna hear tales of the Night Horror and Ethereals? You came to the right person!"
+      },
+      {
+        "title": "enterflowershop 1 2",
+        "text": "A little adjustment... Good, now they can go on whispering to each other."
+      },
+      {
+        "title": "followstop 2",
+        "text": "If you don't come over soon, the City Phantom is gonna whisk me away."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c2/W-Engine_Dreamlit_Hearth.png",
+    "skillName": "Dreamlit Hearth",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fa/Mindscape_Lucia_Elowen_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Luciana de Montefio": {
     "name": "Luciana de Montefio",
@@ -268,7 +723,25 @@
     "faction": "Sons of Calydon",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b8/Agent_Luciana_de_Montefio_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b8/Agent_Luciana_de_Montefio_Icon.png",
+    "voicelines": [
+      {
+        "title": "distancefar 2",
+        "text": "Sigh, only I would put up with such carelessness from the one who invited me out..."
+      },
+      {
+        "title": "idle 1",
+        "text": "Is there anything else that requires one's attention? You, take a hike."
+      },
+      {
+        "title": "entergameshop 1 2",
+        "text": "But since we're already here, we've got to win! Try to keep up with me!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/3d/W-Engine_Kaboom_the_Cannon.png",
+    "skillName": "Kaboom the Cannon",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/00/Mindscape_Luciana_de_Montefio_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Nangong Yu": {
     "name": "Nangong Yu",
@@ -278,7 +751,12 @@
     "faction": "Angels of Delusion",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a3/Agent_Nangong_Yu_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a3/Agent_Nangong_Yu_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/W-Engine_Neon_Fantasies.png",
+    "skillName": "Neon Fantasies",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/44/Mindscape_Nangong_Yu_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Nekomiya Mana": {
     "name": "Nekomiya Mana",
@@ -288,7 +766,25 @@
     "faction": "Cunning Hares",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d0/Agent_Nekomiya_Mana_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d0/Agent_Nekomiya_Mana_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 2",
+        "text": "Ehe~ Aren't you happy you have a kitty like me to keep you company today~"
+      },
+      {
+        "title": "enterflowershop 1 3",
+        "text": "No, no, gotta control myself! This is our masterpiece that we made together, after all!"
+      },
+      {
+        "title": "photo 2",
+        "text": "What kind of pose would ya like? I'm good at lookin' cute, you know!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/53/W-Engine_Steel_Cushion.png",
+    "skillName": "Steel Cushion",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/bd/Mindscape_Nekomiya_Mana_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Nicole Demara": {
     "name": "Nicole Demara",
@@ -298,7 +794,25 @@
     "faction": "Cunning Hares",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/21/Agent_Nicole_Demara_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/21/Agent_Nicole_Demara_Icon.png",
+    "voicelines": [
+      {
+        "title": "gameshop-lose 1",
+        "text": "Good thing I didn't bet on that one... Goes to show how great my judgment is."
+      },
+      {
+        "title": "idle 2",
+        "text": "How about you shave off some of that debt I owe you? Silence means you agree, right?"
+      },
+      {
+        "title": "entergameshop 1",
+        "text": "Arcade games... How about we make things more interesting with a little bet?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/df/W-Engine_The_Vault.png",
+    "skillName": "The Vault",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/96/Mindscape_Nicole_Demara_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Norma Hollowell": {
     "name": "Norma Hollowell",
@@ -308,7 +822,12 @@
     "faction": "External Strategy Department",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/18/Agent_Norma_Hollowell_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/18/Agent_Norma_Hollowell_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c7/W-Engine_Chief_Sidekick.png",
+    "skillName": "Chief Sidekick",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/ab/Mindscape_Norma_Hollowell_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Orphie Magnusson & Magus": {
     "name": "Orphie Magnusson & Magus",
@@ -318,7 +837,25 @@
     "faction": "Obol Squad",
     "gender": "Female",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/63/Agent_Orphie_Magnusson_%26_Magus_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/63/Agent_Orphie_Magnusson_%26_Magus_Icon.png",
+    "voicelines": [
+      {
+        "title": "distancefar 2",
+        "text": "Never get separated from your companions on the battlefield... or on the streets!"
+      },
+      {
+        "title": "gacha-getchar 3",
+        "text": "If I mess up on the battlefield, please blame Captain Magus for failing to instruct me!"
+      },
+      {
+        "title": "menuhello 4",
+        "text": "I don't have training today, so we've got the whole day to ourselves!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d0/W-Engine_Bellicose_Blaze.png",
+    "skillName": "Bellicose Blaze",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fe/Mindscape_Orphie_Magnusson_%26_Magus_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Pan Yinhu": {
     "name": "Pan Yinhu",
@@ -328,7 +865,25 @@
     "faction": "Yunkui Summit",
     "gender": "Male",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/ab/Agent_Pan_Yinhu_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/ab/Agent_Pan_Yinhu_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 1",
+        "text": "The path ahead is perilous... Tread carefully. Why not wait until after our meal?"
+      },
+      {
+        "title": "menuhello 3",
+        "text": "All that training must be exhausting, huh? Come on, let's take a break today!"
+      },
+      {
+        "title": "enterflowershop 1",
+        "text": "I never tried flower arranging before... but maybe it's kinda like cooking?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/50/W-Engine_Tremor_Trigram_Vessel.png",
+    "skillName": "Tremor Trigram Vessel",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5a/Mindscape_Pan_Yinhu_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Piper Wheel": {
     "name": "Piper Wheel",
@@ -338,7 +893,25 @@
     "faction": "Sons of Calydon",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ca/Agent_Piper_Wheel_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ca/Agent_Piper_Wheel_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 1",
+        "text": "You tuckered out, Proxy? If you wanna nap, we should head back to Steeltusk."
+      },
+      {
+        "title": "enterflowershop 1 4",
+        "text": "Kinda wanna take these to spruce up Steeltusk. But... it feels like a waste."
+      },
+      {
+        "title": "entergameshop 2",
+        "text": "But you should know, lil ol' me only knows how to play those retro games..."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/1c/W-Engine_Roaring_Ride.png",
+    "skillName": "Roaring Ride",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ca/Mindscape_Piper_Wheel_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Promeia": {
     "name": "Promeia",
@@ -348,7 +921,12 @@
     "faction": "Krampus Compliance Authority",
     "gender": "Female",
     "releaseVersion": "2.8",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ce/Agent_Promeia_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ce/Agent_Promeia_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fe/W-Engine_Frostfall_Sickle.png",
+    "skillName": "Frostfall Sickle",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/dc/Mindscape_Promeia_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Pulchra Fellini": {
     "name": "Pulchra Fellini",
@@ -358,7 +936,25 @@
     "faction": "Sons of Calydon",
     "gender": "Female",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/Agent_Pulchra_Fellini_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/Agent_Pulchra_Fellini_Icon.png",
+    "voicelines": [
+      {
+        "title": "eyek 2",
+        "text": "Think my mask looks unique? It's actually pretty common in the Outer Ring."
+      },
+      {
+        "title": "photo 1",
+        "text": "Hey, don't just start snapping photos. I don't like being on camera..."
+      },
+      {
+        "title": "distancefar 1",
+        "text": "Running off so far, are you trying to trigger my predatory instincts?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/78/W-Engine_Box_Cutter.png",
+    "skillName": "Box Cutter",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/09/Mindscape_Pulchra_Fellini_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Pyrois": {
     "name": "Pyrois",
@@ -368,7 +964,12 @@
     "faction": "Phaethon",
     "gender": "Unknown",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4b/Agent_Pyrois_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4b/Agent_Pyrois_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d4/W-Engine_Sol_Exuvia.png",
+    "skillName": "Sol Exuvia",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/45/Agent_Pyrois_Portrait.png",
+    "artLabel": "Agent Portrait"
   },
   "Qingyi": {
     "name": "Qingyi",
@@ -378,7 +979,25 @@
     "faction": "Criminal Investigation Special Response Team",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/39/Agent_Qingyi_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/39/Agent_Qingyi_Icon.png",
+    "voicelines": [
+      {
+        "title": "followstop 2",
+        "text": "Just say the codeword when you need to wake me. Let me think, the codeword is..."
+      },
+      {
+        "title": "gameshop-lose 2",
+        "text": "|gameshop-kill_1_tx = Perfect opportunity! Let's strike while the iron is hot!"
+      },
+      {
+        "title": "eyek 1",
+        "text": "Judging from the look on your face, something great is bound to happen today."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/53/W-Engine_Ice-Jade_Teapot.png",
+    "skillName": "Ice-Jade Teapot",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/56/Mindscape_Qingyi_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Remielle Dan": {
     "name": "Remielle Dan",
@@ -388,7 +1007,12 @@
     "faction": "Covenant of Dayat",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ce/Agent_Remielle_Dan_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/ce/Agent_Remielle_Dan_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5e/W-Engine_Ode_of_Resurrected_Wings.png",
+    "skillName": "Ode of Resurrected Wings",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/96/Mindscape_Remielle_Dan_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Seed": {
     "name": "Seed",
@@ -398,7 +1022,25 @@
     "faction": "Obol Squad",
     "gender": "Female",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Seed_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Seed_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 3",
+        "text": "Where should we go? Ooh! Wanna kidnap the mayor and make him extend our vacation?"
+      },
+      {
+        "title": "idle 1",
+        "text": "Proxy, are you out of power? What if I gave you a hug? Would that recharge you?"
+      },
+      {
+        "title": "turn 1",
+        "text": "Are you spacing out, Proxy? I do that too when Captain Magus starts her lectures~"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/12/W-Engine_Cordis_Germina.png",
+    "skillName": "Cordis Germina",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/Mindscape_Seed_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Seth Lowell": {
     "name": "Seth Lowell",
@@ -408,7 +1050,25 @@
     "faction": "Criminal Investigation Special Response Team",
     "gender": "Male",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6d/Agent_Seth_Lowell_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6d/Agent_Seth_Lowell_Icon.png",
+    "voicelines": [
+      {
+        "title": "sealspend 1",
+        "text": "Hmm... This kind of transaction... is outside Public Security's jurisdiction, right?"
+      },
+      {
+        "title": "pressuredown 1",
+        "text": "Ah, that put me in a good mood. Feels like a nice pat on the back..."
+      },
+      {
+        "title": "eyek 1",
+        "text": "Wh—What are you looking at me for? I washed my face before I left..."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/9a/W-Engine_Peacekeeper_-_Specialized.png",
+    "skillName": "Peacekeeper - Specialized",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e2/Mindscape_Seth_Lowell_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Soldier 0 - Anby": {
     "name": "Soldier 0 - Anby",
@@ -418,7 +1078,25 @@
     "faction": "Defense Force - Silver Squad",
     "gender": "Female",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/95/Agent_Soldier_0_-_Anby_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/95/Agent_Soldier_0_-_Anby_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 4",
+        "text": "Despite a bad ending, once the camera stops rolling, no one's really gone."
+      },
+      {
+        "title": "gacha-getchar 1",
+        "text": "Captain Anby, of Silver Squad. Does this new title mean double the pay?"
+      },
+      {
+        "title": "gacha-getchar 3",
+        "text": "Loyalty, resolve, burgers, and cola. They're all important."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/32/W-Engine_Severed_Innocence.png",
+    "skillName": "Severed Innocence",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/7d/Mindscape_Soldier_0_-_Anby_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Soldier 11": {
     "name": "Soldier 11",
@@ -428,7 +1106,25 @@
     "faction": "Obol Squad",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/62/Agent_Soldier_11_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/62/Agent_Soldier_11_Icon.png",
+    "voicelines": [
+      {
+        "title": "switchavatar 1",
+        "text": "It's just when it comes to leading the way, I'm not the most reliable guide..."
+      },
+      {
+        "title": "idle 1",
+        "text": "If you want me to act freely, please issue the command \"Act Freely\" first."
+      },
+      {
+        "title": "battleswitch 22",
+        "text": "Trigger, you're getting rusty. Guess I'll be the one protecting you now."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/50/W-Engine_The_Brimstone.png",
+    "skillName": "The Brimstone",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/35/Mindscape_Soldier_11_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Soukaku": {
     "name": "Soukaku",
@@ -438,7 +1134,25 @@
     "faction": "Hollow Special Operations Section 6",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/89/Agent_Soukaku_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/89/Agent_Soukaku_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1 4",
+        "text": "Well, they're fresh flowers, so no matter how you arrange them, they'll look great!"
+      },
+      {
+        "title": "idle 2",
+        "text": "I'm so hungry... Huh, huh, huh?! Did something tasty just fly by?!"
+      },
+      {
+        "title": "idle 3",
+        "text": "I'm hungry... Where is everyone? Not off stealing my food, I hope!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/84/W-Engine_Bashful_Demon.png",
+    "skillName": "Bashful Demon",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e7/Mindscape_Soukaku_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Starlight - Billy Kid": {
     "name": "Starlight - Billy Kid",
@@ -448,7 +1162,12 @@
     "faction": "Cunning Hares",
     "gender": "Male",
     "releaseVersion": "2.8",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/59/Agent_Starlight_-_Billy_Kid_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/59/Agent_Starlight_-_Billy_Kid_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e4/W-Engine_Starlight_Rider_Faceplate.png",
+    "skillName": "Starlight Rider Faceplate",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/4b/Mindscape_Starlight_-_Billy_Kid_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Sunna": {
     "name": "Sunna",
@@ -458,7 +1177,12 @@
     "faction": "Angels of Delusion",
     "gender": "Female",
     "releaseVersion": "2.6",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/0f/Agent_Sunna_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/0f/Agent_Sunna_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/14/W-Engine_Thoughtbop.png",
+    "skillName": "Thoughtbop",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e2/Mindscape_Sunna_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Trigger": {
     "name": "Trigger",
@@ -468,7 +1192,25 @@
     "faction": "Obol Squad",
     "gender": "Female",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/df/Agent_Trigger_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/df/Agent_Trigger_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 3",
+        "text": "I'll follow in your footsteps closely. Wherever you are, that's where I'll be."
+      },
+      {
+        "title": "turn 2",
+        "text": "Even though I can't see clearly, hearing people's voices feels so comforting."
+      },
+      {
+        "title": "enterflowershop 1 5",
+        "text": "These flowers are for you. Whenever you look at them, I hope... you'll think of me."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/56/W-Engine_Spectral_Gaze.png",
+    "skillName": "Spectral Gaze",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/64/Mindscape_Trigger_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Tsukishiro Yanagi": {
     "name": "Tsukishiro Yanagi",
@@ -478,7 +1220,25 @@
     "faction": "Hollow Special Operations Section 6",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/Agent_Tsukishiro_Yanagi_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/8/8c/Agent_Tsukishiro_Yanagi_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 2",
+        "text": "It's nice to quietly enjoy each other's company like this... Feels very relaxing."
+      },
+      {
+        "title": "pressureup 1",
+        "text": "All good. This is much easier than having to watch Chief churn out reports."
+      },
+      {
+        "title": "idle 2",
+        "text": "If the team has been a headache for you, I can help you regain composure."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/dc/W-Engine_Timeweaver.png",
+    "skillName": "Timeweaver",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Mindscape_Tsukishiro_Yanagi_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Ukinami Yuzuha": {
     "name": "Ukinami Yuzuha",
@@ -488,7 +1248,25 @@
     "faction": "Spook Shack",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fc/Agent_Ukinami_Yuzuha_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fc/Agent_Ukinami_Yuzuha_Icon.png",
+    "voicelines": [
+      {
+        "title": "eyek 2",
+        "text": "Keep staring like that... and I'll have to surprise you with a scary face! Hehe."
+      },
+      {
+        "title": "switchavatar 1",
+        "text": "Want me to lead the way? Then you better start thinking about where we're going!"
+      },
+      {
+        "title": "menuhello 3",
+        "text": "Hanging out with you always puts me in a really good mood~ You feel the same, right?"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fa/W-Engine_Metanukimorphosis.png",
+    "skillName": "Metanukimorphosis",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/31/Mindscape_Ukinami_Yuzuha_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Velina Airgid": {
     "name": "Velina Airgid",
@@ -498,7 +1276,12 @@
     "faction": "External Strategy Department",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Velina_Airgid_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Velina_Airgid_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/15/W-Engine_Joyau_Dore.png",
+    "skillName": "Joyau Dore",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/47/Mindscape_Velina_Airgid_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Vivian Banshee": {
     "name": "Vivian Banshee",
@@ -508,7 +1291,25 @@
     "faction": "Mockingbird",
     "gender": "Female",
     "releaseVersion": "1.7",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d5/Agent_Vivian_Banshee_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d5/Agent_Vivian_Banshee_Icon.png",
+    "voicelines": [
+      {
+        "title": "idle 2",
+        "text": "Even when you're spacing out... it's still a moment worth cherishing!"
+      },
+      {
+        "title": "switchavatar 2",
+        "text": "Would you like me to take the lead? No problem, I'm quite good at it."
+      },
+      {
+        "title": "gacha-getchar 1",
+        "text": "Let me make this clear in advance. I'm only here for Lord Phaethon."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2c/W-Engine_Flight_of_Fancy.png",
+    "skillName": "Flight of Fancy",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/23/Mindscape_Vivian_Banshee_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Von Lycaon": {
     "name": "Von Lycaon",
@@ -518,7 +1319,25 @@
     "faction": "Victoria Housekeeping Co.",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2f/Agent_Von_Lycaon_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/2f/Agent_Von_Lycaon_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1 4",
+        "text": "I'd like to have everyone from Victoria Housekeeping experience this as well."
+      },
+      {
+        "title": "idle 4",
+        "text": "Have you run into trouble? You wouldn't normally stay idle this long."
+      },
+      {
+        "title": "menuhello 1",
+        "text": "Greetings from Vic... apologies, I mean from me, Lycaon, personally."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/a/a8/W-Engine_The_Restrained.png",
+    "skillName": "The Restrained",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/55/Mindscape_Von_Lycaon_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Ye Shunguang": {
     "name": "Ye Shunguang",
@@ -528,7 +1347,25 @@
     "faction": "Yunkui Summit",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/94/Agent_Ye_Shunguang_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/94/Agent_Ye_Shunguang_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1 4",
+        "text": "|smile_1_file = Quality Time Smile 01, Quality Time Smile 02, Quality Time Smile 03"
+      },
+      {
+        "title": "enterflowershop 1",
+        "text": "Some feelings are hard to put into words, but we can let the flowers say them for us..."
+      },
+      {
+        "title": "cross 2",
+        "text": "So many people here... Better hold my hand so we don't get separated."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5e/W-Engine_Cloudcleave_Radiance.png",
+    "skillName": "Cloudcleave Radiance",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/68/Mindscape_Ye_Shunguang_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Yidhari Murphy": {
     "name": "Yidhari Murphy",
@@ -538,7 +1375,25 @@
     "faction": "Spook Shack",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Yidhari_Murphy_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Yidhari_Murphy_Icon.png",
+    "voicelines": [
+      {
+        "title": "enterflowershop 1",
+        "text": "There's something wonderful about flowers. Their fragrance carries their souls."
+      },
+      {
+        "title": "menuhello 4",
+        "text": "I'm sure today's going to leave us with another memory to get nostalgic about."
+      },
+      {
+        "title": "turn 2",
+        "text": "It's not raining today, but the air is still filled with my favorite scent."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fc/W-Engine_Kraken%27s_Cradle.png",
+    "skillName": "Kraken's Cradle",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/14/Mindscape_Yidhari_Murphy_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Yixuan": {
     "name": "Yixuan",
@@ -548,7 +1403,25 @@
     "faction": "Yunkui Summit",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f7/Agent_Yixuan_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f7/Agent_Yixuan_Icon.png",
+    "voicelines": [
+      {
+        "title": "menuhello 3",
+        "text": "Since we don't have anything lined up for today, I'll leave the planning to you."
+      },
+      {
+        "title": "cross 2",
+        "text": "So many lives walking past one another... like weaving an intricate web of fate..."
+      },
+      {
+        "title": "followstop 1",
+        "text": "If you have something to take care of, go ahead—I'll be right here, waiting for you."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/59/W-Engine_Qingming_Birdcage.png",
+    "skillName": "Qingming Birdcage",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fe/Mindscape_Yixuan_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Zhao": {
     "name": "Zhao",
@@ -558,7 +1431,25 @@
     "faction": "Krampus Compliance Authority",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d4/Agent_Zhao_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/d4/Agent_Zhao_Icon.png",
+    "voicelines": [
+      {
+        "title": "gacha-getchar 2",
+        "text": "Don't let my appearance fool you. My bite is more ferocious than it looks."
+      },
+      {
+        "title": "idle 1",
+        "text": "Keep me waiting like this... Aren't you afraid I'll do something to you?"
+      },
+      {
+        "title": "photo 1",
+        "text": "You've got the camera out already? I haven't even decided on a pose yet."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/3/3e/W-Engine_Half-Sugar_Bunny.png",
+    "skillName": "Half-Sugar Bunny",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/2/26/Mindscape_Zhao_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Zhu Yuan": {
     "name": "Zhu Yuan",
@@ -568,7 +1459,25 @@
     "faction": "Criminal Investigation Special Response Team",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Zhu_Yuan_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/fb/Agent_Zhu_Yuan_Icon.png",
+    "voicelines": [
+      {
+        "title": "distancefar 1",
+        "text": "Phew! Manager, you'd certainly get high scores if you took a physical fitness test!"
+      },
+      {
+        "title": "enterflowershop 1 5",
+        "text": "Then I'll place it on the windowsill in the office so I can see it every day."
+      },
+      {
+        "title": "gacha-getchar 3",
+        "text": "Rest assured, Public Security is committed to helping every citizen."
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/44/W-Engine_Riot_Suppressor_Mark_VI.png",
+    "skillName": "Riot Suppressor Mark VI",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/63/Mindscape_Zhu_Yuan_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Claret Flint": {
     "name": "Claret Flint",
@@ -578,7 +1487,12 @@
     "faction": "Flint Workshop",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b3/Agent_Claret_Flint_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b3/Agent_Claret_Flint_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/15/W-Engine_Crimson_Thirst.png",
+    "skillName": "Crimson Thirst",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5e/Mindscape_Claret_Flint_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Roxy Ifrita Pryce": {
     "name": "Roxy Ifrita Pryce",
@@ -588,7 +1502,12 @@
     "faction": "Flint Workshop",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/db/Agent_Roxy_Ifrita_Pryce_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/d/db/Agent_Roxy_Ifrita_Pryce_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/9f/W-Engine_Crimson_Moon_Casket.png",
+    "skillName": "Crimson Moon Casket",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/f/f7/Mindscape_Roxy_Ifrita_Pryce_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Sigrid de L'Azur": {
     "name": "Sigrid de L'Azur",
@@ -598,7 +1517,12 @@
     "faction": "Airspace Patrol Department",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ef/Agent_Sigrid_de_L%27Azur_Icon.png"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/ef/Agent_Sigrid_de_L%27Azur_Icon.png",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/eb/W-Engine_Knight%27s_Extolment.png",
+    "skillName": "Knight's Extolment",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/7/70/Mindscape_Sigrid_de_L%27Azur_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Severian Lowell": {
     "name": "Severian Lowell",
@@ -608,7 +1532,12 @@
     "faction": "Metropolitan Order Division",
     "gender": "Male",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b1/Agent_Severian_Lowell_Icon.png/revision/latest?cb=20261021042551"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b1/Agent_Severian_Lowell_Icon.png/revision/latest?cb=20261021042551",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/e/e5/W-Engine_Incarcerating_Grip.png",
+    "skillName": "Incarcerating Grip",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/b4/Mindscape_Severian_Lowell_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Phoenix Reffaella": {
     "name": "Phoenix Reffaella",
@@ -618,7 +1547,12 @@
     "faction": "Krampus Compliance Authority",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c9/Agent_Phoenix_Reffaella_Icon.png/revision/latest?cb=20261021040927"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/c/c9/Agent_Phoenix_Reffaella_Icon.png/revision/latest?cb=20261021040927",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/be/W-Engine_Plume_of_Rebirth.png",
+    "skillName": "Plume of Rebirth",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/b/be/Mindscape_Phoenix_Reffaella_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Robin": {
     "name": "Robin",
@@ -628,7 +1562,12 @@
     "faction": "Unknown Realm",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Robin_Icon.png/revision/latest?cb=20261202101314"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/6/6f/Agent_Robin_Icon.png/revision/latest?cb=20261202101314",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/9/99/W-Engine_Iridescent_Starsong.png",
+    "skillName": "Iridescent Starsong",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/0/01/Mindscape_Robin_Partial.png",
+    "artLabel": "Mindscape Cinema"
   },
   "Sunbringer": {
     "name": "Sunbringer",
@@ -638,6 +1577,11 @@
     "faction": "Roscaelifer",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5a/Agent_Sunbringer_Icon.png/revision/latest?cb=20261202100840"
+    "image": "https://static.wikia.nocookie.net/zenless-zone-zero/images/5/5a/Agent_Sunbringer_Icon.png/revision/latest?cb=20261202100840",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/1/1a/W-Engine_Dragonfire_Mirage.png",
+    "skillName": "Dragonfire Mirage",
+    "artIcon": "https://static.wikia.nocookie.net/zenless-zone-zero/images/4/49/Mindscape_Sunbringer_Partial.png",
+    "artLabel": "Mindscape Cinema"
   }
 }

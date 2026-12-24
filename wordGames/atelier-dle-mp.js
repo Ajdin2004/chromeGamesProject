@@ -47,7 +47,8 @@
             receivingRemote: false,
             remotePendingName: null,
             lastObservedLen: 0,
-            resultShown: false
+            resultShown: false,
+            activeCustomMode: null
         };
 
         var inputEl = cfg.inputEl || document.querySelector('#character-input, #hero-input, #champ-input, #resonator-input, #agent-input');
@@ -242,10 +243,58 @@
             });
         }
 
+        function isCustomOrFree() {
+            return Boolean(st.activeCustomMode) || (typeof cfg.isFreeGuessMode === 'function' && cfg.isFreeGuessMode());
+        }
+
+        function checkFreeCoopState(wasRemote, guessName) {
+            if (!st.activeCustomMode || !cfg.freeCoopActive || !cfg.freeCoopActive()) return;
+            var hist = cfg.getHistory() || [];
+            var target = cfg.getTarget();
+            var mx = maxG();
+            if (!wasRemote && guessName) {
+                CGMP.send('free_coop_guess', { name: guessName });
+            }
+            var solved = Boolean(target && hist.length && hist[hist.length - 1] === target.name);
+            var failed = !solved && hist.length >= mx;
+            if (solved || failed) {
+                st.resultShown = true;
+                setTimeout(hideSoloModals, 30);
+                CGMP.showResult({
+                    outcome: solved ? 'coop-win' : 'coop-loss',
+                    title: solved ? ('Team Found ' + (target ? target.name : 'It') + '!') : 'Out of Guesses!',
+                    subtitle: 'Answer was ' + (target ? target.name : '?'),
+                    stats: [{ label: 'Team Guesses', value: hist.length + '/' + mx }]
+                });
+            } else if (typeof CGMP.setHud === 'function') {
+                CGMP.setHud({
+                    localLabel: 'Team Guesses',
+                    localValue: hist.length + '/' + mx,
+                    peerLabel: 'Mode',
+                    peerValue: 'Co-op',
+                    status: 'Free-for-all — anyone can guess!',
+                    turn: 'local'
+                });
+            }
+        }
+
+        function scheduleFreeCoopCheck() {
+            if (!CGMP.isActive() || st.receivingRemote || !st.activeCustomMode || !cfg.freeCoopActive || !cfg.freeCoopActive()) return;
+            var prevLen = (cfg.getHistory() || []).length;
+            setTimeout(function () {
+                if (st.resultShown || !CGMP.isActive()) return;
+                var hist = cfg.getHistory() || [];
+                if (hist.length > prevLen) {
+                    checkFreeCoopState(false, hist[hist.length - 1]);
+                }
+            }, 0);
+        }
+
         // Capture-phase turn gate for Co-op & finished Race
         if (btnGuess) {
             btnGuess.addEventListener('click', function (e) {
                 if (!CGMP.isActive() || st.receivingRemote) return;
+                if (isCustomOrFree()) { scheduleFreeCoopCheck(); return; }
                 if (!canAct()) {
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -259,6 +308,7 @@
         if (inputEl) {
             inputEl.addEventListener('keydown', function (e) {
                 if (e.key !== 'Enter' || !CGMP.isActive() || st.receivingRemote) return;
+                if (isCustomOrFree()) { scheduleFreeCoopCheck(); return; }
                 if (!canAct()) {
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -343,20 +393,71 @@
             obs.observe(guessesContainer, { childList: true });
         }
 
+        var registeredModes = [
+            { id: 'coop', label: '2–4P Co-op Board', desc: 'Share 8 guesses & rotate picks around the table' }
+        ];
+        if (Array.isArray(cfg.extraModes)) {
+            for (var em = 0; em < cfg.extraModes.length; em++) {
+                registeredModes.push(cfg.extraModes[em]);
+            }
+        }
+
+        // Shared host mode-switch sync across all games that pass cfg.onModeSwitch
+        if (typeof cfg.onModeSwitch === 'function') {
+            var modeButtons = [
+                { id: 'btn-type-classic', type: 'classic' },
+                { id: 'btn-type-quote', type: 'quote' },
+                { id: 'btn-type-skill', type: 'skill' },
+                { id: 'btn-type-ability', type: 'ability' },
+                { id: 'btn-type-groups', type: 'groups' },
+                { id: 'btn-type-splash', type: 'splash' }
+            ];
+            modeButtons.forEach(function (mb) {
+                var el = document.getElementById(mb.id);
+                if (!el) return;
+                el.addEventListener('click', function (e) {
+                    if (!CGMP.isActive()) return;
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    var isHost = typeof CGMP.isHost === 'function' ? CGMP.isHost() : true;
+                    if (!isHost) {
+                        if (toastEl) toastEl.textContent = 'Only the host can switch modes in multiplayer.';
+                        return;
+                    }
+                    var seed = Math.floor(Math.random() * 1000000000);
+                    st.resultShown = false;
+                    hideSoloModals();
+                    CGMP.send('switch_mode', { gameType: mb.type, seed: seed });
+                    cfg.onModeSwitch(mb.type, seed);
+                    if (mb.type !== 'classic') {
+                        st.activeCustomMode = mb.type + '_coop';
+                    } else {
+                        st.activeCustomMode = null;
+                    }
+                }, true);
+            });
+        }
+
         CGMP.register({
             id: cfg.id,
             name: cfg.name,
             href: cfg.href,
             maxPlayers: 4,
-            modes: [
-                { id: '1v1', label: '2–4P Attribute Race', desc: 'Same mystery character — solve in fewer guesses' },
-                { id: 'coop', label: '2–4P Co-op Board', desc: 'Share 8 guesses & rotate picks around the table' }
-            ],
+            modes: registeredModes,
             isAssetsReady: function () {
                 var pool = cfg.getPool();
                 return Array.isArray(pool) && pool.length > 0;
             },
             onStart: function (ctx) {
+                if (Array.isArray(cfg.extraModes) && cfg.extraModes.some(function (m) { return m.id === ctx.mode; })) {
+                    st.activeCustomMode = ctx.mode;
+                    st.mode = ctx.mode;
+                    st.resultShown = false;
+                    hideSoloModals();
+                    if (typeof cfg.onCustomStart === 'function') cfg.onCustomStart(ctx);
+                    return;
+                }
+                st.activeCustomMode = null;
                 var pool = cfg.getPool();
                 if (!pool || !pool.length) return;
                 var picked = ctx.rng.pick(pool);
@@ -380,31 +481,44 @@
                 cfg.startOnlineRound(picked);
                 if (toastEl) {
                     var activeP = getActiveTurnPlayer();
-                    toastEl.textContent = ctx.mode === 'coop'
-                        ? (canAct() ? 'Co-op started — you guess first!' : 'Co-op started — ' + (activeP ? activeP.name : 'Host') + ' guesses first!')
-                        : st.playerCount + 'P Race started! Find the mystery character!';
+                    toastEl.textContent = canAct()
+                        ? 'Co-op started — you guess first!'
+                        : 'Co-op started — ' + (activeP ? activeP.name : 'Host') + ' guesses first!';
                 }
                 refreshHud();
             },
             onMessage: function (type, payload, ctx, fromPeerId) {
-                if (type === 'row' && payload) {
-                    var sid = fromPeerId || 'peer';
-                    var p = ensurePlayer(sid);
-                    if (Array.isArray(payload.codes)) p.rows.push(payload.codes);
-                    if (payload.solved || payload.failed) {
-                        p.done = true;
-                        p.solved = Boolean(payload.solved);
-                        p.attempts = payload.attempts || p.rows.length;
-                    }
-                    refreshHud();
-                    checkRaceEnd();
-                } else if (type === 'coop_guess' && payload && payload.name) {
+                if (type === 'switch_mode' && payload && payload.gameType && typeof cfg.onModeSwitch === 'function') {
+                    st.resultShown = false;
+                    hideSoloModals();
+                    cfg.onModeSwitch(payload.gameType, payload.seed);
+                    st.activeCustomMode = payload.gameType !== 'classic' ? (payload.gameType + '_coop') : null;
+                    return;
+                }
+                if (type === 'free_coop_guess' && st.activeCustomMode && payload && payload.name) {
+                    st.receivingRemote = true;
+                    try { cfg.submitName(payload.name); } finally { st.receivingRemote = false; }
+                    checkFreeCoopState(true, payload.name);
+                    return;
+                }
+                if (typeof cfg.onSharedMessage === 'function' && cfg.onSharedMessage(type, payload, ctx, fromPeerId)) {
+                    return;
+                }
+                if (st.activeCustomMode && typeof cfg.onCustomMessage === 'function') {
+                    cfg.onCustomMessage(type, payload, ctx, fromPeerId);
+                    return;
+                }
+                if (type === 'coop_guess' && payload && payload.name) {
                     st.receivingRemote = true;
                     st.remotePendingName = payload.name;
                     try { cfg.submitName(payload.name); } finally { st.receivingRemote = false; }
                 }
             },
             onPeerLeave: function (ctx) {
+                if (st.activeCustomMode && typeof cfg.onCustomPeerLeave === 'function') {
+                    cfg.onCustomPeerLeave(ctx);
+                    return;
+                }
                 var nextRoster = getRoster(ctx);
                 var stillHere = {};
                 for (var i = 0; i < nextRoster.length; i++) stillHere[nextRoster[i].id] = true;
@@ -418,10 +532,11 @@
                 st.playerCount = (ctx && ctx.playerCount) || nextRoster.length || 1;
                 if (ctx && typeof ctx.playerIndex === 'number') st.playerIndex = ctx.playerIndex;
                 refreshHud();
-                checkRaceEnd();
             },
             onExit: function () {
+                st.activeCustomMode = null;
                 hideSoloModals();
+                if (typeof cfg.onCustomExit === 'function') cfg.onCustomExit();
                 if (typeof cfg.exitOnline === 'function') cfg.exitOnline();
             }
         });

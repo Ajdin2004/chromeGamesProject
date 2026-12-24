@@ -49,9 +49,20 @@ function debounce(fn, wait = 150) {
 
 // Local bundled heroes dataset
 const HEROES_URL = '../data/deadlockdle_heroes.json';
+const INTERACTIONS_URL = '../data/deadlockdle_interactions.json';
+const SPEAKER_ICONS = {
+    A: 'https://cdn.deadlock.wiki/Archmother.png',
+    B: 'https://cdn.deadlock.wiki/Hidden_King.png'
+};
 
 let HEROES = [];
+let INTERACTIONS = [];
 let TARGET_HERO = null;
+let CURRENT_CONVO = null; // { heroes: [A, B], audio, lines }
+let convoFound = []; // subset of CURRENT_CONVO.heroes
+let gameType = 'classic'; // 'classic', 'convo', or 'ability'
+let mpConvoSplit = null; // { mySpeaker: 'A'|'B', myTarget, peerTarget, myDone, mySolved, peerDone, peerSolved, peerAttempts, peerName }
+let mpAbilityCoop = null; // { turn, playerIndex, playerCount, roster, receivingRemote }
 let TODAY_DATE_STR = getLocalDateStr();
 function getLocalDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -87,6 +98,35 @@ const endlessBestEl = document.getElementById('endless-best');
 const countdownBar = document.getElementById('countdown-bar');
 const btnNextRound = document.getElementById('btn-next-round');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
+const btnFooterNextRound = document.getElementById('btn-footer-next-round');
+const btnTypeClassic = document.getElementById('btn-type-classic');
+const btnTypeConvo = document.getElementById('btn-type-convo');
+const btnTypeAbility = document.getElementById('btn-type-ability');
+const tableScrollWrapper = document.querySelector('.table-scroll-wrapper');
+const convoStageEl = document.getElementById('convo-stage');
+const convoSpeakersEl = document.getElementById('convo-speakers');
+const convoLinesEl = document.getElementById('convo-lines');
+const convoProgressFill = document.getElementById('convo-progress-fill');
+const btnPlayConvoAudio = document.getElementById('btn-play-convo-audio');
+const convoMetaEl = document.getElementById('convo-meta');
+const convoHintsEl = document.getElementById('convo-hints');
+const convoGuessListEl = document.getElementById('convo-guess-list');
+const abilityStageEl = document.getElementById('ability-stage');
+const abilityIconCanvas = document.getElementById('ability-icon-canvas');
+const abilityClarityEl = document.getElementById('ability-clarity');
+const abilityGuessesLeftEl = document.getElementById('ability-guesses-left');
+const abilityHintsEl = document.getElementById('ability-hints');
+const abilityGuessListEl = document.getElementById('ability-guess-list');
+let convoAudioPlayer = null;
+let convoAudioPlaying = false;
+let convoFullPlayed = false;
+let convoGapTimer = null;
+let convoRafId = null;
+let convoActiveLineIdx = -1;
+let duckedBgMusicVolume = null;
+let abilityImageObj = null;
+let abilityImageSrc = '';
+const ABILITY_PIXEL_LEVELS = [5, 7, 10, 13, 18, 24, 32, 44];
 
 // Modal elements
 const victoryModal = document.getElementById('victory-modal');
@@ -109,6 +149,7 @@ const winComplexity = document.getElementById('win-complexity');
 const winTags = document.getElementById('win-tags');
 const winGender = document.getElementById('win-gender');
 const winEmojiGrid = document.getElementById('win-emoji-grid');
+const winOtherModesEl = document.getElementById('win-other-modes');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
 const btnCloseWin = document.getElementById('btn-close-win');
@@ -122,6 +163,7 @@ const loseComplexity = document.getElementById('lose-complexity');
 const loseTags = document.getElementById('lose-tags');
 const loseGender = document.getElementById('lose-gender');
 const loseEmojiGrid = document.getElementById('lose-emoji-grid');
+const loseOtherModesEl = document.getElementById('lose-other-modes');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
 
@@ -248,6 +290,15 @@ function updateCountdown() {
 
 // --- Share Function ---
 function getEmojiGridRows() {
+    if (gameType === 'convo') {
+        const targets = CURRENT_CONVO ? CURRENT_CONVO.heroes : [];
+        const row = guessesHistory.map(n => targets.includes(n) ? '🟩' : '🟥').join('');
+        return row ? [row] : [];
+    }
+    if (gameType === 'ability') {
+        const row = guessesHistory.map(n => n === TARGET_HERO.name ? '🟩' : '🟥').join('');
+        return row ? [row] : [];
+    }
     const attrKeys = ['gender', 'heroType', 'gunTag', 'complexity', 'tags'];
     return guessesHistory.map(heroName => {
         const hero = HEROES.find(r => r.name === heroName);
@@ -261,15 +312,8 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
-function buildShareText(won) {
-    const lines = [];
-    const header = gameMode === 'endless'
-        ? `Deadlockdle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Deadlockdle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
-    lines.push(header);
-    lines.push('');
-    lines.push(...getEmojiGridRows());
-    return lines.join('\n');
+function buildShareText() {
+    return window.location.href.split(/[?#]/)[0];
 }
 
 function renderEmojiGridPreview(container) {
@@ -474,11 +518,533 @@ function setGameMode(mode) {
     }
 }
 
+function getSaveKey() {
+    if (gameType === 'convo') return `deadlockdle_convo_save_${TODAY_DATE_STR}`;
+    if (gameType === 'ability') return `deadlockdle_ability_save_${TODAY_DATE_STR}`;
+    return `deadlockdle_save_${TODAY_DATE_STR}`;
+}
+
+function getPoolForType(type = gameType) {
+    if (type === 'ability') return HEROES.filter(h => Boolean(h.abilityIcon));
+    return HEROES;
+}
+
+function getDailyConvo() {
+    if (!INTERACTIONS.length) return null;
+    const now = new Date();
+    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    return INTERACTIONS[(seed * 19 + 7) % INTERACTIONS.length];
+}
+
+function getWrongCount() {
+    if (gameType === 'convo') {
+        const targets = CURRENT_CONVO ? CURRENT_CONVO.heroes : [];
+        return guessesHistory.filter(n => !targets.includes(n)).length;
+    }
+    if (!TARGET_HERO) return 0;
+    return guessesHistory.filter(n => n !== TARGET_HERO.name).length;
+}
+
+function duckBgMusic() {
+    if (!bgMusic || bgMusic.paused || duckedBgMusicVolume !== null) return;
+    duckedBgMusicVolume = bgMusic.volume;
+    bgMusic.volume = Math.max(0.01, bgMusic.volume * 0.18);
+}
+
+function restoreBgMusic() {
+    if (duckedBgMusicVolume === null) return;
+    if (bgMusic) { try { bgMusic.volume = duckedBgMusicVolume; } catch (e) {} }
+    duckedBgMusicVolume = null;
+}
+
+function clearConvoPlaybackHighlight() {
+    if (convoRafId) { cancelAnimationFrame(convoRafId); convoRafId = null; }
+    if (convoGapTimer) { clearTimeout(convoGapTimer); convoGapTimer = null; }
+    convoActiveLineIdx = -1;
+    if (convoProgressFill) convoProgressFill.style.width = '0%';
+    if (convoSpeakersEl) {
+        convoSpeakersEl.querySelectorAll('.speaker-slot').forEach(el => el.classList.remove('is-speaking'));
+    }
+    if (convoLinesEl) {
+        convoLinesEl.querySelectorAll('.convo-line').forEach(el => el.classList.remove('is-speaking', 'dimmed'));
+    }
+}
+
+function setActiveConvoLine(idx) {
+    convoActiveLineIdx = idx;
+    if (!CURRENT_CONVO || !CURRENT_CONVO.lines[idx]) return;
+    const activeSpeaker = CURRENT_CONVO.lines[idx].speaker;
+    if (convoSpeakersEl) {
+        convoSpeakersEl.querySelectorAll('.speaker-slot').forEach(el => {
+            el.classList.toggle('is-speaking', el.dataset.speaker === activeSpeaker);
+        });
+    }
+    if (convoLinesEl) {
+        convoLinesEl.querySelectorAll('.convo-line').forEach((el, i) => {
+            el.classList.toggle('is-speaking', i === idx);
+            el.classList.toggle('dimmed', i !== idx);
+        });
+    }
+}
+
+function updateConvoProgressBar() {
+    if (!convoAudioPlaying || !CURRENT_CONVO || !CURRENT_CONVO.lines.length) return;
+    const total = CURRENT_CONVO.lines.length;
+    const lineIdx = Math.max(0, convoActiveLineIdx);
+    const dur = convoAudioPlayer ? convoAudioPlayer.duration : 0;
+    const cur = convoAudioPlayer ? convoAudioPlayer.currentTime : 0;
+    const lineFrac = dur && isFinite(dur) ? Math.max(0, Math.min(1, cur / dur)) : 0;
+    const pct = ((lineIdx + lineFrac) / total) * 100;
+    if (convoProgressFill) convoProgressFill.style.width = `${pct.toFixed(1)}%`;
+    convoRafId = requestAnimationFrame(updateConvoProgressBar);
+}
+
+function playConvoLine(idx, singleOnly = false) {
+    if (!convoAudioPlaying || !CURRENT_CONVO || !CURRENT_CONVO.lines.length) return;
+    if (idx >= CURRENT_CONVO.lines.length) {
+        convoFullPlayed = true;
+        convoAudioPlaying = false;
+        clearConvoPlaybackHighlight();
+        restoreBgMusic();
+        updateConvoStage();
+        return;
+    }
+    const line = CURRENT_CONVO.lines[idx];
+    if (!line.audio) {
+        if (singleOnly) { stopConvoAudio(); updateConvoStage(); return; }
+        playConvoLine(idx + 1);
+        return;
+    }
+    setActiveConvoLine(idx);
+    if (convoAudioPlayer) {
+        try { convoAudioPlayer.pause(); } catch (e) {}
+    }
+    const player = new Audio(line.audio);
+    player.volume = 0.85;
+    convoAudioPlayer = player;
+    player.addEventListener('ended', () => {
+        if (!convoAudioPlaying || convoAudioPlayer !== player) return;
+        if (singleOnly) {
+            convoAudioPlaying = false;
+            clearConvoPlaybackHighlight();
+            restoreBgMusic();
+            updateConvoStage();
+        } else {
+            convoGapTimer = setTimeout(() => playConvoLine(idx + 1), 220);
+        }
+    });
+    player.addEventListener('error', () => {
+        if (!convoAudioPlaying || convoAudioPlayer !== player) return;
+        if (singleOnly) { stopConvoAudio(); updateConvoStage(); }
+        else playConvoLine(idx + 1);
+    });
+    player.play().then(() => {
+        if (convoRafId) cancelAnimationFrame(convoRafId);
+        updateConvoProgressBar();
+    }).catch(() => {
+        if (!convoAudioPlaying) return;
+        convoAudioPlaying = false;
+        clearConvoPlaybackHighlight();
+        restoreBgMusic();
+        if (toastEl) toastEl.textContent = 'Unable to play conversation audio.';
+        updateConvoStage();
+    });
+}
+
+function playSingleConvoLine(idx) {
+    if (!convoFullPlayed || !CURRENT_CONVO || !CURRENT_CONVO.lines[idx]) return;
+    const line = CURRENT_CONVO.lines[idx];
+    if (!line.audio) return;
+    initAudio();
+    if (convoAudioPlaying && convoActiveLineIdx === idx) {
+        stopConvoAudio();
+        updateConvoStage();
+        return;
+    }
+    stopConvoAudio();
+    convoAudioPlaying = true;
+    duckBgMusic();
+    updateConvoStage();
+    playConvoLine(idx, true);
+}
+
+function stopConvoAudio() {
+    if (convoAudioPlayer) {
+        try { convoAudioPlayer.pause(); convoAudioPlayer.currentTime = 0; } catch (e) {}
+        convoAudioPlayer = null;
+    }
+    convoAudioPlaying = false;
+    clearConvoPlaybackHighlight();
+    restoreBgMusic();
+    if (btnPlayConvoAudio) btnPlayConvoAudio.classList.remove('playing');
+}
+
+function toggleConvoAudio() {
+    if (!CURRENT_CONVO) return;
+    if (convoAudioPlaying) {
+        stopConvoAudio();
+        updateConvoStage();
+        return;
+    }
+    initAudio();
+    const hasPerLine = CURRENT_CONVO.lines.some(l => Boolean(l.audio));
+    if (!hasPerLine && !CURRENT_CONVO.audio) return;
+
+    convoAudioPlaying = true;
+    duckBgMusic();
+    updateConvoStage();
+    if (hasPerLine) {
+        playConvoLine(0);
+    } else {
+        // Fallback to combined audio clip if per-line clips are unavailable
+        const player = new Audio(CURRENT_CONVO.audio);
+        player.volume = 0.85;
+        convoAudioPlayer = player;
+        setActiveConvoLine(0);
+        player.addEventListener('ended', () => { stopConvoAudio(); updateConvoStage(); });
+        player.addEventListener('error', () => { stopConvoAudio(); if (toastEl) toastEl.textContent = 'Conversation audio failed to load.'; updateConvoStage(); });
+        player.play().then(() => updateConvoProgressBar()).catch(() => { stopConvoAudio(); updateConvoStage(); });
+    }
+}
+
+function syncGameTypeUI() {
+    if (btnTypeClassic) btnTypeClassic.classList.toggle('active', gameType === 'classic');
+    if (btnTypeConvo) btnTypeConvo.classList.toggle('active', gameType === 'convo');
+    if (btnTypeAbility) btnTypeAbility.classList.toggle('active', gameType === 'ability');
+    if (tableScrollWrapper) tableScrollWrapper.style.display = gameType === 'classic' ? '' : 'none';
+    if (convoStageEl) convoStageEl.classList.toggle('visible', gameType === 'convo');
+    if (abilityStageEl) abilityStageEl.classList.toggle('visible', gameType === 'ability');
+    if (gameType !== 'classic') {
+        if (traitHelperEl) { traitHelperEl.classList.remove('visible'); traitHelperEl.innerHTML = ''; }
+        if (hintBox) { hintBox.classList.remove('visible'); hintBox.innerHTML = ''; }
+    }
+}
+
+function syncFooterNextButton() {
+    if (!btnFooterNextRound) return;
+    btnFooterNextRound.classList.toggle('visible', gameOver);
+    if (gameOver) {
+        btnFooterNextRound.innerHTML = gameMode === 'endless'
+            ? '<i class="fa-solid fa-forward"></i> Next Round'
+            : '<i class="fa-solid fa-infinity"></i> Play Endless';
+    }
+}
+
+function applySyncedModeSwitch(nextType, seed) {
+    gameType = nextType;
+    mpConvoSplit = null;
+    mpAbilityCoop = null;
+    if (inputEl) inputEl.placeholder = 'Enter hero name...';
+    syncGameTypeUI();
+    resetBoard();
+    const s = Math.abs(Number(seed) || 0);
+    if (nextType === 'convo' && INTERACTIONS.length) {
+        CURRENT_CONVO = INTERACTIONS[s % INTERACTIONS.length];
+        TARGET_HERO = HEROES.find(h => h.name === CURRENT_CONVO.heroes[0]) || HEROES[0];
+        updateConvoStage();
+        if (toastEl) toastEl.textContent = 'Host switched to Convo mode!';
+    } else if (nextType === 'ability') {
+        const pool = getPoolForType('ability');
+        TARGET_HERO = pool[s % pool.length] || HEROES[0];
+        if (window.CGMP && CGMP.isActive()) {
+            const pl = CGMP.getPlayers ? CGMP.getPlayers() : null;
+            const roster = (pl && pl.all && pl.all.length) ? pl.all : [{ name: 'Player 1' }, { name: 'Player 2' }];
+            const myIndex = pl && pl.local && typeof pl.local.index === 'number'
+                ? pl.local.index
+                : (typeof CGMP.isHost === 'function' && CGMP.isHost() ? 0 : 1);
+            mpAbilityCoop = {
+                turn: 0,
+                playerIndex: myIndex,
+                playerCount: roster.length || 2,
+                roster,
+                receivingRemote: false
+            };
+            updateAbilityStage();
+            updateAbilityCoopHud();
+        } else {
+            updateAbilityStage();
+            if (toastEl) toastEl.textContent = 'Host switched to Ability mode!';
+        }
+    } else {
+        TARGET_HERO = HEROES[s % HEROES.length] || HEROES[0];
+        if (toastEl) toastEl.textContent = 'Host switched to Traits mode!';
+    }
+}
+
+function setGameType(next, fromRemote = false) {
+    if (next === gameType && !fromRemote) return;
+    if (!fromRemote && window.CGMP && CGMP.isActive()) {
+        const isHost = typeof CGMP.isHost === 'function' ? CGMP.isHost() : true;
+        if (!isHost) {
+            if (toastEl) toastEl.textContent = 'Only the host can switch modes in multiplayer.';
+            return;
+        }
+        const seed = Math.floor(Math.random() * 1000000000);
+        CGMP.send('switch_mode', { gameType: next, seed });
+        applySyncedModeSwitch(next, seed);
+        if (window.CG) window.CG.sfx('click');
+        return;
+    }
+    gameType = next;
+    syncGameTypeUI();
+    if (window.CG) window.CG.sfx('click');
+    if (gameMode === 'endless') startEndlessRound();
+    else resetToDaily();
+}
+
+function renderStageGuessChip(container, hero, isCorrect) {
+    if (!container || !hero) return;
+    const chip = document.createElement('div');
+    chip.className = 'stage-guess-chip' + (isCorrect ? ' correct' : '');
+    if (hero.image) {
+        const img = document.createElement('img');
+        img.src = hero.image;
+        img.alt = hero.name;
+        chip.appendChild(img);
+    }
+    const name = document.createElement('span');
+    name.textContent = hero.name;
+    const status = document.createElement('i');
+    status.className = `fa-solid ${isCorrect ? 'fa-check' : 'fa-xmark'} chip-status`;
+    chip.appendChild(name);
+    chip.appendChild(status);
+    container.insertBefore(chip, container.firstChild);
+}
+
+function updateConvoStage() {
+    if (!convoStageEl || !CURRENT_CONVO || gameType !== 'convo') return;
+    const [nameA, nameB] = CURRENT_CONVO.heroes;
+    const heroA = HEROES.find(h => h.name === nameA);
+    const heroB = HEROES.find(h => h.name === nameB);
+    const revealed = mpConvoSplit ? (mpConvoSplit.myDone && mpConvoSplit.peerDone) : gameOver;
+    const wrongCount = getWrongCount();
+
+    if (convoSpeakersEl) {
+        convoSpeakersEl.innerHTML = '';
+        [
+            { code: 'A', name: nameA, hero: heroA, solved: convoFound.includes(nameA) || revealed },
+            { code: 'B', name: nameB, hero: heroB, solved: convoFound.includes(nameB) || revealed }
+        ].forEach(s => {
+            const isMine = mpConvoSplit && mpConvoSplit.mySpeaker === s.code;
+            const slot = document.createElement('div');
+            slot.dataset.speaker = s.code;
+            slot.className = `speaker-slot speaker-${s.code.toLowerCase()}`
+                + (s.solved ? ' solved' : '')
+                + (isMine && !revealed ? ' is-my-target' : '');
+            if (s.solved && s.hero && s.hero.image) {
+                const img = document.createElement('img');
+                img.src = s.hero.image;
+                img.alt = s.name;
+                slot.appendChild(img);
+            } else {
+                const badge = document.createElement('span');
+                badge.className = `speaker-badge badge-${s.code.toLowerCase()}`;
+                const iconImg = document.createElement('img');
+                iconImg.src = SPEAKER_ICONS[s.code];
+                iconImg.alt = s.code === 'A' ? 'Archmother' : 'Hidden King';
+                badge.appendChild(iconImg);
+                slot.appendChild(badge);
+            }
+            const info = document.createElement('div');
+            info.className = 'speaker-slot-info';
+            if (mpConvoSplit) {
+                const roleTag = document.createElement('span');
+                roleTag.className = 'speaker-role-tag';
+                roleTag.textContent = isMine
+                    ? '★ YOU GUESS'
+                    : `${mpConvoSplit.peerName} GUESSES`;
+                info.appendChild(roleTag);
+            }
+            const label = document.createElement('span');
+            label.className = 'speaker-slot-name';
+            label.textContent = s.solved ? `${s.code}: ${s.name}` : `Speaker ${s.code}: ???`;
+            info.appendChild(label);
+            slot.appendChild(info);
+            const eq = document.createElement('span');
+            eq.className = 'eq-bars';
+            eq.innerHTML = '<span></span><span></span><span></span>';
+            slot.appendChild(eq);
+            convoSpeakersEl.appendChild(slot);
+        });
+    }
+
+    if (convoLinesEl) {
+        convoLinesEl.innerHTML = '';
+        CURRENT_CONVO.lines.forEach((line, idx) => {
+            const isA = line.speaker === 'A';
+            const solved = isA ? (convoFound.includes(nameA) || revealed) : (convoFound.includes(nameB) || revealed);
+            const isMyLine = mpConvoSplit && mpConvoSplit.mySpeaker === line.speaker;
+            const canReplay = convoFullPlayed && Boolean(line.audio);
+            const div = document.createElement('div');
+            div.className = `convo-line side-${isA ? 'a' : 'b'}` + (canReplay ? ' clickable' : '');
+            if (canReplay) {
+                div.title = 'Click to replay this line';
+                div.addEventListener('click', () => playSingleConvoLine(idx));
+            }
+            const sp = document.createElement('div');
+            sp.className = 'convo-line-speaker';
+            const ownerSuffix = isMyLine && !revealed ? ' · YOU' : '';
+            const replayHint = canReplay ? ' <i class="fa-solid fa-play convo-line-replay"></i>' : '';
+            sp.innerHTML = `${solved ? (isA ? nameA : nameB) : `Speaker ${line.speaker}`}${ownerSuffix}${replayHint} <span class="eq-bars" style="margin-left:4px;height:11px;"><span></span><span></span><span></span></span>`;
+            const tx = document.createElement('div');
+            tx.textContent = line.text;
+            div.appendChild(sp);
+            div.appendChild(tx);
+            convoLinesEl.appendChild(div);
+        });
+    }
+
+    if (btnPlayConvoAudio) {
+        if (!CURRENT_CONVO.audio) {
+            btnPlayConvoAudio.disabled = true;
+            btnPlayConvoAudio.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> No audio clip';
+        } else {
+            btnPlayConvoAudio.disabled = false;
+            btnPlayConvoAudio.classList.toggle('playing', convoAudioPlaying);
+            btnPlayConvoAudio.innerHTML = convoAudioPlaying
+                ? '<i class="fa-solid fa-stop"></i> Stop Conversation'
+                : '<i class="fa-solid fa-volume-high"></i> Play Conversation';
+        }
+    }
+
+    if (convoMetaEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        convoMetaEl.textContent = revealed
+            ? (lastGameWon ? `Both heroes found in ${guessesHistory.length}/${MAX_GUESSES}!` : `Answer: ${nameA} & ${nameB}`)
+            : `Found ${convoFound.length}/2 · ${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+
+    if (convoHintsEl) {
+        convoHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 3 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 3 || revealed) && heroA
+            ? `<i class="fa-solid fa-user"></i> <strong>A:</strong> ${heroA.heroType} &middot; ${heroA.gunTag}`
+            : `<i class="fa-solid fa-lock"></i> Speaker A Hint (${Math.max(0, 3 - wrongCount)} wrong left)`;
+        convoHintsEl.appendChild(h1);
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 5 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 5 || revealed) && heroB
+            ? `<i class="fa-solid fa-user"></i> <strong>B:</strong> ${heroB.heroType} &middot; ${heroB.gunTag}`
+            : `<i class="fa-solid fa-lock"></i> Speaker B Hint (${Math.max(0, 5 - wrongCount)} wrong left)`;
+        convoHintsEl.appendChild(h2);
+    }
+}
+
+function getAbilityPixelSize(wrongCount, revealed) {
+    if (revealed) return 0;
+    return ABILITY_PIXEL_LEVELS[Math.min(wrongCount, ABILITY_PIXEL_LEVELS.length - 1)];
+}
+
+function drawPixelatedAbilityIcon(img, pixelSize) {
+    if (!abilityIconCanvas || !img || !img.complete || !img.naturalWidth) return;
+    const w = abilityIconCanvas.width, h = abilityIconCanvas.height;
+    const ctx = abilityIconCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    if (!pixelSize || pixelSize <= 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(img, 0, 0, w, h);
+        abilityIconCanvas.classList.add('revealed');
+        return;
+    }
+    abilityIconCanvas.classList.remove('revealed');
+    const off = document.createElement('canvas');
+    off.width = pixelSize; off.height = pixelSize;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, 0, 0, pixelSize, pixelSize);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pixelSize, pixelSize, 0, 0, w, h);
+}
+
+function updateAbilityStage() {
+    if (!abilityStageEl || !TARGET_HERO || gameType !== 'ability') return;
+    const wrongCount = getWrongCount();
+    const revealed = gameOver;
+    const pixelSize = getAbilityPixelSize(wrongCount, revealed);
+    const clarityPct = revealed ? 100 : Math.max(0, Math.min(99, Math.round((wrongCount / MAX_GUESSES) * 100)));
+    const targetSrc = TARGET_HERO.abilityIcon || '';
+    if (abilityIconCanvas && targetSrc) {
+        if (abilityImageSrc !== targetSrc || !abilityImageObj) {
+            abilityImageSrc = targetSrc;
+            const img = new Image();
+            img.onload = () => {
+                if (abilityImageSrc !== targetSrc) return;
+                abilityImageObj = img;
+                drawPixelatedAbilityIcon(img, getAbilityPixelSize(getWrongCount(), gameOver));
+            };
+            img.src = targetSrc;
+            abilityImageObj = img;
+            const ctx = abilityIconCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, abilityIconCanvas.width, abilityIconCanvas.height);
+        } else if (abilityImageObj.complete && abilityImageObj.naturalWidth) {
+            drawPixelatedAbilityIcon(abilityImageObj, pixelSize);
+        }
+    }
+    if (abilityClarityEl) {
+        abilityClarityEl.innerHTML = revealed
+            ? `Clarity: <strong>100%</strong>`
+            : `Clarity: <strong>${clarityPct}%</strong> (${pixelSize}&times;${pixelSize})`;
+    }
+    if (abilityGuessesLeftEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        abilityGuessesLeftEl.textContent = revealed
+            ? (lastGameWon ? `Solved in ${guessesHistory.length}/${MAX_GUESSES}` : `Answer: ${TARGET_HERO.name}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (abilityHintsEl) {
+        abilityHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 2 || revealed)
+            ? `<i class="fa-solid fa-mask"></i> <strong>${TARGET_HERO.heroType}</strong> &middot; ${TARGET_HERO.gunTag}`
+            : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
+        abilityHintsEl.appendChild(h1);
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 4 || revealed)
+            ? `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>"${TARGET_HERO.abilityName || 'Ability'}"</strong> &middot; Diff ${TARGET_HERO.complexity}`
+            : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
+        abilityHintsEl.appendChild(h2);
+    }
+}
+
+function renderOtherModeSuggestions(container, modal) {
+    if (!container) return;
+    const modes = [
+        { type: 'classic', label: 'Try Traits', icon: 'fa-table-cells' },
+        { type: 'convo', label: 'Try Convo', icon: 'fa-comments' },
+        { type: 'ability', label: 'Try Ability', icon: 'fa-wand-magic-sparkles' }
+    ].filter(m => m.type !== gameType);
+    container.innerHTML = '';
+    modes.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mode-suggest';
+        btn.innerHTML = `<i class="fa-solid ${m.icon}"></i> ${m.label}`;
+        btn.addEventListener('click', () => {
+            if (modal) hideModal(modal);
+            stopConfetti();
+            setGameType(m.type);
+        });
+        container.appendChild(btn);
+    });
+}
+
 function resetBoard() {
+    stopConvoAudio();
+    convoFullPlayed = false;
     guessesHistory = [];
+    convoFound = [];
     gameOver = false;
     lastGameWon = false;
     guessesContainer.innerHTML = '';
+    if (convoGuessListEl) convoGuessListEl.innerHTML = '';
+    if (convoHintsEl) convoHintsEl.innerHTML = '';
+    if (abilityGuessListEl) abilityGuessListEl.innerHTML = '';
+    if (abilityHintsEl) abilityHintsEl.innerHTML = '';
     hintBox.classList.remove('visible');
     hintBox.innerHTML = '';
     traitHelperEl.classList.remove('visible');
@@ -493,22 +1059,51 @@ function resetBoard() {
     btnShareLose.style.display = 'flex';
     btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
     btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    syncFooterNextButton();
+    syncGameTypeUI();
 }
 
 function startEndlessRound() {
     resetBoard();
-    TARGET_HERO = HEROES[Math.floor(Math.random() * HEROES.length)];
+    if (gameType === 'convo' && INTERACTIONS.length) {
+        CURRENT_CONVO = INTERACTIONS[Math.floor(Math.random() * INTERACTIONS.length)];
+        TARGET_HERO = HEROES.find(h => h.name === CURRENT_CONVO.heroes[0]) || HEROES[0];
+        updateEndlessHUD();
+        updateConvoStage();
+        toastEl.textContent = `Convo Endless Round ${endlessRound}! Guess both heroes!`;
+        return;
+    }
+    const pool = getPoolForType(gameType);
+    TARGET_HERO = pool[Math.floor(Math.random() * pool.length)];
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery hero!`;
+    if (gameType === 'ability') {
+        updateAbilityStage();
+        toastEl.textContent = `Ability Endless Round ${endlessRound}! Guess from the icon!`;
+    } else {
+        toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery hero!`;
+    }
 }
 
 function resetToDaily() {
     resetBoard();
+    if (gameType === 'convo' && INTERACTIONS.length) {
+        CURRENT_CONVO = getDailyConvo();
+        TARGET_HERO = HEROES.find(h => h.name === CURRENT_CONVO.heroes[0]) || HEROES[0];
+        restoreProgress();
+        updateConvoStage();
+        if (!gameOver) toastEl.textContent = 'Guess both heroes having this conversation!';
+        return;
+    }
+    const pool = getPoolForType(gameType);
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    TARGET_HERO = HEROES[seed % HEROES.length];
+    const offset = gameType === 'ability' ? 17 : 0;
+    TARGET_HERO = pool[(seed + offset) % pool.length];
     restoreProgress();
-    if (!gameOver) {
+    if (gameType === 'ability') {
+        updateAbilityStage();
+        if (!gameOver) toastEl.textContent = "Guess today's hero from their pixelated ability icon!";
+    } else if (!gameOver) {
         toastEl.textContent = "Guess today's mystery hero!";
     }
 }
@@ -522,6 +1117,17 @@ btnEndlessMode.addEventListener('click', () => {
     if (gameMode === 'endless') return;
     setGameMode('endless');
 });
+if (btnTypeClassic) btnTypeClassic.addEventListener('click', () => setGameType('classic'));
+if (btnTypeConvo) btnTypeConvo.addEventListener('click', () => setGameType('convo'));
+if (btnTypeAbility) btnTypeAbility.addEventListener('click', () => setGameType('ability'));
+if (btnPlayConvoAudio) btnPlayConvoAudio.addEventListener('click', toggleConvoAudio);
+if (btnFooterNextRound) {
+    btnFooterNextRound.addEventListener('click', () => {
+        if (gameMode === 'endless') { endlessRound++; startEndlessRound(); }
+        else setGameMode('endless');
+    });
+}
+syncGameTypeUI();
 
 btnNextRound.addEventListener('click', () => {
     hideModal(victoryModal);
@@ -576,9 +1182,16 @@ async function fetchHeroesData() {
                 heroType: r.heroType || 'Unknown',
                 gunTag: r.gunTag || 'Unknown',
                 complexity: Number(r.complexity),
-                tags: Array.isArray(r.tags) ? r.tags.join(', ') : ''
+                tags: Array.isArray(r.tags) ? r.tags.join(', ') : '',
+                abilityIcon: r.abilityIcon || '',
+                abilityName: r.abilityName || ''
             };
         }).sort((a, b) => a.name.localeCompare(b.name));
+
+        try {
+            const intRes = await fetch(INTERACTIONS_URL);
+            if (intRes.ok) INTERACTIONS = await intRes.json();
+        } catch (e) { INTERACTIONS = []; }
 
         if (!HEROES.length || HEROES.some(hero => !Number.isFinite(hero.complexity))) {
             throw new Error('No heroes loaded from ' + HEROES_URL);
@@ -893,13 +1506,122 @@ function submitGuess() {
     }
 
     guessesHistory.push(guessedHero.name);
-    renderRowUI(guessedHero, true);
-    Sound.guess();
-
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
 
+    if (gameType === 'convo' && CURRENT_CONVO) {
+        if (mpConvoSplit) {
+            const hit = guessedHero.name === mpConvoSplit.myTarget;
+            if (hit && !convoFound.includes(guessedHero.name)) convoFound.push(guessedHero.name);
+            renderStageGuessChip(convoGuessListEl, guessedHero, hit);
+            Sound.guess();
+            const failed = !hit && guessesHistory.length >= MAX_GUESSES;
+
+            if (hit || failed) {
+                mpConvoSplit.myDone = true;
+                mpConvoSplit.mySolved = hit;
+                mpConvoSplit.myAttempts = guessesHistory.length;
+                gameOver = true;
+                lastGameWon = hit;
+                inputEl.disabled = true;
+                btnGuess.disabled = true;
+                if (hit) Sound.win();
+                else Sound.lose();
+            }
+            if (window.CGMP && CGMP.isActive()) {
+                CGMP.send('convo_split_guess', {
+                    speaker: mpConvoSplit.mySpeaker,
+                    name: guessedHero.name,
+                    solved: hit,
+                    failed: failed,
+                    attempts: guessesHistory.length
+                });
+                updateConvoSplitHud();
+                checkConvoSplitEnd();
+            }
+            if (!hit && !failed) {
+                toastEl.textContent = `Guess Speaker ${mpConvoSplit.mySpeaker} · ${MAX_GUESSES - guessesHistory.length} left`;
+            } else if (hit && !mpConvoSplit.peerDone) {
+                toastEl.textContent = `You found Speaker ${mpConvoSplit.mySpeaker} (${guessedHero.name})! Waiting for partner…`;
+            }
+            updateConvoStage();
+            return;
+        }
+        const hit = CURRENT_CONVO.heroes.includes(guessedHero.name);
+        if (hit && !convoFound.includes(guessedHero.name)) convoFound.push(guessedHero.name);
+        renderStageGuessChip(convoGuessListEl, guessedHero, hit);
+        Sound.guess();
+
+        if (convoFound.length >= 2) {
+            gameOver = true;
+            lastGameWon = true;
+            Sound.win();
+            toastEl.textContent = `Nailed it! ${CURRENT_CONVO.heroes[0]} & ${CURRENT_CONVO.heroes[1]}!`;
+            inputEl.disabled = true;
+            btnGuess.disabled = true;
+            if (gameMode === 'daily') saveProgress(true);
+            else recordEndlessResult(true);
+            updateConvoStage();
+            syncFooterNextButton();
+            triggerVictoryModal(TARGET_HERO);
+        } else if (guessesHistory.length >= MAX_GUESSES) {
+            gameOver = true;
+            lastGameWon = false;
+            Sound.lose();
+            toastEl.textContent = `Game Over! It was ${CURRENT_CONVO.heroes[0]} & ${CURRENT_CONVO.heroes[1]}.`;
+            inputEl.disabled = true;
+            btnGuess.disabled = true;
+            if (gameMode === 'daily') saveProgress(false);
+            else recordEndlessResult(false);
+            updateConvoStage();
+            syncFooterNextButton();
+            triggerGameOverModal(TARGET_HERO);
+        } else {
+            toastEl.textContent = hit
+                ? `Got ${guessedHero.name}! Find the other hero! (${MAX_GUESSES - guessesHistory.length} left)`
+                : `${MAX_GUESSES - guessesHistory.length} guesses left`;
+            updateConvoStage();
+            if (gameMode === 'daily') saveProgress(false);
+        }
+        return;
+    }
+
     const isCorrect = guessedHero.name === TARGET_HERO.name;
+    if (gameType === 'ability') renderStageGuessChip(abilityGuessListEl, guessedHero, isCorrect);
+    else renderRowUI(guessedHero, true);
+    Sound.guess();
+
+    if (mpAbilityCoop && window.CGMP && CGMP.isActive()) {
+        if (!mpAbilityCoop.receivingRemote) {
+            CGMP.send('ability_coop_guess', { name: guessedHero.name });
+        }
+        mpAbilityCoop.turn++;
+        if (isCorrect) {
+            gameOver = true; lastGameWon = true; Sound.win();
+            inputEl.disabled = true; btnGuess.disabled = true;
+            updateAbilityStage();
+            CGMP.showResult({
+                outcome: 'coop-win',
+                title: `Team Found ${TARGET_HERO.name}!`,
+                subtitle: `Ability: ${TARGET_HERO.abilityName || 'Signature Ability'}`,
+                stats: [{ label: 'Team Guesses', value: `${guessesHistory.length}/${MAX_GUESSES}` }]
+            });
+        } else if (guessesHistory.length >= MAX_GUESSES) {
+            gameOver = true; lastGameWon = false; Sound.lose();
+            inputEl.disabled = true; btnGuess.disabled = true;
+            updateAbilityStage();
+            CGMP.showResult({
+                outcome: 'coop-loss',
+                title: 'Out of Guesses!',
+                subtitle: `Hero was ${TARGET_HERO.name} (${TARGET_HERO.abilityName || 'Ability'})`,
+                stats: [{ label: 'Guesses', value: `${MAX_GUESSES}/${MAX_GUESSES}` }]
+            });
+        } else {
+            updateAbilityStage();
+            updateAbilityCoopHud();
+        }
+        return;
+    }
 
     if (isCorrect) {
         gameOver = true;
@@ -910,13 +1632,13 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(true, guessesHistory.length);
+            if (gameType === 'classic') recordGameResult(true, guessesHistory.length);
             saveProgress(true);
         } else {
             recordEndlessResult(true);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'ability') updateAbilityStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerVictoryModal(TARGET_HERO);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
@@ -927,18 +1649,18 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(false, 0);
+            if (gameType === 'classic') recordGameResult(false, 0);
             saveProgress(false);
         } else {
             recordEndlessResult(false);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'ability') updateAbilityStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerGameOverModal(TARGET_HERO);
     } else {
         toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'ability') updateAbilityStage();
+        else { checkHintState(); updateTraitHelper(); }
         if (gameMode === 'daily') saveProgress(false);
     }
 }
@@ -1027,11 +1749,13 @@ function triggerVictoryModal(hero) {
     winGender.textContent = hero.gender || 'Unknown';
 
     renderEmojiGridPreview(winEmojiGrid);
+    renderOtherModeSuggestions(winOtherModesEl, victoryModal);
 
     const stats = getStats();
     renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
 
     showModal(victoryModal);
+    syncFooterNextButton();
     runConfetti();
 }
 
@@ -1047,45 +1771,58 @@ function triggerGameOverModal(hero) {
     loseGender.textContent = hero.gender || 'Unknown';
 
     renderEmojiGridPreview(loseEmojiGrid);
+    renderOtherModeSuggestions(loseOtherModesEl, gameoverModal);
 
     showModal(gameoverModal);
+    syncFooterNextButton();
 }
 
 function restoreProgress() {
     let saved = null;
     try {
-        saved = JSON.parse(localStorage.getItem(`deadlockdle_save_${TODAY_DATE_STR}`));
+        saved = JSON.parse(localStorage.getItem(getSaveKey()));
     } catch (e) { saved = null; }
     if (!saved) return;
 
     guessesHistory = saved.history || [];
+    convoFound = saved.convoFound || [];
     gameOver = Boolean(saved.gameOver);
     lastGameWon = saved.passed || false;
 
     guessesHistory.forEach(heroName => {
         const hero = HEROES.find(r => r.name === heroName);
-        if (hero) renderRowUI(hero, false);
+        if (!hero) return;
+        if (gameType === 'convo' && CURRENT_CONVO) renderStageGuessChip(convoGuessListEl, hero, CURRENT_CONVO.heroes.includes(hero.name));
+        else if (gameType === 'ability') renderStageGuessChip(abilityGuessListEl, hero, hero.name === TARGET_HERO.name);
+        else renderRowUI(hero, false);
     });
 
-    checkHintState();
-    updateTraitHelper();
+    if (gameType === 'convo') updateConvoStage();
+    else if (gameType === 'ability') updateAbilityStage();
+    else { checkHintState(); updateTraitHelper(); }
+    syncFooterNextButton();
 
     if (gameOver) {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Deadlockdle Solved!`;
+            toastEl.textContent = gameType === 'convo'
+                ? 'Daily Convo Deadlockdle Solved!'
+                : (gameType === 'ability' ? 'Daily Ability Deadlockdle Solved!' : 'Daily Deadlockdle Solved!');
         } else {
-            toastEl.textContent = `Mystery Hero was: ${TARGET_HERO.name}`;
+            toastEl.textContent = gameType === 'convo' && CURRENT_CONVO
+                ? `Answer: ${CURRENT_CONVO.heroes[0]} & ${CURRENT_CONVO.heroes[1]}`
+                : `Mystery Hero was: ${TARGET_HERO.name}`;
         }
     }
 }
 
 function saveProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(`deadlockdle_save_${TODAY_DATE_STR}`, JSON.stringify({
+    localStorage.setItem(getSaveKey(), JSON.stringify({
         date: TODAY_DATE_STR,
         history: guessesHistory,
+        convoFound: convoFound,
         gameOver: gameOver,
         passed: passed
     }));
@@ -1097,20 +1834,214 @@ fetchHeroesData();
 inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
 
+function updateConvoSplitHud() {
+    if (!mpConvoSplit || !window.CGMP || !CGMP.isActive()) return;
+    const myStatus = mpConvoSplit.myDone
+        ? (mpConvoSplit.mySolved ? `${mpConvoSplit.myAttempts}/${MAX_GUESSES} ✓` : `X/${MAX_GUESSES}`)
+        : `${guessesHistory.length}/${MAX_GUESSES}`;
+    const peerStatus = mpConvoSplit.peerDone
+        ? (mpConvoSplit.peerSolved ? `${mpConvoSplit.peerAttempts}/${MAX_GUESSES} ✓` : `X/${MAX_GUESSES}`)
+        : `${mpConvoSplit.peerAttempts || 0}/${MAX_GUESSES}`;
+    const otherSp = mpConvoSplit.mySpeaker === 'A' ? 'B' : 'A';
+    CGMP.setHud({
+        localLabel: `You (Speaker ${mpConvoSplit.mySpeaker})`,
+        localValue: myStatus,
+        peerLabel: `${mpConvoSplit.peerName} (Speaker ${otherSp})`,
+        peerValue: peerStatus,
+        status: mpConvoSplit.myDone && !mpConvoSplit.peerDone
+            ? `Waiting for ${mpConvoSplit.peerName}…`
+            : `Convo Split · Guess Speaker ${mpConvoSplit.mySpeaker}!`
+    });
+}
+
+function checkConvoSplitEnd() {
+    if (!mpConvoSplit || !mpConvoSplit.myDone || !mpConvoSplit.peerDone) return;
+    if (!window.CGMP || !CGMP.isActive()) return;
+    const [nameA, nameB] = CURRENT_CONVO.heroes;
+    let outcome = 'draw';
+    let title = 'Both Stumped!';
+    if (mpConvoSplit.mySolved && mpConvoSplit.peerSolved) {
+        outcome = 'coop-win';
+        title = 'Both Speakers Identified!';
+    } else if (mpConvoSplit.mySolved) {
+        outcome = 'win';
+        title = `You Found Speaker ${mpConvoSplit.mySpeaker}!`;
+    } else if (mpConvoSplit.peerSolved) {
+        outcome = 'loss';
+        title = `${mpConvoSplit.peerName} Found Their Speaker!`;
+    }
+    CGMP.showResult({
+        outcome,
+        title,
+        subtitle: `A: ${nameA} · B: ${nameB}`,
+        stats: [
+            { label: `Speaker ${mpConvoSplit.mySpeaker} (You)`, value: mpConvoSplit.mySolved ? `${mpConvoSplit.myAttempts}/${MAX_GUESSES} ✓` : `X/${MAX_GUESSES}` },
+            { label: `Speaker ${mpConvoSplit.mySpeaker === 'A' ? 'B' : 'A'} (${mpConvoSplit.peerName})`, value: mpConvoSplit.peerSolved ? `${mpConvoSplit.peerAttempts}/${MAX_GUESSES} ✓` : `X/${MAX_GUESSES}` }
+        ]
+    });
+}
+
+function updateAbilityCoopHud() {
+    if (!mpAbilityCoop || !window.CGMP || !CGMP.isActive()) return;
+    // Allow all players to guess simultaneously in Ability Co-op
+    if (inputEl) inputEl.disabled = gameOver;
+    if (btnGuess) btnGuess.disabled = gameOver;
+    if (mpAbilityCoop.playerCount > 2 && typeof CGMP.setStandings === 'function') {
+        CGMP.setStandings(
+            mpAbilityCoop.roster.map((p, i) => ({
+                id: p.id || ('p-' + i),
+                name: p.name || ('Player ' + (i + 1)),
+                value: `${guessesHistory.length}/${MAX_GUESSES}`,
+                active: !gameOver
+            })),
+            `Ability Co-op · ${guessesHistory.length}/${MAX_GUESSES} guesses`
+        );
+    } else if (typeof CGMP.setHud === 'function') {
+        CGMP.setHud({
+            localLabel: 'Team Guesses',
+            localValue: `${guessesHistory.length}/${MAX_GUESSES}`,
+            peerLabel: 'Mode',
+            peerValue: 'Co-op',
+            status: 'Free-for-all — anyone can guess!',
+            turn: 'local'
+        });
+    }
+    if (toastEl && !gameOver) {
+        toastEl.textContent = `Ability Co-op! Anyone can guess (${MAX_GUESSES - guessesHistory.length} left)`;
+    }
+}
+
 if (window.AtelierDleMP) {
     AtelierDleMP.attach({
         id: 'deadlockdle', name: 'Deadlockdle', href: 'wordGames/deadlockdle.html',
         inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
-        getPool: () => HEROES,
+        getPool: () => gameType === 'ability' ? getPoolForType('ability') : HEROES,
         getTarget: () => TARGET_HERO,
         getHistory: () => guessesHistory,
         getMaxGuesses: () => MAX_GUESSES,
+        isFreeGuessMode: () => Boolean(mpConvoSplit || mpAbilityCoop),
+        extraModes: [
+            { id: 'convo_split', label: '2P Convo Split', desc: 'Player 1 guesses Speaker A, Player 2 guesses Speaker B' },
+            { id: 'ability_coop', label: '2–4P Ability Co-op', desc: 'Team up & guess together to identify a pixelated ability icon' }
+        ],
+        onCustomStart(ctx) {
+            if (ctx.mode === 'ability_coop') {
+                mpConvoSplit = null;
+                const pool = getPoolForType('ability');
+                if (!pool.length) return;
+                gameMode = 'endless';
+                btnEndlessMode.classList.add('active');
+                btnDailyMode.classList.remove('active');
+                endlessCounterEl.classList.add('visible');
+                if (countdownBar) countdownBar.style.display = 'none';
+                gameType = 'ability';
+                syncGameTypeUI();
+                resetBoard();
+                TARGET_HERO = ctx.rng.pick(pool);
+                const pl = window.CGMP && CGMP.getPlayers ? CGMP.getPlayers() : null;
+                const roster = (ctx.players && ctx.players.length)
+                    ? ctx.players
+                    : (pl && pl.all && pl.all.length ? pl.all : [{ name: 'Player 1' }, { name: 'Player 2' }]);
+                mpAbilityCoop = {
+                    turn: 0,
+                    playerIndex: typeof ctx.playerIndex === 'number' ? ctx.playerIndex : (ctx.isHost ? 0 : 1),
+                    playerCount: ctx.playerCount || roster.length || 2,
+                    roster,
+                    receivingRemote: false
+                };
+                updateAbilityStage();
+                updateAbilityCoopHud();
+                return;
+            }
+            mpAbilityCoop = null;
+            if (!INTERACTIONS.length) return;
+            gameMode = 'endless';
+            btnEndlessMode.classList.add('active');
+            btnDailyMode.classList.remove('active');
+            endlessCounterEl.classList.add('visible');
+            if (countdownBar) countdownBar.style.display = 'none';
+            gameType = 'convo';
+            syncGameTypeUI();
+            resetBoard();
+            CURRENT_CONVO = ctx.rng.pick(INTERACTIONS);
+            const [nameA, nameB] = CURRENT_CONVO.heroes;
+            const myIndex = typeof ctx.playerIndex === 'number' ? ctx.playerIndex : (ctx.isHost ? 0 : 1);
+            const mySpeaker = myIndex % 2 === 0 ? 'A' : 'B';
+            const peerName = (ctx.peerPlayer && ctx.peerPlayer.name) || 'Partner';
+            mpConvoSplit = {
+                mySpeaker,
+                myTarget: mySpeaker === 'A' ? nameA : nameB,
+                peerTarget: mySpeaker === 'A' ? nameB : nameA,
+                myDone: false,
+                mySolved: false,
+                myAttempts: 0,
+                peerDone: false,
+                peerSolved: false,
+                peerAttempts: 0,
+                peerName
+            };
+            TARGET_HERO = HEROES.find(h => h.name === mpConvoSplit.myTarget) || HEROES[0];
+            if (inputEl) {
+                inputEl.placeholder = `Guess Speaker ${mySpeaker} (${mySpeaker === 'A' ? 'Archmother' : 'Hidden King'})...`;
+            }
+            updateConvoStage();
+            updateConvoSplitHud();
+            if (toastEl) toastEl.textContent = `You are guessing Speaker ${mySpeaker}! (${mySpeaker === 'A' ? 'Archmother' : 'Hidden King'})`;
+        },
+        onSharedMessage(type, payload) {
+            if (type === 'switch_mode' && payload && payload.gameType) {
+                applySyncedModeSwitch(payload.gameType, payload.seed);
+                return true;
+            }
+            if (type === 'ability_coop_guess' && mpAbilityCoop && payload && payload.name) {
+                mpAbilityCoop.receivingRemote = true;
+                try { inputEl.value = payload.name; submitGuess(); }
+                finally { mpAbilityCoop.receivingRemote = false; }
+                return true;
+            }
+            return false;
+        },
+        onCustomMessage(type, payload) {
+            if (type === 'ability_coop_guess' && mpAbilityCoop && payload && payload.name) {
+                mpAbilityCoop.receivingRemote = true;
+                try { inputEl.value = payload.name; submitGuess(); }
+                finally { mpAbilityCoop.receivingRemote = false; }
+                return;
+            }
+            if (type === 'convo_split_guess' && mpConvoSplit && payload) {
+                mpConvoSplit.peerAttempts = payload.attempts || mpConvoSplit.peerAttempts + 1;
+                if (payload.solved && payload.name && !convoFound.includes(payload.name)) {
+                    convoFound.push(payload.name);
+                }
+                if (payload.solved || payload.failed) {
+                    mpConvoSplit.peerDone = true;
+                    mpConvoSplit.peerSolved = Boolean(payload.solved);
+                }
+                updateConvoStage();
+                updateConvoSplitHud();
+                checkConvoSplitEnd();
+            }
+        },
+        onCustomExit() {
+            mpConvoSplit = null;
+            mpAbilityCoop = null;
+            if (inputEl) inputEl.placeholder = 'Enter hero name...';
+        },
         startOnlineRound(picked) {
-            setGameMode('endless');
+            mpConvoSplit = null;
+            mpAbilityCoop = null;
+            if (inputEl) inputEl.placeholder = 'Enter hero name...';
+            gameMode = 'endless';
+            btnEndlessMode.classList.add('active');
+            btnDailyMode.classList.remove('active');
+            endlessCounterEl.classList.add('visible');
+            if (countdownBar) countdownBar.style.display = 'none';
+            gameType = 'classic';
+            syncGameTypeUI();
             resetBoard();
             TARGET_HERO = picked;
         },
         submitName(name) { inputEl.value = name; submitGuess(); },
-        exitOnline() { setGameMode('daily'); }
+        exitOnline() { mpConvoSplit = null; mpAbilityCoop = null; if (inputEl) inputEl.placeholder = 'Enter hero name...'; setGameMode('daily'); }
     });
 }

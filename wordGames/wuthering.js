@@ -50,6 +50,47 @@ function debounce(fn, wait = 150) {
 // Local bundled resonators dataset
 const RESONATORS_URL = '../data/wuwa_resonators.json';
 
+// Official Wuthering Waves Wiki in-game icons
+const ELEMENT_ICONS = {
+    'Aero': 'https://static.wikia.nocookie.net/wutheringwaves/images/9/99/Attribute_Aero_Icon.png',
+    'Electro': 'https://static.wikia.nocookie.net/wutheringwaves/images/0/00/Attribute_Electro_Icon.png',
+    'Fusion': 'https://static.wikia.nocookie.net/wutheringwaves/images/c/cb/Attribute_Fusion_Icon.png',
+    'Glacio': 'https://static.wikia.nocookie.net/wutheringwaves/images/d/da/Attribute_Glacio_Icon.png',
+    'Havoc': 'https://static.wikia.nocookie.net/wutheringwaves/images/3/3d/Attribute_Havoc_Icon.png',
+    'Spectro': 'https://static.wikia.nocookie.net/wutheringwaves/images/9/92/Attribute_Spectro_Icon.png'
+};
+
+const WEAPON_ICONS = {
+    'Broadblade': 'https://static.wikia.nocookie.net/wutheringwaves/images/0/09/Broadblade_Icon.png',
+    'Gauntlets': 'https://static.wikia.nocookie.net/wutheringwaves/images/8/85/Gauntlets_Icon.png',
+    'Pistols': 'https://static.wikia.nocookie.net/wutheringwaves/images/6/65/Pistols_Icon.png',
+    'Rectifier': 'https://static.wikia.nocookie.net/wutheringwaves/images/5/5e/Rectifier_Icon.png',
+    'Sword': 'https://static.wikia.nocookie.net/wutheringwaves/images/3/32/Sword_Icon.png'
+};
+
+const FACTION_ICONS = {
+    'Ashinohara': 'https://static.wikia.nocookie.net/wutheringwaves/images/a/a3/Huanglong_Emblem.png',
+    'Black Shores': 'https://static.wikia.nocookie.net/wutheringwaves/images/d/d9/The_Black_Shores_Emblem.png',
+    'Fractsidus': 'https://static.wikia.nocookie.net/wutheringwaves/images/f/fe/Fractsidus_Logo.png',
+    'Jinzhou': 'https://static.wikia.nocookie.net/wutheringwaves/images/a/a3/Huanglong_Emblem.png',
+    'Mengzhou': 'https://static.wikia.nocookie.net/wutheringwaves/images/f/f6/Mengzhou_Emblem.png',
+    'New Federation': 'https://static.wikia.nocookie.net/wutheringwaves/images/6/6e/New_Federation_Emblem.png',
+    'Nightcity': 'https://static.wikia.nocookie.net/wutheringwaves/images/4/4d/Unknown_Emblem.png',
+    'Ragunna': 'https://static.wikia.nocookie.net/wutheringwaves/images/a/ab/Rinascita_Emblem.png',
+    'Septimont': 'https://static.wikia.nocookie.net/wutheringwaves/images/a/a2/Septimont_Emblem.png',
+    'Spacetrek Collective': 'https://static.wikia.nocookie.net/wutheringwaves/images/6/6d/Spacetrek_Collective_Emblem.png',
+    'Startorch Academy': 'https://static.wikia.nocookie.net/wutheringwaves/images/4/4f/Startorch_Academy_Emblem.png',
+    'Homeland Civilization': 'https://static.wikia.nocookie.net/wutheringwaves/images/4/4d/Unknown_Emblem.png',
+    'Yuezhou': 'https://static.wikia.nocookie.net/wutheringwaves/images/a/a3/Huanglong_Emblem.png'
+};
+
+function getAttrIconUrl(key, val) {
+    if (key === 'element') return ELEMENT_ICONS[val] || '';
+    if (key === 'weapon') return WEAPON_ICONS[val] || '';
+    if (key === 'faction') return FACTION_ICONS[val] || '';
+    return '';
+}
+
 let RESONATORS = [];
 let TARGET_RESONATOR = null;
 let TODAY_DATE_STR = getLocalDateStr();
@@ -63,7 +104,9 @@ let currentMatches = [];
 let suggestionActiveIndex = -1;
 let lastGameWon = false;
 let gameMode = 'daily';
+let gameType = 'classic'; // 'classic', 'quote', or 'skill'
 let endlessRound = 1;
+let currentQuote = null; // { title, text }
 
 // DOM Elements
 const inputEl = document.getElementById('resonator-input');
@@ -79,6 +122,29 @@ const btnStats = document.getElementById('btn-stats');
 const btnHelp = document.getElementById('btn-help');
 const btnDailyMode = document.getElementById('btn-daily-mode');
 const btnEndlessMode = document.getElementById('btn-endless-mode');
+const btnTypeClassic = document.getElementById('btn-type-classic');
+const btnTypeQuote = document.getElementById('btn-type-quote');
+const btnTypeSkill = document.getElementById('btn-type-skill');
+const tableScrollWrapper = document.getElementById('table-scroll-wrapper');
+const quoteStageEl = document.getElementById('quote-stage');
+const quoteTextEl = document.getElementById('quote-text');
+const quoteContextEl = document.getElementById('quote-context');
+const btnPlayQuoteAudio = document.getElementById('btn-play-quote-audio');
+const quoteMetaEl = document.getElementById('quote-meta');
+const quoteHintsEl = document.getElementById('quote-hints');
+const quoteGuessListEl = document.getElementById('quote-guess-list');
+let quoteAudioPlayer = null;
+let quoteAudioPlaying = false;
+let duckedBgMusicVolume = null;
+const skillStageEl = document.getElementById('skill-stage');
+const skillIconCanvas = document.getElementById('skill-icon-canvas');
+const skillClarityEl = document.getElementById('skill-clarity');
+const skillGuessesLeftEl = document.getElementById('skill-guesses-left');
+const skillHintsEl = document.getElementById('skill-hints');
+const skillGuessListEl = document.getElementById('skill-guess-list');
+let skillImageObj = null;
+let skillImageSrc = '';
+const SKILL_PIXEL_LEVELS = [5, 7, 10, 13, 18, 24, 32, 44];
 const endlessCounterEl = document.getElementById('endless-counter');
 const endlessRoundEl = document.getElementById('endless-round');
 const endlessStreakEl = document.getElementById('endless-streak');
@@ -86,6 +152,7 @@ const endlessBestEl = document.getElementById('endless-best');
 const countdownBar = document.getElementById('countdown-bar');
 const btnNextRound = document.getElementById('btn-next-round');
 const btnNextRoundLose = document.getElementById('btn-next-round-lose');
+const btnFooterNextRound = document.getElementById('btn-footer-next-round');
 
 // Modal elements
 const victoryModal = document.getElementById('victory-modal');
@@ -109,6 +176,7 @@ const winRole = document.getElementById('win-role');
 const winFaction = document.getElementById('win-faction');
 const winGender = document.getElementById('win-gender');
 const winEmojiGrid = document.getElementById('win-emoji-grid');
+const winOtherModesEl = document.getElementById('win-other-modes');
 const guessDistributionEl = document.getElementById('guess-distribution');
 const btnShare = document.getElementById('btn-share');
 const btnCloseWin = document.getElementById('btn-close-win');
@@ -123,6 +191,7 @@ const loseRole = document.getElementById('lose-role');
 const loseFaction = document.getElementById('lose-faction');
 const loseGender = document.getElementById('lose-gender');
 const loseEmojiGrid = document.getElementById('lose-emoji-grid');
+const loseOtherModesEl = document.getElementById('lose-other-modes');
 const btnShareLose = document.getElementById('btn-share-lose');
 const btnCloseLose = document.getElementById('btn-close-lose');
 
@@ -249,6 +318,10 @@ function updateCountdown() {
 
 // --- Share Function ---
 function getEmojiGridRows() {
+    if (gameType === 'quote' || gameType === 'skill') {
+        const row = guessesHistory.map(name => name === TARGET_RESONATOR.name ? '🟩' : '🟥').join('');
+        return row ? [row] : [];
+    }
     const attrKeys = ['gender', 'element', 'weapon', 'rarity', 'releaseVersion', 'faction'];
     return guessesHistory.map(resonatorName => {
         const resonator = RESONATORS.find(r => r.name === resonatorName);
@@ -262,15 +335,8 @@ function getEmojiGridRows() {
     }).filter(Boolean);
 }
 
-function buildShareText(won) {
-    const lines = [];
-    const header = gameMode === 'endless'
-        ? `Wutherdle Endless Rd #${endlessRound} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`
-        : `Wutherdle ${TODAY_DATE_STR} ${won ? guessesHistory.length : 'X'}/${MAX_GUESSES}`;
-    lines.push(header);
-    lines.push('');
-    lines.push(...getEmojiGridRows());
-    return lines.join('\n');
+function buildShareText() {
+    return window.location.href.split(/[?#]/)[0];
 }
 
 function renderEmojiGridPreview(container) {
@@ -475,11 +541,350 @@ function setGameMode(mode) {
     }
 }
 
+function getSaveKey() {
+    if (gameType === 'quote') return `wutherdle_quote_save_${TODAY_DATE_STR}`;
+    if (gameType === 'skill') return `wutherdle_skill_save_${TODAY_DATE_STR}`;
+    return `wutherdle_save_${TODAY_DATE_STR}`;
+}
+
+function getPoolForType(type = gameType) {
+    if (type === 'quote') return RESONATORS.filter(r => Array.isArray(r.voicelines) && r.voicelines.length > 0);
+    if (type === 'skill') return RESONATORS.filter(r => Boolean(r.skillIcon));
+    return RESONATORS;
+}
+
+function getDailyTarget(type = gameType) {
+    const pool = getPoolForType(type);
+    if (!pool.length) return null;
+    const now = new Date();
+    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    if (type === 'quote') return pool[(seed * 17 + 11) % pool.length];
+    if (type === 'skill') return pool[(seed * 31 + 23) % pool.length];
+    return pool[seed % pool.length];
+}
+
+function pickQuoteForTarget(resonator, seedVal) {
+    if (!resonator || !Array.isArray(resonator.voicelines) || resonator.voicelines.length === 0) return null;
+    const withAudio = resonator.voicelines.filter(v => Boolean(v.audio));
+    const pool = withAudio.length > 0 ? withAudio : resonator.voicelines;
+    return pool[Math.abs(seedVal) % pool.length];
+}
+
+function getPlayableQuoteAudio(resonator) {
+    if (currentQuote && currentQuote.audio) return currentQuote.audio;
+    if (!resonator || !Array.isArray(resonator.voicelines)) return '';
+    const found = resonator.voicelines.find(v => Boolean(v.audio));
+    return found ? found.audio : '';
+}
+
+function duckBgMusic() {
+    if (!bgMusic || bgMusic.paused || duckedBgMusicVolume !== null) return;
+    duckedBgMusicVolume = bgMusic.volume;
+    bgMusic.volume = Math.max(0.01, bgMusic.volume * 0.18);
+}
+
+function restoreBgMusic() {
+    if (duckedBgMusicVolume === null) return;
+    if (bgMusic) {
+        try { bgMusic.volume = duckedBgMusicVolume; } catch (e) { /* ignore */ }
+    }
+    duckedBgMusicVolume = null;
+}
+
+function stopQuoteAudio() {
+    if (quoteAudioPlayer) {
+        try {
+            quoteAudioPlayer.pause();
+            quoteAudioPlayer.currentTime = 0;
+        } catch (e) { /* ignore */ }
+    }
+    quoteAudioPlaying = false;
+    restoreBgMusic();
+    if (btnPlayQuoteAudio) {
+        btnPlayQuoteAudio.classList.remove('playing');
+    }
+}
+
+function toggleQuoteAudio() {
+    if (!TARGET_RESONATOR) return;
+    const wrongCount = getWrongCount();
+    if (wrongCount < 3 && !gameOver) return;
+    const audioUrl = getPlayableQuoteAudio(TARGET_RESONATOR);
+    if (!audioUrl) return;
+
+    if (quoteAudioPlaying) {
+        stopQuoteAudio();
+        updateQuoteStage();
+        return;
+    }
+
+    initAudio();
+    if (!quoteAudioPlayer || quoteAudioPlayer.src !== audioUrl) {
+        stopQuoteAudio();
+        quoteAudioPlayer = new Audio(audioUrl);
+        quoteAudioPlayer.volume = 0.8;
+        quoteAudioPlayer.addEventListener('ended', () => {
+            quoteAudioPlaying = false;
+            restoreBgMusic();
+            updateQuoteStage();
+        });
+        quoteAudioPlayer.addEventListener('error', () => {
+            quoteAudioPlaying = false;
+            restoreBgMusic();
+            if (toastEl) toastEl.textContent = 'Voiceline audio failed to load.';
+            updateQuoteStage();
+        });
+    }
+
+    duckBgMusic();
+    quoteAudioPlayer.play().then(() => {
+        quoteAudioPlaying = true;
+        updateQuoteStage();
+    }).catch(() => {
+        quoteAudioPlaying = false;
+        restoreBgMusic();
+        if (toastEl) toastEl.textContent = 'Unable to play voiceline audio.';
+        updateQuoteStage();
+    });
+}
+
+function renderOtherModeSuggestions(container, modal) {
+    if (!container) return;
+    const modes = [
+        { type: 'classic', label: 'Try Traits', icon: 'fa-table-cells' },
+        { type: 'quote', label: 'Try Quote', icon: 'fa-quote-left' },
+        { type: 'skill', label: 'Try Ability', icon: 'fa-wand-magic-sparkles' }
+    ].filter(m => m.type !== gameType);
+
+    container.innerHTML = '';
+    modes.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mode-suggest';
+        btn.innerHTML = `<i class="fa-solid ${m.icon}"></i> ${m.label}`;
+        btn.addEventListener('click', () => {
+            if (modal) hideModal(modal);
+            stopConfetti();
+            setGameType(m.type);
+        });
+        container.appendChild(btn);
+    });
+}
+
+function getWrongCount() {
+    if (!TARGET_RESONATOR) return 0;
+    return guessesHistory.filter(name => name !== TARGET_RESONATOR.name).length;
+}
+
+function syncGameTypeUI() {
+    if (btnTypeClassic) btnTypeClassic.classList.toggle('active', gameType === 'classic');
+    if (btnTypeQuote) btnTypeQuote.classList.toggle('active', gameType === 'quote');
+    if (btnTypeSkill) btnTypeSkill.classList.toggle('active', gameType === 'skill');
+    if (tableScrollWrapper) tableScrollWrapper.style.display = gameType === 'classic' ? '' : 'none';
+    if (quoteStageEl) quoteStageEl.classList.toggle('visible', gameType === 'quote');
+    if (skillStageEl) skillStageEl.classList.toggle('visible', gameType === 'skill');
+    if (gameType !== 'classic') {
+        if (traitHelperEl) { traitHelperEl.classList.remove('visible'); traitHelperEl.innerHTML = ''; }
+        if (hintBox) { hintBox.classList.remove('visible'); hintBox.innerHTML = ''; }
+    }
+}
+
+function setGameType(next) {
+    if (next === gameType) return;
+    gameType = next;
+    syncGameTypeUI();
+    if (window.CG) window.CG.sfx('click');
+    if (gameMode === 'endless') startEndlessRound();
+    else resetToDaily();
+}
+
+function renderStageGuessChip(container, resonator, isCorrect) {
+    if (!container || !resonator) return;
+    const chip = document.createElement('div');
+    chip.className = 'stage-guess-chip' + (isCorrect ? ' correct' : '');
+
+    const img = document.createElement('img');
+    img.src = resonator.image;
+    img.alt = resonator.name;
+
+    const name = document.createElement('span');
+    name.textContent = resonator.name;
+
+    const status = document.createElement('i');
+    status.className = `fa-solid ${isCorrect ? 'fa-check' : 'fa-xmark'} chip-status`;
+
+    chip.appendChild(img);
+    chip.appendChild(name);
+    chip.appendChild(status);
+    container.insertBefore(chip, container.firstChild);
+}
+
+function updateQuoteStage() {
+    if (!quoteStageEl || !TARGET_RESONATOR || gameType !== 'quote') return;
+    const wrongCount = getWrongCount();
+    const revealed = gameOver;
+    const q = currentQuote || pickQuoteForTarget(TARGET_RESONATOR, 0);
+
+    if (quoteTextEl) quoteTextEl.textContent = q ? `"${q.text}"` : 'No voiceline available.';
+    if (quoteContextEl) {
+        // Hide the voiceline title during play so it can't spoil the character
+        quoteContextEl.textContent = revealed && q
+            ? `${TARGET_RESONATOR.name} · ${q.title || 'Voiceline'}`
+            : '';
+        quoteContextEl.style.display = revealed && q ? '' : 'none';
+    }
+    if (btnPlayQuoteAudio) {
+        const audioUrl = getPlayableQuoteAudio(TARGET_RESONATOR);
+        const unlocked = wrongCount >= 3 || revealed;
+        if (!unlocked) {
+            btnPlayQuoteAudio.disabled = true;
+            btnPlayQuoteAudio.classList.remove('playing');
+            btnPlayQuoteAudio.innerHTML = `<i class="fa-solid fa-lock"></i> Audio (${3 - wrongCount} wrong left)`;
+        } else if (!audioUrl) {
+            btnPlayQuoteAudio.disabled = true;
+            btnPlayQuoteAudio.classList.remove('playing');
+            btnPlayQuoteAudio.innerHTML = `<i class="fa-solid fa-volume-xmark"></i> No audio clip`;
+        } else {
+            btnPlayQuoteAudio.disabled = false;
+            btnPlayQuoteAudio.classList.toggle('playing', quoteAudioPlaying);
+            btnPlayQuoteAudio.innerHTML = quoteAudioPlaying
+                ? `<i class="fa-solid fa-stop"></i> Stop Voiceline`
+                : `<i class="fa-solid fa-volume-high"></i> Play Voiceline`;
+        }
+    }
+    if (quoteMetaEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        quoteMetaEl.textContent = revealed
+            ? (lastGameWon ? `Solved in ${guessesHistory.length}/${MAX_GUESSES}` : `Answer: ${TARGET_RESONATOR.name}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (quoteHintsEl) {
+        quoteHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 2 || revealed)
+            ? `<i class="fa-solid fa-fire"></i> <strong>${TARGET_RESONATOR.element}</strong> · ${TARGET_RESONATOR.weapon}`
+            : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
+        quoteHintsEl.appendChild(h1);
+
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 4 || revealed)
+            ? `<i class="fa-solid fa-flag"></i> <strong>${TARGET_RESONATOR.faction}</strong> · v${TARGET_RESONATOR.releaseVersion}`
+            : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
+        quoteHintsEl.appendChild(h2);
+    }
+}
+
+function getSkillPixelSize(wrongCount, revealed) {
+    if (revealed) return 0;
+    return SKILL_PIXEL_LEVELS[Math.min(wrongCount, SKILL_PIXEL_LEVELS.length - 1)];
+}
+
+function drawPixelatedSkillIcon(img, pixelSize) {
+    if (!skillIconCanvas || !img || !img.complete || !img.naturalWidth) return;
+    const w = skillIconCanvas.width;
+    const h = skillIconCanvas.height;
+    const ctx = skillIconCanvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, w, h);
+    if (!pixelSize || pixelSize <= 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(img, 0, 0, w, h);
+        skillIconCanvas.classList.add('revealed');
+        return;
+    }
+
+    skillIconCanvas.classList.remove('revealed');
+    const off = document.createElement('canvas');
+    off.width = pixelSize;
+    off.height = pixelSize;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
+
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, 0, 0, pixelSize, pixelSize);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pixelSize, pixelSize, 0, 0, w, h);
+}
+
+function updateSkillStage() {
+    if (!skillStageEl || !TARGET_RESONATOR || gameType !== 'skill') return;
+    const wrongCount = getWrongCount();
+    const revealed = gameOver;
+    const pixelSize = getSkillPixelSize(wrongCount, revealed);
+    const clarityPct = revealed ? 100 : Math.max(0, Math.min(99, Math.round((wrongCount / MAX_GUESSES) * 100)));
+
+    const targetSrc = TARGET_RESONATOR.skillIcon || '';
+    if (skillIconCanvas && targetSrc) {
+        if (skillImageSrc !== targetSrc || !skillImageObj) {
+            skillImageSrc = targetSrc;
+            const img = new Image();
+            img.onload = () => {
+                if (skillImageSrc !== targetSrc) return;
+                skillImageObj = img;
+                drawPixelatedSkillIcon(img, getSkillPixelSize(getWrongCount(), gameOver));
+            };
+            img.src = targetSrc;
+            skillImageObj = img;
+            const ctx = skillIconCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, skillIconCanvas.width, skillIconCanvas.height);
+        } else if (skillImageObj.complete && skillImageObj.naturalWidth) {
+            drawPixelatedSkillIcon(skillImageObj, pixelSize);
+        }
+    }
+
+    if (skillClarityEl) {
+        skillClarityEl.innerHTML = revealed
+            ? `Clarity: <strong>100%</strong>`
+            : `Clarity: <strong>${clarityPct}%</strong> (${pixelSize}&times;${pixelSize})`;
+    }
+    if (skillGuessesLeftEl) {
+        const left = Math.max(0, MAX_GUESSES - guessesHistory.length);
+        skillGuessesLeftEl.textContent = revealed
+            ? (lastGameWon ? `Solved in ${guessesHistory.length}/${MAX_GUESSES}` : `Answer: ${TARGET_RESONATOR.name}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (skillHintsEl) {
+        skillHintsEl.innerHTML = '';
+        const h1 = document.createElement('div');
+        h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
+        h1.innerHTML = (wrongCount >= 2 || revealed)
+            ? `<i class="fa-solid fa-fire"></i> <strong>${TARGET_RESONATOR.element}</strong> · ${TARGET_RESONATOR.weapon}`
+            : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
+        skillHintsEl.appendChild(h1);
+
+        const h2 = document.createElement('div');
+        h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
+        h2.innerHTML = (wrongCount >= 4 || revealed)
+            ? `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>"${TARGET_RESONATOR.skillName || 'Skill'}"</strong> · ${TARGET_RESONATOR.faction}`
+            : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
+        skillHintsEl.appendChild(h2);
+    }
+}
+
+function syncFooterNextButton() {
+    if (!btnFooterNextRound) return;
+    btnFooterNextRound.classList.toggle('visible', gameOver);
+    if (gameOver) {
+        btnFooterNextRound.innerHTML = gameMode === 'endless'
+            ? '<i class="fa-solid fa-forward"></i> Next Round'
+            : '<i class="fa-solid fa-infinity"></i> Play Endless';
+    }
+}
+
 function resetBoard() {
+    stopQuoteAudio();
     guessesHistory = [];
     gameOver = false;
     lastGameWon = false;
     guessesContainer.innerHTML = '';
+    if (quoteGuessListEl) quoteGuessListEl.innerHTML = '';
+    if (quoteHintsEl) quoteHintsEl.innerHTML = '';
+    if (skillGuessListEl) skillGuessListEl.innerHTML = '';
+    if (skillHintsEl) skillHintsEl.innerHTML = '';
     hintBox.classList.remove('visible');
     hintBox.innerHTML = '';
     traitHelperEl.classList.remove('visible');
@@ -494,22 +899,41 @@ function resetBoard() {
     btnShareLose.style.display = 'flex';
     btnNextRound.style.display = gameMode === 'endless' ? 'flex' : 'none';
     btnNextRoundLose.style.display = gameMode === 'endless' ? 'flex' : 'none';
+    syncFooterNextButton();
+    syncGameTypeUI();
 }
 
 function startEndlessRound() {
     resetBoard();
-    TARGET_RESONATOR = RESONATORS[Math.floor(Math.random() * RESONATORS.length)];
+    const pool = getPoolForType(gameType);
+    TARGET_RESONATOR = pool[Math.floor(Math.random() * pool.length)];
+    currentQuote = gameType === 'quote' ? pickQuoteForTarget(TARGET_RESONATOR, Math.floor(Math.random() * 1000)) : null;
     updateEndlessHUD();
-    toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery resonator!`;
+    if (gameType === 'quote') {
+        updateQuoteStage();
+        toastEl.textContent = `Quote Endless Round ${endlessRound}! Who said this?`;
+    } else if (gameType === 'skill') {
+        updateSkillStage();
+        toastEl.textContent = `Skill Endless Round ${endlessRound}! Guess from the icon!`;
+    } else {
+        toastEl.textContent = `Endless Round ${endlessRound}! Guess the mystery resonator!`;
+    }
 }
 
 function resetToDaily() {
     resetBoard();
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    TARGET_RESONATOR = RESONATORS[seed % RESONATORS.length];
+    TARGET_RESONATOR = getDailyTarget(gameType);
+    currentQuote = gameType === 'quote' ? pickQuoteForTarget(TARGET_RESONATOR, seed) : null;
     restoreProgress();
-    if (!gameOver) {
+    if (gameType === 'quote') {
+        updateQuoteStage();
+        if (!gameOver) toastEl.textContent = "Who said today's voiceline?";
+    } else if (gameType === 'skill') {
+        updateSkillStage();
+        if (!gameOver) toastEl.textContent = "Guess today's resonator from their pixelated skill icon!";
+    } else if (!gameOver) {
         toastEl.textContent = "Guess today's mystery resonator!";
     }
 }
@@ -523,6 +947,22 @@ btnEndlessMode.addEventListener('click', () => {
     if (gameMode === 'endless') return;
     setGameMode('endless');
 });
+
+if (btnTypeClassic) btnTypeClassic.addEventListener('click', () => setGameType('classic'));
+if (btnTypeQuote) btnTypeQuote.addEventListener('click', () => setGameType('quote'));
+if (btnTypeSkill) btnTypeSkill.addEventListener('click', () => setGameType('skill'));
+if (btnPlayQuoteAudio) btnPlayQuoteAudio.addEventListener('click', toggleQuoteAudio);
+if (btnFooterNextRound) {
+    btnFooterNextRound.addEventListener('click', () => {
+        if (gameMode === 'endless') {
+            endlessRound++;
+            startEndlessRound();
+        } else {
+            setGameMode('endless');
+        }
+    });
+}
+syncGameTypeUI();
 
 btnNextRound.addEventListener('click', () => {
     hideModal(victoryModal);
@@ -579,7 +1019,10 @@ async function fetchResonatorsData() {
                 role: r.role || 'Unknown',
                 faction: r.faction || 'Unknown',
                 gender: r.gender || 'Unknown',
-                releaseVersion: r.releaseVersion || 'Unknown'
+                releaseVersion: r.releaseVersion || 'Unknown',
+                voicelines: Array.isArray(r.voicelines) ? r.voicelines : [],
+                skillIcon: r.skillIcon || '',
+                skillName: r.skillName || ''
             };
         }).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -903,13 +1346,18 @@ function submitGuess() {
     }
 
     guessesHistory.push(guessedResonator.name);
-    renderRowUI(guessedResonator, true);
+    const isCorrect = guessedResonator.name === TARGET_RESONATOR.name;
+    if (gameType === 'quote') {
+        renderStageGuessChip(quoteGuessListEl, guessedResonator, isCorrect);
+    } else if (gameType === 'skill') {
+        renderStageGuessChip(skillGuessListEl, guessedResonator, isCorrect);
+    } else {
+        renderRowUI(guessedResonator, true);
+    }
     Sound.guess();
 
     inputEl.value = '';
     suggestionsEl.style.display = 'none';
-
-    const isCorrect = guessedResonator.name === TARGET_RESONATOR.name;
 
     if (isCorrect) {
         gameOver = true;
@@ -920,13 +1368,14 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(true, guessesHistory.length);
+            if (gameType === 'classic') recordGameResult(true, guessesHistory.length);
             saveProgress(true);
         } else {
             recordEndlessResult(true);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerVictoryModal(TARGET_RESONATOR);
     } else if (guessesHistory.length >= MAX_GUESSES) {
         gameOver = true;
@@ -937,18 +1386,20 @@ function submitGuess() {
         btnGuess.disabled = true;
 
         if (gameMode === 'daily') {
-            recordGameResult(false, 0);
+            if (gameType === 'classic') recordGameResult(false, 0);
             saveProgress(false);
         } else {
             recordEndlessResult(false);
         }
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         triggerGameOverModal(TARGET_RESONATOR);
     } else {
         toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
-        checkHintState();
-        updateTraitHelper();
+        if (gameType === 'quote') updateQuoteStage();
+        else if (gameType === 'skill') updateSkillStage();
+        else { checkHintState(); updateTraitHelper(); }
         if (gameMode === 'daily') saveProgress(false);
     }
 }
@@ -993,13 +1444,35 @@ function renderRowUI(resonator, shouldAnimate = false) {
             box.style.animationDelay = `${(idx + 1) * 0.1}s`;
         }
 
-        const icon = document.createElement('i');
-        icon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
-        box.appendChild(icon);
+        const attrImgUrl = getAttrIconUrl(f.key, f.val);
+        if (attrImgUrl) {
+            box.classList.add('has-attr-img');
+            box.title = f.val;
+            box.setAttribute('aria-label', `${f.label}: ${f.val}`);
+            const img = document.createElement('img');
+            img.src = attrImgUrl;
+            img.alt = f.val;
+            img.className = 'attr-img';
+            img.onerror = () => {
+                img.remove();
+                box.classList.remove('has-attr-img');
+                const fallbackIcon = document.createElement('i');
+                fallbackIcon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
+                const fallbackText = document.createElement('span');
+                fallbackText.textContent = f.val;
+                box.insertBefore(fallbackText, box.firstChild);
+                box.insertBefore(fallbackIcon, box.firstChild);
+            };
+            box.appendChild(img);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${ATTR_ICONS[f.key]} attr-icon`;
+            box.appendChild(icon);
 
-        const valueSpan = document.createElement('span');
-        valueSpan.textContent = f.val;
-        box.appendChild(valueSpan);
+            const valueSpan = document.createElement('span');
+            valueSpan.textContent = f.val;
+            box.appendChild(valueSpan);
+        }
 
         if (f.key === 'releaseVersion') {
             const direction = getVersionDirection(f.val, TARGET_RESONATOR.releaseVersion);
@@ -1039,11 +1512,13 @@ function triggerVictoryModal(resonator) {
     winGender.textContent = resonator.gender || 'Unknown';
 
     renderEmojiGridPreview(winEmojiGrid);
+    renderOtherModeSuggestions(winOtherModesEl, victoryModal);
 
     const stats = getStats();
     renderGuessDistribution(guessDistributionEl, stats, gameMode === 'daily' ? guessesHistory.length : null);
 
     showModal(victoryModal);
+    syncFooterNextButton();
     runConfetti();
 }
 
@@ -1060,14 +1535,16 @@ function triggerGameOverModal(resonator) {
     loseGender.textContent = resonator.gender || 'Unknown';
 
     renderEmojiGridPreview(loseEmojiGrid);
+    renderOtherModeSuggestions(loseOtherModesEl, gameoverModal);
 
     showModal(gameoverModal);
+    syncFooterNextButton();
 }
 
 function restoreProgress() {
     let saved = null;
     try {
-        saved = JSON.parse(localStorage.getItem(`wutherdle_save_${TODAY_DATE_STR}`));
+        saved = JSON.parse(localStorage.getItem(getSaveKey()));
     } catch (e) { saved = null; }
     if (!saved) return;
 
@@ -1077,26 +1554,33 @@ function restoreProgress() {
 
     guessesHistory.forEach(resonatorName => {
         const resonator = RESONATORS.find(r => r.name === resonatorName);
-        if (resonator) renderRowUI(resonator, false);
+        if (!resonator) return;
+        if (gameType === 'quote') renderStageGuessChip(quoteGuessListEl, resonator, resonator.name === TARGET_RESONATOR.name);
+        else if (gameType === 'skill') renderStageGuessChip(skillGuessListEl, resonator, resonator.name === TARGET_RESONATOR.name);
+        else renderRowUI(resonator, false);
     });
 
-    checkHintState();
-    updateTraitHelper();
+    if (gameType === 'quote') updateQuoteStage();
+    else if (gameType === 'skill') updateSkillStage();
+    else { checkHintState(); updateTraitHelper(); }
 
     if (gameOver) {
         inputEl.disabled = true;
         btnGuess.disabled = true;
         if (saved.passed) {
-            toastEl.textContent = `Daily Wutherdle Solved!`;
+            toastEl.textContent = gameType === 'quote'
+                ? 'Daily Quote Wutherdle Solved!'
+                : (gameType === 'skill' ? 'Daily Skill Wutherdle Solved!' : 'Daily Wutherdle Solved!');
         } else {
             toastEl.textContent = `Mystery Resonator was: ${TARGET_RESONATOR.name}`;
         }
     }
+    syncFooterNextButton();
 }
 
 function saveProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(`wutherdle_save_${TODAY_DATE_STR}`, JSON.stringify({
+    localStorage.setItem(getSaveKey(), JSON.stringify({
         date: TODAY_DATE_STR,
         history: guessesHistory,
         gameOver: gameOver,
@@ -1111,6 +1595,17 @@ inputEl.addEventListener('input', debounce(handleAutocomplete, 150));
 btnGuess.addEventListener('click', submitGuess);
 
 if (window.AtelierDleMP) {
+    let mpFreeCoop = false;
+    const enterEndlessNoSideEffect = (type) => {
+        gameMode = 'endless';
+        btnEndlessMode.classList.add('active');
+        btnDailyMode.classList.remove('active');
+        endlessCounterEl.classList.add('visible');
+        if (countdownBar) countdownBar.style.display = 'none';
+        gameType = type;
+        syncGameTypeUI();
+        resetBoard();
+    };
     AtelierDleMP.attach({
         id: 'wuthering', name: 'Wuthering Waves', href: 'wordGames/wuthering.html',
         inputEl, btnGuess, guessesContainer, toastEl, victoryModal, gameoverModal,
@@ -1118,12 +1613,53 @@ if (window.AtelierDleMP) {
         getTarget: () => TARGET_RESONATOR,
         getHistory: () => guessesHistory,
         getMaxGuesses: () => MAX_GUESSES,
+        freeCoopActive: () => mpFreeCoop,
+        extraModes: [
+            { id: 'quote_coop', label: '2–4P Quote Co-op', desc: 'Guess together who spoke a voiceline' },
+            { id: 'skill_coop', label: '2–4P Skill Co-op', desc: 'Guess together from a pixelated skill icon' }
+        ],
+        onCustomStart(ctx) {
+            mpFreeCoop = true;
+            const t = ctx.mode === 'quote_coop' ? 'quote' : 'skill';
+            const pool = getPoolForType(t);
+            if (!pool.length) return;
+            enterEndlessNoSideEffect(t);
+            TARGET_RESONATOR = ctx.rng.pick(pool);
+            if (t === 'quote') {
+                currentQuote = pickQuoteForTarget(TARGET_RESONATOR, ctx.rng.next ? Math.floor(ctx.rng.next() * 1000) : 0);
+                updateQuoteStage();
+            } else {
+                updateSkillStage();
+            }
+            if (window.CGMP && CGMP.setHud) {
+                CGMP.setHud({ localLabel: 'Team Guesses', localValue: `0/${MAX_GUESSES}`, peerLabel: 'Mode', peerValue: t === 'quote' ? 'Quote Co-op' : 'Skill Co-op', status: 'Free-for-all — anyone can guess!', turn: 'local' });
+            }
+            if (toastEl) toastEl.textContent = `${t === 'quote' ? 'Quote' : 'Skill'} Co-op! Anyone can guess!`;
+        },
+        onCustomExit() { mpFreeCoop = false; },
+        onModeSwitch(type, seed) {
+            const s = Math.abs(Number(seed) || 0);
+            mpFreeCoop = type !== 'classic';
+            enterEndlessNoSideEffect(type);
+            const pool = getPoolForType(type);
+            TARGET_RESONATOR = pool[s % pool.length] || RESONATORS[0];
+            if (type === 'quote') {
+                currentQuote = pickQuoteForTarget(TARGET_RESONATOR, s);
+                updateQuoteStage();
+                if (toastEl) toastEl.textContent = 'Host switched to Quote mode!';
+            } else if (type === 'skill') {
+                updateSkillStage();
+                if (toastEl) toastEl.textContent = 'Host switched to Skill mode!';
+            } else {
+                if (toastEl) toastEl.textContent = 'Host switched to Traits mode!';
+            }
+        },
         startOnlineRound(picked) {
-            setGameMode('endless');
-            resetBoard();
+            mpFreeCoop = false;
+            enterEndlessNoSideEffect('classic');
             TARGET_RESONATOR = picked;
         },
         submitName(name) { inputEl.value = name; submitGuess(); },
-        exitOnline() { setGameMode('daily'); }
+        exitOnline() { mpFreeCoop = false; setGameMode('daily'); }
     });
 }

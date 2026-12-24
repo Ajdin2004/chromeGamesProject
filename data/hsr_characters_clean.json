@@ -7,7 +7,16 @@
     "faction": "Self-Annihilators",
     "gender": "Female",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/24/Character_Acheron_Icon.png/revision/latest/scale-to-width-down/40?cb=20240605043757"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/24/Character_Acheron_Icon.png/revision/latest/scale-to-width-down/40?cb=20240605043757",
+    "voicelines": [
+      {
+        "title": "Knowledge: Paths",
+        "text": "Seeking knowledge, craving revelation, striving to exist... humans traverse the path of fate.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e6/VO_Archive_Acheron_13.ogg/revision/latest?cb=20240327080440"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/35/Ability_Slashed_Dream_Cries_in_Red.png",
+    "skillName": "Slashed Dream Cries in Red"
   },
   "Aglaea": {
     "name": "Aglaea",
@@ -17,7 +26,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f8/Character_Aglaea_Icon.png/revision/latest/scale-to-width-down/40?cb=20250101123357"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f8/Character_Aglaea_Icon.png/revision/latest/scale-to-width-down/40?cb=20250101123357",
+    "voicelines": [
+      {
+        "title": "About Dan Heng • Permansor Terrae",
+        "text": "The golden threads can no longer detect doubts in his heart. From now on, he will certainly walk tall and proud on the road he chose.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/55/VO_Archive_Aglaea_21.ogg/revision/latest?cb=20251108024113"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/11/Ability_Rise%2C_Exalted_Renown.png",
+    "skillName": "Rise, Exalted Renown"
   },
   "Anaxa": {
     "name": "Anaxa",
@@ -27,7 +45,16 @@
     "faction": "Amphoreus",
     "gender": "Male",
     "releaseVersion": "3.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f0/Character_Anaxa_Icon.png/revision/latest/scale-to-width-down/40?cb=20250328124329"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f0/Character_Anaxa_Icon.png/revision/latest/scale-to-width-down/40?cb=20250328124329",
+    "voicelines": [
+      {
+        "title": "Chat: Weapon",
+        "text": "That weapon? That's an alchemical tool used for my performance, and also a magic prop to protect myself.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ee/VO_Archive_Anaxa_7.ogg/revision/latest?cb=20250430110042"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/5c/Ability_Sprouting_Life_Sculpts_Earth.png",
+    "skillName": "Sprouting Life Sculpts Earth"
   },
   "Archer": {
     "name": "Archer",
@@ -37,7 +64,10 @@
     "faction": "Another World",
     "gender": "Male",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8f/Character_Archer_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124531"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8f/Character_Archer_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124531",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1d/Ability_Caladbolg_II_Fake_Spiral_Sword.png",
+    "skillName": "Caladbolg II Fake Spiral Sword"
   },
   "Argenti": {
     "name": "Argenti",
@@ -47,7 +77,16 @@
     "faction": "Knights of Beauty",
     "gender": "Male",
     "releaseVersion": "1.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Argenti_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209093828"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Argenti_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209093828",
+    "voicelines": [
+      {
+        "title": "About Self: Origin",
+        "text": "Among the Knights of Beauty, I am one of the Honorclad &mdash; we are distinguished by our engraved armor.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3d/VO_Archive_Argenti_4.ogg/revision/latest?cb=20240731031646"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/7c/Ability_For_In_This_Garden%2C_Supreme_Beauty_Bestows.png",
+    "skillName": "For In This Garden, Supreme Beauty Bestows"
   },
   "Arlan": {
     "name": "Arlan",
@@ -57,7 +96,16 @@
     "faction": "Herta Space Station",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a9/Character_Arlan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080444"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a9/Character_Arlan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080444",
+    "voicelines": [
+      {
+        "title": "About The Herta",
+        "text": "Madam Herta is a legend on the space station. Even I can tell you plenty of stories about her.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/50/VO_Archive_Arlan_12.ogg/revision/latest?cb=20260327231815"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/5d/Ability_Frenzied_Punishment.png",
+    "skillName": "Frenzied Punishment"
   },
   "Ashveil": {
     "name": "Ashveil",
@@ -67,8 +115,17 @@
     "faction": "Galaxy Rangers",
     "gender": "Male",
     "releaseVersion": "4.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/Character_Ashveil_Icon.png/revision/latest/scale-to-width-down/40?cb=20260313122242"
-    },
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/Character_Ashveil_Icon.png/revision/latest/scale-to-width-down/40?cb=20260313122242",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "Having no money is like having arthritis. It's never gonna go away, at least not easily. Just get used to it.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/VO_Archive_Ashveil_13.ogg/revision/latest?cb=20260326040938"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9f/Ability_Banquet_Insatiable_Appetite.png",
+    "skillName": "Banquet Insatiable Appetite"
+  },
   "Asta": {
     "name": "Asta",
     "element": "Fire",
@@ -77,7 +134,16 @@
     "faction": "Herta Space Station",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9f/Character_Asta_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080506"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9f/Character_Asta_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080506",
+    "voicelines": [
+      {
+        "title": "About Self: Family",
+        "text": "*sigh* Even if I never kept in touch with any of my relatives, they would find their way over here.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2a/VO_Archive_Asta_6.ogg/revision/latest?cb=20230430185922"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f2/Ability_Astral_Blessing.png",
+    "skillName": "Astral Blessing"
   },
   "Aventurine": {
     "name": "Aventurine",
@@ -87,7 +153,16 @@
     "faction": "Interastral Peace Corporation",
     "gender": "Male",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/da/Character_Aventurine_Icon.png/revision/latest/scale-to-width-down/40?cb=20240327022115"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/da/Character_Aventurine_Icon.png/revision/latest/scale-to-width-down/40?cb=20240327022115",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "Life would be quite dull if it were just an unending series of wins, wouldn't it?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0f/VO_Archive_Aventurine_9.ogg/revision/latest?cb=20240417042741"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Ability_Roulette_Shark.png",
+    "skillName": "Roulette Shark"
   },
   "Bailu": {
     "name": "Bailu",
@@ -97,7 +172,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/47/Character_Bailu_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080553"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/47/Character_Bailu_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080553",
+    "voicelines": [
+      {
+        "title": "About Yukong",
+        "text": "Helm Master Yukong... She says she lets everything go everytime she sees me, but I don't think she has.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/38/VO_Archive_Bailu_12.ogg/revision/latest?cb=20230430190019"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b1/Ability_Felicitous_Thunderleap.png",
+    "skillName": "Felicitous Thunderleap"
   },
   "Black Swan": {
     "name": "Black Swan",
@@ -107,7 +191,16 @@
     "faction": "Garden of Recollection",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/Character_Black_Swan_Icon.png/revision/latest/scale-to-width-down/40?cb=20240206104620"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/Character_Black_Swan_Icon.png/revision/latest/scale-to-width-down/40?cb=20240206104620",
+    "voicelines": [
+      {
+        "title": "About Boothill",
+        "text": "He cast aside his physical form in order to etch the memories of rage and sadness deeper into his being.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/37/VO_Archive_Black_Swan_20.ogg/revision/latest?cb=20240518095405"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/25/Ability_Bliss_of_Otherworld%27s_Embrace.png",
+    "skillName": "Bliss of Otherworld's Embrace"
   },
   "Blade": {
     "name": "Blade",
@@ -117,7 +210,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Male",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/Character_Blade_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080612"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/Character_Blade_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080612",
+    "voicelines": [
+      {
+        "title": "Something to Share",
+        "text": "There are countless weapons sharper than mine, but after a thousand clashes, what does it matter?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2e/VO_Archive_Blade_12.ogg/revision/latest?cb=20230721021541"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a7/Ability_Hellscape.png",
+    "skillName": "Hellscape"
   },
   "Boothill": {
     "name": "Boothill",
@@ -127,7 +229,16 @@
     "faction": "Galaxy Rangers",
     "gender": "Male",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/78/Character_Boothill_Icon.png/revision/latest/scale-to-width-down/40?cb=20240525031219"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/78/Character_Boothill_Icon.png/revision/latest/scale-to-width-down/40?cb=20240525031219",
+    "voicelines": [
+      {
+        "title": "About Sunday",
+        "text": "What's that old saying again? Got it! The path to hell is paved with good intentions! That's the one!",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/08/VO_Archive_Boothill_15.ogg/revision/latest?cb=20240529054547"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/32/Ability_Sizzlin%27_Tango.png",
+    "skillName": "Sizzlin' Tango"
   },
   "Bronya": {
     "name": "Bronya",
@@ -137,7 +248,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0f/Character_Bronya_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080648"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0f/Character_Bronya_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080648",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "You have to suppress your anger during an interrogation, or you might find yourself using... indelicate vocabulary.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2f/VO_Archive_Bronya_7.ogg/revision/latest?cb=20230430190058"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4f/Ability_The_Belobog_March.png",
+    "skillName": "The Belobog March"
   },
   "Castorice": {
     "name": "Castorice",
@@ -147,7 +267,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/da/Character_Castorice_Icon.png/revision/latest/scale-to-width-down/40?cb=20250328124417"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/da/Character_Castorice_Icon.png/revision/latest/scale-to-width-down/40?cb=20250328124417",
+    "voicelines": [
+      {
+        "title": "About (Trailblazer)",
+        "text": "When flowers bloom again, if we're lucky enough to meet in the new world, remember our promise.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/VO_Archive_Castorice_12.ogg/revision/latest?cb=20250413053901"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/ad/Ability_Boneclaw%2C_Doomdrake%27s_Embrace.png",
+    "skillName": "Boneclaw, Doomdrake's Embrace"
   },
   "Cerydra": {
     "name": "Cerydra",
@@ -157,7 +286,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c9/Character_Cerydra_Icon.png/revision/latest/scale-to-width-down/40?cb=20250802130229"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c9/Character_Cerydra_Icon.png/revision/latest/scale-to-width-down/40?cb=20250802130229",
+    "voicelines": [
+      {
+        "title": "About (Trailblazer)",
+        "text": "Your moves on the board are always unexpected. Two parts whimsy, three parts imagination... and five parts unwavering courage.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d2/VO_Archive_Cerydra_12.ogg/revision/latest?cb=20250902040614"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a7/Ability_Scholar%27s_Mate.png",
+    "skillName": "Scholar's Mate"
   },
   "Cipher": {
     "name": "Cipher",
@@ -167,7 +305,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Cipher_Icon.png/revision/latest/scale-to-width-down/40?cb=20250509121146"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Cipher_Icon.png/revision/latest/scale-to-width-down/40?cb=20250509121146",
+    "voicelines": [
+      {
+        "title": "About Hysilens",
+        "text": "The dried fish she gave me was the best in all of Amphoreus. And somehow... it never ran out!",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/db/VO_Archive_Cipher_21.ogg/revision/latest?cb=20250816000745"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/ff/Ability_Yours_Truly%2C_Kitty_Phantom_Thief%21.png",
+    "skillName": "Yours Truly, Kitty Phantom Thief!"
   },
   "Clara": {
     "name": "Clara",
@@ -177,7 +324,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a4/Character_Clara_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080716"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a4/Character_Clara_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080716",
+    "voicelines": [
+      {
+        "title": "About Luka",
+        "text": "Luka...? He's nice to people. I know he seems kinda impatient, but he's actually very caring.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a8/VO_Archive_Clara_14.ogg/revision/latest?cb=20230726200110"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/da/Ability_Promise%2C_Not_Command.png",
+    "skillName": "Promise, Not Command"
   },
   "Cyrene": {
     "name": "Cyrene",
@@ -187,7 +343,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.7",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Cyrene_Icon.png/revision/latest/scale-to-width-down/40?cb=20251024130639"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Cyrene_Icon.png/revision/latest/scale-to-width-down/40?cb=20251024130639",
+    "voicelines": [
+      {
+        "title": "About Anaxa",
+        "text": "Hey, this way! I can do a \"magic trick\" too! Look closely, and don't blink... Ta-da! Here's a flower for you ♪",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/86/VO_Archive_Cyrene_26.ogg/revision/latest?cb=20251108080856"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Ability_Bloom%2C_Elysium_of_Beyond.png",
+    "skillName": "Bloom, Elysium of Beyond"
   },
   "Dan Heng": {
     "name": "Dan Heng",
@@ -197,7 +362,16 @@
     "faction": "Astral Express",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1a/Character_Dan_Heng_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080807"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1a/Character_Dan_Heng_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080807",
+    "voicelines": [
+      {
+        "title": "Chat: Cloud-Piercer",
+        "text": "Cloud-Piercer is always with me. For my safety, and the safety of everyone else.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ec/VO_Archive_Dan_Heng_4.ogg/revision/latest?cb=20230430191043"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a9/Ability_Ethereal_Dream.png",
+    "skillName": "Ethereal Dream"
   },
   "Dan Heng • Imbibitor Lunae": {
     "name": "Dan Heng • Imbibitor Lunae",
@@ -207,7 +381,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Male",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2a/Character_Dan_Heng_%E2%80%A2_Imbibitor_Lunae_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326111321"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2a/Character_Dan_Heng_%E2%80%A2_Imbibitor_Lunae_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326111321",
+    "voicelines": [
+      {
+        "title": "Chat: Banishment",
+        "text": "The eternal banishment decree was like a pardon for me... After all, I'm here now, aren't I?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b9/VO_Archive_Dan_Heng_%E2%80%A2_Imbibitor_Lunae_5.ogg/revision/latest?cb=20230901221003"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/be/Ability_Divine_Spear.png",
+    "skillName": "Divine Spear"
   },
   "Dan Heng • Permansor Terrae": {
     "name": "Dan Heng • Permansor Terrae",
@@ -217,7 +400,16 @@
     "faction": "Amphoreus",
     "gender": "Male",
     "releaseVersion": "3.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fc/Character_Dan_Heng_%E2%80%A2_Permansor_Terrae_Icon.png/revision/latest/scale-to-width-down/40?cb=20250912121518"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fc/Character_Dan_Heng_%E2%80%A2_Permansor_Terrae_Icon.png/revision/latest/scale-to-width-down/40?cb=20250912121518",
+    "voicelines": [
+      {
+        "title": "Chat: Cloud-Piercer",
+        "text": "Cloud-Piercer was once broken, but it became more indestructible than ever after its rebirth.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/12/VO_Archive_Dan_Heng_%E2%80%A2_Permansor_Terrae_6.ogg/revision/latest?cb=20251015040223"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/81/Ability_A_Dragon%27s_Zenith_Knows_No_Rue.png",
+    "skillName": "A Dragon's Zenith Knows No Rue"
   },
   "Dr. Ratio": {
     "name": "Dr. Ratio",
@@ -227,7 +419,16 @@
     "faction": "Intelligentsia Guild",
     "gender": "Male",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/47/Character_Dr._Ratio_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130912"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/47/Character_Dr._Ratio_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130912",
+    "voicelines": [
+      {
+        "title": "About Sunday",
+        "text": "Fools think themselves wise, but the wise know their own ignorance &mdash; now, he has become the latter.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b0/VO_Archive_Dr._Ratio_16.ogg/revision/latest?cb=20241207234652"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fd/Ability_Syllogistic_Paradox.png",
+    "skillName": "Syllogistic Paradox"
   },
   "Evanescia": {
     "name": "Evanescia",
@@ -237,7 +438,16 @@
     "faction": "Planarcadia",
     "gender": "Female",
     "releaseVersion": "4.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c3/Character_Evanescia_Icon.png/revision/latest/scale-to-width-down/40?cb=20260410130019"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c3/Character_Evanescia_Icon.png/revision/latest/scale-to-width-down/40?cb=20260410130019",
+    "voicelines": [
+      {
+        "title": "About Mortenax Blade",
+        "text": "Sealing the undying Abundance within his own body... I have to admit, that's a rather novel approach.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e8/VO_Archive_Evanescia_21.ogg/revision/latest?cb=20260601193420"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f7/Ability_Swordsong_Absolution_Denied.png",
+    "skillName": "Swordsong Absolution Denied"
   },
   "Evernight": {
     "name": "Evernight",
@@ -247,7 +457,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b7/Character_Evernight_Icon.png/revision/latest/scale-to-width-down/40?cb=20250912121500"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b7/Character_Evernight_Icon.png/revision/latest/scale-to-width-down/40?cb=20250912121500",
+    "voicelines": [
+      {
+        "title": "About Hyacine",
+        "text": "Sunny weather is irritating, but I must admit, the light she casts is soft and comfortable even for me.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/00/VO_Archive_Evernight_24.ogg/revision/latest?cb=20250925031323"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f6/Ability_O_Wakeful_World%2C_Goodnight.png",
+    "skillName": "O Wakeful World, Goodnight"
   },
   "Feixiao": {
     "name": "Feixiao",
@@ -257,7 +476,16 @@
     "faction": "The Xianzhou Yaoqing",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/75/Character_Feixiao_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910182925"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/75/Character_Feixiao_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910182925",
+    "voicelines": [
+      {
+        "title": "Chat: The Hunt",
+        "text": "Life is ephemeral, and I only wish to be a piercing arrowhead &mdash; to be The Hunt &mdash; until my very last breath.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6b/VO_Archive_Feixiao_7.ogg/revision/latest?cb=20240910194640"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/70/Ability_Terrasplit.png",
+    "skillName": "Terrasplit"
   },
   "Firefly": {
     "name": "Firefly",
@@ -267,7 +495,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9e/Character_Firefly_Icon.png/revision/latest/scale-to-width-down/40?cb=20240619072408"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9e/Character_Firefly_Icon.png/revision/latest/scale-to-width-down/40?cb=20240619072408",
+    "voicelines": [
+      {
+        "title": "About Black Swan",
+        "text": "Even if life is short, memories can be eternal. As long as Black Swan still remembers me, the mark I leave on this world will not disappear.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e6/VO_Archive_Firefly_17.ogg/revision/latest?cb=20240619054024"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b3/Ability_Fyrefly_Type-IV_Pyrogenic_Decimation.png",
+    "skillName": "Fyrefly Type-IV: Pyrogenic Decimation"
   },
   "Fu Xuan": {
     "name": "Fu Xuan",
@@ -277,7 +514,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1a/Character_Fu_Xuan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080902"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1a/Character_Fu_Xuan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080902",
+    "voicelines": [
+      {
+        "title": "About Huohuo",
+        "text": "That girl may be shy, but she's been lauded by many... If I had that kind of assistance, it would take a load off my mind...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4c/VO_Archive_Fu_Xuan_21.ogg/revision/latest?cb=20231115072417"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c7/Ability_Woes_of_Many_Morphed_to_One.png",
+    "skillName": "Woes of Many Morphed to One"
   },
   "Fugue": {
     "name": "Fugue",
@@ -287,7 +533,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Fugue_Icon.png/revision/latest/scale-to-width-down/40?cb=20241122131000"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Fugue_Icon.png/revision/latest/scale-to-width-down/40?cb=20241122131000",
+    "voicelines": [
+      {
+        "title": "About Qingque",
+        "text": "Is she a diviner of the Divination Commission... or the proprietress of the games parlor?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e5/VO_Archive_Fugue_19.ogg/revision/latest?cb=20250204001514"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a0/Ability_Virtue_Beckons_Bliss.png",
+    "skillName": "Virtue Beckons Bliss"
   },
   "Gallagher": {
     "name": "Gallagher",
@@ -297,7 +552,16 @@
     "faction": "Penacony",
     "gender": "Male",
     "releaseVersion": "2.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/12/Character_Gallagher_Icon.png/revision/latest/scale-to-width-down/40?cb=20240325014209"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/12/Character_Gallagher_Icon.png/revision/latest/scale-to-width-down/40?cb=20240325014209",
+    "voicelines": [
+      {
+        "title": "About Misha",
+        "text": "Misha is a sensible kid. Me? At his age I was just a little terror, biting everyone in sight.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/53/VO_Archive_Gallagher_13.ogg/revision/latest?cb=20240327092741"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d6/Ability_Special_Brew.png",
+    "skillName": "Special Brew"
   },
   "Gepard": {
     "name": "Gepard",
@@ -307,7 +571,16 @@
     "faction": "Belobog",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/75/Character_Gepard_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080948"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/75/Character_Gepard_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723080948",
+    "voicelines": [
+      {
+        "title": "About Cocolia",
+        "text": "I've always firmly believed that no one knows this city better or loves it more than the supreme guardian.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/eb/VO_Archive_Gepard_11.ogg/revision/latest?cb=20230430191148"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e7/Ability_Enduring_Bulwark.png",
+    "skillName": "Enduring Bulwark"
   },
   "Gilgamesh": {
     "name": "Gilgamesh",
@@ -317,7 +590,10 @@
     "faction": "Another World",
     "gender": "Male",
     "releaseVersion": "4.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d6/Character_Gilgamesh_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122145"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d6/Character_Gilgamesh_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122145",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f1/Ability_Enuma_Elish.png",
+    "skillName": "Enuma Elish"
   },
   "Guinaifen": {
     "name": "Guinaifen",
@@ -327,7 +603,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/98/Character_Guinaifen_Icon.png/revision/latest/scale-to-width-down/40?cb=20231030000303"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/98/Character_Guinaifen_Icon.png/revision/latest/scale-to-width-down/40?cb=20231030000303",
+    "voicelines": [
+      {
+        "title": "About Huohuo",
+        "text": "Isn't Huohuo's laugh just the cutest? My performances aren't scary &mdash; they're uplifting! I can't wait to see her laugh some more~",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/bb/VO_Archive_Guinaifen_17.ogg/revision/latest?cb=20231115072442"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/17/Ability_Watch_This_Showstopper.png",
+    "skillName": "Watch This Showstopper"
   },
   "Hanya": {
     "name": "Hanya",
@@ -337,7 +622,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Hanya_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209094526"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/99/Character_Hanya_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209094526",
+    "voicelines": [
+      {
+        "title": "Something to Share",
+        "text": "The longer one works as a judge, the more they understand one fact &mdash; of all the people in this world, none is without blemish.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f1/VO_Archive_Hanya_9.ogg/revision/latest?cb=20240217184530"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/83/Ability_Ten-Lords%27_Decree%2C_All_Shall_Obey.png",
+    "skillName": "Ten-Lords' Decree, All Shall Obey"
   },
   "Herta": {
     "name": "Herta",
@@ -347,7 +641,16 @@
     "faction": "Herta Space Station",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/bf/Character_Herta_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081012"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/bf/Character_Herta_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081012",
+    "voicelines": [
+      {
+        "title": "About Asta",
+        "text": "If my other collections had people like Asta watching over them, I could take a hands-off approach.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ec/VO_Archive_Herta_11.ogg/revision/latest?cb=20230430191254"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6f/Ability_It%27s_Magic%2C_I_Added_Some_Magic.png",
+    "skillName": "It's Magic, I Added Some Magic"
   },
   "Himeko": {
     "name": "Himeko",
@@ -357,7 +660,16 @@
     "faction": "Astral Express",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/00/Character_Himeko_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081029"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/00/Character_Himeko_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081029",
+    "voicelines": [
+      {
+        "title": "About Welt",
+        "text": "I think Welt's anxious that he can't keep up with you youngsters, but he sure seems young at heart to me...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/95/VO_Archive_Himeko_11.ogg/revision/latest?cb=20230430191340"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/05/Ability_Heavenly_Flare.png",
+    "skillName": "Heavenly Flare"
   },
   "Himeko • Nova": {
     "name": "Himeko • Nova",
@@ -367,7 +679,16 @@
     "faction": "Astral Express",
     "gender": "Female",
     "releaseVersion": "4.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/80/Character_Himeko_%E2%80%A2_Nova_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122022"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/80/Character_Himeko_%E2%80%A2_Nova_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122022",
+    "voicelines": [
+      {
+        "title": "About (Trailblazer)",
+        "text": "Truth be told, from the moment I first saw you, I picked up on this sharp, slightly playful sense of humor... Maybe that's just my Planarcadia intuition talking.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/72/VO_Archive_Himeko_%E2%80%A2_Nova_13.ogg/revision/latest?cb=20260928011950"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c8/Ability_We%2C_Too%2C_Stride_the_Stars.png",
+    "skillName": "We, Too, Stride the Stars"
   },
   "Hook": {
     "name": "Hook",
@@ -377,7 +698,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d5/Character_Hook_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081051"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d5/Character_Hook_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081051",
+    "voicelines": [
+      {
+        "title": "About Sampo",
+        "text": "I run into Mr. Sampo almost everywhere. Does he like expeditions too?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0e/VO_Archive_Hook_11.ogg/revision/latest?cb=20230430191503"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/78/Ability_Hey%21_Remember_Hook%3F_%28Blast%29.png",
+    "skillName": "Hey! Remember Hook? (Blast)"
   },
   "Huohuo": {
     "name": "Huohuo",
@@ -387,7 +717,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/68/Character_Huohuo_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209094156"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/68/Character_Huohuo_Icon.png/revision/latest/scale-to-width-down/40?cb=20231209094156",
+    "voicelines": [
+      {
+        "title": "Chat: Banner",
+        "text": "I can use this banner to dispel demons... but it also comes in handy when signaling my surrender...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3f/VO_Archive_Huohuo_6.ogg/revision/latest?cb=20240816081004"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f3/Ability_Talisman_Protection.png",
+    "skillName": "Talisman: Protection"
   },
   "Hyacine": {
     "name": "Hyacine",
@@ -397,7 +736,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Hyacine_Icon.png/revision/latest/scale-to-width-down/40?cb=20250509121044"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Character_Hyacine_Icon.png/revision/latest/scale-to-width-down/40?cb=20250509121044",
+    "voicelines": [
+      {
+        "title": "About Phainon",
+        "text": "Lord Phainon is kind and friendly to all his companions, but there's always a sliver of pain in his smile... He must have lost something very dear to him.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b0/VO_Archive_Hyacine_19.ogg/revision/latest?cb=20250522030245"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/44/Ability_We_Who_Fly_Into_Twilight.png",
+    "skillName": "We Who Fly Into Twilight"
   },
   "Hysilens": {
     "name": "Hysilens",
@@ -407,7 +755,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/19/Character_Hysilens_Icon.png/revision/latest/scale-to-width-down/40?cb=20250802130317"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/19/Character_Hysilens_Icon.png/revision/latest/scale-to-width-down/40?cb=20250802130317",
+    "voicelines": [
+      {
+        "title": "About Dan Heng • Permansor Terrae",
+        "text": "Mountains are often silent and still, yet the resolve they bear needs no loud words to be known.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0c/VO_Archive_Hysilens_20.ogg/revision/latest?cb=20250925044635"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/25/Ability_Overtone_Hum_Chorus_After_Dark_Tides.png",
+    "skillName": "Overtone Hum: Chorus After Dark Tides"
   },
   "Jade": {
     "name": "Jade",
@@ -417,7 +774,16 @@
     "faction": "Interastral Peace Corporation",
     "gender": "Female",
     "releaseVersion": "2.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fd/Character_Jade_Icon.png/revision/latest/scale-to-width-down/40?cb=20240619072848"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fd/Character_Jade_Icon.png/revision/latest/scale-to-width-down/40?cb=20240619072848",
+    "voicelines": [
+      {
+        "title": "About Sunday",
+        "text": "The world is fair. He must be prepared to lose however much he desires to gain.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/70/VO_Archive_Jade_16.ogg/revision/latest?cb=20260327234716"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e7/Ability_Vow_of_the_Deep.png",
+    "skillName": "Vow of the Deep"
   },
   "Jiaoqiu": {
     "name": "Jiaoqiu",
@@ -427,7 +793,16 @@
     "faction": "The Xianzhou Yaoqing",
     "gender": "Male",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/48/Character_Jiaoqiu_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910182738"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/48/Character_Jiaoqiu_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910182738",
+    "voicelines": [
+      {
+        "title": "About Yukong",
+        "text": "Like Helm Master Yukong, after the war 30 years ago, I've grown weary of fighting.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4d/VO_Archive_Jiaoqiu_20.ogg/revision/latest?cb=20240821040128"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b4/Ability_Pyrograph_Arcanum.png",
+    "skillName": "Pyrograph Arcanum"
   },
   "Jing Yuan": {
     "name": "Jing Yuan",
@@ -437,7 +812,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/Character_Jing_Yuan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081207"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/88/Character_Jing_Yuan_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081207",
+    "voicelines": [
+      {
+        "title": "About Bailu",
+        "text": "It's hard being the High Elder of the Vidyadhara... I hope she remains well in this lifetime.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9c/VO_Archive_Jing_Yuan_17.ogg/revision/latest?cb=20230430193616"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/30/Ability_Lightbringer.png",
+    "skillName": "Lightbringer"
   },
   "Jingliu": {
     "name": "Jingliu",
@@ -447,7 +831,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f9/Character_Jingliu_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081213"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f9/Character_Jingliu_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081213",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "This sword in my hand... naught but a needle compared with the heavenly bodies. How can I use it to cut open a star?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/b8/VO_Archive_Jingliu_9.ogg/revision/latest?cb=20231115072628"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ee/Ability_Moon_On_Glacial_River.png",
+    "skillName": "Moon On Glacial River"
   },
   "Kafka": {
     "name": "Kafka",
@@ -457,7 +850,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Female",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8c/Character_Kafka_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081234"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8c/Character_Kafka_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081234",
+    "voicelines": [
+      {
+        "title": "Chat: Violin",
+        "text": "Playing the violin and firing a gun both require flexible fingers, but bullets are more obedient.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a5/VO_Archive_Kafka_5.ogg/revision/latest?cb=20230902033634"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ee/Ability_Twilight_Trill.png",
+    "skillName": "Twilight Trill"
   },
   "Lingsha": {
     "name": "Lingsha",
@@ -467,7 +869,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/ab/Character_Lingsha_Icon.png/revision/latest/scale-to-width-down/40?cb=20240719042259"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/ab/Character_Lingsha_Icon.png/revision/latest/scale-to-width-down/40?cb=20240719042259",
+    "voicelines": [
+      {
+        "title": "About Jiaoqiu",
+        "text": "If it looks like a hot pot, smells like a hot pot, and acts like a hot pot... I can only diagnose him as being a hot pot.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/50/VO_Archive_Lingsha_19.ogg/revision/latest?cb=20241002040536"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e2/Ability_Dripping_Mistscape.png",
+    "skillName": "Dripping Mistscape"
   },
   "Luka": {
     "name": "Luka",
@@ -477,7 +888,16 @@
     "faction": "Belobog",
     "gender": "Male",
     "releaseVersion": "1.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c7/Character_Luka_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081255"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c7/Character_Luka_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081255",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "Vegetables... mushrooms... disgusting. Why is it whenever there's an extinction, it's never these things?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6f/VO_Archive_Luka_8.ogg/revision/latest?cb=20230902033744"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f2/Ability_Lacerating_Fist.png",
+    "skillName": "Lacerating Fist"
   },
   "Luocha": {
     "name": "Luocha",
@@ -487,7 +907,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Male",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/20/Character_Luocha_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081416"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/20/Character_Luocha_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081416",
+    "voicelines": [
+      {
+        "title": "About Yanqing",
+        "text": "Oh, you mean the young boy? The one who's always by the general? I don't know anything about him...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/67/VO_Archive_Luocha_11.ogg/revision/latest?cb=20230628143423"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/06/Ability_Death_Wish.png",
+    "skillName": "Death Wish"
   },
   "Lynx": {
     "name": "Lynx",
@@ -497,7 +926,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6c/Character_Lynx_Icon.png/revision/latest/scale-to-width-down/40?cb=20231031113034"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6c/Character_Lynx_Icon.png/revision/latest/scale-to-width-down/40?cb=20231031113034",
+    "voicelines": [
+      {
+        "title": "About Gepard",
+        "text": "My brother is a very capable and very good man... It would be nice if he didn't worry so much about me.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/84/VO_Archive_Lynx_12.ogg/revision/latest?cb=20231115045655"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/13/Ability_Snowfield_First_Aid.png",
+    "skillName": "Snowfield First Aid"
   },
   "March 7th": {
     "name": "March 7th",
@@ -507,7 +945,14 @@
     "faction": "Astral Express",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d3/Character_March_7th_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081458"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d3/Character_March_7th_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081458",
+    "voicelines": [
+      {
+        "title": "About Dan Heng 2",
+        "text": "Even after we found out about his mysterious past, he's still the same Dan Heng we've always known!",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/cc/VO_Archive_March_7th_16.ogg/revision/latest?cb=20230902041533"
+      }
+    ]
   },
   "Misha": {
     "name": "Misha",
@@ -517,7 +962,16 @@
     "faction": "Penacony",
     "gender": "Male",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4d/Character_Misha_Icon.png/revision/latest/scale-to-width-down/40?cb=20240206104846"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4d/Character_Misha_Icon.png/revision/latest/scale-to-width-down/40?cb=20240206104846",
+    "voicelines": [
+      {
+        "title": "About Clockie",
+        "text": "Let me tell you a secret, Clockie is actually real, he isn't just an imaginary friend I made up!",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/86/VO_Archive_Misha_16.ogg/revision/latest?cb=20240206041203"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/79/Ability_G%E2%80%94Gonna_Be_Late%21.png",
+    "skillName": "G—Gonna Be Late!"
   },
   "Mortenax Blade": {
     "name": "Mortenax Blade",
@@ -527,7 +981,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Male",
     "releaseVersion": "4.3",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4a/Character_Mortenax_Blade_Icon.png/revision/latest/scale-to-width-down/40?cb=20260601025954"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4a/Character_Mortenax_Blade_Icon.png/revision/latest/scale-to-width-down/40?cb=20260601025954",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "At the moment before death, memories come flooding back... and that hurts more than death itself.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/10/VO_Archive_Mortenax_Blade_10.ogg/revision/latest?cb=20260603041234"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/39/Ability_A_Rain_of_Blades_Seals_Fate.png",
+    "skillName": "A Rain of Blades Seals Fate"
   },
   "Moze": {
     "name": "Moze",
@@ -537,7 +1000,16 @@
     "faction": "The Xianzhou Yaoqing",
     "gender": "Male",
     "releaseVersion": "2.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/25/Character_Moze_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910183040"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/25/Character_Moze_Icon.png/revision/latest/scale-to-width-down/40?cb=20240910183040",
+    "voicelines": [
+      {
+        "title": "Chat: Duty",
+        "text": "Hate evil as one hates an enemy? No, no, would a sewer cleaner hate the filth the city discharges?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a3/VO_Archive_Moze_9.ogg/revision/latest?cb=20240910195150"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/74/Ability_Dash_In%2C_Gash_Out.png",
+    "skillName": "Dash In, Gash Out"
   },
   "Mydei": {
     "name": "Mydei",
@@ -547,7 +1019,16 @@
     "faction": "Amphoreus",
     "gender": "Male",
     "releaseVersion": "3.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Mydei_Icon.png/revision/latest/scale-to-width-down/40?cb=20250214124624"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Mydei_Icon.png/revision/latest/scale-to-width-down/40?cb=20250214124624",
+    "voicelines": [
+      {
+        "title": "About March 7th",
+        "text": "With the will of a Nameless, she'll definitely be able to confront and overcome the shadows of her past.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a2/VO_Archive_Mydei_22.ogg/revision/latest?cb=20251108024922"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8b/Ability_Kingslayer_Be_King.png",
+    "skillName": "Kingslayer Be King"
   },
   "Natasha": {
     "name": "Natasha",
@@ -557,7 +1038,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/61/Character_Natasha_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081534"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/61/Character_Natasha_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081534",
+    "voicelines": [
+      {
+        "title": "About Svarog",
+        "text": "Svarog wants to preserve humanity, but he's not concerned about what humans truly think.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9b/VO_Archive_Natasha_11.ogg/revision/latest?cb=20230430191652"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f4/Ability_Gift_of_Rebirth.png",
+    "skillName": "Gift of Rebirth"
   },
   "Pela": {
     "name": "Pela",
@@ -567,7 +1057,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c2/Character_Pela_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081559"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c2/Character_Pela_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081559",
+    "voicelines": [
+      {
+        "title": "Chat: Role in the Band",
+        "text": "People don't usually notice the drummer, but if you miss a beat, everyone feels it. I like the challenge.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/13/VO_Archive_Pela_4.ogg/revision/latest?cb=20230430191742"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/81/Ability_Zone_Suppression.png",
+    "skillName": "Zone Suppression"
   },
   "Phainon": {
     "name": "Phainon",
@@ -577,7 +1076,16 @@
     "faction": "Amphoreus",
     "gender": "Male",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ef/Character_Phainon_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124711"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ef/Character_Phainon_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124711",
+    "voicelines": [
+      {
+        "title": "About Castorice",
+        "text": "She taught us that death can be warm, graceful, and kind... Shouldn't life, then, be even more so?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/63/VO_Archive_Phainon_21.ogg/revision/latest?cb=20250703031637"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/60/Ability_Creation_Bloodthorn_Ferry.png",
+    "skillName": "Creation Bloodthorn Ferry"
   },
   "Qingque": {
     "name": "Qingque",
@@ -587,7 +1095,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2e/Character_Qingque_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081644"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/2e/Character_Qingque_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081644",
+    "voicelines": [
+      {
+        "title": "About Yanqing",
+        "text": "I've heard his name. A genius boy, and working every day at such a young age? Sounds exhausting.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/ed/VO_Archive_Qingque_11.ogg/revision/latest?cb=20230430191827"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6c/Ability_A_Scoop_of_Moon.png",
+    "skillName": "A Scoop of Moon"
   },
   "Rappa": {
     "name": "Rappa",
@@ -597,7 +1114,16 @@
     "faction": "Galaxy Rangers",
     "gender": "Female",
     "releaseVersion": "2.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/84/Character_Rappa_Icon.png/revision/latest/scale-to-width-down/40?cb=20240827130309"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/84/Character_Rappa_Icon.png/revision/latest/scale-to-width-down/40?cb=20240827130309",
+    "voicelines": [
+      {
+        "title": "About Self: Ninjutsu",
+        "text": "Cosmic Ninjutsu is ever-changing, but the ninja belief in exorcising evil will never change.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0b/VO_Archive_Rappa_5.ogg/revision/latest?cb=20241023202728"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fe/Ability_Ningu_Demonbane_Petalblade.png",
+    "skillName": "Ningu: Demonbane Petalblade"
   },
   "Rin Tohsaka": {
     "name": "Rin Tohsaka",
@@ -607,7 +1133,10 @@
     "faction": "Another World",
     "gender": "Female",
     "releaseVersion": "4.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f8/Character_Rin_Tohsaka_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122106"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f8/Character_Rin_Tohsaka_Icon.png/revision/latest/scale-to-width-down/40?cb=20260703122106",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4e/Ability_Second_Magic_Experiment.png",
+    "skillName": "Second Magic Experiment"
   },
   "Robin": {
     "name": "Robin",
@@ -617,7 +1146,16 @@
     "faction": "Penacony",
     "gender": "Female",
     "releaseVersion": "2.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/72/Character_Robin_Icon.png/revision/latest/scale-to-width-down/40?cb=20240525031318"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/72/Character_Robin_Icon.png/revision/latest/scale-to-width-down/40?cb=20240525031318",
+    "voicelines": [
+      {
+        "title": "About Sunday 3",
+        "text": "We all have to face reality after waking up from our dreams. Our... Brother's dream will also begin here.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8c/VO_Archive_Robin_19.ogg/revision/latest?cb=20250517115638"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c0/Ability_Vox_Harmonique%2C_Opus_Cosmique.png",
+    "skillName": "Vox Harmonique, Opus Cosmique"
   },
   "Ruan Mei": {
     "name": "Ruan Mei",
@@ -627,7 +1165,16 @@
     "faction": "Herta Space Station",
     "gender": "Female",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/16/Character_Ruan_Mei_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130539"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/16/Character_Ruan_Mei_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130539",
+    "voicelines": [
+      {
+        "title": "About Fugue",
+        "text": "She has simply proven once again that our understanding of the essence of life is still far from complete.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a9/VO_Archive_Ruan_Mei_16.ogg/revision/latest?cb=20241207235438"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/71/Ability_Petals_to_Stream%2C_Repose_in_Dream.png",
+    "skillName": "Petals to Stream, Repose in Dream"
   },
   "Saber": {
     "name": "Saber",
@@ -637,7 +1184,10 @@
     "faction": "Another World",
     "gender": "Female",
     "releaseVersion": "3.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Character_Saber_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124608"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Character_Saber_Icon.png/revision/latest/scale-to-width-down/40?cb=20250620124608",
+    "voicelines": [],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/94/Ability_Release%2C_the_Golden_Scepter.png",
+    "skillName": "Release, the Golden Scepter"
   },
   "Sampo": {
     "name": "Sampo",
@@ -647,7 +1197,16 @@
     "faction": "Belobog",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/53/Character_Sampo_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081700"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/53/Character_Sampo_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081700",
+    "voicelines": [
+      {
+        "title": "About Clara",
+        "text": "Our little girl in red is truly impressive. How did she get that giant tinhead to listen to her?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f0/VO_Archive_Sampo_10.ogg/revision/latest?cb=20230430192026"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e4/Ability_Surprise_Present.png",
+    "skillName": "Surprise Present"
   },
   "Seele": {
     "name": "Seele",
@@ -657,7 +1216,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9a/Character_Seele_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081718"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9a/Character_Seele_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081718",
+    "voicelines": [
+      {
+        "title": "Something to Share",
+        "text": "The chief's right &mdash; sometimes a sharp blade is the only way to get people to come to their senses.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/ce/VO_Archive_Seele_15.ogg/revision/latest?cb=20230430192355"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3f/Ability_Butterfly_Flurry.png",
+    "skillName": "Butterfly Flurry"
   },
   "Serval": {
     "name": "Serval",
@@ -667,7 +1235,16 @@
     "faction": "Belobog",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/7c/Character_Serval_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081736"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/7c/Character_Serval_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081736",
+    "voicelines": [
+      {
+        "title": "About Pela",
+        "text": "She's a flower-growing drummer and a great report writer. Name a more reliable girl. I'll wait.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a2/VO_Archive_Serval_10.ogg/revision/latest?cb=20230430192434"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/b/bb/Ability_Here_Comes_the_Mechanical_Fever.png",
+    "skillName": "Here Comes the Mechanical Fever"
   },
   "Silver Wolf": {
     "name": "Silver Wolf",
@@ -677,7 +1254,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a3/Character_Silver_Wolf_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081754"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a3/Character_Silver_Wolf_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081754",
+    "voicelines": [
+      {
+        "title": "About Blade",
+        "text": "He said he'd game with me once his hand healed up, but it seems like it still isn't any better.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/9d/VO_Archive_Silver_Wolf_10.ogg/revision/latest?cb=20230607153955"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0f/Ability_User_Banned.png",
+    "skillName": "User Banned"
   },
   "Silver Wolf LV.999": {
     "name": "Silver Wolf LV.999",
@@ -687,7 +1273,16 @@
     "faction": "Stellaron Hunters",
     "gender": "Female",
     "releaseVersion": "4.2",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/03/Character_Silver_Wolf_LV.999_Icon.png/revision/latest/scale-to-width-down/40?cb=20260410125943"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/03/Character_Silver_Wolf_LV.999_Icon.png/revision/latest/scale-to-width-down/40?cb=20260410125943",
+    "voicelines": [
+      {
+        "title": "About Yao Guang",
+        "text": "Someone who refuses to submit to destiny is either a god-like teammate or a nightmarish opponent.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/db/VO_Archive_Silver_Wolf_LV.999_20.ogg/revision/latest?cb=20260424020527"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/61/Ability_Bonus_Stage_%CE%B1Wolf_Instant.png",
+    "skillName": "Bonus Stage αWolf Instant"
   },
   "Sparkle": {
     "name": "Sparkle",
@@ -697,7 +1292,16 @@
     "faction": "Masked Fools",
     "gender": "Female",
     "releaseVersion": "2.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6b/Character_Sparkle_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326110835"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6b/Character_Sparkle_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326110835",
+    "voicelines": [
+      {
+        "title": "About Self: Past",
+        "text": "An abandoned orphan, a cursed little girl, the last descendant of the puppet clan... I can tailor it to the tastes of the individual⁓",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/5a/VO_Archive_Sparkle_6.ogg/revision/latest?cb=20240229040328"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/0f/Ability_The_Hero_with_a_Thousand_Faces.png",
+    "skillName": "The Hero with a Thousand Faces"
   },
   "Sparxie": {
     "name": "Sparxie",
@@ -707,7 +1311,16 @@
     "faction": "Masked Fools",
     "gender": "Female",
     "releaseVersion": "4.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/46/Character_Sparxie_Icon.png/revision/latest/scale-to-width-down/40?cb=20260206123951"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/46/Character_Sparxie_Icon.png/revision/latest/scale-to-width-down/40?cb=20260206123951",
+    "voicelines": [
+      {
+        "title": "About (Trailblazer)",
+        "text": "Gray Hair, you know I'm totally your top fan, right? So... which show are we acting in together next?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/dd/VO_Archive_Sparxie_15.ogg/revision/latest?cb=20260303040435"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c6/Ability_Boom%21_Sparxicle%27s_Poppin%27.png",
+    "skillName": "Boom! Sparxicle's Poppin'"
   },
   "Sunday": {
     "name": "Sunday",
@@ -717,7 +1330,16 @@
     "faction": "Cosmos",
     "gender": "Male",
     "releaseVersion": "2.7",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/38/Character_Sunday_Icon.png/revision/latest/scale-to-width-down/40?cb=20241122130945"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/38/Character_Sunday_Icon.png/revision/latest/scale-to-width-down/40?cb=20241122130945",
+    "voicelines": [
+      {
+        "title": "About Gallagher",
+        "text": "We were once adversaries, but his steadfast will and unwavering beliefs deserve my utmost respect.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/22/VO_Archive_Sunday_16.ogg/revision/latest?cb=20241204074246"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/87/Ability_Ode_to_Caress_and_Cicatrix.png",
+    "skillName": "Ode to Caress and Cicatrix"
   },
   "Sushang": {
     "name": "Sushang",
@@ -727,7 +1349,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/97/Character_Sushang_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081849"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/97/Character_Sushang_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081849",
+    "voicelines": [
+      {
+        "title": "About Xueyi",
+        "text": "She might be tougher than flesh and blood, but not being able to feel pain...? I don't think that's a good thing.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/VO_Archive_Sushang_20.ogg/revision/latest?cb=20231115072640"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e2/Ability_Shape_of_Taixu_Dawn_Herald.png",
+    "skillName": "Shape of Taixu Dawn Herald"
   },
   "The Dahlia": {
     "name": "The Dahlia",
@@ -737,7 +1368,16 @@
     "faction": "The Cremators",
     "gender": "Female",
     "releaseVersion": "3.8",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/71/Character_The_Dahlia_Icon.png/revision/latest/scale-to-width-down/40?cb=20251205121527"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/71/Character_The_Dahlia_Icon.png/revision/latest/scale-to-width-down/40?cb=20251205121527",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "From the moment I became a memetic entity, no matter how much I sunbathe, this pallid skin never changes...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f3/VO_Archive_The_Dahlia_8.ogg/revision/latest?cb=20251220084222"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d5/Ability_Wallow..._Entombed_Ash.png",
+    "skillName": "Wallow... Entombed Ash"
   },
   "The Herta": {
     "name": "The Herta",
@@ -747,7 +1387,16 @@
     "faction": "Herta Space Station",
     "gender": "Female",
     "releaseVersion": "3.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/39/Character_The_Herta_Icon.png/revision/latest/scale-to-width-down/40?cb=20250101123319"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/39/Character_The_Herta_Icon.png/revision/latest/scale-to-width-down/40?cb=20250101123319",
+    "voicelines": [
+      {
+        "title": "About Self: Life",
+        "text": "You have time to talk about \"life\" when you don't even know the ultimate truth of the universe?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/d8/VO_Archive_The_Herta_5.ogg/revision/latest?cb=20250204003155"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3e/Ability_Hear_Me_Out.png",
+    "skillName": "Hear Me Out"
   },
   "Tingyun": {
     "name": "Tingyun",
@@ -757,7 +1406,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4f/Character_Tingyun_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081906"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4f/Character_Tingyun_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723081906",
+    "voicelines": [
+      {
+        "title": "About Jing Yuan",
+        "text": "The general is a true master of maximizing returns for minimal effort. I cannot match him on that front.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/30/VO_Archive_Tingyun_12.ogg/revision/latest?cb=20241208122507"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f7/Ability_Amidst_the_Rejoicing_Clouds.png",
+    "skillName": "Amidst the Rejoicing Clouds"
   },
   "Topaz & Numby": {
     "name": "Topaz & Numby",
@@ -767,7 +1425,15 @@
     "faction": "Interastral Peace Corporation",
     "gender": "Female",
     "releaseVersion": "1.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Topaz_%26_Numby_Icon.png/revision/latest/scale-to-width-down/40?cb=20231030000030"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Topaz_%26_Numby_Icon.png/revision/latest/scale-to-width-down/40?cb=20231030000030",
+    "voicelines": [
+      {
+        "title": "About Asta",
+        "text": "Lady Asta! Now that's a real lady if I ever saw one. You'll never guess just how wealthy she really is!"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6d/Ability_Difficulty_Paying.png",
+    "skillName": "Difficulty Paying"
   },
   "Trailblazer": {
     "name": "Trailblazer",
@@ -777,7 +1443,8 @@
     "faction": "Astral Express",
     "gender": "Unknown",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Trailblazer_%28Destruction%29_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326135926"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/89/Character_Trailblazer_%28Destruction%29_Icon.png/revision/latest/scale-to-width-down/40?cb=20240326135926",
+    "voicelines": []
   },
   "Tribbie": {
     "name": "Tribbie",
@@ -787,7 +1454,16 @@
     "faction": "Amphoreus",
     "gender": "Female",
     "releaseVersion": "3.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f3/Character_Tribbie_Icon.png/revision/latest/scale-to-width-down/40?cb=20250214124656"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f3/Character_Tribbie_Icon.png/revision/latest/scale-to-width-down/40?cb=20250214124656",
+    "voicelines": [
+      {
+        "title": "About Anaxa",
+        "text": "Naxy talks about so much weird stuff every time I see him. His words make my head spin... But if he doesn't talk like that, then it kinda feels odd...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a1/VO_Archive_Tribbie_15.ogg/revision/latest?cb=20250503230614"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/32/Ability_Guess_Who_Lives_Here.png",
+    "skillName": "Guess Who Lives Here"
   },
   "Welt": {
     "name": "Welt",
@@ -797,7 +1473,16 @@
     "faction": "Astral Express",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/11/Character_Welt_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082022"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/11/Character_Welt_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082022",
+    "voicelines": [
+      {
+        "title": "About Dan Heng",
+        "text": "He's safe. I know he has his doubts... but he's one of the crew now. Himeko and I won't let anyone harm him.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/65/VO_Archive_Welt_10.ogg/revision/latest?cb=20260601172819"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/23/Ability_Synthetic_Black_Hole.png",
+    "skillName": "Synthetic Black Hole"
   },
   "Xueyi": {
     "name": "Xueyi",
@@ -807,7 +1492,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/23/Character_Xueyi_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130429"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/23/Character_Xueyi_Icon.png/revision/latest/scale-to-width-down/40?cb=20231227130429",
+    "voicelines": [
+      {
+        "title": "About Jing Yuan",
+        "text": "The general has proved to be a staunch ally of the Ten-Lords Commission. His loyalty will be rewarded.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4d/VO_Archive_Xueyi_16.ogg/revision/latest?cb=20240407100602"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3f/Ability_Divine_Castigation.png",
+    "skillName": "Divine Castigation"
   },
   "Yanqing": {
     "name": "Yanqing",
@@ -817,7 +1511,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Male",
     "releaseVersion": "1.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/57/Character_Yanqing_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082139"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/5/57/Character_Yanqing_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082139",
+    "voicelines": [
+      {
+        "title": "About Blade",
+        "text": "He can detect any swing of the sword before it lands... Would I be able to defeat him with my swordplay alone?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/78/VO_Archive_Yanqing_20.ogg/revision/latest?cb=20231115072729"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/83/Ability_Amidst_the_Raining_Bliss.png",
+    "skillName": "Amidst the Raining Bliss"
   },
   "Yao Guang": {
     "name": "Yao Guang",
@@ -827,7 +1530,16 @@
     "faction": "The Xianzhou Yuque",
     "gender": "Female",
     "releaseVersion": "4.0",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1e/Character_Yao_Guang_Icon.png/revision/latest/scale-to-width-down/40?cb=20260206123914"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1e/Character_Yao_Guang_Icon.png/revision/latest/scale-to-width-down/40?cb=20260206123914",
+    "voicelines": [
+      {
+        "title": "About Ashveil",
+        "text": "Some people's futures are like the trajectory of a bullet, never able to turn back, forever doomed to fly in a singular direction until they pierce their enemy's heart.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/d/db/VO_Archive_Yao_Guang_24.ogg/revision/latest?cb=20260326041429"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/e/e2/Ability_Hexagram_of_Feathered_Fortune.png",
+    "skillName": "Hexagram of Feathered Fortune"
   },
   "Yukong": {
     "name": "Yukong",
@@ -837,7 +1549,16 @@
     "faction": "The Xianzhou Luofu",
     "gender": "Female",
     "releaseVersion": "1.1",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/32/Character_Yukong_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082209"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/32/Character_Yukong_Icon.png/revision/latest/scale-to-width-down/40?cb=20230723082209",
+    "voicelines": [
+      {
+        "title": "About Jing Yuan",
+        "text": "The general may behave slovenly, but he has plans for all the affairs of the Xianzhou.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/80/VO_Archive_Yukong_11.ogg/revision/latest?cb=20230628144301"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/1a/Ability_Diving_Kestrel.png",
+    "skillName": "Diving Kestrel"
   },
   "Yunli": {
     "name": "Yunli",
@@ -847,7 +1568,16 @@
     "faction": "The Xianzhou Zhuming",
     "gender": "Female",
     "releaseVersion": "2.4",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Character_Yunli_Icon.png/revision/latest/scale-to-width-down/40?cb=20240724122212"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/43/Character_Yunli_Icon.png/revision/latest/scale-to-width-down/40?cb=20240724122212",
+    "voicelines": [
+      {
+        "title": "About Huaiyan",
+        "text": "Grandpa always treats me like a child. But come to think of it, at his age, who isn't a child to him?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/90/VO_Archive_Yunli_13.ogg/revision/latest?cb=20240731191610"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fb/Ability_Earthbind%2C_Etherbreak.png",
+    "skillName": "Earthbind, Etherbreak"
   },
   "Robin • Summeretto": {
     "name": "Robin • Summeretto",
@@ -857,7 +1587,16 @@
     "faction": "Penacony",
     "gender": "Female",
     "releaseVersion": "4.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/18/Character_Robin_%E2%80%A2_Summeretto_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121759"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/1/18/Character_Robin_%E2%80%A2_Summeretto_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121759",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "Don't you think summer flies by in the blink of an eye? I feel a little sad whenever it starts to get cold...",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c1/VO_Archive_Robin_%E2%80%A2_Summeretto_9.ogg/revision/latest?cb=20260906150947"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/ac/Ability_Ascend_That_Rhapsody_in_Blue.png",
+    "skillName": "Ascend That Rhapsody in Blue"
   },
   "Aventurine • Waveflair": {
     "name": "Aventurine • Waveflair",
@@ -867,7 +1606,16 @@
     "faction": "Interastral Peace Corporation",
     "gender": "Female",
     "releaseVersion": "4.5",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fc/Character_Aventurine_%E2%80%A2_Waveflair_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121832"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/fc/Character_Aventurine_%E2%80%A2_Waveflair_Icon.png/revision/latest/scale-to-width-down/74?cb=20260814121832",
+    "voicelines": [
+      {
+        "title": "Chat: Rainy Season",
+        "text": "Trust me, Astropolis's rainy season is unbearable. Though, gazing upon an impending storm through a floor-to-ceiling window has its own charm.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/c/c5/VO_Archive_Aventurine_%E2%80%A2_Waveflair_7.ogg/revision/latest?cb=20260912050702"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/f/f0/Ability_Grand_Slam%2C_Crest_That_High_Tide.png",
+    "skillName": "Grand Slam, Crest That High Tide"
   },
   "Pearl": {
     "name": "Pearl",
@@ -877,7 +1625,16 @@
     "faction": "Interastral Peace Corporation",
     "gender": "Female",
     "releaseVersion": "4.6",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3e/Character_Pearl_Icon.png/revision/latest/scale-to-width-down/74?cb=20260920120918"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/3/3e/Character_Pearl_Icon.png/revision/latest/scale-to-width-down/74?cb=20260920120918",
+    "voicelines": [
+      {
+        "title": "About Yao Guang",
+        "text": "I believe: For a general who has turned herself into the compass of fate, she will not be doomed to \"losing her way\" in that unperceivable sea of possibilities.",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/6/6e/VO_Archive_Pearl_20.ogg/revision/latest?cb=20261018212345"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/9/98/Ability_Brushstroke_Imagenate_the_Starry_Night.png",
+    "skillName": "Brushstroke: Imagenate the Starry Night"
   },
   "Aeon ★ Aha": {
     "name": "Aeon ★ Aha",
@@ -887,6 +1644,15 @@
     "faction": "Cosmos",
     "gender": "Female",
     "releaseVersion": "4.7",
-    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/09/Character_Aeon_%E2%98%85_Aha_Icon.png/revision/latest/scale-to-width-down/74?cb=20261030121742"
+    "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/0/09/Character_Aeon_%E2%98%85_Aha_Icon.png/revision/latest/scale-to-width-down/74?cb=20261030121742",
+    "voicelines": [
+      {
+        "title": "Annoyances",
+        "text": "It's been SO many Amber Eras already! How is my account balance STILL in the negative!?",
+        "audio": "https://static.wikia.nocookie.net/houkai-star-rail/images/8/8b/VO_Archive_Aeon_%E2%98%85_Aha_10.ogg/revision/latest?cb=20261114085806"
+      }
+    ],
+    "skillIcon": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/20/Ability_Aha%21_Let_There_Be_Laughter.png",
+    "skillName": "Aha! Let There Be Laughter"
   }
 }

@@ -10,7 +10,14 @@
     "accentColor": "#ef4444",
     "title": "Midnight Ballroom Duelist",
     "image": "https://img.game8.co/nuoqm10ofhl707v2iyti3cqrxry3",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation: I",
+        "text": "That's all the completed commissions filed away, and letters sorted... What next...?"
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/4/4a/Cinderella_Splash_Art.png"
   },
   "Red Rose": {
     "name": "Red Rose",
@@ -23,7 +30,9 @@
     "accentColor": "#dc2626",
     "title": "Velvet Salon Strategist",
     "image": "https://img.game8.co/dqh000156zpqbrnc0725y2gfoh3l",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/5/57/Red_Rose%27s_Splash_Art.jpg"
   },
   "Alf": {
     "name": "Alf",
@@ -36,7 +45,14 @@
     "accentColor": "#f97316",
     "title": "Boilerworks Furnace Hound",
     "image": "https://img.game8.co/bb983r5irhdgc9iagadvz8vuwk6o",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation: III",
+        "text": "How come clouds never fall to the grounds? Is someone holding each one up? Bet their arms ache..."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/f/fc/Alf_%28Splash_Art%29.jpg"
   },
   "Cordelia": {
     "name": "Cordelia",
@@ -49,7 +65,9 @@
     "accentColor": "#e11d48",
     "title": "Gaslamp Syndicate Saboteur",
     "image": "https://img.game8.co/yx87c53tg5lnobiw142kr50uwxnp",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/2/24/Cordelia_Character_Card.png"
   },
   "The Detective": {
     "name": "The Detective",
@@ -62,7 +80,9 @@
     "accentColor": "#8b5cf6",
     "title": "Silvernia Casefile Lead",
     "image": "https://img.game8.co/ypcrur63z197n3caaem5kwlhuwv2",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/6/69/Detective_%28Female%29_Announcement.jpg"
   },
   "Susan": {
     "name": "Susan",
@@ -75,7 +95,14 @@
     "accentColor": "#7c3aed",
     "title": "Clocktower Archive Quartermaster",
     "image": "https://img.game8.co/bpbqvtsz7hihr4k83tw8u63bq80c",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation: I",
+        "text": "I enjoy t—talking to you. Our c—conversations are more... than just p—practice."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/d/d4/Susan_Banner_Art.jpg"
   },
   "Feys": {
     "name": "Feys",
@@ -88,7 +115,9 @@
     "accentColor": "#a855f7",
     "title": "Sanctum Triage Chirurgeon",
     "image": "https://img.game8.co/uzh76i9es56umsok4y2flv400geo",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/7/7f/Feys_Banner_Art.jpg"
   },
   "Rex": {
     "name": "Rex",
@@ -101,7 +130,14 @@
     "accentColor": "#eab308",
     "title": "High-Voltage Railguard",
     "image": "https://img.game8.co/2efcntxcrij8jutbnz37mfhpgev3",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation: II",
+        "text": "I'm called over for the pettiest of tasks... Oh, fine. Everyone, at ease, I'll handle whatever this is!"
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/1/1b/Rex_Splash_Art.png"
   },
   "Lorin": {
     "name": "Lorin",
@@ -114,7 +150,14 @@
     "accentColor": "#facc15",
     "title": "Stormcoil Demolitionist",
     "image": "https://img.game8.co/lf0yqcqing26p6sgkvuklibxtj3e",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Character Quote",
+        "text": "Let's keep those brats in check, and then we'll get to have our vacation in peace."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/e/e5/Lorin_Splash_Art.png"
   },
   "Grimm": {
     "name": "Grimm",
@@ -127,7 +170,9 @@
     "accentColor": "#ca8a04",
     "title": "Black-Coat Telegraphist",
     "image": "https://img.game8.co/iwc54d98mp1kjw3w8cdw78v7yq80",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/0/0d/Grimm_Splash_Art.png"
   },
   "Gratia": {
     "name": "Gratia",
@@ -140,7 +185,9 @@
     "accentColor": "#0ea5e9",
     "title": "Frostbound Infirmary Matron",
     "image": "https://img.game8.co/m9r481xrom20zrof4xa85jbryc7e",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/0/08/Gratia_Splash_Art.png"
   },
   "Bentham": {
     "name": "Bentham",
@@ -153,7 +200,14 @@
     "accentColor": "#38bdf8",
     "title": "Glacial Vault Warden",
     "image": "https://img.game8.co/68ggv85qpz8oz06j94h1dwd368eu",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Character Quote",
+        "text": "Silvernia's future hinges on many...\"controlled variables\". Perhaps you are one of them Detective."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/1/14/Bentham_Splash_Art.png"
   },
   "Argos": {
     "name": "Argos",
@@ -166,7 +220,14 @@
     "accentColor": "#0284c7",
     "title": "Winterwatch Signal Officer",
     "image": "https://img.game8.co/pvpyucwpp1e82hveamnzmvan2r91",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Character Quote",
+        "text": "My MISS level...? A gentleman never tells, I'm afraid... Oh, I'm just joking. It's nothing much."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/c/ca/Argos_Splash_Art.png"
   },
   "Firtho": {
     "name": "Firtho",
@@ -179,7 +240,14 @@
     "accentColor": "#f59e0b",
     "title": "Lumen Ward Physician",
     "image": "https://img.game8.co/7ywt467ql3chzlktggxwbgrcn43m",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Preparation for Action: II",
+        "text": "There's more to me than meets the eye. In fact, I've been trained to handle patient disputes too."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/8/89/Firtho_Splash_Art.jpg"
   },
   "Captain Kaboom": {
     "name": "Captain Kaboom",
@@ -192,7 +260,14 @@
     "accentColor": "#fb923c",
     "title": "Ordnance Harbor Corsair",
     "image": "https://img.game8.co/31gqtkbxtpforquf75dzjeuwchj2",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Character Quote",
+        "text": "People say Kabooms bring bad news, but that's not true. We're good kids, keeping things lit bright!"
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/d/dc/Captain_Kaboom_Splash_Art.png"
   },
   "Skink": {
     "name": "Skink",
@@ -205,7 +280,9 @@
     "accentColor": "#fbbf24",
     "title": "Back-Alley Informant Broker",
     "image": "https://img.game8.co/3qtdsesg1cbzjg2yxb96aiojmpqi",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/c/cf/Skink_Banner_Art.jpg"
   },
   "Cynthia II": {
     "name": "Cynthia II",
@@ -218,7 +295,14 @@
     "accentColor": "#cbd5e1",
     "title": "Sovereign Order Envoy",
     "image": "https://img.game8.co/xnxjtqntvi9pldf76jgygi83761o",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation: III",
+        "text": "Why is it that cats can climb as high as they please, but I get scolded just for standing on chairs?"
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/a/ae/Cynthia_II_Splash_Art.jpg"
   },
   "Tinsley": {
     "name": "Tinsley",
@@ -231,7 +315,9 @@
     "accentColor": "#e2e8f0",
     "title": "Gilded Bastion Breacher",
     "image": "https://img.game8.co/kpybj88lx49yupj2aghtmam5tkz0",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/d/d3/Tinsley_Banner_Art.jpg"
   },
   "Gucia": {
     "name": "Gucia",
@@ -244,7 +330,14 @@
     "accentColor": "#94a3b8",
     "title": "Chancery Bell Conductor",
     "image": "https://img.game8.co/ry7k662xkyevmrgjmc1w15gxacyo",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "title": "Private Conversation III",
+        "text": "Human society is a complex and confusing system indeed. But I feel entirely at ease, here with you."
+      }
+    ],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/d/d4/Gucia_Splash_Art.png"
   },
   "Morgane": {
     "name": "Morgane",
@@ -257,6 +350,8 @@
     "accentColor": "#78716c",
     "title": "Ironworks Foundry Artificer",
     "image": "https://img.game8.co/omhwybg8gmgign8bqhi9mcq28p34",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [],
+    "artIcon": "https://static.wikia.nocookie.net/silverpalace/images/b/b1/Morgane_Banner_Art.jpg"
   }
 }

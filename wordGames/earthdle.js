@@ -1286,17 +1286,18 @@ function buildShareText(won) {
 }
 
 async function shareResult() {
+    const link = window.location.href.split(/[?#]/)[0];
     try {
-        await navigator.clipboard.writeText(shareText);
-        toastEl.textContent = "Result copied to clipboard!";
+        await navigator.clipboard.writeText(link);
+        toastEl.textContent = "Link copied to clipboard!";
     } catch (e) {
         const textarea = document.createElement('textarea');
-        textarea.value = shareText;
+        textarea.value = link;
         document.body.appendChild(textarea);
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        toastEl.textContent = "Result copied to clipboard!";
+        toastEl.textContent = "Link copied to clipboard!";
     }
 }
 

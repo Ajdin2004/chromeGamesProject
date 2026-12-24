@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -300,6 +300,110 @@
         }
         .endless-stats-summary strong { color: var(--accent); }
 
+        /* Quote Mode Stage */
+        .extra-stage {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: clamp(0.6rem, 1.5vh, 1rem);
+            padding: 0.75rem 0.5rem 0.5rem;
+        }
+        .extra-stage.visible { display: flex; }
+        .quote-card {
+            width: 100%;
+            max-width: 640px;
+            padding: clamp(1.1rem, 2.8vh, 1.8rem) clamp(1rem, 2.5vw, 1.6rem);
+            border-radius: var(--r-md, 10px);
+            border: 2px solid var(--accent);
+            background: color-mix(in srgb, var(--bg-1) 76%, transparent);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+            text-align: center;
+            position: relative;
+        }
+        .quote-mark { font-size: 1.5rem; color: var(--accent); opacity: 0.7; margin-bottom: 0.35rem; }
+        .quote-text { font: 600 clamp(0.96rem, 2.1vh, 1.18rem) var(--font-body); line-height: 1.55; color: var(--ink); margin: 0; }
+        .quote-context { margin-top: 0.65rem; font: 700 0.7rem var(--font-mono); color: var(--ink-muted); letter-spacing: 0.04em; }
+        .quote-audio-row { margin-top: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .quote-audio-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-height: 36px;
+            padding: 0.38rem 0.9rem;
+            border-radius: var(--r-sm);
+            border: 1.5px solid var(--accent);
+            background: var(--accent-soft);
+            color: var(--ink);
+            font: 700 0.74rem var(--font-mono);
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .quote-audio-btn:hover:not(:disabled),
+        .quote-audio-btn.playing { background: var(--accent); color: var(--accent-fg); }
+        .quote-audio-btn:disabled { border-color: var(--line); background: var(--bg-2); color: var(--ink-muted); cursor: not-allowed; opacity: 0.75; }
+        .stage-meta { font: 700 0.72rem var(--font-mono); color: var(--ink-muted); letter-spacing: 0.04em; }
+        .stage-meta strong { color: var(--accent); }
+        .skill-frame-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; }
+        .skill-frame {
+            width: clamp(128px, 23vh, 180px);
+            height: clamp(128px, 23vh, 180px);
+            border-radius: var(--r-md, 10px);
+            border: 2px solid var(--accent);
+            background: #0d1420;
+            overflow: hidden;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .skill-icon-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            user-select: none;
+            pointer-events: none;
+        }
+        .skill-icon-canvas.revealed { image-rendering: auto; }
+        .stage-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 680px; width: 100%; }
+        .stage-guess-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; max-width: 720px; width: 100%; }
+        .stage-guess-chip {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            padding: 0.32rem 0.65rem 0.32rem 0.38rem;
+            border-radius: var(--r-sm); border: 1px solid var(--wrong-red);
+            background: var(--wrong-dim); color: var(--wrong-ink);
+            font: 600 0.8rem var(--font-body);
+        }
+        .stage-guess-chip.correct { border-color: var(--correct-green); background: var(--correct-dim); color: var(--correct-ink); }
+        .stage-guess-chip img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); }
+        .stage-guess-chip .chip-status { font-size: 0.72rem; opacity: 0.9; }
+        .modal-other-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; width: 100%; }
+        .modal-other-modes .btn-mode-suggest {
+            flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+            min-height: 38px; padding: 0.45rem 0.75rem; border-radius: var(--r-sm);
+            border: 1px solid var(--accent); background: var(--accent-soft); color: var(--ink);
+            font: 700 0.74rem var(--font-body); cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .modal-other-modes .btn-mode-suggest:hover { background: var(--accent); color: var(--accent-fg); }
+        .footer-next-btn {
+            display: none; align-items: center; gap: 0.4rem; min-height: 34px;
+            padding: 0.35rem 0.85rem; border-radius: var(--r-sm);
+            border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-fg);
+            font: 700 0.74rem var(--font-mono); cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+        .footer-next-btn.visible { display: inline-flex; }
+        .footer-next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        #btn-next-round, #btn-next-round-lose { align-items: center; justify-content: center; gap: 0.45rem; }
+
         /* Keep 8-column horizontal table + sticky header on ALL viewports (override atelier-shared stacked mobile rule) */
         @media (max-width: 780px) {
             .grid-header {
@@ -380,6 +484,11 @@
             <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
             <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
         </div>
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game type">
+            <button id="btn-type-classic" type="button" class="mode-btn active" title="Guess by attributes">Traits</button>
+            <button id="btn-type-quote" type="button" class="mode-btn" title="Guess by voiceline">Quote</button>
+            <button id="btn-type-skill" type="button" class="mode-btn" title="Guess by pixelated ability icon">Ability</button>
+        </div>
         <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak &amp; Win Rate">
             <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
             <span class="cg-hud-sep">·</span>
@@ -423,7 +532,38 @@
         <div id="trait-helper" class="trait-helper" aria-label="Confirmed and eliminated traits"></div>
         <div id="hint-box" class="clue-strip" aria-live="polite"></div>
 
-        <div class="table-scroll-wrapper">
+        <div id="quote-stage" class="extra-stage" aria-label="Voiceline guessing stage">
+            <div class="quote-card">
+                <div class="quote-mark"><i class="fa-solid fa-quote-left"></i></div>
+                <p id="quote-text" class="quote-text">Loading voiceline...</p>
+                <div id="quote-context" class="quote-context"></div>
+                <div class="quote-audio-row">
+                    <button id="btn-play-quote-audio" type="button" class="quote-audio-btn" disabled>
+                        <i class="fa-solid fa-lock"></i> Audio (3 wrong left)
+                    </button>
+                </div>
+            </div>
+            <div id="quote-meta" class="stage-meta">8 guesses left</div>
+            <div id="quote-hints" class="stage-hints" aria-live="polite"></div>
+            <div id="quote-guess-list" class="stage-guess-list"></div>
+        </div>
+
+        <div id="skill-stage" class="extra-stage" aria-label="Ability icon guessing stage">
+            <div class="skill-frame-wrap">
+                <div class="skill-frame">
+                    <canvas id="skill-icon-canvas" class="skill-icon-canvas" width="256" height="256" aria-label="Mystery operator ultimate icon"></canvas>
+                </div>
+                <div class="stage-meta">
+                    <span id="skill-clarity">Clarity: <strong>0%</strong></span>
+                    <span class="cg-hud-sep">·</span>
+                    <span id="skill-guesses-left">8 guesses left</span>
+                </div>
+            </div>
+            <div id="skill-hints" class="stage-hints" aria-live="polite"></div>
+            <div id="skill-guess-list" class="stage-guess-list"></div>
+        </div>
+
+        <div class="table-scroll-wrapper" id="table-scroll-wrapper">
             <div class="grid-header">
                 <span><i class="fa-solid fa-user-shield"></i> Operator</span>
                 <span><i class="fa-solid fa-venus-mars"></i> Gender</span>
@@ -440,6 +580,7 @@
 
         <div class="cg-footer-bar">
             <div id="toast" class="toast">Loading operator roster...</div>
+            <button id="btn-footer-next-round" type="button" class="footer-next-btn"><i class="fa-solid fa-forward"></i> Next Round</button>
             <div id="countdown-bar" class="countdown"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
         </div>
     </div>
@@ -466,9 +607,10 @@
             <div id="win-emoji-grid" class="emoji-grid-preview"></div>
             <div class="guess-distribution" id="guess-distribution"></div>
 
-            <button id="btn-next-round" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <div id="win-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-win" type="button" class="btn-share">CONTINUE</button>
             <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-win" type="button" class="btn-close-win">CONTINUE</button>
+            <button id="btn-next-round" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
         </div>
     </div>
 
@@ -492,9 +634,10 @@
 
             <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
 
-            <button id="btn-next-round-lose" type="button" class="btn-share" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <div id="lose-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-lose" type="button" class="btn-share">CLOSE</button>
             <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="btn-close-lose" type="button" class="btn-close-win">CLOSE</button>
+            <button id="btn-next-round-lose" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
         </div>
     </div>
 
@@ -540,6 +683,12 @@
 
                 <h3>Progressive Clues</h3>
                 <p>Clues unlock at <strong>3</strong> (Class &amp; Rarity), <strong>5</strong> (Weapon &amp; Initial), and <strong>7</strong> (Faction &amp; Dossier Title) guesses.</p>
+
+                <h3>Quote Mode</h3>
+                <p>Switch to <strong>Quote</strong> to guess which operator spoke a given voiceline. Hints unlock at <strong>2</strong> (Class &amp; Element) and <strong>4</strong> (Faction &amp; Version) wrong guesses, and playable <strong>voiceline audio</strong> unlocks after <strong>3</strong> wrong guesses.</p>
+
+                <h3>Ult Mode</h3>
+                <p>Switch to <strong>Ult</strong> to guess an operator from a pixelated ultimate icon. Each wrong guess sharpens the resolution, with hints at <strong>2</strong> (Class &amp; Element) and <strong>4</strong> (Weapon &amp; Faction) wrong guesses.</p>
 
                 <h3>Endless Mode</h3>
                 <p>Switch to <strong>Endless</strong> mode in the top-left HUD to chase a multi-round streak without affecting daily stats.</p>

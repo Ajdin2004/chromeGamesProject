@@ -1928,11 +1928,11 @@
     btnCloseSummary.addEventListener('click', () => summaryModal.classList.remove('active'));
 
     btnShareLog.addEventListener('click', async () => {
-        const text = buildShareText();
+        const text = window.location.href.split(/[?#]/)[0];
         try {
             await navigator.clipboard.writeText(text);
             btnShareLog.classList.add('copied');
-            btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Copied Flight Log!';
+            btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Copied Link!';
         } catch (e) {
             btnShareLog.textContent = 'Copy failed — select from summary';
         }

@@ -2107,11 +2107,12 @@
     function showResult(opts) {
         if (!opts) return;
         state.localRematch = false;
-        state.rematchCount = 0;
-        state.rematchTotal = state.players.length || 2;
         if (state.role === 'host') {
-            var ids = Object.keys(hostPeers);
-            for (var r = 0; r < ids.length; r++) hostPeers[ids[r]].rematch = false;
+            var tallyNow = getRematchTally();
+            state.rematchCount = tallyNow.count;
+            state.rematchTotal = tallyNow.total;
+        } else {
+            state.rematchTotal = state.players.length || 2;
         }
 
         ensureResultOverlay();

@@ -677,9 +677,9 @@
                 const medal = r.points >= 4500 ? '🟩' : r.points >= 3000 ? '🟨' : r.points >= 1500 ? '🟧' : '🟥';
                 return `${medal} R${r.round}: ${r.points.toLocaleString()} pts (${formatDistance(r.distKm)})`;
             });
-            const text = `${header}\nScore: ${totalScore.toLocaleString()} / 25,000 (${getRank(totalScore)})\n${lines.join('\n')}`;
+            const text = window.location.href.split(/[?#]/)[0];
             navigator.clipboard.writeText(text)
-                .then(() => showToast('Result copied to clipboard!'))
+                .then(() => showToast('Link copied to clipboard!'))
                 .catch(() => showToast('Could not copy automatically.'));
         }
 

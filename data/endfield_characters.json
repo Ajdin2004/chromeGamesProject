@@ -11,7 +11,14 @@
     "codeName": "EN",
     "title": "Protocol Enforcer & Key Anchor of Talos-II",
     "image": "https://img.game8.co/4362050/1a1e3d43a7d95eb80f064131405d748b.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "No need to worry. We'll regroup and figure this out."
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Endmin.png?da76bf",
+    "skillType": "Ultimate"
   },
   "Laevatain": {
     "name": "Laevatain",
@@ -25,7 +32,15 @@
     "codeName": "LV",
     "title": "Ashen Blade of Cindered Memory",
     "image": "https://img.game8.co/4362046/35f5724c52540531d6989f98bfffebc3.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Haven't we met already? Hmph. Doesn't matter. You'll remember me by this sword and flame.",
+        "audio": "https://endfield.wiki.gg/images/Laevatain-013-EN.ogg?777daf"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Laevatain.png?f0a2b3",
+    "skillType": "Ultimate"
   },
   "Last Rite": {
     "name": "Last Rite",
@@ -39,7 +54,15 @@
     "codeName": "LR",
     "title": "Frost-Bound Warden of Ses'qa",
     "image": "https://img.game8.co/4321823/b8df16c406bb3a7486c5c7f423a98c2e.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Made possible by Seš'qa's latest technology! Ah... I can't break this habit...",
+        "audio": "https://endfield.wiki.gg/images/Last_Rite-060-EN.ogg?d2f708"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Lastrite.png?245e5f",
+    "skillType": "Ultimate"
   },
   "Pogranichnik": {
     "name": "Pogranichnik",
@@ -53,7 +76,15 @@
     "codeName": "PG",
     "title": "Shield-Bearer of the Northern Frontier",
     "image": "https://img.game8.co/4321824/5ba321b6190bbeb3bb7c97c628bc0b2e.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Don't let failure weigh you down. Own it, and let it propel you to greater heights.",
+        "audio": "https://endfield.wiki.gg/images/Pogranichnik-063-EN.ogg?be9355"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Pogranichnik.png?bdd9d4",
+    "skillType": "Ultimate"
   },
   "Ardelia": {
     "name": "Ardelia",
@@ -67,7 +98,15 @@
     "codeName": "AD",
     "title": "Volcanic Geologist & Originium Researcher",
     "image": "https://img.game8.co/4321820/fdccc0ce0111804d3f5f42be73cb2309.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Field studies can get really dangerous. We must make sure we're properly protected.",
+        "audio": "https://endfield.wiki.gg/images/Ardelia-006-EN.ogg?43bef8"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Ardelia.png?407cd8",
+    "skillType": "Ultimate"
   },
   "Ember": {
     "name": "Ember",
@@ -81,7 +120,15 @@
     "codeName": "EM",
     "title": "Knight-Errant of the Steel Oath",
     "image": "https://img.game8.co/4362052/f556d8d19cfbf9e3a2d0e88b67b427df.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "I didn't perform well... But I'll take what I've learned and sharpen up. I promise.",
+        "audio": "https://endfield.wiki.gg/images/Ember-062-EN.ogg?bc6d03"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Ember.png?3c4d1b",
+    "skillType": "Ultimate"
   },
   "Lifeng": {
     "name": "Lifeng",
@@ -95,7 +142,15 @@
     "codeName": "LF",
     "title": "Spear Vanguard of Hongshan Academy",
     "image": "https://img.game8.co/4362045/7f15326e507c60025af29e1feef62d50.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Endmin, remember I promised you a gift when I lost that game to you? Well, here it is!",
+        "audio": "https://endfield.wiki.gg/images/Lifeng-025-EN.ogg?e6c1c5"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Lifeng.png?f799ef",
+    "skillType": "Ultimate"
   },
   "Gilberta": {
     "name": "Gilberta",
@@ -109,7 +164,15 @@
     "codeName": "GB",
     "title": "Gravity Messenger of the Frontier",
     "image": "https://img.game8.co/4362044/7ff074522fcdb90a922114e43d1a3fb8.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Ciao! Wanna head out for a walk? The colors of the sky look absolutely fabulous today!",
+        "audio": "https://endfield.wiki.gg/images/Gilberta-015-EN.ogg?82a356"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Gilberta.png?6bcf60",
+    "skillType": "Ultimate"
   },
   "Yvonne": {
     "name": "Yvonne",
@@ -123,7 +186,15 @@
     "codeName": "YV",
     "title": "Cryo-Tech Ballistics Specialist",
     "image": "https://img.game8.co/4362051/1d2e1eaf4e8e8679819d496212ba4f64.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Such fluid, effervescent glittering. I've always wanted my nails varnished like that.",
+        "audio": "https://endfield.wiki.gg/images/Yvonne-045-EN.ogg?ec97b4"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Yvonne.png?9ff4d0",
+    "skillType": "Ultimate"
   },
   "Perlica": {
     "name": "Perlica",
@@ -137,7 +208,15 @@
     "codeName": "PL",
     "title": "Supervisor of the Endfield Crisis Team",
     "image": "https://img.game8.co/4362041/78a3cbc07efcf4d1f0312a9302aaf4ab.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "We once fought on and never gave up ... for it is our wish to witness your return.",
+        "audio": "https://endfield.wiki.gg/images/Perlica-008-EN.ogg?ba55a7"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Perlica.png?a0b018",
+    "skillType": "Ultimate"
   },
   "Chen Qianyu": {
     "name": "Chen Qianyu",
@@ -151,7 +230,15 @@
     "codeName": "CQ",
     "title": "Swordswoman of the Talosian Vanguard",
     "image": "https://img.game8.co/4362053/04a87f85144c8e5cfe1c8217cd1f3981.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "One can't stop a flood with a single blade. Perhaps this is what it felt like.",
+        "audio": "https://endfield.wiki.gg/images/Chen_Qianyu-046-EN.ogg?6102d3"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Chen.png?58e6f6",
+    "skillType": "Ultimate"
   },
   "Wulfgard": {
     "name": "Wulfgard",
@@ -165,7 +252,15 @@
     "codeName": "WG",
     "title": "Pack-Leader Mercenary of the Badlands",
     "image": "https://img.game8.co/4362043/44cacaf9ba5ab11c644318af81790608.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "The hunter can sometimes become the hunted... I say it's time to begin the chase anew.",
+        "audio": "https://endfield.wiki.gg/images/Wulfgard-063-EN.ogg?270aba"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Wulfgard.png?f412bb",
+    "skillType": "Ultimate"
   },
   "Da Pan": {
     "name": "Da Pan",
@@ -179,7 +274,15 @@
     "codeName": "DP",
     "title": "Field Quartermaster & Iron-Wok Brawler",
     "image": "https://img.game8.co/4362055/487cfd2e67296cafde49767a8234bbfa.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "One is never too old to learn. The secret lies in keeping your legs in working order!",
+        "audio": "https://endfield.wiki.gg/images/Da_Pan-008-EN.ogg?3b05f3"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Dapan.png?be2823",
+    "skillType": "Ultimate"
   },
   "Avywenna": {
     "name": "Avywenna",
@@ -193,7 +296,15 @@
     "codeName": "AW",
     "title": "High-Voltage Courier of the Chamber",
     "image": "https://img.game8.co/4362048/ca6c1c9849d45c1afe4d813030b68bc5.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "A little closer to the front, please? I'm not a fan of all this distance between us.",
+        "audio": "https://endfield.wiki.gg/images/Avywenna-004-EN.ogg?6fd100"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Avywenna.png?c0e0ae",
+    "skillType": "Ultimate"
   },
   "Xaihi": {
     "name": "Xaihi",
@@ -207,7 +318,15 @@
     "codeName": "XH",
     "title": "Digital Archivist of Tranquil Truth",
     "image": "https://img.game8.co/4362054/bcfe4da09e2e0a28b3e17e7d726e1fc9.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Let thy commands be fulfilled. O Endministrator, through service, our path is revealed.",
+        "audio": "https://endfield.wiki.gg/images/Xaihi-016-EN.ogg?684f5f"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Xaihi.png?330431",
+    "skillType": "Ultimate"
   },
   "Snowshine": {
     "name": "Snowshine",
@@ -221,7 +340,15 @@
     "codeName": "SS",
     "title": "Polar Search-and-Rescue Specialist",
     "image": "https://img.game8.co/4362042/429dd1f1fd5b751f964a650d074cf39b.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Is this for me? Oh, thank you! It's got such a warm feel... I'll definitely treasure it!",
+        "audio": "https://endfield.wiki.gg/images/Snowshine-026-EN.ogg?75e068"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Snowshine.png?a418ce",
+    "skillType": "Ultimate"
   },
   "Arclight": {
     "name": "Arclight",
@@ -235,7 +362,15 @@
     "codeName": "AR",
     "title": "Arc-Blade Outrider of the Steppe",
     "image": "https://img.game8.co/4362047/cc5e260cbbcc226ec5e86298d6994a12.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Living in the wildlands teaches you things... And such lessons help forge a keen blade.",
+        "audio": "https://endfield.wiki.gg/images/Arclight-008-EN.ogg?7187e9"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Arclight.png?5b5e03",
+    "skillType": "Ultimate"
   },
   "Alesh": {
     "name": "Alesh",
@@ -249,7 +384,15 @@
     "codeName": "AL",
     "title": "Frost-River Angler & Recon Agent",
     "image": "https://img.game8.co/4321818/fb791c7bb5caabaf734d5c54e4f35afe.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Hold on — this ceremony's for me? Oh wow ... what do I even say? I-I guess ... thank you?",
+        "audio": "https://endfield.wiki.gg/images/Alesh-009-EN.ogg?8ed1a2"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Alesh.png?dee31b",
+    "skillType": "Ultimate"
   },
   "Antal": {
     "name": "Antal",
@@ -263,7 +406,15 @@
     "codeName": "AN",
     "title": "Field Originium-Arts Technician",
     "image": "https://img.game8.co/4321816/41b200d7edae8b073925431f83075bb5.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "A new and uncalibrated weapon. I must subject it to a round of performance evaluations.",
+        "audio": "https://endfield.wiki.gg/images/Antal-005-EN.ogg?1cefd0"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Antal.png?837e84",
+    "skillType": "Ultimate"
   },
   "Fluorite": {
     "name": "Fluorite",
@@ -277,7 +428,15 @@
     "codeName": "FL",
     "title": "Frontier Scout & Marksman",
     "image": "https://img.game8.co/4321817/0e83769a6e559de584d1f7ad8a2dc866.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "I'm truly honored ... but I guess it means even longer hours on field missions, yeah?",
+        "audio": "https://endfield.wiki.gg/images/Fluorite-010-EN.ogg?2337a6"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Fluorite.png?d6a650",
+    "skillType": "Ultimate"
   },
   "Estella": {
     "name": "Estella",
@@ -291,7 +450,15 @@
     "codeName": "ES",
     "title": "Glacial Halberdier of the Outlands",
     "image": "https://img.game8.co/4321822/4ae17c7264b2a8d25192dbde43e753b9.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Ooooh! Does this mean I get to order Akekuri around? Heh heh... Time to try things out.",
+        "audio": "https://endfield.wiki.gg/images/Estella-012-EN.ogg?961fb0"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Estella.png?6aa270",
+    "skillType": "Ultimate"
   },
   "Catcher": {
     "name": "Catcher",
@@ -305,7 +472,15 @@
     "codeName": "CT",
     "title": "Heavy-Armor Escort & Breacher",
     "image": "https://img.game8.co/4321819/237b23399da2a5f9920b85f078e22414.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Practical and versatile. It'll see us through assault operations in various scenarios.",
+        "audio": "https://endfield.wiki.gg/images/Catcher-005-EN.ogg?77d1ee"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Catcher.png?69b062",
+    "skillType": "Ultimate"
   },
   "Akekuri": {
     "name": "Akekuri",
@@ -319,7 +494,15 @@
     "codeName": "AK",
     "title": "Pyro-Edge Squad Captain",
     "image": "https://img.game8.co/4321821/1b836a331385850640bc1eface2a0d35.png/show",
-    "releaseVersion": "1.0"
+    "releaseVersion": "1.0",
+    "voicelines": [
+      {
+        "text": "Acquiring Aurylene is our top priority on missions. I wonder what secret it hides...",
+        "audio": "https://endfield.wiki.gg/images/Akekuri-045-EN.ogg?974623"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Akekuri.png?4c4593",
+    "skillType": "Ultimate"
   },
   "Mimino": {
     "name": "Mimino",
@@ -333,7 +516,15 @@
     "codeName": "MI",
     "title": "-",
     "image": "https://img.game8.co/wtq4gkihguzwueeki6e5tfja4h5f",
-    "releaseVersion": "1.7"
+    "releaseVersion": "1.7",
+    "voicelines": [
+      {
+        "text": "Once I finish all this work, you'll drop me into an actual battle. And we have a deal!",
+        "audio": "https://endfield.wiki.gg/images/Mimino-016-EN.ogg?fbfb8d"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Mimino.png?2351d8",
+    "skillType": "Ultimate"
   },
   "Purrchena": {
     "name": "Purrchena",
@@ -347,7 +538,15 @@
     "codeName": "PU",
     "title": "-",
     "image": "https://img.game8.co/4596524/60197b269f742ee4659fcf4bcb0e8ea5.png/show",
-    "releaseVersion": "1.5"
+    "releaseVersion": "1.5",
+    "voicelines": [
+      {
+        "text": "The TGCC never taught me anything like this. Wow... I didn't know you could do that!",
+        "audio": "https://endfield.wiki.gg/images/Purrchena-008-EN.ogg?7c7b8d"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Purrchena.png?d70fac",
+    "skillType": "Ultimate"
   },
   "Kay": {
     "name": "Kay",
@@ -361,7 +560,15 @@
     "codeName": "KE",
     "title": "-",
     "image": "https://img.game8.co/gszti5iom8x9fat7j63rwxs9e7u7",
-    "releaseVersion": "1.7"
+    "releaseVersion": "1.7",
+    "voicelines": [
+      {
+        "text": "What a tough cookie. So ... when are we eating? Bet everyone's tummies are growling!",
+        "audio": "https://endfield.wiki.gg/images/Kay-062-EN.ogg?2fd006"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Kay.png?5e1c93",
+    "skillType": "Ultimate"
   },
   "Argent Flow": {
     "name": "Argent Flow",
@@ -375,7 +582,15 @@
     "codeName": "AF",
     "title": "-",
     "image": "https://img.game8.co/4641239/a15d4fddccb3a05d6a7d7f02ae599d9e.png/show",
-    "releaseVersion": "1.6"
+    "releaseVersion": "1.6",
+    "voicelines": [
+      {
+        "text": "Improvement is not only about gradual mastery, but also about mental enlightenment.",
+        "audio": "https://endfield.wiki.gg/images/Argent_Flow-007-EN.ogg?feafa7"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Argentflow.png?c5b1b0",
+    "skillType": "Ultimate"
   },
   "Typhoeus": {
     "name": "Typhoeus",
@@ -389,7 +604,15 @@
     "codeName": "TY",
     "title": "-",
     "image": "https://img.game8.co/4596574/2c68e6e7dd9677a92f383022aee34dba.png/show",
-    "releaseVersion": "1.5"
+    "releaseVersion": "1.5",
+    "voicelines": [
+      {
+        "text": "I did learn how to operate machines, but my memories ... have melted away like snow in spring.",
+        "audio": "https://endfield.wiki.gg/images/Typhoeus-016-EN.ogg?f471d9"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Typhoeus.png?ffa170",
+    "skillType": "Ultimate"
   },
   "Si": {
     "name": "Si",
@@ -403,7 +626,15 @@
     "codeName": "SI",
     "title": "-",
     "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show",
-    "releaseVersion": "1.6"
+    "releaseVersion": "1.6",
+    "voicelines": [
+      {
+        "text": "Watch it a few more times to remember... Why are you smiling? I was talking to you!",
+        "audio": "https://endfield.wiki.gg/images/Si-008-EN.ogg?b74609"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Si.png?8e507a",
+    "skillType": "Ultimate"
   },
   "Liino": {
     "name": "Liino",
@@ -417,7 +648,15 @@
     "codeName": "LI",
     "title": "-",
     "image": "https://img.game8.co/4641242/b999c3054e83d4cf517c9335263bd9a8.png/show",
-    "releaseVersion": "1.4"
+    "releaseVersion": "1.4",
+    "voicelines": [
+      {
+        "text": "Would you choose one for me? Something easy enough for a total combat novice like me!",
+        "audio": "https://endfield.wiki.gg/images/Liino-005-EN.ogg?758fc7"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Liino.png?d3a7d1",
+    "skillType": "Ultimate"
   },
   "Camille": {
     "name": "Camille",
@@ -431,7 +670,15 @@
     "codeName": "CA",
     "title": "-",
     "image": "https://img.game8.co/4510427/9507e48c4fde4ac0d4b29108150e5fa5.png/show",
-    "releaseVersion": "1.3"
+    "releaseVersion": "1.3",
+    "voicelines": [
+      {
+        "text": "Those items are of significant value. Bringing them along will benefit our operation.",
+        "audio": "https://endfield.wiki.gg/images/Camille-039-EN.ogg?e96986"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Camille.png?5a6a61",
+    "skillType": "Ultimate"
   },
   "Arcane": {
     "name": "Arcane",
@@ -445,7 +692,15 @@
     "codeName": "AR",
     "title": "-",
     "image": "https://img.game8.co/4556232/8a5e6b9fd8abf9be343c2f37e9b040f4.png/show",
-    "releaseVersion": "1.4"
+    "releaseVersion": "1.4",
+    "voicelines": [
+      {
+        "text": "Consider me a blade at your command. Point me at where you need me, and I'll strike.",
+        "audio": "https://endfield.wiki.gg/images/Arcane-015-EN.ogg?7fcca7"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Arcane1.png?9fd151",
+    "skillType": "Ultimate"
   },
   "Zhuang Fangyi": {
     "name": "Zhuang Fangyi",
@@ -459,7 +714,15 @@
     "codeName": "ZF",
     "title": "-",
     "image": "https://img.game8.co/4466317/cd2ecbd63c5caca432f3ebc3ff5b096f.png/show",
-    "releaseVersion": "1.2"
+    "releaseVersion": "1.2",
+    "voicelines": [
+      {
+        "text": "Endmin, I added a new module to the Tianshi apparatus. Shall we see how it performs?",
+        "audio": "https://endfield.wiki.gg/images/Zhuang_Fangyi-015-EN.ogg?e21130"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Zhuangfangyi.png?47e810",
+    "skillType": "Ultimate"
   },
   "Mi Fu": {
     "name": "Mi Fu",
@@ -473,7 +736,15 @@
     "codeName": "MF",
     "title": "-",
     "image": "https://img.game8.co/4511453/c4183abf6c12dde1e74fbb855dd1440e.png/show",
-    "releaseVersion": "1.3"
+    "releaseVersion": "1.3",
+    "voicelines": [
+      {
+        "text": "Here, take it. Made it myself... Don't laugh. If anyone else knows this, you're done.",
+        "audio": "https://endfield.wiki.gg/images/Mi_Fu-025-EN.ogg?6aaf98"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Mifu.png?591322",
+    "skillType": "Ultimate"
   },
   "Rossi": {
     "name": "Rossi",
@@ -487,7 +758,15 @@
     "codeName": "RO",
     "title": "-",
     "image": "https://img.game8.co/4428505/43f4c2e867186d21447864e3537cd87b.png/show",
-    "releaseVersion": "1.1"
+    "releaseVersion": "1.1",
+    "voicelines": [
+      {
+        "text": "The hour of bloodshed is upon us. It's time to hunt. I mean ... it's time to eat.",
+        "audio": "https://endfield.wiki.gg/images/Rossi-014-EN.ogg?f082f8"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Rossi.png?11d46c",
+    "skillType": "Ultimate"
   },
   "Tangtang": {
     "name": "Tangtang",
@@ -501,6 +780,14 @@
     "codeName": "TT",
     "title": "-",
     "image": "https://img.game8.co/4428506/7b9ec26b801a7e155614e7338c61bf55.png/show",
-    "releaseVersion": "1.1"
+    "releaseVersion": "1.1",
+    "voicelines": [
+      {
+        "text": "Can't stand seeing everyone suffer like this... I swear I'll get revenge for y'all!",
+        "audio": "https://endfield.wiki.gg/images/Tangtang-063-EN.ogg?5bb7d4"
+      }
+    ],
+    "skillIcon": "https://endfield.wiki.gg/images/Ult-Tangtang.png?8fc623",
+    "skillType": "Ultimate"
   }
 }

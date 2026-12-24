@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    RIDDLER — Daily & Endless word riddle puzzle
    Preserves: riddler_save_${TODAY_DATE_STR}_v7, riddler_wallpaper,
               ../data/riddle_entries_356.json
@@ -706,13 +706,13 @@ async function copyShareResult() {
         .join('\n');
     const solved = previousGuesses.some(g => g.guess === targetWord);
     const label = gameMode === 'daily' ? `Riddler ${TODAY_DATE_STR}` : 'Riddler Endless';
-    const text = `${label} (${currentEntryCategory}) ${solved ? previousGuesses.length : 'X'}/${maxAttempts}\n\n${grid}`;
+    const text = window.location.href.split(/[?#]/)[0];
     try {
         await navigator.clipboard.writeText(text);
-        setMessage('Result copied to clipboard!', 'success');
+        setMessage('Link copied to clipboard!', 'success');
         playSfx('score');
     } catch (e) {
-        setMessage("Couldn't copy result", 'warning');
+        setMessage("Couldn't copy link", 'warning');
     }
 }
 
