@@ -7,6 +7,26 @@ const url = require('url');
 const ROOT = path.resolve(__dirname);
 const PORT = process.env.PORT || 8888;
 
+// Load local env vars from netlify/functions/.env without overriding existing process.env
+function loadEnvFile(filePath) {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      let val = line.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (!process.env[key]) process.env[key] = val;
+    }
+  } catch (_) {}
+}
+loadEnvFile(path.join(ROOT, 'netlify', 'functions', '.env'));
+
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -149,6 +169,22 @@ async function proxyLyrics(req, res) {
   }
 }
 
+// PanoGuessr — reuse the Netlify Mapillary function logic for local development
+const mapillaryFunction = require('./netlify/functions/mapillary.js');
+
+async function proxyMapillary(req, res) {
+  const query = parseQueryParams(req.url);
+  try {
+    const result = await mapillaryFunction.handler({ queryStringParameters: query });
+    sendResponse(res, result.statusCode, result.body, result.headers || {});
+  } catch (error) {
+    sendResponse(res, 500, JSON.stringify({ error: error.message || 'Mapillary proxy failed.' }), {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+    });
+  }
+}
+
 const server = http.createServer((req, res) => {
   const parsed = url.parse(req.url);
   const pathname = parsed.pathname;
@@ -178,6 +214,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/mapillary' || pathname === '/.netlify/functions/mapillary') {
+    proxyMapillary(req, res);
+    return;
+  }
+
   serveStatic(res, pathname);
 });
 
@@ -187,4 +228,5 @@ server.listen(PORT, () => {
   console.log('Use /api/movie-poster?title=... to proxy movie poster requests.');
   console.log('Use /api/poster?title=... to proxy game poster requests.');
   console.log('Use /api/lyrics?artist=...&title=... to proxy lyrics requests.');
+  console.log('Use /api/mapillary?action=config|images to proxy Mapillary requests.');
 });

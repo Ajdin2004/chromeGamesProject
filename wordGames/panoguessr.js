@@ -1,5 +1,5 @@
 /* ============================================================
-           PANOGUESSR 360° — Pannellum + Leaflet
+           PANOGUESSR 360° — MapillaryJS + MapLibre GL JS (English)
            ============================================================ */
         const ROUNDS_PER_GAME = 5;
         const MAX_ROUND_POINTS = 5000;
@@ -14,7 +14,8 @@
             { id: 'africa', label: 'Africa & ME', icon: 'fa-sun', bounds: [[-35, -18], [37, 58]], scaleKm: 1300 }
         ];
 
-        let allLocations = [];
+        let allZones = [];
+        let verifiedSeeds = [];
         let selectedTerritories = new Set(['world']);
         let gameMode = 'daily'; // 'daily' | 'free'
         let roundLocations = [];
@@ -22,12 +23,25 @@
         let roundResults = [];
         let totalScore = 0;
         let currentGuess = null;
-        let panoViewer = null;
+        let mlyViewer = null;
+        let mlyViewerToken = '';
         let guessMap = null;
+        let guessMapInitPromise = null;
         let guessMarker = null;
         let resultMap = null;
+        let resultMapSeq = 0;
         let summaryMap = null;
+        let summaryMapSeq = 0;
+        let authInitPromise = null;
         let usedIds = new Set();
+        let usedImageIds = new Set();
+        let activeLoadSeq = 0;
+        const roundResolvePromises = new Map();
+
+        // Mapillary auth state
+        let serverHasToken = false;
+        let mapillaryToken = '';
+        const zoneCache = new Map();
 
         const MP_COOP_TARGET = 17500;
         const MP_PIN_COLORS = ['#0ea5e9', '#f59e0b', '#ec4899', '#a855f7'];
@@ -37,7 +51,6 @@
             mode: 'versus',
             localId: 'host',
             players: [],
-            roundYaws: [],
             roundPins: {},
             readyNext: {},
             roundLocked: false,
@@ -46,6 +59,17 @@
             matchEnded: false,
             advanceTimer: null
         };
+
+        const lobbyOverlay = document.getElementById('lobby-overlay');
+        const resultOverlay = document.getElementById('result-overlay');
+        const summaryOverlay = document.getElementById('summary-overlay');
+        const mapDock = document.getElementById('map-dock');
+        const mobileMapToggle = document.getElementById('mobile-map-toggle');
+        const submitGuessBtn = document.getElementById('submit-guess-btn');
+        const panoError = document.getElementById('pano-error');
+        const panoErrorText = document.getElementById('pano-error-text');
+        const panoLoading = document.getElementById('pano-loading');
+        const panoLoadingText = document.getElementById('pano-loading-text');
 
         function isMpActive() {
             return mpState.active || Boolean(window.CGMP && typeof CGMP.isActive === 'function' && CGMP.isActive());
@@ -57,6 +81,11 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        function mpGetLocalId(ctx) {
+            if (ctx && ctx.localId) return ctx.localId;
+            return (ctx && ctx.isHost) ? 'host' : 'guest';
         }
 
         function mpGetPlayers(ctx) {
@@ -83,11 +112,6 @@
             }
             if (ctx && !ctx.isHost && list.length === 2) list.reverse();
             return list;
-        }
-
-        function mpGetLocalId(ctx) {
-            if (ctx && ctx.localId) return ctx.localId;
-            return (ctx && ctx.isHost) ? 'host' : 'guest';
         }
 
         function mpGetActivePlayers() {
@@ -135,20 +159,22 @@
             }
         }
 
-        const lobbyOverlay = document.getElementById('lobby-overlay');
-        const resultOverlay = document.getElementById('result-overlay');
-        const summaryOverlay = document.getElementById('summary-overlay');
-        const mapDock = document.getElementById('map-dock');
-        const mobileMapToggle = document.getElementById('mobile-map-toggle');
-        const submitGuessBtn = document.getElementById('submit-guess-btn');
-        const panoError = document.getElementById('pano-error');
-
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.textContent = msg;
             t.classList.add('show');
             clearTimeout(t._timer);
             t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+        }
+
+        function setLoading(visible, text) {
+            if (text) panoLoadingText.textContent = text;
+            panoLoading.classList.toggle('visible', Boolean(visible));
+        }
+
+        function setPanoError(visible, text) {
+            if (text) panoErrorText.textContent = text;
+            panoError.classList.toggle('visible', Boolean(visible));
         }
 
         function getTodayKey() {
@@ -216,7 +242,7 @@
         }
 
         function getScoreScaleKm() {
-            if (selectedTerritories.has('world') || selectedTerritories.size > 1) return 2000;
+            if (gameMode === 'anywhere' || selectedTerritories.has('world') || selectedTerritories.size > 1) return 2000;
             const only = Array.from(selectedTerritories)[0];
             return TERRITORIES.find(t => t.id === only)?.scaleKm || 2000;
         }
@@ -234,23 +260,25 @@
         }
 
         function formatLocationTitle(loc) {
-            if (/^mapillary/i.test(loc.name)) {
-                const regionLabel = loc.balkan ? 'Balkans' : (TERRITORIES.find(t => t.id === loc.region)?.label || loc.region);
-                return `Street-Level Panorama (${regionLabel})`;
-            }
-            return loc.name;
+            return loc && loc.name ? loc.name : 'Mapillary Street View';
         }
 
-        function matchesTerritory(loc, territoryId) {
+        function matchesTerritory(item, territoryId) {
             if (territoryId === 'world') return true;
-            if (territoryId === 'balkans') return Boolean(loc.balkan);
-            return loc.region === territoryId;
+            if (territoryId === 'balkans') return Boolean(item.balkan);
+            return item.region === territoryId;
         }
 
         function getPool() {
-            if (selectedTerritories.has('world')) return allLocations;
+            if (selectedTerritories.has('world')) return allZones;
             const ids = Array.from(selectedTerritories);
-            return allLocations.filter(loc => ids.some(id => matchesTerritory(loc, id)));
+            return allZones.filter(z => ids.some(id => matchesTerritory(z, id)));
+        }
+
+        function getSeedPool() {
+            if (selectedTerritories.has('world')) return verifiedSeeds;
+            const ids = Array.from(selectedTerritories);
+            return verifiedSeeds.filter(s => ids.some(id => matchesTerritory(s, id)));
         }
 
         function getRank(score) {
@@ -261,20 +289,470 @@
             return 'Traveler';
         }
 
+        /* ---- MAPILLARY AUTH & API ---- */
+        async function initMapillaryAuth() {
+            try {
+                const res = await fetch('/api/mapillary?action=config', { cache: 'no-store' });
+                if (!res.ok) return;
+                const cfg = await res.json();
+                if (cfg && cfg.configured && cfg.accessToken) {
+                    serverHasToken = true;
+                    mapillaryToken = cfg.accessToken;
+                }
+            } catch (_) {}
+        }
+
+        const MAX_BBOX_AREA = 0.0085; // Safely under Mapillary's 0.010 sq deg hard cap
+
+        function clampBboxArea(bbox, maxArea = MAX_BBOX_AREA) {
+            let [minLng, minLat, maxLng, maxLat] = bbox;
+            const w = maxLng - minLng;
+            const h = maxLat - minLat;
+            const area = w * h;
+            if (area > maxArea && area > 0) {
+                const scale = Math.sqrt(maxArea / area);
+                const cLng = (minLng + maxLng) / 2;
+                const cLat = (minLat + maxLat) / 2;
+                const hw = (w * scale) / 2;
+                const hh = (h * scale) / 2;
+                minLng = cLng - hw;
+                maxLng = cLng + hw;
+                minLat = cLat - hh;
+                maxLat = cLat + hh;
+            }
+            return [
+                Math.max(-180, minLng),
+                Math.max(-85, minLat),
+                Math.min(180, maxLng),
+                Math.min(85, maxLat)
+            ];
+        }
+
+        function expandBbox(bbox, pad) {
+            return clampBboxArea([
+                bbox[0] - pad,
+                bbox[1] - pad,
+                bbox[2] + pad,
+                bbox[3] + pad
+            ]);
+        }
+
+        function isMapillaryScanLimitError(msg) {
+            return /checked\s+\d+\s+images|bounding box area is too large/i.test(String(msg || ''));
+        }
+
+        async function fetchMapillaryPanosInBbox(bbox, limit = 4) {
+            const safeBbox = clampBboxArea(bbox);
+            const key = `${safeBbox.map(n => n.toFixed(4)).join(',')}|${limit}`;
+            if (zoneCache.has(key)) return zoneCache.get(key);
+
+            let items = [];
+            if (serverHasToken) {
+                const res = await fetch(
+                    `/api/mapillary?action=images&bbox=${safeBbox.map(n => n.toFixed(5)).join(',')}&limit=${limit}`,
+                    { cache: 'no-store' }
+                );
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    const msg = errBody.error || `Server Mapillary error (${res.status})`;
+                    if (isMapillaryScanLimitError(msg)) {
+                        zoneCache.set(key, []);
+                        return [];
+                    }
+                    throw new Error(msg);
+                }
+                const json = await res.json();
+                items = Array.isArray(json.data) ? json.data : [];
+            } else {
+                const url =
+                    `https://graph.mapillary.com/images` +
+                    `?access_token=${encodeURIComponent(mapillaryToken)}` +
+                    `&fields=id,geometry,computed_geometry,is_pano,creator` +
+                    `&bbox=${safeBbox.map(n => n.toFixed(5)).join(',')}` +
+                    `&is_pano=true` +
+                    `&limit=${limit}`;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    const msg = (errBody.error && errBody.error.message) || `Mapillary API error (${res.status})`;
+                    if (isMapillaryScanLimitError(msg)) {
+                        zoneCache.set(key, []);
+                        return [];
+                    }
+                    throw new Error(msg);
+                }
+                const json = await res.json();
+                items = Array.isArray(json.data) ? json.data : [];
+            }
+
+            const valid = items.filter(it =>
+                it &&
+                it.id &&
+                it.geometry &&
+                Array.isArray(it.geometry.coordinates) &&
+                it.geometry.coordinates.length >= 2 &&
+                it.is_pano !== false
+            );
+            zoneCache.set(key, valid);
+            return valid;
+        }
+
+        function getPanoCoords(item) {
+            if (item && item.computed_geometry && Array.isArray(item.computed_geometry.coordinates) && item.computed_geometry.coordinates.length >= 2) {
+                return item.computed_geometry.coordinates;
+            }
+            if (item && item.geometry && Array.isArray(item.geometry.coordinates) && item.geometry.coordinates.length >= 2) {
+                return item.geometry.coordinates;
+            }
+            return null;
+        }
+
+        function preferReconstructedPanos(list) {
+            const withSfm = list.filter(p => p && p.computed_geometry);
+            if (withSfm.length) return withSfm;
+            return list;
+        }
+
+        // Resolves as soon as the FIRST promise produces a truthy value (doesn't wait for slow stragglers)
+        function raceFirstTruthy(promises) {
+            return new Promise((resolve) => {
+                if (!promises.length) return resolve(null);
+                let remaining = promises.length;
+                let done = false;
+                for (const p of promises) {
+                    Promise.resolve(p)
+                        .then(val => {
+                            if (!done && val) {
+                                done = true;
+                                resolve(val);
+                            } else if (!done && --remaining === 0) {
+                                resolve(null);
+                            }
+                        })
+                        .catch(() => {
+                            if (!done && --remaining === 0) {
+                                resolve(null);
+                            }
+                        });
+                }
+            });
+        }
+
+        async function resolveZoneToLocation(zone, roundIndex, deterministicSeed) {
+            // Already resolved concrete Mapillary image
+            if (zone && zone.imageId && Number.isFinite(zone.lat) && Number.isFinite(zone.lng)) {
+                return zone;
+            }
+
+            const cLng = (zone.bbox[0] + zone.bbox[2]) / 2;
+            const cLat = (zone.bbox[1] + zone.bbox[3]) / 2;
+            const tryBboxes = [
+                { bbox: clampBboxArea(zone.bbox), limit: 3 },
+                { bbox: clampBboxArea([cLng - 0.04, cLat - 0.04, cLng + 0.04, cLat + 0.04]), limit: 2 }
+            ];
+
+            for (const entry of tryBboxes) {
+                try {
+                    const panos = await fetchMapillaryPanosInBbox(entry.bbox, entry.limit);
+                    const fresh = preferReconstructedPanos(panos.filter(p => !usedImageIds.has(String(p.id))));
+                    if (fresh.length) {
+                        let chosen;
+                        if (deterministicSeed) {
+                            const sorted = fresh.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+                            const rng = mulberry32(hashString(`${deterministicSeed}-${zone.id}-${roundIndex}`));
+                            chosen = sorted[Math.floor(rng() * sorted.length)];
+                        } else {
+                            chosen = fresh[Math.floor(Math.random() * fresh.length)];
+                        }
+                        const coords = getPanoCoords(chosen);
+                        if (!coords) continue;
+                        const [lng, lat] = coords;
+                        const imageId = String(chosen.id);
+                        usedImageIds.add(imageId);
+                        return {
+                            id: `${zone.id}:${imageId}`,
+                            imageId,
+                            name: zone.name,
+                            region: zone.region,
+                            balkan: Boolean(zone.balkan),
+                            lat: Number(lat),
+                            lng: Number(lng),
+                            credit: (chosen.creator && chosen.creator.username) || 'Mapillary Contributor'
+                        };
+                    }
+                } catch (err) {
+                    console.warn('Mapillary bbox query failed:', zone.id, err);
+                }
+            }
+
+            return null;
+        }
+
+        // Rough populated-land regions across Earth so random sampling hits real roads quickly
+        const WORLD_LAND_BOXES = [
+            [-125, 25, -66, 50],   // North America (US / S. Canada)
+            [-108, 14, -77, 26],   // Mexico / Central America / Caribbean
+            [-80, -35, -35, 10],   // South America (North/Central)
+            [-75, -54, -53, -34],  // Southern Cone
+            [-10, 36, 40, 62],     // Europe
+            [-24, 63, -13, 66],    // Iceland
+            [-17, 18, 52, 37],     // North Africa & Middle East
+            [-17, -35, 50, 18],    // Sub-Saharan Africa
+            [26, 45, 90, 60],      // Eastern Europe / Central Asia
+            [68, 8, 106, 36],      // South Asia & SE Asia mainland
+            [95, -10, 142, 22],    // Maritime SE Asia
+            [105, 20, 146, 46],    // East Asia
+            [113, -44, 154, -12],  // Australia
+            [166, -47, 179, -34]   // New Zealand
+        ];
+
+        function formatCoords(lat, lng) {
+            const ns = lat >= 0 ? 'N' : 'S';
+            const ew = lng >= 0 ? 'E' : 'W';
+            return `${Math.abs(lat).toFixed(3)}° ${ns}, ${Math.abs(lng).toFixed(3)}° ${ew}`;
+        }
+
+        async function reverseGeocodeEnglish(lat, lng) {
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=8&accept-language=en`
+                );
+                if (!res.ok) return null;
+                const d = await res.json();
+                const addr = d && d.address;
+                if (!addr) return d && d.display_name ? d.display_name : null;
+                const place = addr.city || addr.town || addr.village || addr.municipality || addr.state || addr.region;
+                const country = addr.country;
+                if (place && country) return `${place}, ${country}`;
+                return country || place || null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function probeRandomLandPano() {
+            const box = WORLD_LAND_BOXES[Math.floor(Math.random() * WORLD_LAND_BOXES.length)];
+            const lng = box[0] + Math.random() * (box[2] - box[0]);
+            const lat = box[1] + Math.random() * (box[3] - box[1]);
+            const half = 0.042; // 0.084 x 0.084 = 0.0071 sq deg (under Mapillary's 0.010 limit)
+            const bbox = clampBboxArea([lng - half, lat - half, lng + half, lat + half]);
+            const panos = await fetchMapillaryPanosInBbox(bbox, 2);
+            const fresh = preferReconstructedPanos(panos.filter(p => !usedImageIds.has(String(p.id))));
+            if (!fresh.length) return null;
+            return fresh[Math.floor(Math.random() * fresh.length)];
+        }
+
+        async function resolveAnywhereLocation(roundIndex) {
+            // Fast parallel waves using raceFirstTruthy: resolves as soon as the FASTEST probe hits
+            for (let wave = 0; wave < 3; wave++) {
+                const chosen = await raceFirstTruthy([
+                    probeRandomLandPano(),
+                    probeRandomLandPano(),
+                    probeRandomLandPano(),
+                    probeRandomLandPano(),
+                    probeRandomLandPano(),
+                    probeRandomLandPano()
+                ]);
+                if (chosen) {
+                    const coords = getPanoCoords(chosen);
+                    if (coords) {
+                        const [cLng, cLat] = coords;
+                        const imageId = String(chosen.id);
+                        usedImageIds.add(imageId);
+                        return {
+                            id: `anywhere:${imageId}`,
+                            imageId,
+                            name: formatCoords(Number(cLat), Number(cLng)),
+                            needsGeocode: true,
+                            region: 'world',
+                            balkan: false,
+                            lat: Number(cLat),
+                            lng: Number(cLng),
+                            credit: (chosen.creator && chosen.creator.username) || 'Mapillary Contributor'
+                        };
+                    }
+                }
+            }
+            // Fallback to a random global zone (resolve on first hit)
+            const candidates = randomShuffle(allZones.filter(z => !usedIds.has(z.id))).slice(0, 4);
+            const hit = await raceFirstTruthy(
+                candidates.map(z => resolveZoneToLocation(z, roundIndex, '').then(r => (r ? { z, r } : null)))
+            );
+            if (hit) {
+                usedIds.add(hit.z.id);
+                return hit.r;
+            }
+            // Last resort: verified Mapillary seed IDs
+            const seedPool = verifiedSeeds.filter(s => !usedImageIds.has(String(s.imageId)));
+            if (seedPool.length) {
+                const seed = seedPool[Math.floor(Math.random() * seedPool.length)];
+                usedImageIds.add(String(seed.imageId));
+                return { ...seed };
+            }
+            throw new Error('Could not find a 360° Mapillary street view on this try.');
+        }
+
+        async function resolveRoundLocation(roundIndex) {
+            const candidate = roundLocations[roundIndex];
+            if (candidate && candidate.imageId && Number.isFinite(candidate.lat) && Number.isFinite(candidate.lng)) {
+                return candidate;
+            }
+            if (roundResolvePromises.has(roundIndex)) {
+                return roundResolvePromises.get(roundIndex);
+            }
+
+            const task = (async () => {
+                if (gameMode === 'anywhere' && !mpState.active) {
+                    const resolved = await resolveAnywhereLocation(roundIndex);
+                    roundLocations[roundIndex] = resolved;
+                    return resolved;
+                }
+
+                const detSeed = (gameMode === 'daily' && !mpState.active)
+                    ? `panoguessr-${getTodayKey()}-${getTerritoryKey()}`
+                    : '';
+
+                // 1. Try the assigned zone first
+                let resolved = null;
+                let lastErr = null;
+                try {
+                    resolved = await resolveZoneToLocation(candidate, roundIndex, detSeed);
+                } catch (err) {
+                    lastErr = err;
+                }
+
+                // 2. If assigned zone had no 360° images, race 3 backup zones in parallel
+                if (!resolved) {
+                    const backups = randomShuffle(getPool().filter(z => !usedIds.has(z.id))).slice(0, 3);
+                    const hit = await raceFirstTruthy(
+                        backups.map(bz => resolveZoneToLocation(bz, roundIndex, detSeed).then(r => (r ? { bz, r } : null)))
+                    );
+                    if (hit) {
+                        usedIds.add(hit.bz.id);
+                        resolved = hit.r;
+                    }
+                }
+
+                // 3. Final fallback to verified Mapillary seed IDs in the same territory
+                if (!resolved) {
+                    const seedPool = getSeedPool().filter(s => !usedImageIds.has(String(s.imageId)));
+                    if (seedPool.length) {
+                        const seed = seedPool[Math.floor(Math.random() * seedPool.length)];
+                        usedImageIds.add(String(seed.imageId));
+                        resolved = { ...seed };
+                    }
+                }
+
+                if (!resolved) {
+                    throw lastErr || new Error('Could not find a 360° Mapillary street view in this territory.');
+                }
+
+                roundLocations[roundIndex] = resolved;
+                return resolved;
+            })().finally(() => {
+                roundResolvePromises.delete(roundIndex);
+            });
+
+            roundResolvePromises.set(roundIndex, task);
+            return task;
+        }
+
+        function prefetchNextRound(fromRound) {
+            const nextIdx = fromRound + 1;
+            if (nextIdx >= ROUNDS_PER_GAME) return;
+            if (mpState.active && mpState.ctx && !mpState.ctx.isHost) return;
+            const nextLoc = roundLocations[nextIdx];
+            if (!nextLoc || (nextLoc.imageId && Number.isFinite(nextLoc.lat))) return;
+            resolveRoundLocation(nextIdx).catch(() => {});
+        }
+
+        /* ---- MAPILLARYJS VIEWER ---- */
+        function destroyViewer() {
+            if (mlyViewer) {
+                try { mlyViewer.remove(); } catch (_) {}
+                mlyViewer = null;
+                mlyViewerToken = '';
+            }
+            const container = document.getElementById('panorama');
+            if (container) container.innerHTML = '';
+        }
+
+        async function showMapillaryImage(imageId, locRef = null) {
+            if (!window.mapillary || !window.mapillary.Viewer) {
+                throw new Error('MapillaryJS failed to load.');
+            }
+            // Fresh Viewer per round flushes MapillaryJS's spatial cache so distant
+            // round jumps never show stale frames or accumulate broken neighbor meshes.
+            destroyViewer();
+            mlyViewerToken = mapillaryToken;
+
+            return new Promise((resolve) => {
+                let settled = false;
+                const finish = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve();
+                };
+                const timer = setTimeout(finish, 4500);
+
+                mlyViewer = new mapillary.Viewer({
+                    accessToken: mapillaryToken,
+                    container: 'panorama',
+                    imageId: String(imageId),
+                    component: {
+                        cover: false,
+                        bearing: true,
+                        direction: true,
+                        sequence: false,
+                        zoom: true,
+                        attribution: true
+                    }
+                });
+
+                let initialSynced = false;
+                mlyViewer.on('image', (event) => {
+                    if (!initialSynced && event && event.image) {
+                        initialSynced = true;
+                        const img = event.image;
+                        // Lock round coordinates to the exact image MapillaryJS actually rendered
+                        if (locRef && img.lngLat && Number.isFinite(img.lngLat.lat) && Number.isFinite(img.lngLat.lng)) {
+                            locRef.lat = Number(img.lngLat.lat);
+                            locRef.lng = Number(img.lngLat.lng);
+                            if (locRef.needsGeocode) {
+                                locRef.name = formatCoords(locRef.lat, locRef.lng);
+                            }
+                        }
+                        if (locRef && img.id) {
+                            locRef.imageId = String(img.id);
+                        }
+                    }
+                    setLoading(false);
+                    finish();
+                });
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (mlyViewer) {
+                try { mlyViewer.resize(); } catch (_) {}
+            }
+        });
+
         /* ---- TERRITORY UI ---- */
         function renderTerritories() {
             const grid = document.getElementById('territory-grid');
             grid.innerHTML = '';
 
             TERRITORIES.forEach(t => {
-                const count = allLocations.filter(l => matchesTerritory(l, t.id)).length;
+                const count = allZones.filter(z => matchesTerritory(z, t.id)).length;
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = `territory-btn${selectedTerritories.has(t.id) ? ' active' : ''}`;
                 btn.innerHTML = `
                     <span class="t-name"><i class="fa-solid ${t.icon}"></i> ${t.label}</span>
-                    <span class="t-count">${count} panoramas</span>
+                    <span class="t-count">${count} city zones</span>
                 `;
                 btn.addEventListener('click', () => {
                     if (t.id === 'world') {
@@ -294,7 +772,7 @@
             });
 
             const pool = getPool();
-            document.getElementById('pool-count-lbl').textContent = `${pool.length} locations in pool`;
+            document.getElementById('pool-count-lbl').textContent = `${pool.length} live Mapillary zones`;
             let best = 0;
             let savedDaily = null;
             const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
@@ -304,7 +782,6 @@
             } catch (_) {}
             document.getElementById('best-score-lbl').textContent = `Best: ${best.toLocaleString()}`;
 
-            // Check if today's Daily 5 for this territory selection is already completed
             const note = document.getElementById('daily-done-note');
             if (savedDaily) {
                 try {
@@ -317,72 +794,186 @@
             }
         }
 
-        /* ---- LEAFLET MAPS ---- */
-        function createTileLayer() {
-            return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-                maxZoom: 19
-            });
-        }
+        /* ---- MAPLIBRE GL JS (OPENFREEMAP ENGLISH LABELS) ---- */
+        let cachedEnglishStyle = null;
+        let englishStylePromise = null;
+        const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
-        function createPinMarker(type, label = '', bgColor = '') {
-            const style = bgColor ? ` style="background:${bgColor};"` : '';
-            return L.divIcon({
-                className: '',
-                html: `<div class="pin-${type}"${style}>${label}</div>`,
-                iconSize: [24, 24],
-                iconAnchor: [12, 12]
-            });
-        }
-
-        function initGuessMap() {
-            if (!guessMap) {
-                guessMap = L.map('guess-map', {
-                    worldCopyJump: true,
-                    minZoom: 1,
-                    zoomControl: true
-                }).setView([20, 0], 1);
-                createTileLayer().addTo(guessMap);
-
-                const mapClickEvent = 'click';
-                guessMap.on(mapClickEvent, e => {
-                    if (mpState.active && (mpState.roundLocked || mpState.roundRevealed)) return;
-                    const lng = ((e.latlng.lng + 180) % 360 + 360) % 360 - 180;
-                    currentGuess = { lat: e.latlng.lat, lng };
-                    if (guessMarker) {
-                        guessMarker.setLatLng([currentGuess.lat, currentGuess.lng]);
-                    } else {
-                        guessMarker = L.marker([currentGuess.lat, currentGuess.lng], {
-                            icon: createPinMarker('guess', '<i class="fa-solid fa-location-dot"></i>')
-                        }).addTo(guessMap);
-                    }
-                    submitGuessBtn.disabled = false;
-                    submitGuessBtn.textContent = 'Lock In Guess';
-                });
+        function applyEnglishLabels(style) {
+            if (!style || !Array.isArray(style.layers)) return style;
+            for (const layer of style.layers) {
+                if (!layer.layout) continue;
+                const tf = layer.layout['text-field'];
+                if (!tf) continue;
+                // Keep road shield numbers intact
+                const tfStr = JSON.stringify(tf);
+                if (tfStr.includes('"ref"') || tfStr.includes('ref_length')) continue;
+                layer.layout['text-field'] = [
+                    'coalesce',
+                    ['get', 'name:en'],
+                    ['get', 'name:latin'],
+                    ['get', 'name']
+                ];
             }
+            return style;
+        }
+
+        function getEnglishMapStyle() {
+            if (cachedEnglishStyle) return Promise.resolve(cachedEnglishStyle);
+            if (englishStylePromise) return englishStylePromise;
+            englishStylePromise = fetch(OPENFREEMAP_STYLE_URL)
+                .then(r => {
+                    if (!r.ok) throw new Error('Could not load OpenFreeMap style');
+                    return r.json();
+                })
+                .then(style => {
+                    cachedEnglishStyle = applyEnglishLabels(style);
+                    return cachedEnglishStyle;
+                })
+                .catch(() => OPENFREEMAP_STYLE_URL);
+            return englishStylePromise;
+        }
+
+        function createPinElement(type, label = '', bgColor = '') {
+            const el = document.createElement('div');
+            el.className = `pin-${type}`;
+            if (bgColor) el.style.background = bgColor;
+            el.innerHTML = label;
+            return el;
+        }
+
+        function leafletBoundsToLngLat(bounds) {
+            return [[bounds[0][1], bounds[0][0]], [bounds[1][1], bounds[1][0]]];
+        }
+
+        function addLinesLayer(map, lines) {
+            const features = lines.map(line => ({
+                type: 'Feature',
+                properties: {
+                    color: line.color || '#0ea5e9',
+                    width: line.weight || 3,
+                    opacity: line.opacity != null ? line.opacity : 0.9,
+                    dashed: Boolean(line.dashed)
+                },
+                geometry: {
+                    type: 'LineString',
+                    coordinates: [[line.fromLng, line.fromLat], [line.toLng, line.toLat]]
+                }
+            }));
+            const srcId = 'pano-lines';
+            const add = () => {
+                if (map.getSource(srcId)) {
+                    map.getSource(srcId).setData({ type: 'FeatureCollection', features });
+                    return;
+                }
+                map.addSource(srcId, {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features }
+                });
+                map.addLayer({
+                    id: 'pano-lines-solid',
+                    type: 'line',
+                    source: srcId,
+                    filter: ['==', ['get', 'dashed'], false],
+                    layout: { 'line-cap': 'round', 'line-join': 'round' },
+                    paint: {
+                        'line-color': ['get', 'color'],
+                        'line-width': ['get', 'width'],
+                        'line-opacity': ['get', 'opacity']
+                    }
+                });
+                map.addLayer({
+                    id: 'pano-lines-dashed',
+                    type: 'line',
+                    source: srcId,
+                    filter: ['==', ['get', 'dashed'], true],
+                    layout: { 'line-cap': 'round', 'line-join': 'round' },
+                    paint: {
+                        'line-color': ['get', 'color'],
+                        'line-width': ['get', 'width'],
+                        'line-opacity': ['get', 'opacity'],
+                        'line-dasharray': [2, 2]
+                    }
+                });
+            };
+            if (map.isStyleLoaded()) add();
+            else map.once('load', add);
+        }
+
+        function fitMapToLngLats(map, lngLats, options = {}) {
+            if (!lngLats.length) return;
+            const bounds = new maplibregl.LngLatBounds(lngLats[0], lngLats[0]);
+            for (let i = 1; i < lngLats.length; i++) bounds.extend(lngLats[i]);
+            map.fitBounds(bounds, {
+                padding: options.padding || 45,
+                maxZoom: options.maxZoom || 12,
+                duration: 0
+            });
+        }
+
+        async function initGuessMap() {
+            if (!guessMap) {
+                if (!guessMapInitPromise) {
+                    guessMapInitPromise = getEnglishMapStyle().then(style => {
+                        if (guessMap) return;
+                        guessMap = new maplibregl.Map({
+                            container: 'guess-map',
+                            style,
+                            center: [10, 20],
+                            zoom: 1,
+                            minZoom: 0.8,
+                            attributionControl: true
+                        });
+                        guessMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+
+                        guessMap.on('click', e => {
+                            if (mpState.active && (mpState.roundLocked || mpState.roundRevealed)) return;
+                            const lng = ((e.lngLat.lng + 180) % 360 + 360) % 360 - 180;
+                            currentGuess = { lat: e.lngLat.lat, lng };
+                            if (guessMarker) {
+                                guessMarker.setLngLat([currentGuess.lng, currentGuess.lat]);
+                            } else {
+                                guessMarker = new maplibregl.Marker({
+                                    element: createPinElement('guess', '<i class="fa-solid fa-location-dot"></i>'),
+                                    anchor: 'center'
+                                })
+                                    .setLngLat([currentGuess.lng, currentGuess.lat])
+                                    .addTo(guessMap);
+                            }
+                            submitGuessBtn.disabled = false;
+                            submitGuessBtn.textContent = 'Lock In Guess';
+                        });
+                    }).finally(() => {
+                        guessMapInitPromise = null;
+                    });
+                }
+                await guessMapInitPromise;
+            }
+            if (!guessMap) return;
             if (guessMarker) {
-                guessMap.removeLayer(guessMarker);
+                guessMarker.remove();
                 guessMarker = null;
             }
             currentGuess = null;
             submitGuessBtn.disabled = true;
             submitGuessBtn.textContent = 'Place a pin on the map';
 
-            // Focus map on selected territory if a single territory is chosen
-            if (!selectedTerritories.has('world') && selectedTerritories.size === 1) {
+            if (gameMode !== 'anywhere' && !selectedTerritories.has('world') && selectedTerritories.size === 1) {
                 const t = TERRITORIES.find(x => x.id === Array.from(selectedTerritories)[0]);
-                if (t) guessMap.fitBounds(t.bounds, { padding: [10, 10] });
+                if (t) guessMap.fitBounds(leafletBoundsToLngLat(t.bounds), { padding: 14, duration: 0 });
             } else {
-                guessMap.setView([20, 10], 1);
+                guessMap.jumpTo({ center: [10, 20], zoom: 1 });
             }
-            setTimeout(() => guessMap.invalidateSize(), 260);
+            setTimeout(() => guessMap && guessMap.resize(), 260);
         }
 
         /* ---- GAME FLOW ---- */
-        function startGame(mode) {
-            const pool = getPool();
-            if (pool.length < ROUNDS_PER_GAME) {
-                showToast(`Select territories with at least ${ROUNDS_PER_GAME} locations.`);
+        async function startGame(mode) {
+            if (!mapillaryToken && authInitPromise) {
+                await authInitPromise;
+            }
+            if (!mapillaryToken) {
+                showToast('Mapillary access token is not configured on the server.');
                 return;
             }
 
@@ -390,14 +981,26 @@
             currentRound = 0;
             roundResults = [];
             totalScore = 0;
+            usedImageIds = new Set();
+            roundResolvePromises.clear();
 
-            if (mode === 'daily') {
-                const seed = `panoguessr-${getTodayKey()}-${getTerritoryKey()}`;
-                roundLocations = seededShuffle(pool, seed).slice(0, ROUNDS_PER_GAME);
+            if (mode === 'anywhere') {
+                roundLocations = Array.from({ length: ROUNDS_PER_GAME }, (_, i) => ({ id: `anywhere-slot-${i}` }));
+                usedIds = new Set();
             } else {
-                roundLocations = randomShuffle(pool).slice(0, ROUNDS_PER_GAME);
+                const pool = getPool();
+                if (pool.length < ROUNDS_PER_GAME) {
+                    showToast(`Select territories with at least ${ROUNDS_PER_GAME} zones.`);
+                    return;
+                }
+                if (mode === 'daily') {
+                    const seed = `panoguessr-${getTodayKey()}-${getTerritoryKey()}`;
+                    roundLocations = seededShuffle(pool, seed).slice(0, ROUNDS_PER_GAME).map(z => ({ ...z }));
+                } else {
+                    roundLocations = randomShuffle(pool).slice(0, ROUNDS_PER_GAME).map(z => ({ ...z }));
+                }
+                usedIds = new Set(roundLocations.map(z => z.id));
             }
-            usedIds = new Set(roundLocations.map(l => l.id));
 
             lobbyOverlay.classList.add('hidden');
             resultOverlay.classList.add('hidden');
@@ -412,6 +1015,8 @@
             if (mpState.active) {
                 const modeLbl = mpState.mode === 'coop' ? 'Co-op Best-Pin' : 'Royale';
                 document.getElementById('hud-mode').textContent = `${modeLbl} · ${getTerritoryLabel()}`;
+            } else if (gameMode === 'anywhere') {
+                document.getElementById('hud-mode').textContent = 'Anywhere on Earth';
             } else {
                 document.getElementById('hud-mode').textContent =
                     `${gameMode === 'daily' ? 'Daily 5' : 'Free Play'} · ${getTerritoryLabel()}`;
@@ -420,8 +1025,8 @@
             document.getElementById('hud-score').textContent = totalScore.toLocaleString();
         }
 
-        function loadRound() {
-            const loc = roundLocations[currentRound];
+        async function loadRound() {
+            const loadSeq = ++activeLoadSeq;
             if (mpState.advanceTimer) {
                 clearTimeout(mpState.advanceTimer);
                 mpState.advanceTimer = null;
@@ -431,41 +1036,47 @@
                 mpState.roundRevealed = false;
             }
             updateHud();
-            panoError.classList.remove('visible');
+            setPanoError(false);
+            setLoading(true, 'Finding an explorable 360° street…');
             mapDock.classList.remove('mobile-open');
+            initGuessMap();
 
-            if (panoViewer) {
-                try { panoViewer.destroy(); } catch (_) {}
-                panoViewer = null;
+            // Guests in multiplayer wait for host to resolve & broadcast concrete imageId
+            if (mpState.active && mpState.ctx && !mpState.ctx.isHost) {
+                const existing = roundLocations[currentRound];
+                if (!existing || !existing.imageId) {
+                    setLoading(true, 'Waiting for host to drop the street view…');
+                    mpRenderStandings();
+                    return;
+                }
             }
 
-            const initialYaw = (mpState.active && typeof mpState.roundYaws[currentRound] === 'number')
-                ? mpState.roundYaws[currentRound]
-                : (Math.floor(Math.random() * 360) - 180);
+            try {
+                const loc = await resolveRoundLocation(currentRound);
+                if (loadSeq !== activeLoadSeq) return;
 
-            panoViewer = pannellum.viewer('panorama', {
-                type: 'equirectangular',
-                panorama: loc.url,
-                autoLoad: true,
-                showZoomCtrl: true,
-                showFullscreenCtrl: false,
-                compass: true,
-                yaw: initialYaw,
-                pitch: 0,
-                hfov: 100,
-                crossOrigin: 'anonymous'
-            });
+                if (mpState.active && mpState.ctx && mpState.ctx.isHost) {
+                    CGMP.send('round_loc', {
+                        fromId: mpState.localId,
+                        round: currentRound,
+                        loc
+                    });
+                }
 
-            const panoErrorEvent = 'error';
-            panoViewer.on(panoErrorEvent, () => {
-                panoError.classList.add('visible');
-            });
-
-            initGuessMap();
-            if (mpState.active) mpRenderStandings();
+                await showMapillaryImage(loc.imageId, loc);
+                if (loadSeq !== activeLoadSeq) return;
+                setLoading(false);
+                prefetchNextRound(currentRound);
+                if (mpState.active) mpRenderStandings();
+            } catch (err) {
+                if (loadSeq !== activeLoadSeq) return;
+                setLoading(false);
+                if (lobbyOverlay.classList.contains('hidden')) {
+                    setPanoError(true, err.message || "This Mapillary street view couldn't load.");
+                }
+            }
         }
 
-        // Fallback if a Wikimedia thumbnail fails to load
         document.getElementById('skip-pano-btn').addEventListener('click', () => {
             if (mpState.active) {
                 if (mpState.roundLocked || mpState.roundRevealed) return;
@@ -473,25 +1084,34 @@
                     mpHostSwapCurrentLocation();
                 } else {
                     CGMP.send('swap_req', { fromId: mpState.localId, round: currentRound }, { toHostOnly: true });
-                    showToast('Requested host to swap failed panorama…');
+                    showToast('Requested host to swap street view…');
                 }
                 return;
             }
-            const pool = getPool().filter(l => !usedIds.has(l.id));
-            if (!pool.length) {
-                showToast('No backup locations left in this territory.');
+            if (gameMode === 'anywhere') {
+                roundResolvePromises.delete(currentRound);
+                roundLocations[currentRound] = { id: `anywhere-slot-${currentRound}-${Date.now()}` };
+                loadRound();
+                showToast('Searching for a new spot on Earth…');
                 return;
             }
-            const replacement = pool[Math.floor(Math.random() * pool.length)];
+            const pool = getPool().filter(z => !usedIds.has(z.id));
+            if (!pool.length) {
+                showToast('No backup zones left in this territory.');
+                return;
+            }
+            roundResolvePromises.delete(currentRound);
+            const replacement = { ...pool[Math.floor(Math.random() * pool.length)] };
             usedIds.add(replacement.id);
             roundLocations[currentRound] = replacement;
             loadRound();
-            showToast('Swapped to a new 360° location');
+            showToast('Swapped to a new 360° street');
         });
 
         function submitGuess() {
-            if (!currentGuess) return;
             const loc = roundLocations[currentRound];
+            if (!currentGuess || !loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return;
+
             const distKm = haversineKm(currentGuess.lat, currentGuess.lng, loc.lat, loc.lng);
             const points = computeScore(distKm);
 
@@ -527,7 +1147,6 @@
             }
 
             totalScore += points;
-
             roundResults.push({
                 round: currentRound + 1,
                 loc,
@@ -559,9 +1178,24 @@
             document.getElementById('res-bar-fill').style.width = `${(res.points / MAX_ROUND_POINTS) * 100}%`;
 
             document.getElementById('res-loc-name').textContent = formatLocationTitle(res.loc);
-            document.getElementById('res-loc-credit').innerHTML = res.loc.pageUrl
-                ? `Photo: ${res.loc.credit} · <a href="${res.loc.pageUrl}" target="_blank" rel="noopener noreferrer">Wikimedia Commons ↗</a>`
-                : `Photo: ${res.loc.credit}`;
+            if (res.loc.needsGeocode) {
+                const locRef = res.loc;
+                reverseGeocodeEnglish(locRef.lat, locRef.lng).then(placeName => {
+                    if (!placeName) return;
+                    locRef.name = placeName;
+                    locRef.needsGeocode = false;
+                    if (!resultOverlay.classList.contains('hidden') && roundLocations[currentRound] === locRef) {
+                        document.getElementById('res-loc-name').textContent = placeName;
+                    }
+                });
+            }
+            const creditName = mpEsc(res.loc.credit || 'Mapillary Contributor');
+            const mlyLink = res.loc.imageId
+                ? `https://www.mapillary.com/app/?pKey=${encodeURIComponent(res.loc.imageId)}`
+                : '';
+            document.getElementById('res-loc-credit').innerHTML = mlyLink
+                ? `Street View: ${creditName} · <a href="${mlyLink}" target="_blank" rel="noopener noreferrer">Open on Mapillary ↗</a>`
+                : `Street View: ${creditName} (Mapillary)`;
 
             const nextBtn = document.getElementById('next-round-btn');
             nextBtn.disabled = false;
@@ -575,44 +1209,73 @@
                     : 'View Final Summary <i class="fa-solid fa-trophy"></i>';
             }
 
-            // Render result Leaflet map
+            const myResultSeq = ++resultMapSeq;
             if (resultMap) { resultMap.remove(); resultMap = null; }
-            resultMap = L.map('result-map', { zoomControl: true, worldCopyJump: true });
-            createTileLayer().addTo(resultMap);
-
-            const aLatLng = [res.loc.lat, res.loc.lng];
-            L.marker(aLatLng, { icon: createPinMarker('actual', '★') })
-                .addTo(resultMap)
-                .bindPopup(formatLocationTitle(res.loc));
-
-            const fitPts = [aLatLng];
-            if (Array.isArray(mpEntries) && mpEntries.length) {
-                mpEntries.forEach(entry => {
-                    const pLatLng = [entry.pin.lat, entry.pin.lng];
-                    fitPts.push(pLatLng);
-                    const initial = mpEsc((entry.player.name || 'P').slice(0, 1).toUpperCase());
-                    const labelText = `${mpEsc(entry.player.name)}: ${formatDistance(entry.pin.distKm)} (+${entry.pin.score.toLocaleString()})`;
-                    L.marker(pLatLng, { icon: createPinMarker('guess', initial, entry.color) })
-                        .addTo(resultMap)
-                        .bindPopup(labelText)
-                        .bindTooltip(labelText, { direction: 'top', offset: [0, -10] });
-                    L.polyline([pLatLng, aLatLng], {
-                        color: entry.color,
-                        weight: entry.isBest ? 4 : 2.5,
-                        dashArray: entry.isBest ? null : '7, 7',
-                        opacity: 0.9
-                    }).addTo(resultMap);
+            getEnglishMapStyle().then(style => {
+                if (myResultSeq !== resultMapSeq || resultOverlay.classList.contains('hidden')) return;
+                resultMap = new maplibregl.Map({
+                    container: 'result-map',
+                    style,
+                    center: [res.loc.lng, res.loc.lat],
+                    zoom: 2,
+                    attributionControl: true
                 });
-            } else {
-                const gLatLng = [res.guess.lat, res.guess.lng];
-                fitPts.push(gLatLng);
-                L.marker(gLatLng, { icon: createPinMarker('guess', 'G') }).addTo(resultMap).bindPopup('Your Guess');
-                L.polyline([gLatLng, aLatLng], { color: '#0ea5e9', weight: 3, dashArray: '7, 7' }).addTo(resultMap);
-            }
+                resultMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
-            const bounds = L.latLngBounds(fitPts);
-            resultMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 11 });
-            setTimeout(() => resultMap.invalidateSize(), 120);
+                const aLngLat = [res.loc.lng, res.loc.lat];
+                new maplibregl.Marker({ element: createPinElement('actual', '★'), anchor: 'center' })
+                    .setLngLat(aLngLat)
+                    .setPopup(new maplibregl.Popup({ offset: 14 }).setText(formatLocationTitle(res.loc)))
+                    .addTo(resultMap);
+
+                const fitPts = [aLngLat];
+                const lines = [];
+                if (Array.isArray(mpEntries) && mpEntries.length) {
+                    mpEntries.forEach(entry => {
+                        const pLngLat = [entry.pin.lng, entry.pin.lat];
+                        fitPts.push(pLngLat);
+                        const initial = mpEsc((entry.player.name || 'P').slice(0, 1).toUpperCase());
+                        const labelText = `${entry.player.name}: ${formatDistance(entry.pin.distKm)} (+${entry.pin.score.toLocaleString()})`;
+                        const el = createPinElement('guess', initial, entry.color);
+                        el.title = labelText;
+                        new maplibregl.Marker({ element: el, anchor: 'center' })
+                            .setLngLat(pLngLat)
+                            .setPopup(new maplibregl.Popup({ offset: 14 }).setText(labelText))
+                            .addTo(resultMap);
+                        lines.push({
+                            fromLng: entry.pin.lng,
+                            fromLat: entry.pin.lat,
+                            toLng: res.loc.lng,
+                            toLat: res.loc.lat,
+                            color: entry.color,
+                            weight: entry.isBest ? 4 : 2.5,
+                            dashed: !entry.isBest,
+                            opacity: 0.9
+                        });
+                    });
+                } else {
+                    const gLngLat = [res.guess.lng, res.guess.lat];
+                    fitPts.push(gLngLat);
+                    new maplibregl.Marker({ element: createPinElement('guess', 'G'), anchor: 'center' })
+                        .setLngLat(gLngLat)
+                        .setPopup(new maplibregl.Popup({ offset: 14 }).setText('Your Guess'))
+                        .addTo(resultMap);
+                    lines.push({
+                        fromLng: res.guess.lng,
+                        fromLat: res.guess.lat,
+                        toLng: res.loc.lng,
+                        toLat: res.loc.lat,
+                        color: '#0ea5e9',
+                        weight: 3,
+                        dashed: true,
+                        opacity: 0.95
+                    });
+                }
+
+                addLinesLayer(resultMap, lines);
+                fitMapToLngLats(resultMap, fitPts, { padding: 45, maxZoom: 12 });
+                setTimeout(() => resultMap && resultMap.resize(), 120);
+            });
         }
 
         function showSummary() {
@@ -621,7 +1284,6 @@
             mapDock.classList.add('hidden');
             mobileMapToggle.classList.remove('visible');
 
-            // Save highscore & daily record (solo only)
             if (!isMpActive()) {
                 try {
                     const prevBest = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
@@ -635,7 +1297,9 @@
 
             const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
             document.getElementById('summary-sub').textContent =
-                `${gameMode === 'daily' ? `Daily 5 (${getTodayKey()})` : 'Free Play'} · ${getTerritoryLabel()}`;
+                gameMode === 'anywhere'
+                    ? 'Anywhere on Earth · 5 Random Street Views'
+                    : `${gameMode === 'daily' ? `Daily 5 (${getTodayKey()})` : 'Free Play'} · ${getTerritoryLabel()}`;
             document.getElementById('sum-score').textContent = `${totalScore.toLocaleString()} / 25,000`;
             document.getElementById('sum-rank').textContent = getRank(totalScore);
             document.getElementById('sum-avg-dist').textContent = formatDistance(avgDist);
@@ -654,29 +1318,50 @@
                 list.appendChild(row);
             });
 
+            const mySummarySeq = ++summaryMapSeq;
             if (summaryMap) { summaryMap.remove(); summaryMap = null; }
-            summaryMap = L.map('summary-map', { zoomControl: true, worldCopyJump: true });
-            createTileLayer().addTo(summaryMap);
+            getEnglishMapStyle().then(style => {
+                if (mySummarySeq !== summaryMapSeq || summaryOverlay.classList.contains('hidden')) return;
+                summaryMap = new maplibregl.Map({
+                    container: 'summary-map',
+                    style,
+                    center: [10, 20],
+                    zoom: 1,
+                    attributionControl: true
+                });
+                summaryMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
-            const pts = [];
-            roundResults.forEach(r => {
-                const g = [r.guess.lat, r.guess.lng];
-                const a = [r.loc.lat, r.loc.lng];
-                pts.push(g, a);
-                L.marker(g, { icon: createPinMarker('guess', String(r.round)) }).addTo(summaryMap);
-                L.marker(a, { icon: createPinMarker('actual', String(r.round)) }).addTo(summaryMap).bindPopup(formatLocationTitle(r.loc));
-                L.polyline([g, a], { color: '#0ea5e9', weight: 2.5, dashArray: '6, 6', opacity: 0.85 }).addTo(summaryMap);
+                const pts = [];
+                const lines = [];
+                roundResults.forEach(r => {
+                    const g = [r.guess.lng, r.guess.lat];
+                    const a = [r.loc.lng, r.loc.lat];
+                    pts.push(g, a);
+                    new maplibregl.Marker({ element: createPinElement('guess', String(r.round)), anchor: 'center' })
+                        .setLngLat(g)
+                        .addTo(summaryMap);
+                    new maplibregl.Marker({ element: createPinElement('actual', String(r.round)), anchor: 'center' })
+                        .setLngLat(a)
+                        .setPopup(new maplibregl.Popup({ offset: 14 }).setText(formatLocationTitle(r.loc)))
+                        .addTo(summaryMap);
+                    lines.push({
+                        fromLng: r.guess.lng,
+                        fromLat: r.guess.lat,
+                        toLng: r.loc.lng,
+                        toLat: r.loc.lat,
+                        color: '#0ea5e9',
+                        weight: 2.5,
+                        dashed: true,
+                        opacity: 0.85
+                    });
+                });
+                addLinesLayer(summaryMap, lines);
+                fitMapToLngLats(summaryMap, pts, { padding: 36, maxZoom: 6 });
+                setTimeout(() => summaryMap && summaryMap.resize(), 120);
             });
-            summaryMap.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 6 });
-            setTimeout(() => summaryMap.invalidateSize(), 120);
         }
 
         function copyShareResult() {
-            const header = `PanoGuessr 360° · ${gameMode === 'daily' ? `Daily ${getTodayKey()}` : 'Free Play'} (${getTerritoryLabel()})`;
-            const lines = roundResults.map(r => {
-                const medal = r.points >= 4500 ? '🟩' : r.points >= 3000 ? '🟨' : r.points >= 1500 ? '🟧' : '🟥';
-                return `${medal} R${r.round}: ${r.points.toLocaleString()} pts (${formatDistance(r.distKm)})`;
-            });
             const text = window.location.href.split(/[?#]/)[0];
             navigator.clipboard.writeText(text)
                 .then(() => showToast('Link copied to clipboard!'))
@@ -684,6 +1369,8 @@
         }
 
         /* ---- EVENT LISTENERS ---- */
+        document.getElementById('start-anywhere-btn').addEventListener('click', () => startGame('anywhere'));
+        document.getElementById('header-start-btn').addEventListener('click', () => startGame('daily'));
         document.getElementById('start-daily-btn').addEventListener('click', () => startGame('daily'));
         document.getElementById('start-free-btn').addEventListener('click', () => startGame('free'));
         submitGuessBtn.addEventListener('click', submitGuess);
@@ -724,16 +1411,16 @@
             renderTerritories();
             lobbyOverlay.classList.remove('hidden');
         });
-        document.getElementById('play-again-btn').addEventListener('click', () => startGame('free'));
+        document.getElementById('play-again-btn').addEventListener('click', () => startGame(gameMode === 'anywhere' ? 'anywhere' : 'free'));
         document.getElementById('share-result-btn').addEventListener('click', copyShareResult);
 
         document.getElementById('expand-map-btn').addEventListener('click', () => {
             mapDock.classList.toggle('expanded');
-            setTimeout(() => guessMap && guessMap.invalidateSize(), 260);
+            setTimeout(() => guessMap && guessMap.resize(), 260);
         });
         mobileMapToggle.addEventListener('click', () => {
             mapDock.classList.add('mobile-open');
-            setTimeout(() => guessMap && guessMap.invalidateSize(), 260);
+            setTimeout(() => guessMap && guessMap.resize(), 260);
         });
         document.getElementById('close-mobile-map-btn').addEventListener('click', () => {
             mapDock.classList.remove('mobile-open');
@@ -751,22 +1438,28 @@
         });
 
         /* ---- MULTIPLAYER (CGMP 2-4P) ---- */
-        function mpHostSwapCurrentLocation() {
+        async function mpHostSwapCurrentLocation() {
             if (!mpState.active || !mpState.ctx || !mpState.ctx.isHost) return;
-            const pool = getPool().filter(l => !usedIds.has(l.id));
+            const pool = getPool().filter(z => !usedIds.has(z.id));
             if (!pool.length) {
-                showToast('No backup locations left in this territory.');
+                showToast('No backup zones left in this territory.');
                 return;
             }
-            const replacement = pool[Math.floor(Math.random() * pool.length)];
-            const newYaw = Math.floor(Math.random() * 360) - 180;
+            const replacement = { ...pool[Math.floor(Math.random() * pool.length)] };
             usedIds.add(replacement.id);
             roundLocations[currentRound] = replacement;
-            mpState.roundYaws[currentRound] = newYaw;
             mpState.roundPins[currentRound] = {};
-            CGMP.send('swap_loc', { fromId: mpState.localId, round: currentRound, locId: replacement.id, yaw: newYaw });
-            loadRound();
-            showToast('Swapped to a new synced 360° location');
+
+            try {
+                const resolved = await resolveRoundLocation(currentRound);
+                CGMP.send('swap_loc', { fromId: mpState.localId, round: currentRound, loc: resolved });
+                await showMapillaryImage(resolved.imageId, resolved);
+                setLoading(false);
+                showToast('Swapped to a new synced 360° street');
+            } catch (err) {
+                setLoading(false);
+                setPanoError(true, err.message || 'Could not load backup street view.');
+            }
         }
 
         function mpCheckRoundComplete() {
@@ -833,7 +1526,6 @@
             mpRenderStandings();
             showRoundResult(displayRes, entries, banner);
 
-            // Host auto-advances after 14s if someone forgets to click ready
             if (mpState.ctx && mpState.ctx.isHost) {
                 if (mpState.advanceTimer) clearTimeout(mpState.advanceTimer);
                 const roundSnap = currentRound;
@@ -913,7 +1605,7 @@
                     outcome: won ? 'coop-win' : 'coop-loss',
                     title: won ? 'Expedition Success!' : 'Short of Target',
                     subtitle: won
-                        ? `Your squad combined for ${mpState.coopTotal.toLocaleString()} pts across ${ROUNDS_PER_GAME} locations!`
+                        ? `Your squad combined for ${mpState.coopTotal.toLocaleString()} pts across ${ROUNDS_PER_GAME} streets!`
                         : `Team finished with ${mpState.coopTotal.toLocaleString()} / ${MP_COOP_TARGET.toLocaleString()} pts needed.`,
                     stats
                 });
@@ -936,13 +1628,17 @@
                 CGMP.showResult({
                     outcome,
                     title,
-                    subtitle: `${ROUNDS_PER_GAME} seeded 360° panoramas · ${getTerritoryLabel()}`,
+                    subtitle: `${ROUNDS_PER_GAME} synced Mapillary 360° streets · ${getTerritoryLabel()}`,
                     stats
                 });
             }
         }
 
         function mpStartMatch(ctx) {
+            if (!mapillaryToken) {
+                showToast('Mapillary access token is not configured on the server.');
+                return;
+            }
             if (mpState.advanceTimer) {
                 clearTimeout(mpState.advanceTimer);
                 mpState.advanceTimer = null;
@@ -965,6 +1661,7 @@
             mpState.roundRevealed = false;
             mpState.coopTotal = 0;
             mpState.matchEnded = false;
+            usedImageIds = new Set();
 
             const optTerr = (ctx && ctx.options && ctx.options.territory) || 'world';
             selectedTerritories = new Set([optTerr]);
@@ -980,9 +1677,8 @@
                 ? rng.shuffle(orderedPool)
                 : seededShuffle(orderedPool, String((ctx && ctx.seed) || 'pano'));
 
-            roundLocations = shuffled.slice(0, ROUNDS_PER_GAME);
-            mpState.roundYaws = roundLocations.map(() => Math.floor(rng() * 360) - 180);
-            usedIds = new Set(roundLocations.map(l => l.id));
+            roundLocations = shuffled.slice(0, ROUNDS_PER_GAME).map(z => ({ ...z }));
+            usedIds = new Set(roundLocations.map(z => z.id));
 
             currentRound = 0;
             roundResults = [];
@@ -997,7 +1693,7 @@
             loadRound();
             showToast(mpState.mode === 'coop'
                 ? `Co-op Best-Pin: reach ${MP_COOP_TARGET.toLocaleString()}+ pts together!`
-                : 'GeoGuessr Royale: 5 synced locations — highest total wins!');
+                : 'GeoGuessr Royale: 5 synced Mapillary streets — highest total wins!');
         }
 
         if (window.CGMP && typeof CGMP.register === 'function') {
@@ -1008,7 +1704,7 @@
                 mountTarget: '.hud-right',
                 maxPlayers: 4,
                 modes: [
-                    { id: 'versus', label: '2-4P GeoGuessr Royale', desc: '5 synced 360° locations. Lock pins, compare on the map, highest score wins!' },
+                    { id: 'versus', label: '2-4P GeoGuessr Royale', desc: '5 synced 360° Mapillary streets. Lock pins, compare on the map, highest score wins!' },
                     { id: 'coop', label: '2-4P Co-op Best-Pin', desc: 'Team earns the best pin each round. Reach 17,500+ pts together!' }
                 ],
                 options: [
@@ -1025,12 +1721,29 @@
                         ]
                     }
                 ],
-                isAssetsReady: () => Array.isArray(allLocations) && allLocations.length >= ROUNDS_PER_GAME,
+                isAssetsReady: () => Array.isArray(allZones) && allZones.length >= ROUNDS_PER_GAME && Boolean(mapillaryToken),
                 onStart: (ctx) => mpStartMatch(ctx),
                 onMessage: (type, payload, ctx, fromPeerId) => {
                     if (!mpState.active || !payload) return;
                     const senderId = fromPeerId || payload.fromId || (mpState.localId === 'host' ? 'guest' : 'host');
-                    if (type === 'pin') {
+                    if (type === 'round_loc' || type === 'swap_loc') {
+                        const r = Number(payload.round);
+                        if (payload.loc && payload.loc.imageId) {
+                            roundLocations[r] = payload.loc;
+                            usedIds.add(payload.loc.id);
+                            usedImageIds.add(String(payload.loc.imageId));
+                            if (r === currentRound && !mpState.roundRevealed) {
+                                mpState.roundPins[r] = type === 'swap_loc' ? {} : (mpState.roundPins[r] || {});
+                                showMapillaryImage(payload.loc.imageId, payload.loc)
+                                    .then(() => setLoading(false))
+                                    .catch(err => {
+                                        setLoading(false);
+                                        setPanoError(true, err.message || 'Could not load Mapillary street view.');
+                                    });
+                                if (type === 'swap_loc') showToast('Host swapped to a backup 360° street');
+                            }
+                        }
+                    } else if (type === 'pin') {
                         const r = Number(payload.round);
                         if (!mpState.roundPins[r]) mpState.roundPins[r] = {};
                         mpState.roundPins[r][senderId] = {
@@ -1054,18 +1767,6 @@
                     } else if (type === 'swap_req') {
                         if (mpState.ctx && mpState.ctx.isHost && Number(payload.round) === currentRound && !mpState.roundRevealed) {
                             mpHostSwapCurrentLocation();
-                        }
-                    } else if (type === 'swap_loc') {
-                        if (Number(payload.round) === currentRound && !mpState.roundRevealed) {
-                            const rep = allLocations.find(l => l.id === payload.locId);
-                            if (rep) {
-                                usedIds.add(rep.id);
-                                roundLocations[currentRound] = rep;
-                                mpState.roundYaws[currentRound] = Number(payload.yaw) || 0;
-                                mpState.roundPins[currentRound] = {};
-                                loadRound();
-                                showToast('Host swapped to a backup 360° location');
-                            }
                         }
                     }
                 },
@@ -1099,6 +1800,7 @@
                     mpState.active = false;
                     mpState.ctx = null;
                     mpState.matchEnded = false;
+                    setLoading(false);
                     resultOverlay.classList.add('hidden');
                     summaryOverlay.classList.add('hidden');
                     mapDock.classList.add('hidden');
@@ -1110,16 +1812,26 @@
         }
 
         /* ---- BOOT ---- */
-        fetch('../data/panoguessr_locations.json')
-            .then(r => {
+        authInitPromise = initMapillaryAuth();
+        getEnglishMapStyle(); // Pre-warm OpenFreeMap English style while user is in lobby
+        Promise.all([
+            fetch('../data/panoguessr_locations.json').then(r => {
                 if (!r.ok) throw new Error('Failed to load locations');
                 return r.json();
-            })
-            .then(data => {
-                allLocations = data;
+            }),
+            authInitPromise
+        ])
+            .then(([data]) => {
+                if (Array.isArray(data)) {
+                    allZones = data;
+                    verifiedSeeds = [];
+                } else {
+                    allZones = Array.isArray(data.zones) ? data.zones : [];
+                    verifiedSeeds = Array.isArray(data.seeds) ? data.seeds : [];
+                }
                 renderTerritories();
             })
             .catch(() => {
-                document.getElementById('pool-count-lbl').textContent = 'Error loading locations';
+                document.getElementById('pool-count-lbl').textContent = 'Error loading zones';
                 showToast('Could not load panoguessr_locations.json');
             });

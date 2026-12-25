@@ -93,8 +93,43 @@ const attemptDisplay = document.getElementById('attemptDisplay');
 const hintDisplay = document.getElementById('hintDisplay');
 const boardContainer = document.getElementById('boardContainer');
 const suggestionBox = document.getElementById('suggestionBox');
+const lyricBox = document.getElementById('lyricBox');
+const lyricToggleBtn = document.getElementById('lyricToggleBtn');
+const lyricToggleLabel = document.getElementById('lyricToggleLabel');
+const lyricBody = document.getElementById('lyricBody');
 const lyricClue = document.getElementById('lyricClue');
 const lyricSrc = document.getElementById('lyricSrc');
+let lyricsExpanded = false;
+
+function syncLyricVisibility(hasLyrics) {
+    if (!lyricBox) return;
+    if (!hasLyrics) {
+        lyricBox.hidden = true;
+        lyricBox.classList.add('is-empty');
+        if (lyricBody) lyricBody.hidden = true;
+        if (lyricToggleBtn) lyricToggleBtn.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    lyricBox.hidden = false;
+    lyricBox.classList.remove('is-empty');
+    const expanded = gameOver || lyricsExpanded;
+    if (lyricBody) lyricBody.hidden = !expanded;
+    if (lyricToggleBtn) lyricToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    if (lyricToggleLabel) {
+        const count = revealedLyricCount();
+        lyricToggleLabel.textContent = expanded
+            ? 'Hide lyrics'
+            : `Check lyrics (${count}/${lyricLines.length})`;
+    }
+}
+
+if (lyricToggleBtn) {
+    lyricToggleBtn.addEventListener('click', () => {
+        lyricsExpanded = !lyricsExpanded;
+        playSfx('click');
+        syncLyricVisibility(!!(lyrics && lyrics.found && lyricLines.length > 0));
+    });
+}
 const progressFill = document.getElementById('progressFill');
 const progressCount = document.getElementById('progressCount');
 const progressTicks = document.getElementById('progressTicks');
@@ -257,13 +292,57 @@ function renderStatsModal() {
     }
 }
 
-// --- Audio Visualizer ---
+// --- Audio Visualizer (Flowing Waveform Ribbons — active only when Show Wallpaper is ON) ---
 let audioCtx = null;
 let analyser = null;
 let audioSource = null;
-let visualizerStarted = false;
+let visualizerRafId = null;
+let visualizerResizeBound = false;
+let ribbonPhase = 0;
+let ribbonEnergy = 0;
 const canvas = document.getElementById('visualizerBg');
 let canvasCtx = canvas ? canvas.getContext('2d') : null;
+const auraBg = document.getElementById('auraBg');
+
+function isLiveBackdropActive() {
+    return document.body.classList.contains('wallpaper-on');
+}
+
+function updateAuraBackground(artUrl) {
+    if (!auraBg) return;
+    if (artUrl) {
+        auraBg.style.backgroundImage = `url("${String(artUrl).replace(/"/g, '%22')}")`;
+        auraBg.classList.add('has-art');
+    } else {
+        auraBg.classList.remove('has-art');
+    }
+}
+
+function stopVisualizerLoop() {
+    if (visualizerRafId !== null) {
+        cancelAnimationFrame(visualizerRafId);
+        visualizerRafId = null;
+    }
+    if (canvasCtx && canvas) {
+        canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function syncVisualizerLoop() {
+    if (!canvas || !canvasCtx) return;
+    if (isLiveBackdropActive() && isMotionOn()) {
+        if (!visualizerResizeBound) {
+            visualizerResizeBound = true;
+            window.addEventListener('resize', resizeCanvas);
+        }
+        resizeCanvas();
+        if (visualizerRafId === null) {
+            drawVisualizer();
+        }
+    } else {
+        stopVisualizerLoop();
+    }
+}
 
 function initVisualizer() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -278,14 +357,8 @@ function initVisualizer() {
         audioSource = audioCtx.createMediaElementSource(audio);
         audioSource.connect(analyser);
         analyser.connect(audioCtx.destination);
-
-        if (canvas && canvasCtx && !visualizerStarted) {
-            visualizerStarted = true;
-            window.addEventListener('resize', resizeCanvas);
-            resizeCanvas();
-            drawVisualizer();
-        }
     }
+    syncVisualizerLoop();
     if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
@@ -298,30 +371,90 @@ function resizeCanvas() {
 }
 
 function drawVisualizer() {
-    requestAnimationFrame(drawVisualizer);
-    if (!analyser || !canvasCtx || !canvas) return;
+    if (!canvasCtx || !canvas || !isLiveBackdropActive() || !isMotionOn()) {
+        visualizerRafId = null;
+        if (canvasCtx && canvas) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+    }
+    visualizerRafId = requestAnimationFrame(drawVisualizer);
 
-    canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!isMotionOn()) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    canvasCtx.clearRect(0, 0, w, h);
 
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    analyser.getByteFrequencyData(dataArray);
+    const isPlaying = audio && !audio.paused && !audio.ended;
+    let timeData = null;
+    let targetEnergy = 0;
+
+    if (analyser && isPlaying) {
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(freqData);
+        let bassSum = 0;
+        const bins = Math.min(14, freqData.length);
+        for (let i = 0; i < bins; i++) bassSum += freqData[i];
+        targetEnergy = (bassSum / (bins * 255));
+
+        timeData = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(timeData);
+    }
+
+    ribbonEnergy += (targetEnergy - ribbonEnergy) * 0.1;
+    ribbonPhase += isPlaying ? 0.022 + ribbonEnergy * 0.026 : 0.008;
 
     const accentHex = (window.CG && window.CG.getTheme().accent) || '#00d9ee';
     const [r, g, b] = hexToRgbTuple(accentHex);
 
-    const barWidth = (canvas.width / bufferLength) * 2.5;
-    let x = 0;
+    const ribbons = [
+        { yRatio: 0.62, amp: 24, freq: 0.0042, speed: 1.0, strokeAlpha: 0.24, fillAlpha: 0.055, width: 1.6, phaseOffset: 0 },
+        { yRatio: 0.68, amp: 18, freq: 0.0056, speed: -0.78, strokeAlpha: 0.18, fillAlpha: 0.04, width: 1.3, phaseOffset: 2.1 },
+        { yRatio: 0.74, amp: 14, freq: 0.0034, speed: 0.62, strokeAlpha: 0.14, fillAlpha: 0.032, width: 1.1, phaseOffset: 4.3 }
+    ];
 
-    for (let i = 0; i < bufferLength; i++) {
-        const barHeight = (dataArray[i] / 255) * (canvas.height / 2.2);
-        const alpha = (dataArray[i] / 255) * 0.38;
-        canvasCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-        x += barWidth + 1;
-    }
+    const step = Math.max(8, Math.floor(w / 96));
+
+    ribbons.forEach((rb, idx) => {
+        const baseY = h * rb.yRatio;
+        const dynAmp = rb.amp + ribbonEnergy * (idx === 0 ? 54 : idx === 1 ? 38 : 26);
+
+        canvasCtx.beginPath();
+        for (let x = 0; x <= w + step; x += step) {
+            const normX = x / w;
+            const envelope = Math.sin(normX * Math.PI);
+            let wave = Math.sin(x * rb.freq + ribbonPhase * rb.speed + rb.phaseOffset) * dynAmp * (0.42 + envelope * 0.72);
+            wave += Math.cos(x * rb.freq * 1.9 - ribbonPhase * rb.speed * 0.65) * (dynAmp * 0.28);
+
+            if (timeData) {
+                const sampleIdx = Math.min(timeData.length - 1, Math.floor(normX * timeData.length));
+                const audioSample = (timeData[sampleIdx] - 128) / 128;
+                wave += audioSample * (42 + ribbonEnergy * 34) * envelope;
+            }
+
+            const y = baseY + wave;
+            if (x === 0) canvasCtx.moveTo(x, y);
+            else canvasCtx.lineTo(x, y);
+        }
+
+        const activeBoost = isPlaying ? 0.1 + ribbonEnergy * 0.16 : 0;
+        canvasCtx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.6, rb.strokeAlpha + activeBoost)})`;
+        canvasCtx.lineWidth = rb.width;
+        canvasCtx.stroke();
+
+        canvasCtx.lineTo(w + step, h);
+        canvasCtx.lineTo(0, h);
+        canvasCtx.closePath();
+        const grad = canvasCtx.createLinearGradient(0, baseY - dynAmp, 0, h);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${Math.min(0.2, rb.fillAlpha + activeBoost * 0.35)})`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        canvasCtx.fillStyle = grad;
+        canvasCtx.fill();
+    });
 }
+
+if (typeof MutationObserver === 'function' && document.body) {
+    const backdropObserver = new MutationObserver(() => syncVisualizerLoop());
+    backdropObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-anim'] });
+}
+syncVisualizerLoop();
 
 // --- CORS & Scheme-Redirect Safe Fetcher ---
 async function safeiTunesQuery(params) {
@@ -443,12 +576,12 @@ function revealedLyricCount() {
 
 function updateLyricClue() {
     if (!lyricClue) return;
-    if (!lyrics || !lyrics.found || lyricLines.length === 0) {
-        lyricClue.textContent = dailyTrack && dailyTrack.collectionName && !albumRevealsSongName(dailyTrack.collectionName)
-            ? `No lyrics available — hint: from album “${dailyTrack.collectionName}”`
-            : 'No lyrics available for this track.';
+    const hasLyrics = !!(lyrics && lyrics.found && lyricLines.length > 0);
+    if (!hasLyrics) {
+        lyricClue.textContent = '';
         lyricClue.className = 'lyric-clue';
         if (lyricSrc) lyricSrc.textContent = '';
+        syncLyricVisibility(false);
         return;
     }
     const count = revealedLyricCount();
@@ -458,6 +591,7 @@ function updateLyricClue() {
     lyricClue.textContent = `"${masked}"`;
     lyricClue.className = 'lyric-clue' + (maskedShown.some((m, i) => m !== shown[i]) ? ' masked' : '');
     if (lyricSrc) lyricSrc.textContent = `${lyrics.source === 'lyrclib' ? 'LRCLIB' : 'lyrics.ovh'} · ${shown.length}/${lyricLines.length} lines`;
+    syncLyricVisibility(true);
 }
 
 function revealSeconds() {
@@ -465,6 +599,14 @@ function revealSeconds() {
 }
 
 function updatePlayButtonState(isPlaying) {
+    const disc = document.getElementById('vinylDisc');
+    const deck = document.getElementById('vinylDeck');
+    const stage = document.getElementById('vinylStage');
+    const studioBg = document.getElementById('studioBg');
+    if (disc) disc.classList.toggle('is-playing', isPlaying);
+    if (deck) deck.classList.toggle('is-playing', isPlaying);
+    if (stage) stage.classList.toggle('is-playing', isPlaying);
+    if (studioBg) studioBg.classList.toggle('is-playing', isPlaying);
     if (!playBtn) return;
     playBtn.classList.toggle('pulse-anim', isPlaying);
     playBtn.innerHTML = isPlaying
@@ -554,6 +696,20 @@ function showResultPanel(won, matchedBy = '') {
     document.body.appendChild(modal);
 }
 
+function setTrackLoading(isLoading, label = 'Spinning up…') {
+    const stage = document.getElementById('vinylStage');
+    if (stage) stage.classList.toggle('is-loading', isLoading);
+    if (isLoading) {
+        if (playBtn) playBtn.disabled = true;
+        const kicker = stage && stage.querySelector('.track-kicker');
+        if (kicker) kicker.textContent = 'Cueing Track';
+        const answerEl = document.getElementById('answerTitle');
+        if (answerEl) answerEl.textContent = label;
+    } else if (playBtn && dailyTrack) {
+        playBtn.disabled = false;
+    }
+}
+
 function setResultModalLoading(isLoading) {
     const modal = document.querySelector('#resultModal');
     if (modal) modal.classList.toggle('loading', isLoading);
@@ -615,6 +771,7 @@ function buildProgressTicks() {
         const t = document.createElement('div');
         t.className = 'tick' + (PREVIEW_RAMP[i] <= secs ? ' active' : '');
         t.style.left = ((PREVIEW_RAMP[i] / MAX_PREVIEW_SECONDS) * 100) + '%';
+        t.dataset.sec = `${PREVIEW_RAMP[i]}s`;
         progressTicks.appendChild(t);
     }
 }
@@ -823,7 +980,7 @@ function showShareRow() {
     row.id = 'shareRow'; row.className = 'share-row';
     const btn = document.createElement('button');
     btn.className = 'share-btn';
-    btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Emoji Grid';
+    btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Copy Share Link';
     btn.addEventListener('click', () => {
         const text = window.location.href.split(/[?#]/)[0];
         playSfx('click');
@@ -1092,8 +1249,10 @@ function updateEndlessUI() {
 async function nextEndlessRound() {
     const loadToken = modeLoadToken;
     attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
-    lyrics = null; lyricLines = [];
+    lyrics = null; lyricLines = []; lyricsExpanded = false;
+    syncLyricVisibility(false);
     setResultModalLoading(true);
+    setTrackLoading(true, `Digging through ${currentGenre().label}…`);
     if (boardContainer) boardContainer.innerHTML = '';
     if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
     if (guessBtn) guessBtn.disabled = false;
@@ -1105,6 +1264,7 @@ async function nextEndlessRound() {
     if (gameMode !== 'endless' || loadToken !== modeLoadToken) return;
     if (!dailyTrack) {
         setResultModalLoading(false);
+        setTrackLoading(false);
         setMessage('Could not load another track for endless mode — try switching genre.', 'error');
         if (guessInput) guessInput.disabled = true;
         if (guessBtn) guessBtn.disabled = true;
@@ -1253,26 +1413,66 @@ function buildMelodyBox() {
     if (!melodyBox) return;
     melodyBox.innerHTML = '';
 
+    const deck = document.createElement('div');
+    deck.id = 'vinylDeck';
+    deck.className = 'vinyl-deck';
+
+    const disc = document.createElement('div');
+    disc.id = 'vinylDisc';
+    disc.className = 'vinyl-disc';
+    disc.title = 'Play or pause preview';
+
+    const spinner = document.createElement('div');
+    spinner.className = 'vinyl-spinner';
+
+    const labelRing = document.createElement('div');
+    labelRing.className = 'vinyl-label-ring';
+
     const art = document.createElement('img');
     art.id = 'albumArt';
     art.className = 'album-art';
     art.src = dailyTrack.artwork;
     art.alt = dailyTrack.trackName;
+    labelRing.appendChild(art);
+    spinner.appendChild(labelRing);
+
+    const spindle = document.createElement('div');
+    spindle.className = 'vinyl-spindle';
+    const sheen = document.createElement('div');
+    sheen.className = 'vinyl-sheen';
+    disc.append(spinner, spindle, sheen);
+    disc.addEventListener('click', togglePlayPause);
+
+    const tonearm = document.createElement('div');
+    tonearm.className = 'vinyl-tonearm';
+    tonearm.setAttribute('aria-hidden', 'true');
+    tonearm.innerHTML = '<div class="tonearm-pivot"></div><div class="tonearm-rod"></div><div class="tonearm-head"></div>';
+    deck.append(disc, tonearm);
 
     const info = document.createElement('div');
-    info.style.minWidth = '0';
-    const title = document.createElement('div');
-    title.innerHTML = `<strong id="answerTitle">${gameOver ? dailyTrack.trackName + ' — ' + dailyTrack.artistName : maskTitle(dailyTrack.trackName)}</strong>`;
-    title.style.marginBottom = '4px';
+    info.className = 'melody-info';
+    const kicker = document.createElement('div');
+    kicker.className = 'track-kicker';
+    kicker.textContent = gameOver ? 'Now Playing' : 'Mystery Track';
+    const titleRow = document.createElement('div');
+    titleRow.className = 'loading-row';
+    const eq = document.createElement('div');
+    eq.className = 'loading-eq';
+    eq.setAttribute('aria-hidden', 'true');
+    eq.innerHTML = '<span></span><span></span><span></span><span></span><span></span>';
+    const title = document.createElement('strong');
+    title.id = 'answerTitle';
+    title.textContent = gameOver ? `${dailyTrack.trackName} — ${dailyTrack.artistName}` : maskTitle(dailyTrack.trackName);
+    titleRow.append(eq, title);
     const clue = document.createElement('div');
     clue.id = 'cluePreview'; clue.className = 'clue-text';
     clue.innerHTML = `<i class="fa-regular fa-lightbulb"></i> <strong>Preview: ${revealSeconds()}s / ${MAX_PREVIEW_SECONDS}s</strong>`;
     cluePreview = clue;
-    info.appendChild(title); info.appendChild(clue);
+    info.append(kicker, titleRow, clue);
 
     const left = document.createElement('div');
     left.className = 'melody-left';
-    left.appendChild(art); left.appendChild(info);
+    left.append(deck, info);
 
     const right = document.createElement('div');
     right.className = 'melody-right';
@@ -1309,7 +1509,9 @@ function buildMelodyBox() {
     melodyBox.appendChild(left); melodyBox.appendChild(right);
     playBtn = play;
     play.addEventListener('click', togglePlayPause);
+    setTrackLoading(false);
     updateArtworkBlur();
+    updateAuraBackground(dailyTrack && dailyTrack.artwork);
 }
 
 function updateGenreBar() {
@@ -1343,7 +1545,8 @@ function loadGenre(key) {
     if (oldRow) oldRow.remove();
 
     attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
-    dailyTrack = null; lyrics = null; lyricLines = [];
+    dailyTrack = null; lyrics = null; lyricLines = []; lyricsExpanded = false;
+    syncLyricVisibility(false);
     suggestionCache = {}; suggestionDisabled = false;
     if (boardContainer) boardContainer.innerHTML = '';
     if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
@@ -1368,6 +1571,7 @@ function loadGenre(key) {
 
 async function loadGenreTrack() {
     const loadToken = modeLoadToken;
+    setTrackLoading(true, `Cueing ${currentGenre().label} track…`);
     await fetchDailyTrack({ loadToken });
     if (gameMode !== 'daily' || loadToken !== modeLoadToken) return;
     const restored = restoreState();
@@ -1375,6 +1579,7 @@ async function loadGenreTrack() {
         updateAutofillState();
     }
     if (!dailyTrack) {
+        setTrackLoading(false);
         setMessage('No track available for this genre today — try another.', 'error');
         if (hintDisplay) hintDisplay.textContent = '—';
         if (guessInput) guessInput.disabled = true;
@@ -1435,7 +1640,8 @@ function setMode(mode) {
     hideSuggestions();
 
     attempts = 0; guesses = []; gameOver = false; selectedSuggestion = null;
-    dailyTrack = null; lyrics = null; lyricLines = [];
+    dailyTrack = null; lyrics = null; lyricLines = []; lyricsExpanded = false;
+    syncLyricVisibility(false);
     if (boardContainer) boardContainer.innerHTML = '';
     if (guessInput) { guessInput.value = ''; guessInput.disabled = false; }
     if (guessBtn) guessBtn.disabled = false;
@@ -1869,6 +2075,8 @@ async function mpLoadRound(roundIndex) {
     dailyTrack = null;
     lyrics = null;
     lyricLines = [];
+    lyricsExpanded = false;
+    syncLyricVisibility(false);
     attempts = 0;
     guesses = [];
     gameOver = false;
