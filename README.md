@@ -19,7 +19,7 @@ The homepage is [index.html](./index.html). Its game catalog, page layout, and h
 
 ### Word, daily, and trivia games
 
-Wordle, Riddler, Flagguessr, Earthdle, PanoGuessr, Loldle, Deadlockdle, Genshindle, Starraildle, Wuthering Waves, Zenlessdle, Songless, Typing Rush, Video Games, Boggle, Box Office, Gauntlet, Earth Trivia, Solar Trivia, and Orbital Launch.
+Wordle, Riddler, Flagguessr, Earthdle, PanoGuessr, Loldle, Deadlockdle, Genshindle, Starraildle, Wuthering Waves, Zenlessdle, Songless, Typing Rush, Video Games, Boggle, Box Office, Gauntlet, Earth Trivia, Solar Trivia, and Orbitallion.
 
 ### Arcade, action, puzzle, and strategy games
 

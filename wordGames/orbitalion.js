@@ -1,5 +1,5 @@
 // ============================================================
-//  Orbital Launch — Fullscreen Multi-Stage Rocket Rarity Trivia
+//  Orbitalion — Fullscreen Multi-Stage Rocket Rarity Trivia
 //  Daily Launch (7 prompts, 25s each) + Endless Launch (3 fuel cells)
 // ============================================================
 
@@ -9,9 +9,31 @@
     const PROMPT_SECONDS = 25;
     const DAILY_COUNT = 7;
     const MAX_HEARTS = 3;
-    const STORAGE_BEST_ALT = 'orbitallaunch_best_alt';
-    const STORAGE_STATS = 'orbitallaunch_stats';
-    const STORAGE_SFX = 'orbitallaunch_sfx';
+    const STORAGE_BEST_ALT = 'orbitalion_best_alt';
+    const STORAGE_STATS = 'orbitalion_stats';
+    const STORAGE_SFX = 'orbitalion_sfx';
+    const STORAGE_RECENT_PROMPTS = 'orbitalion_recent_prompts';
+    const RECENT_PROMPT_LIMIT = 45;
+
+    function migrateLegacyStorage() {
+        const pairs = [
+            ['orbitalion_best_alt', STORAGE_BEST_ALT],
+            ['orbitalion_stats', STORAGE_STATS],
+            ['orbitalion_sfx', STORAGE_SFX],
+            ['orbitalion_recent_prompts', STORAGE_RECENT_PROMPTS]
+        ];
+        try {
+            for (const [oldKey, newKey] of pairs) {
+                if (localStorage.getItem(newKey) === null) {
+                    const legacyVal = localStorage.getItem(oldKey);
+                    if (legacyVal !== null) {
+                        localStorage.setItem(newKey, legacyVal);
+                    }
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+    migrateLegacyStorage();
 
     // ---------------- Milestones & Rocket Stages ----------------
     const MILESTONES = [
@@ -76,9 +98,75 @@
         return Math.round(35 + rarity * 9.5);
     }
 
+    function prefersReducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function triggerAnimClass(el, cls, clearMs = 0) {
+        if (!el || !cls) return;
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+        if (clearMs > 0) {
+            const timerKey = `_animTimer_${cls}`;
+            window.clearTimeout(el[timerKey]);
+            el[timerKey] = window.setTimeout(() => {
+                el.classList.remove(cls);
+            }, clearMs);
+        }
+    }
+
+    function getAnswerRowEl() {
+        return (inputBox && inputBox.closest('.answer-row')) || inputBox;
+    }
+
+    function pulseInputState(kind) {
+        const target = getAnswerRowEl();
+        if (!target) return;
+        target.classList.remove('is-ignition', 'is-near-miss', 'is-miss');
+        if (!kind) return;
+        void target.offsetWidth;
+        target.classList.add(`is-${kind}`);
+        const dur = kind === 'ignition' ? 680 : 480;
+        window.clearTimeout(target._fxTimer);
+        target._fxTimer = window.setTimeout(() => {
+            target.classList.remove(`is-${kind}`);
+        }, dur);
+    }
+
+    function animateCountUp(el, fromVal, toVal, formatFn, durationMs = 540) {
+        if (!el) return;
+        if (el._countRaf) {
+            cancelAnimationFrame(el._countRaf);
+            el._countRaf = 0;
+        }
+        if (prefersReducedMotion() || fromVal === toVal || durationMs <= 0) {
+            el.textContent = formatFn(toVal);
+            return;
+        }
+        const start = performance.now();
+        function tick(now) {
+            const t = Math.min(1, (now - start) / durationMs);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = formatFn(fromVal + (toVal - fromVal) * eased);
+            if (t < 1) {
+                el._countRaf = requestAnimationFrame(tick);
+            } else {
+                el._countRaf = 0;
+                el.textContent = formatFn(toVal);
+            }
+        }
+        el._countRaf = requestAnimationFrame(tick);
+    }
+
     function calcSpeedBonus(secondsLeft) {
         if (secondsLeft <= 0) return 0;
         return Math.round((Math.max(0, Math.min(PROMPT_SECONDS, secondsLeft)) / PROMPT_SECONDS) * 50);
+    }
+
+    function calcStreakBonus(streak) {
+        if (streak <= 1) return 0;
+        return Math.min(40, (streak - 1) * 10);
     }
 
     // ---------------- DOM References ----------------
@@ -160,6 +248,13 @@
     const burnFlightStatus = document.getElementById('burn-flight-status');
     const burnFlightTarget = document.getElementById('burn-flight-target');
     const btnSkipBurn = document.getElementById('btn-skip-burn');
+
+    const mpWheelCard = document.getElementById('mp-wheel-card');
+    const mpWheelTitle = document.getElementById('mp-wheel-title');
+    const mpWheelOdds = document.getElementById('mp-wheel-odds');
+    const mpWheelCanvas = document.getElementById('mp-wheel-canvas');
+    const mpWheelLegend = document.getElementById('mp-wheel-legend');
+    const mpWheelResult = document.getElementById('mp-wheel-result');
 
     const revealCard = document.getElementById('reveal-card');
     const revealStatusLabel = document.getElementById('reveal-status-label');
@@ -359,8 +454,88 @@
         o.stop(t0 + safeDur + 0.02);
     }
 
+    let burnRumble = null;
+
     const Sound = {
-        ignition(isGem) {
+        startBurnRumble(altKm) {
+            this.stopBurnRumble();
+            if (!sfxEnabled || isGlobalSfxMuted() || altKm >= 100) return;
+            initAudio();
+            const bus = ensureAudioBus();
+            if (!audioCtx || !bus) return;
+            const now = audioCtx.currentTime;
+
+            // Cozy looping warm rumble (low-passed noise + subtle sub triangle)
+            const len = Math.floor(audioCtx.sampleRate * 1.5);
+            const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const ch = buf.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                ch[i] = (lastOut + 0.04 * white) / 1.04;
+                lastOut = ch[i];
+                ch[i] *= 2.8;
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buf;
+            noise.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(210, now);
+
+            const sub = audioCtx.createOscillator();
+            sub.type = 'triangle';
+            sub.frequency.setValueAtTime(52, now);
+
+            const subGain = audioCtx.createGain();
+            subGain.gain.setValueAtTime(0.08, now);
+
+            const master = audioCtx.createGain();
+            const density = Math.max(0, 1 - altKm / 100);
+            master.gain.setValueAtTime(0.0001, now);
+            master.gain.linearRampToValueAtTime(0.11 * density, now + 0.14);
+
+            noise.connect(filter);
+            filter.connect(master);
+            sub.connect(subGain);
+            subGain.connect(master);
+            master.connect(bus);
+
+            noise.start(now);
+            sub.start(now);
+            burnRumble = { noise, sub, filter, master };
+        },
+        updateBurnRumble(altKm) {
+            if (!burnRumble || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            if (!sfxEnabled || isGlobalSfxMuted() || altKm >= 100) {
+                this.stopBurnRumble();
+                return;
+            }
+            // Atmosphere thins cleanly approaching the 100 km Kármán line
+            const density = Math.max(0, 1 - altKm / 100);
+            const smooth = density * density;
+            try {
+                burnRumble.master.gain.setTargetAtTime(0.11 * smooth, now, 0.08);
+                burnRumble.filter.frequency.setTargetAtTime(140 + 180 * density, now, 0.08);
+            } catch (_) { /* ignore */ }
+        },
+        stopBurnRumble() {
+            if (!burnRumble) return;
+            const r = burnRumble;
+            burnRumble = null;
+            if (audioCtx) {
+                const now = audioCtx.currentTime;
+                try {
+                    r.master.gain.cancelScheduledValues(now);
+                    r.master.gain.setTargetAtTime(0.0001, now, 0.06);
+                    r.noise.stop(now + 0.25);
+                    r.sub.stop(now + 0.25);
+                } catch (_) { /* ignore */ }
+            }
+        },
+        ignition(isGem, streak = 1) {
             if (!sfxEnabled || isGlobalSfxMuted()) return;
             initAudio();
             const bus = ensureAudioBus();
@@ -395,6 +570,10 @@
                 [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
                     scheduleTone('triangle', freq, freq, 0.27, 0.075, 0.08 + idx * 0.06);
                 });
+            } else if (streak >= 2) {
+                const pitchBoost = Math.pow(1.06, Math.min(streak - 1, 6));
+                scheduleTone('triangle', 440 * pitchBoost, 554.37 * pitchBoost, 0.16, 0.05, 0.06);
+                scheduleTone('sine', 659.25 * pitchBoost, 659.25 * pitchBoost, 0.2, 0.045, 0.12);
             }
         },
         stageSep() {
@@ -407,11 +586,130 @@
                 scheduleTone('triangle', freq, freq, 0.42, 0.08, idx * 0.07);
             });
         },
+        nearMiss() {
+            scheduleTone('triangle', 290, 250, 0.09, 0.05, 0);
+            scheduleTone('triangle', 240, 210, 0.11, 0.045, 0.08);
+        },
+        hint() {
+            scheduleTone('sine', 523.25, 659.25, 0.11, 0.04, 0);
+        },
         error() {
             scheduleTone('sawtooth', 170, 105, 0.16, 0.075, 0);
         },
         tickUrgent() {
             scheduleTone('sine', 860, 860, 0.07, 0.04, 0);
+        },
+        ufoContact() {
+            // Cozy retro warbly sci-fi arpeggio for clicking the rare UFO
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, idx) => {
+                scheduleTone(idx % 2 === 0 ? 'triangle' : 'sine', freq * 0.96, freq * 1.05, 0.16, 0.065, idx * 0.055);
+            });
+        },
+        spaceEvent(kind) {
+            if (kind === 'ufo') {
+                this.ufoContact();
+                return;
+            }
+            if (kind === 'comet') {
+                [698.46, 987.77, 1396.91].forEach((f, idx) => {
+                    scheduleTone('sine', f, f * 1.04, 0.22, 0.055, idx * 0.05);
+                });
+            } else if (kind === 'meteor') {
+                scheduleTone('triangle', 980, 1480, 0.14, 0.055, 0);
+                scheduleTone('sine', 1320, 1760, 0.16, 0.04, 0.05);
+            } else if (kind === 'asteroid') {
+                scheduleTone('square', 260, 140, 0.08, 0.045, 0);
+                scheduleTone('triangle', 520, 680, 0.09, 0.04, 0.04);
+            } else if (kind === 'satellite') {
+                scheduleTone('sine', 880, 880, 0.08, 0.05, 0);
+                scheduleTone('sine', 1174.66, 1174.66, 0.12, 0.045, 0.09);
+            } else {
+                // Weather balloon / cozy default blip
+                scheduleTone('triangle', 587.33, 783.99, 0.11, 0.045, 0);
+            }
+        },
+        wheelTick(progress = 0) {
+            const slow = progress > 0.72;
+            const base = slow ? 590 : 780;
+            const end = slow ? 720 : 940;
+            scheduleTone('triangle', base, end, slow ? 0.046 : 0.032, slow ? 0.045 : 0.035, 0);
+        },
+        wheelWin() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                scheduleTone('triangle', f, f * 1.02, 0.24, 0.07, idx * 0.055);
+            });
+        },
+        mishap(kind) {
+            if (!sfxEnabled || isGlobalSfxMuted()) return;
+            initAudio();
+            const bus = ensureAudioBus();
+            if (!audioCtx || !bus) return;
+            const now = audioCtx.currentTime;
+            if (kind === 'explode') {
+                const dur = 0.7;
+                const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1);
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const flt = audioCtx.createBiquadFilter();
+                flt.type = 'lowpass';
+                flt.frequency.setValueAtTime(520, now);
+                flt.frequency.exponentialRampToValueAtTime(90, now + dur);
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.18, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                src.connect(flt);
+                flt.connect(g);
+                g.connect(bus);
+                src.start(now);
+                src.stop(now + dur + 0.02);
+            } else if (kind === 'fall') {
+                scheduleTone('sine', 640, 150, 0.72, 0.06, 0);
+                scheduleTone('triangle', 420, 110, 0.78, 0.045, 0.05);
+            } else if (kind === 'small-explode') {
+                const dur = 0.32;
+                const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1);
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const flt = audioCtx.createBiquadFilter();
+                flt.type = 'lowpass';
+                flt.frequency.setValueAtTime(680, now);
+                flt.frequency.exponentialRampToValueAtTime(140, now + dur);
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.14, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                src.connect(flt);
+                flt.connect(g);
+                g.connect(bus);
+                src.start(now);
+                src.stop(now + dur + 0.02);
+                scheduleTone('triangle', 220, 90, 0.22, 0.07, 0);
+            } else {
+                // Engine misfire: staccato sputtering coughs + low thuds
+                [0, 0.13, 0.26, 0.40].forEach((offset, idx) => {
+                    const dur = 0.08;
+                    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1);
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buf;
+                    const flt = audioCtx.createBiquadFilter();
+                    flt.type = 'lowpass';
+                    flt.frequency.setValueAtTime(340 - idx * 30, now + offset);
+                    const g = audioCtx.createGain();
+                    g.gain.setValueAtTime(0.09, now + offset);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+                    src.connect(flt);
+                    flt.connect(g);
+                    g.connect(bus);
+                    src.start(now + offset);
+                    src.stop(now + offset + dur + 0.01);
+                    scheduleTone('square', 130 - idx * 8, 85 - idx * 5, 0.07, 0.04, offset);
+                });
+            }
         }
     };
 
@@ -460,6 +758,9 @@
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
+            .replace(/\bc\s*\+\+/g, 'cpp')
+            .replace(/\bc\s*#/g, 'csharp')
+            .replace(/\bf\s*#/g, 'fsharp')
             .replace(/&/g, ' and ')
             .replace(/[^a-z0-9\s]/g, ' ')
             .replace(/\s+/g, ' ')
@@ -628,6 +929,34 @@
         return null;
     }
 
+    // Detects close-but-not-yet-accepted guesses without spoiling the answer
+    function checkNearMiss(promptObj, userRaw) {
+        if (!promptObj || !userRaw) return null;
+        const norm = normalizeText(userRaw);
+        const normCompact = compactText(norm);
+        if (normCompact.length < 3) return null;
+
+        for (const ans of promptObj.answers) {
+            const candidates = [ans.text].concat(ans.aliases || []);
+            for (const c of candidates) {
+                const cn = normalizeText(c);
+                const cnCompact = compactText(cn);
+                if (!cnCompact) continue;
+
+                // Valid short prefix (e.g. "fra" for "France" or "jup" for "Jupiter")
+                if (normCompact.length >= 3 && cnCompact.startsWith(normCompact) && cnCompact.length > normCompact.length) {
+                    return 'prefix';
+                }
+                // Slightly out-of-range spelling miss
+                if (normCompact.length >= 4 && cnCompact.length >= 4 && Math.abs(normCompact.length - cnCompact.length) <= 2) {
+                    const dist = damerauLevenshtein(normCompact, cnCompact, 2);
+                    if (dist <= 2) return 'spelling';
+                }
+            }
+        }
+        return null;
+    }
+
     function getPredictions(promptObj, userRaw) {
         if (!promptObj || !userRaw) return [];
         const trimmed = userRaw.trimStart();
@@ -729,7 +1058,7 @@
             }
         }
 
-        if (autocompleteChip && autocompleteChipText) {
+        if (autocompleteChip && autocompleteChipText && answerInput) {
             const multi = currentPredictions.length > 1 ? ` ${currentPredIndex + 1}/${currentPredictions.length}` : '';
             autocompleteChipText.textContent = isInline
                 ? multi.trim()
@@ -784,13 +1113,13 @@
         const perCycle = Math.max(1, Math.floor(n / DAILY_COUNT));
         const cycle = Math.floor(dayNum / perCycle);
         const slot = dayNum % perCycle;
-        const order = shuffleSeeded(promptsData, mulberry32(hashStr('orbitallaunch-cycle-' + cycle)));
+        const order = shuffleSeeded(promptsData, mulberry32(hashStr('orbitalion-cycle-' + cycle)));
         let picks = order.slice(slot * DAILY_COUNT, slot * DAILY_COUNT + DAILY_COUNT);
         if (picks.length < DAILY_COUNT) {
             const extra = order.filter(p => !picks.includes(p));
             picks = picks.concat(shuffleSeeded(extra, mulberry32(hashStr('fill-' + dateKey))).slice(0, DAILY_COUNT - picks.length));
         }
-        const rng = mulberry32(hashStr('orbitallaunch-' + dateKey));
+        const rng = mulberry32(hashStr('orbitalion-' + dateKey));
         picks = shuffleSeeded(picks, rng);
         for (let i = 1; i < picks.length; i++) {
             if (picks[i].category === picks[i - 1].category) {
@@ -802,6 +1131,7 @@
     }
 
     function renderAllAnswers(log) {
+        if (!allAnswersEl || !currentPrompt) return;
         const groups = [
             { label: 'Supernova Gem (85-100)', min: 85, max: 101, cls: 'tier-legendary' },
             { label: 'Orbital (60-84)', min: 60, max: 85, cls: 'tier-abyssal' },
@@ -812,7 +1142,7 @@
         allAnswersEl.innerHTML = groups.map(g => {
             const items = currentPrompt.answers
                 .filter(a => a.rarity >= g.min && a.rarity < g.max)
-                .sort((a, b) => a.rarity - b.rarity);
+                .sort((a, b) => b.rarity - a.rarity);
             if (!items.length) return '';
             const chips = items.map(a => `<span class="aa-chip${a.text.toLowerCase() === picked ? ' picked' : ''}">${escapeHtml(a.text)}<small>${a.rarity}</small></span>`).join('');
             return `<div class="aa-group ${g.cls}"><h4>${g.label}</h4><div class="aa-chips">${chips}</div></div>`;
@@ -821,7 +1151,9 @@
 
     function getPromptExtremes(promptObj) {
         const sorted = [...promptObj.answers].sort((a, b) => a.rarity - b.rarity);
-        return { obvious: sorted[0], gem: sorted[sorted.length - 1] };
+        const obvious = sorted.find(a => a.rarity === 1) || sorted[0];
+        const gem = sorted.find(a => a.rarity === 100) || sorted[sorted.length - 1];
+        return { obvious, gem };
     }
 
     function escapeHtml(str) {
@@ -870,17 +1202,68 @@
 
     let stats = loadStats();
 
+    function loadRecentPromptIds() {
+        try {
+            const raw = localStorage.getItem(STORAGE_RECENT_PROMPTS);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function recordRecentPrompt(promptObj) {
+        if (!promptObj || promptObj.id == null || isMpActive()) return;
+        const recent = loadRecentPromptIds().filter(id => id !== promptObj.id);
+        recent.push(promptObj.id);
+        while (recent.length > RECENT_PROMPT_LIMIT) recent.shift();
+        try { localStorage.setItem(STORAGE_RECENT_PROMPTS, JSON.stringify(recent)); } catch (e) { /* ignore */ }
+    }
+
+    function spreadCategories(list) {
+        const out = list.slice();
+        for (let i = 1; i < out.length; i++) {
+            if (out[i].category === out[i - 1].category) {
+                const j = out.findIndex((p, k) => k > i && p.category !== out[i - 1].category);
+                if (j > -1) { const t = out[i]; out[i] = out[j]; out[j] = t; }
+            }
+        }
+        return out;
+    }
+
+    function buildEndlessQueue() {
+        const recentSet = new Set(loadRecentPromptIds());
+        const fresh = shuffleSeeded(promptsData.filter(p => !recentSet.has(p.id)), Math.random);
+        const seen = shuffleSeeded(promptsData.filter(p => recentSet.has(p.id)), Math.random);
+        return spreadCategories(fresh.concat(seen));
+    }
+
     // ---------------- Multiplayer State (declared before boot/init) ----------------
     const MP_COOP_ALT_PER_PLAYER = 2400; // Calibrated to Mars Flyby (~343 km/burn × 7 burns)
+    // Rocket colors matching OrbitalVisuals.ROCKET_PALETTES (Slot 0 = Host Classic Orange)
+    const MP_ROCKET_COLORS = ['#f97316', '#38bdf8', '#22c55e', '#c084fc'];
+    const MP_WHEEL_COLORS = ['#ea580c', '#0284c7', '#16a34a', '#9333ea', '#ca8a04', '#e11d48'];
+
     const mpState = {
         active: false,
         mode: 'versus',
+        isHost: false,
         ctx: null,
         localId: 'host',
         players: {},
         playerOrder: [],
         coopTargetAlt: 4800,
         coopUsedByPrompt: [],
+        coopVotes: [],
+        coopResolved: [],
+        coopWheelTimer: 0,
+        coopWheelRaf: 0,
+        coopGraceTimer: 0,
+        coopNextTimer: 0,
+        versusLocks: {},
+        versusAdvanced: {},
+        versusNextTimer: 0,
+        versusGraceTimer: 0,
         finished: false
     };
 
@@ -902,6 +1285,7 @@
     let promptResolved = false;
     let usedAnswers = new Set();
     let runLogs = [];
+    let burnStreak = 0;
     let isNewRecordThisRun = false;
     let burnTargetAlt = 0;
     let justSubmittedAt = 0;
@@ -1009,10 +1393,11 @@
         const pctStr = `${pctVal.toFixed(1)}%`;
 
         if (rounded !== lastHudAlt) {
+            const prevHudAlt = lastHudAlt;
             lastHudAlt = rounded;
             altitudeReadout.textContent = `${rounded.toLocaleString()} km`;
-            if (burnFlightBanner && burnFlightBanner.classList.contains('visible')) {
-                burnFlightTarget.textContent = `${rounded.toLocaleString()} / ${Math.round(burnTargetAlt).toLocaleString()} km`;
+            if (prevHudAlt >= 0 && rounded > prevHudAlt && !prefersReducedMotion()) {
+                triggerAnimClass(altitudeReadout, 'is-pop', 420);
             }
         }
 
@@ -1048,14 +1433,122 @@
     }
 
     // ---------------- Visuals & Flight Callbacks ----------------
+    const PAUSE_LIMIT_SEC = 180;
+    let awaitingContinue = false;
+    let pauseDeadlineMs = 0;
+    let pauseIntervalHandle = null;
+
+    function formatPauseCountdown(sec) {
+        const clamped = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function clearPauseLimit() {
+        if (pauseIntervalHandle) {
+            window.clearInterval(pauseIntervalHandle);
+            pauseIntervalHandle = null;
+        }
+        pauseDeadlineMs = 0;
+    }
+
+    function startPauseLimit() {
+        clearPauseLimit();
+        pauseDeadlineMs = Date.now() + PAUSE_LIMIT_SEC * 1000;
+        setSkipBtnLabel('continue', PAUSE_LIMIT_SEC);
+        pauseIntervalHandle = window.setInterval(() => {
+            if (!awaitingContinue || !runActive || runFinished) {
+                clearPauseLimit();
+                return;
+            }
+            const remainingSec = (pauseDeadlineMs - Date.now()) / 1000;
+            if (remainingSec <= 0) {
+                clearPauseLimit();
+                advancePrompt();
+                return;
+            }
+            setSkipBtnLabel('continue', remainingSec);
+        }, 1000);
+    }
+
+    function isFinalBurn() {
+        if (mpState.active && mpState.mode === 'versus') return hearts <= 0;
+        if ((mpState.active && mpState.mode === 'coop') || mode === 'daily') return promptIdx + 1 >= DAILY_COUNT;
+        if (mode === 'endless') return hearts <= 0;
+        return false;
+    }
+
+    function setSkipBtnLabel(modeStr, remainingSec) {
+        if (!btnSkipBurn) return;
+        if (modeStr === 'continue') {
+            const base = isFinalBurn() ? 'View Results' : 'Continue';
+            const timerSuffix = Number.isFinite(remainingSec)
+                ? ` (${formatPauseCountdown(remainingSec)})`
+                : '';
+            btnSkipBurn.innerHTML = `${base}${timerSuffix} <kbd>Enter</kbd>`;
+            btnSkipBurn.classList.add('ready');
+        } else {
+            btnSkipBurn.innerHTML = 'Skip Flight <kbd>Enter</kbd>';
+            btnSkipBurn.classList.remove('ready');
+        }
+    }
+
+    function setFlyingMode(flying) {
+        const on = Boolean(flying);
+        if (missionDeck) missionDeck.classList.toggle('is-flying', on);
+        if (runUI) runUI.classList.toggle('is-flying', on);
+    }
+
     function setBurnBannerVisible(visible) {
         if (!burnFlightBanner) return;
         burnFlightBanner.classList.toggle('visible', Boolean(visible));
+        if (!visible) {
+            burnFlightBanner.removeAttribute('data-tier');
+            setSkipBtnLabel('skip');
+        }
+    }
+
+    function mpClearWheelTimers() {
+        if (mpState.coopWheelTimer) {
+            window.clearTimeout(mpState.coopWheelTimer);
+            mpState.coopWheelTimer = 0;
+        }
+        if (mpState.coopGraceTimer) {
+            window.clearTimeout(mpState.coopGraceTimer);
+            mpState.coopGraceTimer = 0;
+        }
+        if (mpState.coopNextTimer) {
+            window.clearTimeout(mpState.coopNextTimer);
+            mpState.coopNextTimer = 0;
+        }
+        if (mpState.versusNextTimer) {
+            window.clearTimeout(mpState.versusNextTimer);
+            mpState.versusNextTimer = 0;
+        }
+        if (mpState.versusGraceTimer) {
+            window.clearTimeout(mpState.versusGraceTimer);
+            mpState.versusGraceTimer = 0;
+        }
+        if (mpState.coopWheelRaf) {
+            cancelAnimationFrame(mpState.coopWheelRaf);
+            mpState.coopWheelRaf = 0;
+        }
+    }
+
+    function mpHideWheel() {
+        mpClearWheelTimers();
+        if (mpWheelCard) mpWheelCard.hidden = true;
+        if (missionDeck) missionDeck.classList.remove('is-wheel-open');
+        if (runUI) runUI.classList.remove('is-wheel-open');
     }
 
     function resetTransientEffects() {
         clearInterval(timerHandle);
         timerHandle = null;
+        clearPauseLimit();
+        mpHideWheel();
+        awaitingContinue = false;
         window.clearTimeout(achToastTimer);
         achToastTimer = 0;
         achQueue.length = 0;
@@ -1064,14 +1557,41 @@
         stageCalloutTimer = 0;
         stageCallout.classList.remove('visible');
         setBurnBannerVisible(false);
+        setFlyingMode(false);
+        Sound.stopBurnRumble();
+    }
+
+    function computeTrailingStreak(logs) {
+        let count = 0;
+        for (let i = logs.length - 1; i >= 0; i--) {
+            if (logs[i] && !logs[i].missed) count += 1;
+            else break;
+        }
+        return count;
     }
 
     function isAnyModalOpen() {
         return Boolean(document.querySelector('.modal-overlay.active'));
     }
 
+    function restoreActiveFocus() {
+        if (!runActive || runFinished || isAnyModalOpen() || isMobileMenuOpen()) return;
+        window.setTimeout(() => {
+            if (isAnyModalOpen() || isMobileMenuOpen()) return;
+            if (promptResolved && revealCard.classList.contains('visible') && !btnNextPrompt.disabled) {
+                try { btnNextPrompt.focus({ preventScroll: true }); } catch (_) { btnNextPrompt.focus(); }
+            } else if (!promptResolved && answerInput && !answerInput.disabled) {
+                const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+                if (!isCoarse) {
+                    try { answerInput.focus({ preventScroll: true }); } catch (_) { answerInput.focus(); }
+                }
+            }
+        }, 30);
+    }
+
     function onAltitudeStep(curAlt, prevAlt) {
         updateTelemetryHud(curAlt);
+        Sound.updateBurnRumble(curAlt);
         if (runActive && curAlt > prevAlt) {
             const nextStage = getStage(curAlt);
             if (nextStage.num > currentStageNum) {
@@ -1087,7 +1607,7 @@
     }
 
     function onBurnComplete(log) {
-        setBurnBannerVisible(false);
+        Sound.stopBurnRumble();
         if (!runActive || !log) return;
 
         if (!mpState.active) {
@@ -1099,10 +1619,11 @@
             }
         }
 
+        const streakTag = log.streak >= 2 ? ` · ${log.streak}× streak` : '';
         feedbackToast.className = 'feedback-toast ok';
         feedbackToast.textContent = log.fuzzy
-            ? `Typo forgiven → ${log.answer} (+${log.km} km)!`
-            : `Thrusters locked: ${log.answer} (+${log.km} km)!`;
+            ? `Typo forgiven → ${log.answer} (+${log.km} km${streakTag})`
+            : `Locked: ${log.answer} (+${log.km} km${streakTag})`;
 
         runLogs.push(log);
 
@@ -1111,16 +1632,68 @@
             unlockAchievements({ totalAlt, rarity: log.rarity, flawlessDaily });
             persistProgress();
             renderHeaderStats();
+        } else if (mpState.mode === 'versus') {
+            if (!mpState.versusLocks[promptIdx]) mpState.versusLocks[promptIdx] = {};
+            mpState.versusLocks[promptIdx][mpState.localId] = {
+                altitude: totalAlt,
+                hearts,
+                stalled: false,
+                done: hearts <= 0
+            };
+            mpReportLocalProgress({ burning: false });
+            if (log.streak >= 2) triggerAnimClass(statStreak, 'is-pop', 420);
+            triggerAnimClass(statBestAlt, 'is-pop', 420);
+            renderHistoryList();
+            if (btnSkipBurn) {
+                btnSkipBurn.disabled = true;
+                btnSkipBurn.classList.remove('ready');
+                btnSkipBurn.textContent = 'Waiting for rivals…';
+            }
+            const { lockedCount, totalCount } = mpGetVersusLockCounts(promptIdx);
+            if (burnFlightStatus) {
+                burnFlightStatus.textContent = `LOCKED +${log.km} km · Waiting for rivals (${lockedCount}/${totalCount})…`;
+            }
+            mpMaybeAdvanceVersusRound(promptIdx, false);
+            return;
         } else {
-            mpReportLocalProgress();
+            // Shared rocket co-op: update crew altitude together
+            const me = mpState.players[mpState.localId];
+            if (me) {
+                me.stage = runLogs.length;
+                me.altitude = totalAlt;
+                me.done = runLogs.length >= DAILY_COUNT;
+            }
+            mpState.playerOrder.forEach(id => {
+                const p = mpState.players[id];
+                if (p) {
+                    p.stage = runLogs.length;
+                    p.altitude = totalAlt;
+                    p.done = runLogs.length >= DAILY_COUNT;
+                }
+            });
+            mpRefreshStandings();
         }
 
-        showReveal(log);
-        window.setTimeout(() => {
-            if (revealCard.classList.contains('visible') && !isAnyModalOpen()) {
-                btnNextPrompt.focus();
-            }
-        }, 30);
+        if (log.streak >= 2) {
+            triggerAnimClass(statStreak, 'is-pop', 420);
+        }
+        triggerAnimClass(statBestAlt, 'is-pop', 420);
+        if (mode === 'daily') renderBurnDots();
+        renderHistoryList();
+
+        // In Shared Rocket co-op, auto-advance smoothly together so the crew stays synced
+        if (mpState.active && mpState.mode === 'coop') {
+            setSkipBtnLabel('continue');
+            mpState.coopNextTimer = window.setTimeout(() => {
+                mpState.coopNextTimer = 0;
+                if (mpState.active && mpState.mode === 'coop') advancePrompt();
+            }, 1700);
+            return;
+        }
+
+        // Pause cleanly after the burn animation until the player chooses to continue
+        awaitingContinue = true;
+        startPauseLimit();
     }
 
     // ---------------- UI Rendering ----------------
@@ -1142,6 +1715,9 @@
             const log = runLogs[i];
             if (log) dot.classList.add(log.missed ? 'missed' : 'done');
             else if (i === promptIdx && runActive && !runFinished) dot.classList.add('current');
+            if (log && i === runLogs.length - 1 && !prefersReducedMotion()) {
+                triggerAnimClass(dot, 'is-pop', 450);
+            }
             burnDots.appendChild(dot);
         }
     }
@@ -1156,6 +1732,7 @@
     }
 
     function renderHistoryList() {
+        if (!flightHistory) return;
         flightHistory.innerHTML = '';
         for (const l of [...runLogs].reverse()) {
             const row = document.createElement('div');
@@ -1173,6 +1750,7 @@
     }
 
     function showStartScreen() {
+        clearPauseLimit();
         runActive = false;
         runFinished = false;
         resetTransientEffects();
@@ -1187,7 +1765,7 @@
                 currentStageNum = getStage(totalAlt).num;
                 runLogs = (ds.logs || []).slice();
                 if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
-                startDesc.textContent = `Today's launch finished at ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).label}). Review your flight log or switch to Endless!`;
+                startDesc.textContent = `Daily complete · ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).short}). View log or play Endless.`;
                 btnStartLaunch.innerHTML = '<i class="fa-solid fa-clipboard-list"></i> VIEW DAILY LOG';
             } else if (ds && ds.date === today && !ds.completed && Array.isArray(ds.logs) && ds.logs.length > 0 && ds.logs.length < DAILY_COUNT) {
                 totalAlt = ds.totalAlt || 0;
@@ -1195,15 +1773,15 @@
                 runLogs = ds.logs.slice();
                 const nextBurn = runLogs.length + 1;
                 if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
-                startDesc.textContent = `Daily launch in progress at ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).label}). Resume at Burn ${nextBurn} of ${DAILY_COUNT}.`;
-                btnStartLaunch.innerHTML = `<i class="fa-solid fa-play"></i> Resume Daily Launch (Burn ${nextBurn}/${DAILY_COUNT})`;
+                startDesc.textContent = `In progress · ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).short}). Burn ${nextBurn}/${DAILY_COUNT} next.`;
+                btnStartLaunch.innerHTML = `<i class="fa-solid fa-play"></i> RESUME BURN ${nextBurn}/${DAILY_COUNT}`;
             } else {
                 totalAlt = 0;
                 currentStageNum = 1;
                 runLogs = [];
                 if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
                 updateTelemetryHud(0);
-                startDesc.textContent = '7 prompts, 25 seconds each. Obvious answers clear the pad — rarer answers ignite booster stages and blast past the Moon, Mars, Saturn, and beyond.';
+                startDesc.textContent = '7 prompts · 25s each. Obvious answers lift off; rare answers launch into deep space.';
                 btnStartLaunch.innerHTML = '<i class="fa-solid fa-fire"></i> BEGIN LAUNCH';
             }
         } else {
@@ -1212,8 +1790,8 @@
             runLogs = [];
             if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
             updateTelemetryHud(0);
-            startDesc.textContent = 'Endless orbital climb with 3 fuel cells. Keep guessing rare answers to pass every planet into Interstellar Space!';
-            btnStartLaunch.innerHTML = '<i class="fa-solid fa-infinity"></i> BEGIN ENDLESS LAUNCH';
+            startDesc.textContent = 'Endless climb · 3 fuel cells. Rare answers blast past every planet.';
+            btnStartLaunch.innerHTML = '<i class="fa-solid fa-infinity"></i> BEGIN ENDLESS';
         }
     }
 
@@ -1268,7 +1846,7 @@
             burnDots.style.display = 'flex';
             fuelHearts.classList.remove('visible');
         } else {
-            runQueue = shuffleSeeded(promptsData, Math.random);
+            runQueue = buildEndlessQueue();
             burnDots.style.display = 'none';
             fuelHearts.classList.add('visible');
             renderFuelHearts();
@@ -1278,12 +1856,14 @@
             runLogs = ds.logs.slice();
             promptIdx = runLogs.length;
             totalAlt = ds.totalAlt || 0;
+            burnStreak = computeTrailingStreak(runLogs);
             currentStageNum = getStage(totalAlt).num;
             if (window.OrbitalVisuals) window.OrbitalVisuals.setInstantAltitude(totalAlt, currentStageNum);
         } else {
             runLogs = [];
             promptIdx = 0;
             totalAlt = 0;
+            burnStreak = 0;
             currentStageNum = 1;
             if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
             updateTelemetryHud(0);
@@ -1298,10 +1878,11 @@
 
     function loadCurrentPrompt() {
         if (mode === 'endless' && promptIdx >= runQueue.length) {
-            runQueue = runQueue.concat(shuffleSeeded(promptsData, Math.random));
+            runQueue = runQueue.concat(buildEndlessQueue());
         }
 
         currentPrompt = runQueue[promptIdx];
+        if (mode === 'endless') recordRecentPrompt(currentPrompt);
         promptResolved = false;
         usedAnswers = new Set();
 
@@ -1315,15 +1896,30 @@
         btnHint.classList.remove('used');
 
         setBurnBannerVisible(false);
-        revealCard.classList.remove('visible', 'missed');
+        setFlyingMode(false);
+        if (revealCard) {
+            revealCard.classList.remove('visible', 'missed', 'tier-pop');
+            revealCard.removeAttribute('data-tier');
+        }
+        pulseInputState('');
         answerInput.value = '';
         answerInput.disabled = false;
         clearPrediction();
         btnSubmit.disabled = false;
         feedbackToast.className = 'feedback-toast';
-        feedbackToast.textContent = 'Rarer answers deliver higher thrust & altitude.';
+        feedbackToast.textContent = burnStreak >= 2
+            ? `Streak ×${burnStreak} · +${calcStreakBonus(burnStreak + 1)} km on next lock.`
+            : 'Rarer answers = higher thrust.';
 
+        if (btnSkipBurn) {
+            btnSkipBurn.disabled = false;
+            btnSkipBurn.classList.remove('ready');
+            btnSkipBurn.innerHTML = 'Skip Flight <kbd>Enter</kbd>';
+        }
         startPromptTimer();
+        if (mpState.active && mpState.mode === 'versus' && mpState.isHost) {
+            mpArmVersusSafetyTimer(promptIdx);
+        }
         const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
         if (!isCoarse) {
             window.setTimeout(() => {
@@ -1337,7 +1933,7 @@
         clearInterval(timerHandle);
         promptStartMs = performance.now();
         lastUrgentSec = -1;
-        timerPill.classList.remove('urgent');
+        timerPill.classList.remove('urgent', 'warning');
         timerText.textContent = `${PROMPT_SECONDS.toFixed(1)}s`;
         timerFill.style.width = '100%';
 
@@ -1348,6 +1944,7 @@
             timerText.textContent = `${rem.toFixed(1)}s`;
             timerFill.style.width = `${(rem / PROMPT_SECONDS) * 100}%`;
 
+            timerPill.classList.toggle('warning', rem <= 10 && rem > 5);
             if (rem <= 5 && rem > 0) {
                 timerPill.classList.add('urgent');
                 const sec = Math.ceil(rem);
@@ -1372,31 +1969,69 @@
 
         const match = matchAnswer(currentPrompt, raw);
         if (!match) {
-            Sound.error();
+            const near = checkNearMiss(currentPrompt, raw);
+            if (near) {
+                Sound.nearMiss();
+                pulseInputState('near-miss');
+                window.OrbitalVisuals?.pulseAnswerFeedback?.('near-miss', 0.6);
+            } else {
+                Sound.error();
+                pulseInputState('miss');
+                window.OrbitalVisuals?.pulseAnswerFeedback?.('miss', 0.85);
+            }
             inputBox.classList.remove('shake');
             void inputBox.offsetWidth;
             inputBox.classList.add('shake');
             feedbackToast.className = 'feedback-toast err';
-            feedbackToast.textContent = `"${raw}" didn't ignite — try another answer!`;
+            if (near === 'prefix') {
+                feedbackToast.textContent = `On radar — keep typing "${raw}…"`;
+            } else if (near === 'spelling') {
+                feedbackToast.textContent = `Close — check spelling of "${raw}".`;
+            } else {
+                feedbackToast.textContent = `"${raw}" didn't lock — try again.`;
+            }
             answerInput.select();
             return;
         }
 
         const key = normalizeText(match.ans.text);
         if (mpState.active && mpState.mode === 'coop') {
-            if (!mpState.coopUsedByPrompt[promptIdx]) mpState.coopUsedByPrompt[promptIdx] = new Set();
-            if (mpState.coopUsedByPrompt[promptIdx].has(key)) {
-                Sound.error();
-                inputBox.classList.remove('shake');
-                void inputBox.offsetWidth;
-                inputBox.classList.add('shake');
-                feedbackToast.className = 'feedback-toast err';
-                feedbackToast.textContent = `Teammate already used "${match.ans.text}" on this burn — pick another answer!`;
-                answerInput.select();
-                return;
-            }
-            mpState.coopUsedByPrompt[promptIdx].add(key);
-            mpSend('used_answer', { promptIdx, key, text: match.ans.text });
+            // Shared Rocket Co-op: duplicate answers are ALLOWED and boost luck-wheel odds!
+            justSubmittedAt = performance.now();
+            promptResolved = true;
+            clearInterval(timerHandle);
+            timerHandle = null;
+            answerInput.blur();
+            answerInput.disabled = true;
+            btnSubmit.disabled = true;
+            clearPrediction();
+            syncViewportHeight();
+
+            const elapsed = (performance.now() - promptStartMs) / 1000;
+            const rem = Math.max(0, PROMPT_SECONDS - elapsed);
+            const speedBonus = calcSpeedBonus(rem);
+            const me = mpState.players[mpState.localId];
+            const vote = {
+                playerId: mpState.localId,
+                playerName: (me && me.name) || 'You',
+                key,
+                text: match.ans.text,
+                rarity: match.ans.rarity,
+                speedBonus,
+                stalled: false
+            };
+            if (!mpState.coopVotes[promptIdx]) mpState.coopVotes[promptIdx] = {};
+            mpState.coopVotes[promptIdx][mpState.localId] = vote;
+            mpSend('coop_vote', { promptIdx, vote });
+
+            pulseInputState('ignition');
+            Sound.hint();
+            const votedCount = Object.keys(mpState.coopVotes[promptIdx]).length;
+            const activeCount = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left).length;
+            feedbackToast.className = 'feedback-toast ok';
+            feedbackToast.textContent = `Locked: ${match.ans.text} — waiting for crew (${votedCount}/${activeCount})…`;
+            mpMaybeResolveCoopRound(promptIdx, false);
+            return;
         }
         if (usedAnswers.has(key)) {
             feedbackToast.className = 'feedback-toast err';
@@ -1417,9 +2052,11 @@
 
         const elapsed = (performance.now() - promptStartMs) / 1000;
         const rem = Math.max(0, PROMPT_SECONDS - elapsed);
+        burnStreak += 1;
         const baseKm = calcBaseKm(match.ans.rarity);
         const speedBonus = calcSpeedBonus(rem);
-        const km = baseKm + speedBonus;
+        const streakBonus = calcStreakBonus(burnStreak);
+        const km = baseKm + speedBonus + streakBonus;
         const tier = getTier(match.ans.rarity);
         const isGem = match.ans.rarity >= 85;
 
@@ -1427,17 +2064,30 @@
         totalAlt += km;
         burnTargetAlt = totalAlt;
 
-        Sound.ignition(isGem);
+        const { obvious, gem } = getPromptExtremes(currentPrompt);
+        const fxTier = match.ans.rarity >= 90 ? 'supernova' : tier.key;
+        const fxIntensity = Math.min(1.5, 0.75 + (match.ans.rarity / 100) * 0.75);
+        pulseInputState('ignition');
+        window.OrbitalVisuals?.pulseAnswerFeedback?.(fxTier, fxIntensity);
+        Sound.ignition(isGem, burnStreak);
 
-        revealCard.classList.remove('visible', 'missed');
-        burnFlightStatus.textContent = isGem ? 'Supernova Ignition · Climbing' : 'Main Engine Burn · Climbing';
-        burnFlightTarget.textContent = `${Math.round(fromAlt).toLocaleString()} / ${Math.round(totalAlt).toLocaleString()} km`;
+        if (revealCard) revealCard.classList.remove('visible', 'missed', 'tier-pop');
+        if (burnFlightBanner) burnFlightBanner.setAttribute('data-tier', fxTier);
+        const streakLabel = streakBonus > 0 ? ` · +${streakBonus} streak` : '';
+        if (burnFlightStatus) {
+            burnFlightStatus.textContent = `${tier.label.toUpperCase()} · ${match.ans.text}${streakLabel}`;
+        }
+        if (burnFlightTarget) {
+            animateCountUp(burnFlightTarget, 0, km, v => `+${Math.round(v).toLocaleString()} km`, 560);
+            triggerAnimClass(burnFlightTarget, 'is-pop', 580);
+        }
+        setFlyingMode(true);
         setBurnBannerVisible(true);
 
         feedbackToast.className = 'feedback-toast ok';
         feedbackToast.textContent = match.fuzzy
-            ? `Autocorrected → ${match.ans.text} — climbing +${km} km…`
-            : `Ignition: ${match.ans.text} — climbing +${km} km…`;
+            ? `Autocorrected → ${match.ans.text} (+${km} km…)`
+            : `Locked: ${match.ans.text} (+${km} km…)`;
 
         const log = {
             prompt: currentPrompt.prompt,
@@ -1445,16 +2095,58 @@
             rarity: match.ans.rarity,
             baseKm,
             speedBonus,
+            streakBonus,
+            streak: burnStreak,
             km,
             tierKey: tier.key,
             tierLabel: tier.label,
             emoji: tier.emoji,
             fuzzy: match.fuzzy,
-            missed: false
+            missed: false,
+            obviousName: obvious ? obvious.text : '',
+            obviousKm: obvious ? calcBaseKm(obvious.rarity) : 0,
+            gemName: gem ? gem.text : '',
+            gemKm: gem ? calcBaseKm(gem.rarity) : 0
         };
 
-        const durationSec = Math.max(2.0, Math.min(3.8, 2.0 + km / 420));
+        const orbitOverlapKm = Math.max(0, Math.min(totalAlt, 400) - Math.min(fromAlt, 400));
+        const orbitFrac = km > 0 ? orbitOverlapKm / km : 0;
+        const padWeightSec = fromAlt < 45 ? 1.35 : 0;
+        const orbitWeightSec = orbitFrac * 1.4;
+        const baseDur = Math.max(1.85, Math.min(3.3, 1.85 + km / 460));
+        const durationSec = Math.min(5.5, baseDur + padWeightSec + orbitWeightSec);
+        if (mpState.active && mpState.mode === 'versus') {
+            if (!mpState.versusLocks[promptIdx]) mpState.versusLocks[promptIdx] = {};
+            mpState.versusLocks[promptIdx][mpState.localId] = {
+                altitude: totalAlt,
+                hearts,
+                stalled: false,
+                done: hearts <= 0
+            };
+            const me = mpState.players[mpState.localId];
+            if (me) {
+                me.stage = runLogs.length + 1;
+                me.altitude = totalAlt;
+                me.hearts = hearts;
+                me.burning = true;
+            }
+            mpSend('versus_lock', {
+                promptIdx,
+                stage: runLogs.length + 1,
+                altitude: totalAlt,
+                hearts,
+                burning: true,
+                stalled: false,
+                mishap: null,
+                done: false
+            });
+            mpRefreshStandings();
+            if (mpState.isHost) {
+                mpMaybeAdvanceVersusRound(promptIdx, false);
+            }
+        }
         if (window.OrbitalVisuals) {
+            Sound.startBurnRumble(fromAlt);
             window.OrbitalVisuals.startBurn({
                 fromAlt,
                 toAlt: totalAlt,
@@ -1478,41 +2170,168 @@
         btnSubmit.disabled = true;
         clearPrediction();
         syncViewportHeight();
-        setBurnBannerVisible(false);
-        Sound.error();
 
+        // Shared Rocket Co-op: submit a stalled vote & wait for crew / host resolution
+        if (mpState.active && mpState.mode === 'coop') {
+            const me = mpState.players[mpState.localId];
+            const vote = {
+                playerId: mpState.localId,
+                playerName: (me && me.name) || 'You',
+                stalled: true
+            };
+            if (!mpState.coopVotes[promptIdx]) mpState.coopVotes[promptIdx] = {};
+            mpState.coopVotes[promptIdx][mpState.localId] = vote;
+            mpSend('coop_vote', { promptIdx, vote });
+            Sound.error();
+            pulseInputState('miss');
+            feedbackToast.className = 'feedback-toast err';
+            feedbackToast.textContent = 'Timed out — waiting for crew…';
+            if (mpState.isHost) {
+                mpMaybeResolveCoopRound(promptIdx, false);
+                if (!mpState.coopResolved[promptIdx] && !mpState.coopGraceTimer) {
+                    const pIdxSnap = promptIdx;
+                    mpState.coopGraceTimer = window.setTimeout(() => {
+                        mpState.coopGraceTimer = 0;
+                        mpMaybeResolveCoopRound(pIdxSnap, true);
+                    }, 1600);
+                }
+            }
+            return;
+        }
+
+        setBurnBannerVisible(false);
+        pulseInputState('miss');
+
+        let mishapKind = null;
+        if (mpState.active && mpState.mode === 'versus') {
+            if (totalAlt < 1) {
+                mishapKind = 'misfire';
+            } else {
+                const pool = ['misfire', 'small-explode', 'fall', 'explode'];
+                mishapKind = pool[Math.floor(Math.random() * pool.length)];
+            }
+            Sound.mishap(mishapKind);
+            window.OrbitalVisuals?.triggerLocalMishap?.(mishapKind);
+        } else {
+            window.OrbitalVisuals?.pulseAnswerFeedback?.('miss', 1.0);
+            Sound.error();
+        }
+
+        burnStreak = 0;
         if (mode === 'endless') {
             hearts = Math.max(0, hearts - 1);
             renderFuelHearts();
         }
 
         feedbackToast.className = 'feedback-toast err';
-        feedbackToast.textContent = 'Burn timed out — fuel stalled!';
+        feedbackToast.textContent = mishapKind === 'explode'
+            ? 'Engine exploded!'
+            : (mishapKind === 'small-explode'
+                ? 'Thruster blowback!'
+                : (mishapKind === 'misfire'
+                    ? 'Engine misfire!'
+                    : (mishapKind === 'fall' ? 'Falling back to Earth!' : 'Timed out — fuel stalled.')));
 
+        const { obvious, gem } = getPromptExtremes(currentPrompt);
         const log = {
             prompt: currentPrompt.prompt,
             answer: '',
             rarity: 0,
             baseKm: 0,
             speedBonus: 0,
+            streakBonus: 0,
+            streak: 0,
             km: 0,
             tierKey: 'missed',
             tierLabel: 'Stalled',
             emoji: '💥',
-            missed: true
+            missed: true,
+            obviousName: obvious ? obvious.text : '',
+            obviousKm: obvious ? calcBaseKm(obvious.rarity) : 0,
+            gemName: gem ? gem.text : '',
+            gemKm: gem ? calcBaseKm(gem.rarity) : 0
         };
         runLogs.push(log);
-        if (mpState.active) {
-            mpReportLocalProgress();
+        if (mpState.active && mpState.mode === 'versus') {
+            if (!mpState.versusLocks[promptIdx]) mpState.versusLocks[promptIdx] = {};
+            mpState.versusLocks[promptIdx][mpState.localId] = {
+                altitude: totalAlt,
+                hearts,
+                stalled: true,
+                done: hearts <= 0
+            };
+            const me = mpState.players[mpState.localId];
+            if (me) {
+                me.stage = runLogs.length;
+                me.altitude = totalAlt;
+                me.hearts = hearts;
+                me.burning = false;
+                me.done = hearts <= 0;
+            }
+            mpSend('versus_lock', {
+                promptIdx,
+                stage: runLogs.length,
+                altitude: totalAlt,
+                hearts,
+                burning: false,
+                stalled: true,
+                mishap: mishapKind,
+                done: hearts <= 0
+            });
+            mpRefreshStandings();
+            mpCheckFinish();
+        } else if (mpState.active) {
+            mpReportLocalProgress({ burning: false, stalled: true, mishap: mishapKind });
         } else {
             persistProgress();
         }
-        showReveal(log);
-        window.setTimeout(() => {
-            if (revealCard.classList.contains('visible') && !isAnyModalOpen()) {
-                btnNextPrompt.focus();
+        if (mode === 'daily') renderBurnDots();
+        renderHistoryList();
+
+        if (revealCard) revealCard.classList.remove('visible', 'missed', 'tier-pop');
+        if (burnFlightBanner) burnFlightBanner.setAttribute('data-tier', 'miss');
+        if (burnFlightStatus) {
+            const fuelSuffix = ` · Fuel ${hearts}/${MAX_HEARTS}`;
+            burnFlightStatus.textContent = mishapKind === 'explode'
+                ? `STALLED · ENGINE EXPLODED${fuelSuffix}`
+                : (mishapKind === 'small-explode'
+                    ? `STALLED · THRUSTER BLAST${fuelSuffix}`
+                    : (mishapKind === 'misfire'
+                        ? `STALLED · ENGINE MISFIRE${fuelSuffix}`
+                        : (mishapKind === 'fall'
+                            ? `STALLED · FALLING BACK${fuelSuffix}`
+                            : (mode === 'endless' ? `STALLED${fuelSuffix}` : 'STALLED · Timed out'))));
+        }
+        if (burnFlightTarget) burnFlightTarget.textContent = '+0 km';
+        setFlyingMode(true);
+        setBurnBannerVisible(true);
+
+        if (mpState.active && mpState.mode === 'versus') {
+            if (btnSkipBurn) {
+                btnSkipBurn.disabled = true;
+                btnSkipBurn.classList.remove('ready');
+                btnSkipBurn.textContent = hearts <= 0 ? 'Out of fuel…' : 'Waiting for rivals…';
             }
-        }, 30);
+            const { lockedCount, totalCount } = mpGetVersusLockCounts(promptIdx);
+            if (burnFlightStatus) {
+                const label = hearts <= 0 ? 'OUT OF FUEL · Watching rivals' : `${burnFlightStatus.textContent} · Waiting (${lockedCount}/${totalCount})`;
+                burnFlightStatus.textContent = label;
+            }
+            if (mpState.isHost) {
+                mpMaybeAdvanceVersusRound(promptIdx, false);
+                if (!mpState.versusAdvanced[promptIdx] && !mpState.versusGraceTimer) {
+                    const pIdxSnap = promptIdx;
+                    mpState.versusGraceTimer = window.setTimeout(() => {
+                        mpState.versusGraceTimer = 0;
+                        mpMaybeAdvanceVersusRound(pIdxSnap, true);
+                    }, 2200);
+                }
+            }
+            return;
+        }
+
+        awaitingContinue = true;
+        startPauseLimit();
     }
 
     function showReveal(log) {
@@ -1522,19 +2341,28 @@
         btnToggleAnswers.querySelector('span').textContent = 'VIEW ALL ANSWERS';
         renderAllAnswers(log);
 
+        const revealTierKey = log.missed ? 'miss' : (log.rarity >= 90 ? 'supernova' : log.tierKey);
+        revealCard.setAttribute('data-tier', revealTierKey);
         revealCard.classList.toggle('missed', log.missed);
         revealCard.classList.add('visible');
+        triggerAnimClass(revealCard, 'tier-pop', 650);
 
         revealStatusLabel.textContent = log.missed ? 'Burn Stalled' : 'Burn Complete';
-        revealAnswer.textContent = log.missed ? 'No valid answer in time' : log.answer;
-        revealMeters.textContent = log.missed ? '+0 km' : `+${log.km} km`;
+        revealAnswer.textContent = log.missed ? 'Missed' : log.answer;
+        if (log.missed) {
+            revealMeters.textContent = '+0 km';
+        } else {
+            animateCountUp(revealMeters, 0, log.km, v => `+${Math.round(v).toLocaleString()} km`, 560);
+            triggerAnimClass(revealMeters, 'is-pop', 580);
+            triggerAnimClass(statBestAlt, 'is-pop', 420);
+        }
 
         revealTier.className = `tier-badge ${log.missed ? 'tier-missed' : `tier-${log.tierKey}`}`;
         revealTier.textContent = log.missed ? 'Timed Out' : `${log.tierLabel} (${log.rarity}/100)`;
 
         revealBreakdown.textContent = log.missed
-            ? (mode === 'endless' ? `Fuel cells: ${hearts}/${MAX_HEARTS}` : 'Proceed to next stage burn')
-            : `${log.baseKm} km base + ${log.speedBonus} km speed`;
+            ? (mode === 'endless' ? `Fuel: ${hearts}/${MAX_HEARTS}` : 'Ready for next burn')
+            : `${log.baseKm} km base + ${log.speedBonus} km speed${log.streakBonus > 0 ? ` + ${log.streakBonus} km streak (×${log.streak})` : ''}`;
 
         benchObviousName.textContent = obvious.text;
         benchObviousAlt.textContent = `${calcBaseKm(obvious.rarity)} km`;
@@ -1544,8 +2372,8 @@
         const isDone = (mode === 'daily' && promptIdx + 1 >= DAILY_COUNT) || (mode === 'endless' && hearts <= 0);
         btnNextPrompt.disabled = false;
         btnNextPrompt.innerHTML = isDone
-            ? (mpState.active ? 'FINISH MISSION <i class="fa-solid fa-flag-checkered"></i>' : 'VIEW FLIGHT LOG <i class="fa-solid fa-flag-checkered"></i>')
-            : 'NEXT STAGE BURN <i class="fa-solid fa-arrow-right"></i>';
+            ? (mpState.active ? 'FINISH <i class="fa-solid fa-flag-checkered"></i>' : 'VIEW LOG <i class="fa-solid fa-flag-checkered"></i>')
+            : 'NEXT BURN <i class="fa-solid fa-arrow-right"></i>';
 
         if (mode === 'daily') renderBurnDots();
         renderHistoryList();
@@ -1570,7 +2398,7 @@
         if (mode === 'daily') {
             const today = getTodayKey();
             const isComplete = runLogs.length >= DAILY_COUNT;
-            if (isComplete && (!stats.dailyState || !stats.dailyState.completed)) {
+            if (isComplete && stats.lastDailyDate !== today && (!stats.dailyState || stats.dailyState.date !== today || !stats.dailyState.completed)) {
                 stats.dailyRuns += 1;
                 stats.streak = stats.lastDailyDate === getYesterdayKey() ? stats.streak + 1 : 1;
                 stats.lastDailyDate = today;
@@ -1589,11 +2417,33 @@
     }
 
     function advancePrompt() {
+        clearPauseLimit();
+        awaitingContinue = false;
+        setBurnBannerVisible(false);
+        setFlyingMode(false);
         if (mpState.active) {
+            if (mpState.mode === 'versus') {
+                if (hearts <= 0) {
+                    runFinished = true;
+                    if (btnNextPrompt) {
+                        btnNextPrompt.disabled = true;
+                        btnNextPrompt.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> OUT OF FUEL · WATCHING RIVALS…';
+                    }
+                    feedbackToast.className = 'feedback-toast err';
+                    feedbackToast.textContent = 'Out of fuel! Waiting for rivals to finish…';
+                    mpCheckFinish();
+                    return;
+                }
+                promptIdx = (promptIdx + 1) % runQueue.length;
+                loadCurrentPrompt();
+                return;
+            }
             if (promptIdx + 1 >= DAILY_COUNT) {
                 runFinished = true;
-                btnNextPrompt.disabled = true;
-                btnNextPrompt.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> WAITING FOR CREW…';
+                if (btnNextPrompt) {
+                    btnNextPrompt.disabled = true;
+                    btnNextPrompt.innerHTML = '<i class="fa-solid fa-hourglass-half"></i> WAITING FOR CREW…';
+                }
                 feedbackToast.className = 'feedback-toast ok';
                 feedbackToast.textContent = 'All 7 burns complete! Waiting for other players to finish…';
                 mpCheckFinish();
@@ -1637,23 +2487,33 @@
         sumAvgRarity.textContent = `${avgRar}/100`;
 
         summaryLog.innerHTML = '';
-        for (const l of runLogs) {
+        runLogs.forEach((l, idx) => {
             const row = document.createElement('div');
-            row.className = 'history-row';
+            row.className = 'history-row summary-burn-row';
             const cls = l.missed ? 'tier-missed' : `tier-${l.tierKey}`;
+            const breakdown = l.missed
+                ? 'Timed out'
+                : `${l.baseKm || 0} base + ${l.speedBonus || 0} speed${l.streakBonus > 0 ? ` + ${l.streakBonus} streak` : ''} · Rarity ${l.rarity}/100`;
+            const gemHint = l.gemName
+                ? ` · Gem: ${escapeHtml(l.gemName)} (${l.gemKm} km)`
+                : '';
             row.innerHTML = `
                 <div class="history-left">
                     <span class="tier-badge ${cls}">${l.emoji} ${l.missed ? 'Stall' : l.tierLabel}</span>
-                    <span class="history-ans">${escapeHtml(l.missed ? l.prompt : l.answer)}</span>
+                    <div class="summary-burn-meta">
+                        <span class="history-ans">${idx + 1}. ${escapeHtml(l.missed ? 'Missed' : l.answer)}</span>
+                        <span class="summary-burn-prompt">${escapeHtml(l.prompt)}</span>
+                        <span class="summary-burn-sub">${breakdown}${gemHint}</span>
+                    </div>
                 </div>
                 <span class="history-alt${l.missed ? ' missed' : ''}">${l.missed ? '+0 km' : `+${l.km} km`}</span>
             `;
             summaryLog.appendChild(row);
-        }
+        });
 
         btnPlayAgain.textContent = mode === 'daily' ? 'TRY ENDLESS LAUNCH' : 'LAUNCH AGAIN';
         btnShareLog.classList.remove('copied');
-        btnShareLog.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share Flight Log';
+        btnShareLog.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
 
         summaryModal.classList.add('active');
         if (totalAlt >= 400) runConfetti();
@@ -1662,8 +2522,8 @@
     function buildShareText() {
         const m = getMilestone(totalAlt);
         const header = mode === 'daily'
-            ? `🚀 Orbital Launch — ${getTodayKey()}`
-            : `🚀 Orbital Launch (Endless)`;
+            ? `🚀 Orbitalion — ${getTodayKey()}`
+            : `🚀 Orbitalion (Endless)`;
         const lines = runLogs.map((l, idx) =>
             `${idx + 1}. ${l.emoji} ${l.missed ? '0 km (Stalled)' : `${l.km} km · ${l.tierLabel}`}`
         );
@@ -1743,6 +2603,11 @@
         btnSkipBurn.addEventListener('click', () => {
             if (window.OrbitalVisuals && window.OrbitalVisuals.isBurning()) {
                 window.OrbitalVisuals.finishBurnNow();
+                return;
+            }
+            if (mpState.active && mpState.mode === 'versus') return;
+            if (awaitingContinue) {
+                advancePrompt();
             }
         });
     }
@@ -1850,6 +2715,7 @@
         drawerBtnSfx.addEventListener('click', () => {
             sfxEnabled = !sfxEnabled;
             try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+            if (!sfxEnabled) Sound.stopBurnRumble();
             updateSfxBtn();
             syncMasterGain();
         });
@@ -1881,10 +2747,12 @@
             }
             if (isAnyModalOpen()) {
                 document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+                restoreActiveFocus();
                 return;
             }
         }
-        if (e.key !== 'Enter' || e.repeat) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.repeat) return;
         if (!runActive || runFinished || isAnyModalOpen() || isMobileMenuOpen()) return;
         if (e.target === answerInput) return;
         if (performance.now() - justSubmittedAt < 120) return;
@@ -1896,7 +2764,13 @@
             return;
         }
 
-        if (promptResolved) {
+        if (awaitingContinue) {
+            e.preventDefault();
+            advancePrompt();
+            return;
+        }
+
+        if (promptResolved && e.key === 'Enter') {
             const target = e.target;
             if (target instanceof HTMLElement) {
                 const interactive = target.closest('button, a, input, textarea, select');
@@ -1908,8 +2782,10 @@
     });
 
     btnHint.addEventListener('click', () => {
+        const opening = !hintBox.classList.contains('visible');
         hintBox.classList.toggle('visible');
         btnHint.classList.add('used');
+        if (opening) Sound.hint();
     });
 
     btnSfx.addEventListener('click', () => {
@@ -1920,21 +2796,32 @@
     });
 
     btnAchievements.addEventListener('click', openAchievementsModal);
-    btnCloseAch.addEventListener('click', () => achModal.classList.remove('active'));
+    btnCloseAch.addEventListener('click', () => { achModal.classList.remove('active'); restoreActiveFocus(); });
     btnStats.addEventListener('click', openStatsModal);
-    btnCloseStats.addEventListener('click', () => statsModal.classList.remove('active'));
+    btnCloseStats.addEventListener('click', () => { statsModal.classList.remove('active'); restoreActiveFocus(); });
     btnHelp.addEventListener('click', () => helpModal.classList.add('active'));
-    btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('active'));
-    btnCloseSummary.addEventListener('click', () => summaryModal.classList.remove('active'));
+    btnCloseHelp.addEventListener('click', () => { helpModal.classList.remove('active'); restoreActiveFocus(); });
+    btnCloseSummary.addEventListener('click', () => { summaryModal.classList.remove('active'); restoreActiveFocus(); });
 
     btnShareLog.addEventListener('click', async () => {
-        const text = window.location.href.split(/[?#]/)[0];
+        const url = window.location.href.split(/[?#]/)[0];
+        const text = totalAlt > 0
+            ? `🚀 Play Orbitalion! I reached ${totalAlt.toLocaleString()} km (${getMilestone(totalAlt).label}).`
+            : '🚀 Play Orbitalion — launch from Earth with rare trivia answers!';
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: 'Orbitalion', text, url });
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+        }
         try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(`${text}\n${url}`);
             btnShareLog.classList.add('copied');
-            btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Copied Link!';
+            btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Link Copied!';
         } catch (e) {
-            btnShareLog.textContent = 'Copy failed — select from summary';
+            btnShareLog.textContent = 'Copy failed';
         }
     });
 
@@ -1946,7 +2833,10 @@
 
     [summaryModal, achModal, statsModal, helpModal].forEach(modal => {
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) modal.classList.remove('active');
+            if (e.target === modal) {
+                modal.classList.remove('active');
+                restoreActiveFocus();
+            }
         });
     });
 
@@ -1964,17 +2854,38 @@
 
     function mpGetNormalizedPlayers(ctx) {
         if (ctx && Array.isArray(ctx.players) && ctx.players.length) {
-            return ctx.players.map((p, idx) => ({
-                id: p.id || (p.isLocal ? (ctx.localId || 'local') : `peer-${idx}`),
-                name: p.name || `Player ${idx + 1}`,
-                isLocal: Boolean(p.isLocal || p.id === ctx.localId)
-            }));
+            let guestSlot = 1;
+            const hostFirst = [...ctx.players].sort((a, b) => Number(Boolean(b.isHost)) - Number(Boolean(a.isHost)));
+            return hostFirst.map((p, idx) => {
+                const isHost = Boolean(p.isHost || idx === 0 && !ctx.players.some(x => x.isHost));
+                const slot = isHost ? 0 : Math.min(3, guestSlot++);
+                return {
+                    id: p.id || (p.isLocal ? (ctx.localId || 'local') : `peer-${idx}`),
+                    name: p.name || `Player ${slot + 1}`,
+                    isHost,
+                    slot,
+                    isLocal: Boolean(p.isLocal || p.id === ctx.localId)
+                };
+            });
         }
-        const localId = (ctx && ctx.localId) || (ctx && ctx.isHost ? 'host' : 'guest');
-        const peerId = ctx && ctx.isHost ? 'guest' : 'host';
-        const out = [{ id: localId, name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You', isLocal: true }];
+        const localIsHost = Boolean(ctx && ctx.isHost);
+        const localId = (ctx && ctx.localId) || (localIsHost ? 'host' : 'guest');
+        const peerId = localIsHost ? 'guest' : 'host';
+        const out = [{
+            id: localId,
+            name: (ctx && ctx.localPlayer && ctx.localPlayer.name) || 'You',
+            isHost: localIsHost,
+            slot: localIsHost ? 0 : 1,
+            isLocal: true
+        }];
         if (ctx && ctx.peerPlayer) {
-            out.push({ id: peerId, name: ctx.peerPlayer.name || 'Friend', isLocal: false });
+            out.push({
+                id: peerId,
+                name: ctx.peerPlayer.name || 'Friend',
+                isHost: !localIsHost,
+                slot: localIsHost ? 1 : 0,
+                isLocal: false
+            });
         }
         return out;
     }
@@ -1993,9 +2904,10 @@
         return ctx && ctx.isHost ? 'guest' : 'host';
     }
 
-    function pickSeededPrompts(rng) {
+    function pickSeededPrompts(rng, limit) {
         const order = shuffleSeeded(promptsData, rng);
-        const picks = order.slice(0, Math.min(DAILY_COUNT, order.length));
+        const maxCount = Number.isFinite(limit) ? limit : DAILY_COUNT;
+        const picks = order.slice(0, Math.min(maxCount, order.length));
         for (let i = 1; i < picks.length; i++) {
             if (picks[i].category === picks[i - 1].category) {
                 const j = picks.findIndex((p, k) => k > i && p.category !== picks[i - 1].category);
@@ -2010,32 +2922,61 @@
     }
 
     function mpGetTeamAlt() {
+        if (mpState.mode === 'coop') return totalAlt;
         return mpState.playerOrder.reduce((sum, id) => {
             const p = mpState.players[id];
             return sum + (p ? p.altitude : 0);
         }, 0);
     }
 
+    function mpSyncPeerRockets() {
+        if (!window.OrbitalVisuals || typeof window.OrbitalVisuals.setPeerRockets !== 'function') return;
+        if (!mpState.active || mpState.mode !== 'versus') {
+            window.OrbitalVisuals.setPeerRockets([]);
+            return;
+        }
+        const peers = mpState.playerOrder
+            .filter(id => id !== mpState.localId)
+            .map(id => mpState.players[id])
+            .filter(Boolean)
+            .map(p => ({
+                id: p.id,
+                name: p.name,
+                slot: p.slot,
+                altitude: p.altitude,
+                burning: Boolean(p.burning),
+                stage: getStage(p.altitude).num,
+                left: Boolean(p.left)
+            }));
+        window.OrbitalVisuals.setPeerRockets(peers);
+    }
+
     function mpRefreshStandings() {
         if (!mpState.active || !window.CGMP || !window.CGMP.isActive()) return;
         const list = mpState.playerOrder.map(id => mpState.players[id]).filter(Boolean);
-        list.sort((a, b) => b.altitude - a.altitude);
+        if (mpState.mode !== 'coop') {
+            list.sort((a, b) => b.altitude - a.altitude);
+        }
 
+        const dotGlyph = ['🟠', '🔵', '🟢', '🟣'];
         const rows = list.map(p => ({
             id: p.id,
-            name: p.name,
-            value: `${p.altitude.toLocaleString()} km (${p.done ? 'Done' : `B${p.stage}/${DAILY_COUNT}`})`,
+            name: mpState.mode === 'versus'
+                ? `${dotGlyph[(p.slot || 0) % 4]} ${p.name}`
+                : p.name,
+            value: mpState.mode === 'coop'
+                ? `${(mpState.coopVotes[promptIdx] && mpState.coopVotes[promptIdx][p.id]) ? 'Locked' : 'Typing…'}`
+                : `${p.altitude.toLocaleString()} km (${p.done ? 'Out' : '🔥'.repeat(Math.max(0, Number.isFinite(p.hearts) ? p.hearts : MAX_HEARTS))})`,
             active: p.id === mpState.localId && !p.done,
             dead: Boolean(p.left)
         }));
 
         let statusText = '';
         if (mpState.mode === 'coop') {
-            const teamAlt = mpGetTeamAlt();
-            statusText = `Team: ${teamAlt.toLocaleString()} / ${mpState.coopTargetAlt.toLocaleString()} km`;
+            statusText = `Shared Rocket: ${totalAlt.toLocaleString()} km · B${Math.min(runLogs.length + 1, DAILY_COUNT)}/${DAILY_COUNT}`;
         } else {
             const me = mpState.players[mpState.localId];
-            statusText = me && me.done ? 'Waiting for rivals…' : `Burn ${Math.min(runLogs.length + 1, DAILY_COUNT)}/${DAILY_COUNT}`;
+            statusText = me && me.done ? 'Out of fuel — watching rivals…' : `Fuel ${hearts}/${MAX_HEARTS} · Burn ${runLogs.length + 1}`;
         }
 
         if (typeof window.CGMP.setStandings === 'function') {
@@ -2053,18 +2994,509 @@
         }
     }
 
-    function mpReportLocalProgress() {
+    function mpReportLocalProgress(extra) {
         if (!mpState.active) return;
+        const opts = extra || {};
         const me = mpState.players[mpState.localId];
-        const done = runLogs.length >= DAILY_COUNT;
+        const done = mpState.mode === 'versus' ? (hearts <= 0) : (runLogs.length >= DAILY_COUNT);
+        const stageVal = Number.isFinite(opts.stageOverride) ? opts.stageOverride : runLogs.length;
         if (me) {
-            me.stage = runLogs.length;
+            me.stage = stageVal;
             me.altitude = totalAlt;
+            me.hearts = hearts;
+            me.burning = Boolean(opts.burning);
             me.done = done;
         }
-        mpSend('burn_update', { stage: runLogs.length, altitude: totalAlt, done });
+        mpSend('burn_update', {
+            stage: stageVal,
+            altitude: totalAlt,
+            hearts,
+            burning: Boolean(opts.burning),
+            stalled: Boolean(opts.stalled),
+            mishap: opts.mishap || null,
+            done
+        });
         mpRefreshStandings();
         if (done) mpCheckFinish();
+    }
+
+    // ---------------- Shared Rocket Co-op Weighted Luck Wheel ----------------
+    function mpMaybeResolveCoopRound(pIdx, force) {
+        if (!mpState.active || mpState.mode !== 'coop' || !mpState.isHost) return;
+        if (mpState.coopResolved[pIdx]) return;
+        const activeIds = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left);
+        const bucket = mpState.coopVotes[pIdx] || {};
+        const allVoted = activeIds.length > 0 && activeIds.every(id => Boolean(bucket[id]));
+        if (!allVoted && !force) {
+            mpRefreshStandings();
+            return;
+        }
+        if (mpState.coopGraceTimer) {
+            window.clearTimeout(mpState.coopGraceTimer);
+            mpState.coopGraceTimer = 0;
+        }
+        mpState.coopResolved[pIdx] = true;
+
+        const validVotes = activeIds
+            .map(id => bucket[id])
+            .filter(v => v && !v.stalled);
+
+        if (!validVotes.length) {
+            const payload = { promptIdx: pIdx, allStalled: true, votes: [] };
+            mpSend('coop_resolve', payload);
+            mpApplyCoopResolution(payload);
+            return;
+        }
+
+        const winVoteIdx = Math.floor(Math.random() * validVotes.length);
+        const spinTurns = 6 + Math.random() * 2.5;
+        const sliceJitter = 0.2 + Math.random() * 0.6;
+        const payload = { promptIdx: pIdx, allStalled: false, votes: validVotes, winVoteIdx, spinTurns, sliceJitter };
+        mpSend('coop_resolve', payload);
+        mpApplyCoopResolution(payload);
+    }
+
+    function mpBuildWheelSlices(votes) {
+        const grouped = new Map();
+        for (const v of votes) {
+            if (!v || v.stalled) continue;
+            const existing = grouped.get(v.key);
+            if (existing) {
+                existing.count += 1;
+                existing.voters.push(v.playerName || 'Player');
+            } else {
+                grouped.set(v.key, {
+                    key: v.key,
+                    text: v.text,
+                    rarity: v.rarity,
+                    count: 1,
+                    voters: [v.playerName || 'Player'],
+                    color: MP_WHEEL_COLORS[grouped.size % MP_WHEEL_COLORS.length]
+                });
+            }
+        }
+        return Array.from(grouped.values());
+    }
+
+    function mpDrawWheelFrame(slices, angleRad, winnerKey, nowSec, celebratePhase) {
+        if (!mpWheelCanvas) return;
+        const wctx = mpWheelCanvas.getContext('2d');
+        if (!wctx) return;
+        const W = mpWheelCanvas.width;
+        const H = mpWheelCanvas.height;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const rOuter = Math.min(cx, cy) - 4;
+        const r = rOuter - 13;
+        const total = slices.reduce((s, sl) => s + sl.count, 0) || 1;
+        const tSec = Number.isFinite(nowSec) ? nowSec : (performance.now() * 0.001);
+
+        wctx.clearRect(0, 0, W, H);
+
+        // Outer machined dark-slate bezel + inner gold trim ring
+        wctx.save();
+        wctx.beginPath();
+        wctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        wctx.fillStyle = '#0f172a';
+        wctx.fill();
+        wctx.lineWidth = 3;
+        wctx.strokeStyle = '#334155';
+        wctx.stroke();
+
+        wctx.beginPath();
+        wctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+        wctx.lineWidth = 2.5;
+        wctx.strokeStyle = '#f59e0b';
+        wctx.stroke();
+
+        // 16 chasing arcade rim lights
+        const bulbCount = 16;
+        const rBulb = rOuter - 5.5;
+        const chaseIdx = Math.floor(tSec * 9) % bulbCount;
+        for (let i = 0; i < bulbCount; i++) {
+            const ba = (i / bulbCount) * Math.PI * 2 - Math.PI * 0.5;
+            const bx = cx + Math.cos(ba) * rBulb;
+            const by = cy + Math.sin(ba) * rBulb;
+            let bColor;
+            if (winnerKey) {
+                const pulseOn = Math.floor((celebratePhase || tSec) * 6) % 2 === 0;
+                bColor = pulseOn ? '#fef08a' : '#fb923c';
+            } else {
+                const dist = (i - chaseIdx + bulbCount) % bulbCount;
+                bColor = (dist === 0 || dist === 8)
+                    ? '#fde047'
+                    : (i % 2 === 0 ? 'rgba(56, 189, 248, 0.72)' : 'rgba(250, 204, 21, 0.28)');
+            }
+            wctx.beginPath();
+            wctx.arc(bx, by, 2.7, 0, Math.PI * 2);
+            wctx.fillStyle = bColor;
+            wctx.fill();
+        }
+        wctx.restore();
+
+        // Rotating inner wheel face
+        wctx.save();
+        wctx.translate(cx, cy);
+        wctx.rotate(angleRad);
+
+        let cur = 0;
+        const pegAngles = [];
+        for (const sl of slices) {
+            const span = (sl.count / total) * Math.PI * 2;
+            const end = cur + span;
+            pegAngles.push(cur);
+
+            const isWin = Boolean(winnerKey && sl.key === winnerKey);
+            const grad = wctx.createRadialGradient(0, 0, 14, 0, 0, r);
+            grad.addColorStop(0, isWin ? '#fef08a' : sl.color);
+            grad.addColorStop(0.62, sl.color);
+            grad.addColorStop(1, '#0f172a');
+
+            wctx.beginPath();
+            wctx.moveTo(0, 0);
+            wctx.arc(0, 0, r, cur, end);
+            wctx.closePath();
+            wctx.fillStyle = grad;
+            wctx.fill();
+
+            if (isWin) {
+                const glowAlpha = 0.2 + 0.16 * Math.sin((celebratePhase || tSec) * 10);
+                wctx.fillStyle = `rgba(254, 240, 138, ${glowAlpha.toFixed(3)})`;
+                wctx.fill();
+            }
+
+            wctx.lineWidth = isWin ? 3.5 : 2;
+            wctx.strokeStyle = isWin ? '#fef08a' : '#090d16';
+            wctx.stroke();
+
+            // High-contrast shadowed label + bold vote count
+            const mid = cur + span * 0.5;
+            wctx.save();
+            wctx.rotate(mid);
+            wctx.textAlign = 'right';
+            wctx.textBaseline = 'middle';
+            wctx.font = '800 11px "JetBrains Mono", monospace';
+            const shortTxt = sl.text.length > 10 ? `${sl.text.slice(0, 9)}…` : sl.text;
+            const label = sl.count > 1 ? `${shortTxt} ${sl.count}×` : shortTxt;
+            wctx.fillStyle = '#090d16';
+            wctx.fillText(label, r - 11, 1.5);
+            wctx.fillStyle = '#fffbeb';
+            wctx.fillText(label, r - 12, 0);
+            wctx.restore();
+
+            cur = end;
+        }
+
+        // Brass/gold boundary pegs passing beneath the top flipper needle
+        for (const pa of pegAngles) {
+            const px = Math.cos(pa) * (r - 2);
+            const py = Math.sin(pa) * (r - 2);
+            wctx.beginPath();
+            wctx.arc(px, py, 3, 0, Math.PI * 2);
+            wctx.fillStyle = '#fef08a';
+            wctx.fill();
+            wctx.lineWidth = 1;
+            wctx.strokeStyle = '#78350f';
+            wctx.stroke();
+        }
+        wctx.restore();
+
+        // Center mission hub medallion with crisp mini pixel rocket glyph
+        wctx.save();
+        wctx.translate(cx, cy);
+        wctx.beginPath();
+        wctx.arc(0, 0, 20, 0, Math.PI * 2);
+        wctx.fillStyle = '#0f172a';
+        wctx.fill();
+        wctx.lineWidth = 3;
+        wctx.strokeStyle = '#f59e0b';
+        wctx.stroke();
+
+        wctx.beginPath();
+        wctx.arc(0, 0, 15, 0, Math.PI * 2);
+        wctx.lineWidth = 1;
+        wctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        wctx.stroke();
+
+        // Mini pixel rocket inside medallion
+        wctx.fillStyle = '#f97316';
+        wctx.fillRect(-2, -9, 4, 3);
+        wctx.fillStyle = '#f8fafc';
+        wctx.fillRect(-3, -6, 6, 9);
+        wctx.fillStyle = '#38bdf8';
+        wctx.fillRect(-1.5, -4, 3, 3);
+        wctx.fillStyle = '#ea580c';
+        wctx.fillRect(-5, 0, 2, 4);
+        wctx.fillRect(3, 0, 2, 4);
+        wctx.fillStyle = '#fde047';
+        wctx.fillRect(-1.5, 3, 3, 4);
+        wctx.restore();
+    }
+
+    function mpApplyCoopResolution(payload) {
+        const pIdx = Number(payload.promptIdx);
+        if (!Number.isInteger(pIdx)) return;
+        mpState.coopResolved[pIdx] = true;
+        if (mpState.coopGraceTimer) {
+            window.clearTimeout(mpState.coopGraceTimer);
+            mpState.coopGraceTimer = 0;
+        }
+        clearInterval(timerHandle);
+        timerHandle = null;
+        promptResolved = true;
+        answerInput.disabled = true;
+        btnSubmit.disabled = true;
+
+        if (payload.allStalled || !Array.isArray(payload.votes) || !payload.votes.length) {
+            burnStreak = 0;
+            const coopMishap = totalAlt < 1 ? 'misfire' : (Math.random() < 0.5 ? 'misfire' : 'fall');
+            Sound.mishap(coopMishap);
+            window.OrbitalVisuals?.triggerLocalMishap?.(coopMishap);
+            const { obvious, gem } = getPromptExtremes(currentPrompt);
+            runLogs.push({
+                prompt: currentPrompt.prompt,
+                answer: '',
+                rarity: 0,
+                baseKm: 0,
+                speedBonus: 0,
+                streakBonus: 0,
+                streak: 0,
+                km: 0,
+                tierKey: 'missed',
+                tierLabel: 'Stalled',
+                emoji: '💥',
+                missed: true,
+                obviousName: obvious ? obvious.text : '',
+                obviousKm: obvious ? calcBaseKm(obvious.rarity) : 0,
+                gemName: gem ? gem.text : '',
+                gemKm: gem ? calcBaseKm(gem.rarity) : 0
+            });
+            if (burnFlightBanner) burnFlightBanner.setAttribute('data-tier', 'miss');
+            if (burnFlightStatus) {
+                burnFlightStatus.textContent = totalAlt < 1
+                    ? 'CREW MISFIRE · Still on pad!'
+                    : 'CREW STALLED · No launch!';
+            }
+            if (burnFlightTarget) burnFlightTarget.textContent = '+0 km';
+            setFlyingMode(true);
+            setBurnBannerVisible(true);
+            mpState.coopNextTimer = window.setTimeout(() => {
+                mpState.coopNextTimer = 0;
+                if (mpState.active && mpState.mode === 'coop') advancePrompt();
+            }, 1500);
+            return;
+        }
+
+        mpRunCoopWheel(payload);
+    }
+
+    function mpRunCoopWheel(payload) {
+        const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+        const votes = payload.votes;
+        const winIdx = clamp(Number(payload.winVoteIdx) || 0, 0, votes.length - 1);
+        const winner = votes[winIdx];
+        const slices = mpBuildWheelSlices(votes);
+        const total = votes.length;
+
+        // Calculate exact winning slice angular range in canvas local space
+        let acc = 0;
+        let winStart = 0;
+        let winEnd = Math.PI * 2;
+        for (const sl of slices) {
+            const span = (sl.count / total) * Math.PI * 2;
+            if (sl.key === winner.key) {
+                winStart = acc;
+                winEnd = acc + span;
+                break;
+            }
+            acc += span;
+        }
+
+        const jitter = Number.isFinite(payload.sliceJitter) ? clamp(payload.sliceJitter, 0.15, 0.85) : 0.5;
+        const winAngleLocal = winStart + (winEnd - winStart) * jitter;
+        const turns = Number.isFinite(payload.spinTurns) ? payload.spinTurns : 5.5;
+        // Pointer is at top (-PI/2); rotate wheel so winAngleLocal lands under -PI/2
+        const targetAngle = (Math.floor(turns) * Math.PI * 2) + ((-Math.PI * 0.5 - winAngleLocal) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+
+        if (mpWheelOdds) {
+            mpWheelOdds.textContent = slices.length === 1
+                ? 'UNANIMOUS'
+                : slices.map(s => s.count).sort((a, b) => b - a).join(' : ');
+        }
+        if (mpWheelTitle) {
+            mpWheelTitle.innerHTML = `<i class="fa-solid fa-dharmachakra"></i> CREW LUCK WHEEL (${total}P)`;
+        }
+        if (mpWheelLegend) {
+            mpWheelLegend.innerHTML = slices.map(sl => {
+                const pct = Math.round((sl.count / total) * 100);
+                return `<span class="mp-wheel-chip" data-wheel-key="${escapeHtml(sl.key)}" style="border-left-color:${sl.color}"><span class="mp-wheel-swatch" style="background:${sl.color}"></span>${escapeHtml(sl.text)} · ${sl.count}/${total} (${pct}%)</span>`;
+            }).join('');
+        }
+        if (mpWheelResult) {
+            mpWheelResult.classList.remove('is-landed');
+            mpWheelResult.textContent = 'Spinning for launch…';
+        }
+        const pointerEl = mpWheelCard ? mpWheelCard.querySelector('.mp-wheel-pointer') : null;
+        if (pointerEl) pointerEl.classList.remove('is-tick');
+        if (mpWheelCard) mpWheelCard.hidden = false;
+        if (missionDeck) missionDeck.classList.add('is-wheel-open');
+        if (runUI) runUI.classList.add('is-wheel-open');
+
+        // Build cumulative boundaries for crisp tick SFX
+        const bounds = [];
+        let bAcc = 0;
+        for (const sl of slices) {
+            bAcc += (sl.count / total) * Math.PI * 2;
+            bounds.push(bAcc);
+        }
+
+        const durMs = 4600;
+        const holdMs = 1650;
+        const startTime = performance.now();
+        let lastSliceIdx = -1;
+        let pointerTickTimer = 0;
+
+        function pulsePointer() {
+            if (!pointerEl) return;
+            pointerEl.classList.add('is-tick');
+            window.clearTimeout(pointerTickTimer);
+            pointerTickTimer = window.setTimeout(() => pointerEl.classList.remove('is-tick'), 85);
+        }
+
+        function tickWheel(now) {
+            if (!mpState.active) {
+                window.clearTimeout(pointerTickTimer);
+                mpHideWheel();
+                return;
+            }
+            const t = clamp((now - startTime) / durMs, 0, 1);
+            const eased = 1 - Math.pow(1 - t, 3.4);
+            const angle = targetAngle * eased;
+            const nowSec = now * 0.001;
+            mpDrawWheelFrame(slices, angle, t >= 1 ? winner.key : null, nowSec, nowSec);
+
+            // Detect slice passing the top pointer (-PI/2)
+            const rel = ((-Math.PI * 0.5 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+            const curSlice = bounds.findIndex(b => rel < b);
+            if (curSlice !== lastSliceIdx) {
+                if (lastSliceIdx !== -1 && t < 0.995) {
+                    Sound.wheelTick(t);
+                    pulsePointer();
+                }
+                lastSliceIdx = curSlice;
+            }
+
+            if (t < 1) {
+                mpState.coopWheelRaf = requestAnimationFrame(tickWheel);
+                return;
+            }
+
+            Sound.wheelWin();
+
+            // Compute shared rocket burn altitude from winning answer
+            burnStreak += 1;
+            const baseKm = calcBaseKm(winner.rarity);
+            const speedBonus = Math.max(0, Number(winner.speedBonus) || 0);
+            const streakBonus = calcStreakBonus(burnStreak);
+            const km = baseKm + speedBonus + streakBonus;
+            if (mpWheelResult) {
+                mpWheelResult.classList.add('is-landed');
+                mpWheelResult.textContent = `SELECTED: ${winner.text} · +${km.toLocaleString()} km!`;
+            }
+            if (mpWheelLegend) {
+                mpWheelLegend.querySelectorAll('.mp-wheel-chip').forEach(ch => {
+                    ch.classList.toggle('is-winner', ch.getAttribute('data-wheel-key') === winner.key);
+                });
+            }
+
+            const landedAt = performance.now();
+            function celebrateWheel(cNow) {
+                if (!mpState.active) {
+                    mpHideWheel();
+                    return;
+                }
+                const elapsed = cNow - landedAt;
+                mpDrawWheelFrame(slices, targetAngle, winner.key, cNow * 0.001, elapsed * 0.001);
+                if (elapsed < holdMs) {
+                    mpState.coopWheelRaf = requestAnimationFrame(celebrateWheel);
+                } else {
+                    mpState.coopWheelRaf = 0;
+                    window.clearTimeout(pointerTickTimer);
+                    mpHideWheel();
+                    mpLaunchCoopBurn(winner, baseKm, speedBonus, streakBonus, km);
+                }
+            }
+            mpState.coopWheelRaf = requestAnimationFrame(celebrateWheel);
+        }
+
+        mpState.coopWheelRaf = requestAnimationFrame(tickWheel);
+    }
+
+    function mpLaunchCoopBurn(winner, baseKm, speedBonus, streakBonus, km) {
+        if (!mpState.active || !currentPrompt) return;
+        const tier = getTier(winner.rarity);
+        const isGem = winner.rarity >= 85;
+        const fromAlt = totalAlt;
+        totalAlt += km;
+        burnTargetAlt = totalAlt;
+
+        const { obvious, gem } = getPromptExtremes(currentPrompt);
+        const fxTier = winner.rarity >= 90 ? 'supernova' : tier.key;
+        const fxIntensity = Math.min(1.5, 0.75 + (winner.rarity / 100) * 0.75);
+        window.OrbitalVisuals?.pulseAnswerFeedback?.(fxTier, fxIntensity);
+        Sound.ignition(isGem, burnStreak);
+
+        if (burnFlightBanner) burnFlightBanner.setAttribute('data-tier', fxTier);
+        if (burnFlightStatus) {
+            burnFlightStatus.textContent = `CREW PICK · ${winner.text}`;
+        }
+        if (burnFlightTarget) {
+            animateCountUp(burnFlightTarget, 0, km, v => `+${Math.round(v).toLocaleString()} km`, 560);
+            triggerAnimClass(burnFlightTarget, 'is-pop', 580);
+        }
+        setFlyingMode(true);
+        setBurnBannerVisible(true);
+
+        const log = {
+            prompt: currentPrompt.prompt,
+            answer: winner.text,
+            rarity: winner.rarity,
+            baseKm,
+            speedBonus,
+            streakBonus,
+            streak: burnStreak,
+            km,
+            tierKey: tier.key,
+            tierLabel: tier.label,
+            emoji: tier.emoji,
+            fuzzy: false,
+            missed: false,
+            obviousName: obvious ? obvious.text : '',
+            obviousKm: obvious ? calcBaseKm(obvious.rarity) : 0,
+            gemName: gem ? gem.text : '',
+            gemKm: gem ? calcBaseKm(gem.rarity) : 0
+        };
+
+        const orbitOverlapKm = Math.max(0, Math.min(totalAlt, 400) - Math.min(fromAlt, 400));
+        const orbitFrac = km > 0 ? orbitOverlapKm / km : 0;
+        const padWeightSec = fromAlt < 45 ? 1.35 : 0;
+        const orbitWeightSec = orbitFrac * 1.4;
+        const baseDur = Math.max(1.85, Math.min(3.3, 1.85 + km / 460));
+        const durationSec = Math.min(5.5, baseDur + padWeightSec + orbitWeightSec);
+
+        if (window.OrbitalVisuals) {
+            Sound.startBurnRumble(fromAlt);
+            window.OrbitalVisuals.startBurn({
+                fromAlt,
+                toAlt: totalAlt,
+                durationSec,
+                isGem,
+                meta: log
+            });
+        } else {
+            onAltitudeStep(totalAlt, fromAlt);
+            onBurnComplete(log);
+        }
     }
 
     function mpCheckFinish() {
@@ -2087,18 +3519,19 @@
             .sort((a, b) => b.altitude - a.altitude);
 
         if (mpState.mode === 'coop') {
-            const teamAlt = mpGetTeamAlt();
+            const teamAlt = totalAlt;
             const won = teamAlt >= mpState.coopTargetAlt;
             const statsList = [
-                { label: 'Team Altitude', value: `${teamAlt.toLocaleString()} km` },
+                { label: 'Shared Altitude', value: `${teamAlt.toLocaleString()} km` },
+                { label: 'Orbit Zone', value: getMilestone(teamAlt).short },
                 { label: 'Target', value: `${mpState.coopTargetAlt.toLocaleString()} km` }
-            ].concat(ranked.map(p => ({ label: p.name, value: `${p.altitude.toLocaleString()} km` })));
+            ];
 
             window.CGMP.showResult({
                 outcome: won ? 'coop-win' : 'coop-loss',
-                title: won ? 'Orbital Target Reached!' : 'Short of Mission Target',
+                title: won ? 'Shared Orbit Achieved!' : 'Short of Mission Target',
                 subtitle: won
-                    ? `Crew combined for ${teamAlt.toLocaleString()} km (${getMilestone(teamAlt).label})!`
+                    ? `Crew flew the shared rocket to ${teamAlt.toLocaleString()} km (${getMilestone(teamAlt).label})!`
                     : `Crew reached ${teamAlt.toLocaleString()} km — needed ${mpState.coopTargetAlt.toLocaleString()} km.`,
                 stats: statsList
             });
@@ -2142,27 +3575,36 @@
 
         mpState.active = true;
         mpState.mode = (ctx && ctx.mode) || 'versus';
+        mpState.isHost = Boolean(ctx && ctx.isHost);
         mpState.ctx = ctx;
         mpState.localId = localId;
         mpState.players = {};
         mpState.playerOrder = [];
-        mpState.coopTargetAlt = playerCount * MP_COOP_ALT_PER_PLAYER;
+        mpState.coopTargetAlt = 1800; // Shared 1-rocket target across 7 burns
         mpState.coopUsedByPrompt = Array.from({ length: DAILY_COUNT }, () => new Set());
+        mpState.coopVotes = Array.from({ length: DAILY_COUNT }, () => ({}));
+        mpState.coopResolved = Array(DAILY_COUNT).fill(false);
+        mpState.versusLocks = {};
+        mpState.versusAdvanced = {};
         mpState.finished = false;
 
         normPlayers.forEach(p => {
             mpState.players[p.id] = {
                 id: p.id,
                 name: p.name,
+                isHost: Boolean(p.isHost),
+                slot: Number.isFinite(p.slot) ? p.slot : 0,
                 stage: 0,
                 altitude: 0,
+                hearts: MAX_HEARTS,
+                burning: false,
                 done: false,
                 left: false
             };
             mpState.playerOrder.push(p.id);
         });
 
-        mode = 'daily';
+        mode = mpState.mode === 'versus' ? 'endless' : 'daily';
         runActive = true;
         runFinished = false;
         isNewRecordThisRun = false;
@@ -2170,16 +3612,33 @@
         runLogs = [];
         promptIdx = 0;
         totalAlt = 0;
+        burnStreak = 0;
         currentStageNum = 1;
 
         const rng = (ctx && typeof ctx.rng === 'function')
             ? ctx.rng
             : (window.CGMP && typeof window.CGMP.createRng === 'function' ? window.CGMP.createRng((ctx && ctx.seed) || 'mp') : Math.random);
-        runQueue = pickSeededPrompts(rng);
+        runQueue = pickSeededPrompts(rng, mpState.mode === 'versus' ? promptsData.length : DAILY_COUNT);
 
-        burnDots.style.display = 'flex';
-        fuelHearts.classList.remove('visible');
-        if (window.OrbitalVisuals) window.OrbitalVisuals.reset();
+        if (mpState.mode === 'versus') {
+            burnDots.style.display = 'none';
+            fuelHearts.classList.add('visible');
+            renderFuelHearts();
+        } else {
+            burnDots.style.display = 'flex';
+            fuelHearts.classList.remove('visible');
+        }
+        if (window.OrbitalVisuals) {
+            window.OrbitalVisuals.reset();
+            const me = mpState.players[mpState.localId];
+            if (mpState.mode === 'coop') {
+                window.OrbitalVisuals.setLocalRocketAccent?.(0);
+                window.OrbitalVisuals.setPeerRockets?.([]);
+            } else {
+                window.OrbitalVisuals.setLocalRocketAccent?.(me ? me.slot : 0);
+                mpSyncPeerRockets();
+            }
+        }
         updateTelemetryHud(0);
 
         startCard.style.display = 'none';
@@ -2190,7 +3649,96 @@
 
         if (mpState.mode === 'coop') {
             feedbackToast.className = 'feedback-toast ok';
-            feedbackToast.textContent = `Co-op target: ${mpState.coopTargetAlt.toLocaleString()} km combined — give distinct answers from teammates!`;
+            feedbackToast.textContent = 'Shared Rocket: matching answers stack odds on the luck wheel!';
+        }
+    }
+
+    // ---------------- Versus (Rocket Race) Simultaneous Lockstep ----------------
+    function mpArmVersusSafetyTimer(pIdx) {
+        if (!mpState.active || mpState.mode !== 'versus' || !mpState.isHost) return;
+        if (mpState.versusGraceTimer) {
+            window.clearTimeout(mpState.versusGraceTimer);
+            mpState.versusGraceTimer = 0;
+        }
+        const pIdxSnap = pIdx;
+        mpState.versusGraceTimer = window.setTimeout(() => {
+            mpState.versusGraceTimer = 0;
+            mpMaybeAdvanceVersusRound(pIdxSnap, true);
+        }, (PROMPT_SECONDS + 3.5) * 1000);
+    }
+
+    function mpGetVersusLockCounts(pIdx) {
+        const bucket = mpState.versusLocks[pIdx] || {};
+        const roundPlayers = mpState.playerOrder
+            .map(id => mpState.players[id])
+            .filter(p => p && !p.left && (!p.done || Boolean(bucket[p.id])));
+        const lockedCount = roundPlayers.filter(p => Boolean(bucket[p.id])).length;
+        return { roundPlayers, lockedCount, totalCount: roundPlayers.length };
+    }
+
+    function mpMaybeAdvanceVersusRound(pIdx, force) {
+        if (!mpState.active || mpState.mode !== 'versus' || !mpState.isHost) return;
+        if (mpState.versusAdvanced[pIdx] || mpState.finished) return;
+        const { roundPlayers, lockedCount, totalCount } = mpGetVersusLockCounts(pIdx);
+        const allLocked = totalCount > 0 && lockedCount >= totalCount;
+        if (!allLocked && !force) return;
+
+        mpState.versusAdvanced[pIdx] = true;
+        if (mpState.versusGraceTimer) {
+            window.clearTimeout(mpState.versusGraceTimer);
+            mpState.versusGraceTimer = 0;
+        }
+        if (mpState.versusNextTimer) {
+            window.clearTimeout(mpState.versusNextTimer);
+            mpState.versusNextTimer = 0;
+        }
+        const nextIdx = pIdx + 1;
+        mpState.versusNextTimer = window.setTimeout(() => {
+            mpState.versusNextTimer = 0;
+            if (!mpState.active || mpState.mode !== 'versus' || mpState.finished) return;
+            mpSend('versus_next', { fromIdx: pIdx, nextIdx });
+            mpApplyVersusNext(nextIdx);
+        }, 1800);
+    }
+
+    function mpApplyVersusNext(nextIdx) {
+        if (!mpState.active || mpState.mode !== 'versus' || mpState.finished) return;
+        if (mpState.versusNextTimer) {
+            window.clearTimeout(mpState.versusNextTimer);
+            mpState.versusNextTimer = 0;
+        }
+        if (mpState.versusGraceTimer) {
+            window.clearTimeout(mpState.versusGraceTimer);
+            mpState.versusGraceTimer = 0;
+        }
+        clearInterval(timerHandle);
+        timerHandle = null;
+        clearPauseLimit();
+        awaitingContinue = false;
+
+        // Check if every surviving player is now out of fuel -> finish immediately
+        mpCheckFinish();
+        if (mpState.finished) return;
+
+        if (hearts > 0) {
+            promptIdx = nextIdx % runQueue.length;
+            setBurnBannerVisible(false);
+            setFlyingMode(false);
+            loadCurrentPrompt();
+        } else {
+            runFinished = true;
+            setFlyingMode(true);
+            setBurnBannerVisible(true);
+            if (burnFlightBanner) burnFlightBanner.setAttribute('data-tier', 'miss');
+            if (burnFlightStatus) burnFlightStatus.textContent = `OUT OF FUEL · Spectating Burn #${nextIdx + 1}…`;
+            if (btnSkipBurn) {
+                btnSkipBurn.disabled = true;
+                btnSkipBurn.classList.remove('ready');
+                btnSkipBurn.textContent = 'Spectating…';
+            }
+            if (mpState.isHost) {
+                mpArmVersusSafetyTimer(nextIdx);
+            }
         }
     }
 
@@ -2199,13 +3747,18 @@
         const senderId = mpResolveSenderId(fromPeerId, ctx);
         const sender = mpState.players[senderId];
 
-        if (type === 'burn_update') {
+        if ((type === 'burn_update' || type === 'versus_lock') && mpState.mode === 'versus') {
             if (!mpState.players[senderId]) {
+                const nextSlot = Math.min(3, mpState.playerOrder.length);
                 mpState.players[senderId] = {
                     id: senderId,
                     name: (ctx && ctx.peerPlayer && ctx.peerPlayer.name) || 'Player',
+                    isHost: false,
+                    slot: nextSlot,
                     stage: 0,
                     altitude: 0,
+                    hearts: MAX_HEARTS,
+                    burning: false,
                     done: false,
                     left: false
                 };
@@ -2214,23 +3767,112 @@
             const p = mpState.players[senderId];
             p.stage = Number(payload.stage) || 0;
             p.altitude = Number(payload.altitude) || 0;
+            if (Number.isFinite(payload.hearts)) p.hearts = payload.hearts;
+            p.burning = Boolean(payload.burning);
             p.done = Boolean(payload.done);
+            mpSyncPeerRockets();
+            if (payload.mishap) {
+                window.OrbitalVisuals?.triggerPeerMishap?.(senderId, payload.mishap);
+                Sound.mishap(payload.mishap);
+                const msg = payload.mishap === 'explode'
+                    ? `💥 ${p.name} exploded!`
+                    : (payload.mishap === 'small-explode'
+                        ? `🔥 ${p.name} blew a thruster!`
+                        : (payload.mishap === 'misfire'
+                            ? `💨 ${p.name} had an engine misfire!`
+                            : `📉 ${p.name} is falling!`));
+                showStageCallout(msg);
+            }
+            if (type === 'versus_lock') {
+                const pIdx = Number(payload.promptIdx);
+                if (Number.isInteger(pIdx) && pIdx >= 0) {
+                    if (!mpState.versusLocks[pIdx]) mpState.versusLocks[pIdx] = {};
+                    mpState.versusLocks[pIdx][senderId] = {
+                        altitude: p.altitude,
+                        hearts: p.hearts,
+                        stalled: Boolean(payload.stalled),
+                        done: p.done
+                    };
+                    if (promptResolved && pIdx === promptIdx && burnFlightStatus && hearts > 0) {
+                        const { lockedCount, totalCount } = mpGetVersusLockCounts(pIdx);
+                        burnFlightStatus.textContent = `Waiting for rivals (${lockedCount}/${totalCount})…`;
+                    }
+                    if (mpState.isHost) {
+                        mpMaybeAdvanceVersusRound(pIdx, false);
+                    }
+                }
+            }
             mpRefreshStandings();
             mpCheckFinish();
             return;
         }
 
-        if (type === 'used_answer' && mpState.mode === 'coop') {
+        if (type === 'versus_next' && mpState.mode === 'versus') {
+            const nextIdx = Number(payload.nextIdx);
+            if (Number.isInteger(nextIdx) && nextIdx >= 0) {
+                mpApplyVersusNext(nextIdx);
+            }
+            return;
+        }
+
+        if (type === 'burn_update') {
+            if (!mpState.players[senderId]) {
+                const nextSlot = Math.min(3, mpState.playerOrder.length);
+                mpState.players[senderId] = {
+                    id: senderId,
+                    name: (ctx && ctx.peerPlayer && ctx.peerPlayer.name) || 'Player',
+                    isHost: false,
+                    slot: nextSlot,
+                    stage: 0,
+                    altitude: 0,
+                    burning: false,
+                    done: false,
+                    left: false
+                };
+                mpState.playerOrder.push(senderId);
+            }
+            const p = mpState.players[senderId];
+            p.stage = Number(payload.stage) || 0;
+            p.altitude = Number(payload.altitude) || 0;
+            if (Number.isFinite(payload.hearts)) p.hearts = payload.hearts;
+            p.burning = Boolean(payload.burning);
+            p.done = Boolean(payload.done);
+            mpSyncPeerRockets();
+            if (payload.mishap && mpState.mode === 'versus') {
+                window.OrbitalVisuals?.triggerPeerMishap?.(senderId, payload.mishap);
+                Sound.mishap(payload.mishap);
+                const msg = payload.mishap === 'explode'
+                    ? `💥 ${p.name} exploded!`
+                    : (payload.mishap === 'small-explode'
+                        ? `🔥 ${p.name} blew a thruster!`
+                        : (payload.mishap === 'misfire'
+                            ? `💨 ${p.name} had an engine misfire!`
+                            : `📉 ${p.name} is falling!`));
+                showStageCallout(msg);
+            }
+            mpRefreshStandings();
+            mpCheckFinish();
+            return;
+        }
+
+        if (type === 'coop_vote' && mpState.mode === 'coop') {
+            const pIdx = Number(payload.promptIdx);
+            if (!Number.isInteger(pIdx) || pIdx < 0 || pIdx >= DAILY_COUNT || !payload.vote) return;
+            if (!mpState.coopVotes[pIdx]) mpState.coopVotes[pIdx] = {};
+            mpState.coopVotes[pIdx][senderId] = payload.vote;
+            mpRefreshStandings();
+            if (mpState.isHost) {
+                mpMaybeResolveCoopRound(pIdx, false);
+            }
+            return;
+        }
+
+        if (type === 'coop_resolve' && mpState.mode === 'coop') {
             const pIdx = Number(payload.promptIdx);
             if (!Number.isInteger(pIdx) || pIdx < 0 || pIdx >= DAILY_COUNT) return;
-            if (!mpState.coopUsedByPrompt[pIdx]) mpState.coopUsedByPrompt[pIdx] = new Set();
-            if (payload.key) mpState.coopUsedByPrompt[pIdx].add(payload.key);
-            if (pIdx === promptIdx && !promptResolved) {
-                updatePredictionUI();
-                const who = sender ? sender.name : 'Teammate';
-                feedbackToast.className = 'feedback-toast';
-                feedbackToast.textContent = `${who} claimed "${payload.text || 'an answer'}" on Burn ${pIdx + 1}!`;
-            }
+            if (mpState.coopResolved[pIdx]) return;
+            mpApplyCoopResolution(payload);
+            return;
         }
     }
 
@@ -2244,6 +3886,7 @@
             }
         });
         mpRefreshStandings();
+        mpSyncPeerRockets();
 
         const aliveCount = mpState.playerOrder.filter(id => mpState.players[id] && !mpState.players[id].left).length;
         if (aliveCount < 2 && !mpState.finished) {
@@ -2274,15 +3917,34 @@
             return;
         }
         mpCheckFinish();
+        if (mpState.isHost && !mpState.finished) {
+            if (mpState.mode === 'versus') {
+                mpMaybeAdvanceVersusRound(promptIdx, false);
+            } else if (mpState.mode === 'coop') {
+                mpMaybeResolveCoopRound(promptIdx, false);
+            }
+        }
     }
 
     function mpExitMatch() {
+        mpHideWheel();
         mpState.active = false;
+        mpState.isHost = false;
         mpState.ctx = null;
         mpState.players = {};
         mpState.playerOrder = [];
         mpState.coopUsedByPrompt = [];
+        mpState.coopVotes = [];
+        mpState.coopResolved = [];
+        mpState.versusLocks = {};
+        mpState.versusAdvanced = {};
         mpState.finished = false;
+        if (btnSkipBurn) {
+            btnSkipBurn.disabled = false;
+            btnSkipBurn.innerHTML = 'Skip Flight <kbd>Enter</kbd>';
+        }
+        window.OrbitalVisuals?.setPeerRockets?.([]);
+        window.OrbitalVisuals?.setLocalRocketAccent?.(0);
         btnNextPrompt.disabled = false;
         resetTransientEffects();
         showStartScreen();
@@ -2290,21 +3952,21 @@
 
     if (window.CGMP && typeof window.CGMP.register === 'function') {
         window.CGMP.register({
-            id: 'orbitallaunch',
-            name: 'Orbital Launch',
-            href: 'wordGames/orbitallaunch.html',
+            id: 'orbitalion',
+            name: 'Orbitalion',
+            href: 'wordGames/orbitalion.html',
             mountTarget: '#launch-topbar .header-controls',
             maxPlayers: 4,
             modes: [
                 {
                     id: 'versus',
-                    label: '2-4P Altitude Duel',
-                    desc: '7 identical seeded burns. Highest final altitude wins!'
+                    label: '2-4P Rocket Race',
+                    desc: 'Endless race (3 fuel cells)! Fly colored rockets live — stalls trigger misfires, falls, or explosions. Highest wins!'
                 },
                 {
                     id: 'coop',
-                    label: '2-4P Co-op Rocket',
-                    desc: 'Combine team altitude across 7 burns — distinct answers per prompt!'
+                    label: '2-4P Shared Rocket (Wheel)',
+                    desc: 'Share 1 rocket! Duplicate answers stack odds on the weighted luck wheel (e.g. 3 vs 1).'
                 }
             ],
             isAssetsReady: () => promptsData.length > 0,
@@ -2314,6 +3976,68 @@
             onExit: mpExitMatch
         });
     }
+
+    // ---------------- Interactive Space / Sky Events ----------------
+    function isUiOverlayTarget(target) {
+        if (!(target instanceof Element)) return false;
+        return Boolean(target.closest(
+            '.launch-topbar, .mission-deck, .flight-ruler-card, .modal-overlay, .mobile-drawer, .mobile-menu-drawer, #mobile-menu-drawer, button, input, a, textarea, select, label'
+        ));
+    }
+
+    function getCanvasCoords(e) {
+        if (!spaceCanvas) return { x: e.clientX, y: e.clientY };
+        const rect = spaceCanvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function getCurrentDisplayAlt() {
+        return lastHudAlt >= 0 ? lastHudAlt : totalAlt;
+    }
+
+    document.addEventListener('pointermove', (e) => {
+        if (!window.OrbitalEvents || typeof window.OrbitalEvents.hitTest !== 'function') return;
+        if (isAnyModalOpen() || isMobileMenuOpen() || isUiOverlayTarget(e.target)) {
+            document.body.classList.remove('event-hover');
+            return;
+        }
+        const { x, y } = getCanvasCoords(e);
+        const hit = Boolean(window.OrbitalEvents.hitTest(x, y, getCurrentDisplayAlt()));
+        document.body.classList.toggle('event-hover', hit);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!window.OrbitalEvents || typeof window.OrbitalEvents.handleClick !== 'function') return;
+        if (isAnyModalOpen() || isMobileMenuOpen() || isUiOverlayTarget(e.target)) return;
+        const { x, y } = getCanvasCoords(e);
+        const result = window.OrbitalEvents.handleClick(x, y, getCurrentDisplayAlt());
+        if (!result) return;
+
+        Sound.spaceEvent(result.kind);
+        const bonus = Math.max(0, Number(result.bonusKm) || 0);
+        if (runActive && !runFinished && !mpState.active && bonus > 0) {
+            totalAlt += bonus;
+            if (window.OrbitalVisuals && window.OrbitalVisuals.isBurning()) {
+                burnTargetAlt += bonus;
+            }
+            if (window.OrbitalVisuals && typeof window.OrbitalVisuals.nudgeAltitude === 'function') {
+                window.OrbitalVisuals.nudgeAltitude(totalAlt, 0.55);
+            } else {
+                updateTelemetryHud(totalAlt);
+            }
+            if (totalAlt > stats.bestAlt) {
+                stats.bestAlt = totalAlt;
+                isNewRecordThisRun = true;
+                triggerAnimClass(statBestAlt, 'is-pop', 420);
+            }
+            unlockAchievements({ totalAlt, rarity: 0, flawlessDaily: false });
+            persistProgress();
+            renderHeaderStats();
+            showStageCallout(`${result.label} +${bonus} km`);
+        } else {
+            showStageCallout(result.label);
+        }
+    });
 
     // ---------------- Bootstrap ----------------
     async function init() {
@@ -2338,9 +4062,28 @@
         }
 
         try {
-            const res = await fetch('../data/orbitallaunch_prompts.json');
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            promptsData = await res.json();
+            const urls = [
+                '../data/orbitalion_prompts.json',
+                '../data/orbitalion_prompts_v2.json'
+            ];
+            const settled = await Promise.allSettled(
+                urls.map(u => fetch(u).then(r => {
+                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                    return r.json();
+                }))
+            );
+            const seenIds = new Set();
+            const merged = [];
+            for (const s of settled) {
+                if (s.status !== 'fulfilled' || !Array.isArray(s.value)) continue;
+                for (const p of s.value) {
+                    if (!p || p.id == null || seenIds.has(p.id)) continue;
+                    seenIds.add(p.id);
+                    merged.push(p);
+                }
+            }
+            if (!merged.length) throw new Error('No prompt datasets loaded');
+            promptsData = merged;
             showStartScreen();
         } catch (err) {
             startDesc.textContent = 'Unable to load launch prompts dataset. Please refresh or check local server.';
