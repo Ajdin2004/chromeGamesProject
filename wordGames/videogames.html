@@ -68,30 +68,238 @@
 
         .round-info {
             display: flex;
+            flex-direction: column;
             justify-content: center;
-            gap: 0.65rem;
+            gap: 0.38rem;
+            align-items: center;
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .round-info-row {
+            display: flex;
+            justify-content: center;
+            gap: 0.55rem;
             align-items: center;
             flex-wrap: wrap;
-            flex-shrink: 0;
         }
 
         .round-chip {
             background: var(--bg-2);
             border: 1px solid var(--line);
-            padding: 0.3rem 0.85rem;
+            padding: 0.28rem 0.8rem;
             border-radius: var(--r-sm);
-            font: 700 0.76rem var(--font-mono);
+            font: 700 0.74rem var(--font-mono);
             color: var(--ink-muted);
         }
 
         .round-chip span { color: var(--accent); font-weight: 800; }
         body[data-theme-mode="light"] .round-chip span { color: var(--ink); }
 
+        .challenge-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            padding: 0.3rem 0.9rem;
+            border-radius: var(--r-sm);
+            font: 800 0.76rem var(--font-mono);
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            background: var(--accent-soft);
+            border: var(--b-w) solid var(--accent);
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.22);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .challenge-chip.cat-older,
+        .challenge-chip.cat-newer {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: #38bdf8;
+        }
+
+        .challenge-chip.cat-boss {
+            background: linear-gradient(135deg, rgba(245, 197, 24, 0.28), rgba(249, 115, 22, 0.22));
+            border-color: #f59e0b;
+            box-shadow: 0 0 14px rgba(245, 197, 24, 0.35), 2px 2px 0 rgba(0, 0, 0, 0.28);
+        }
+
+        body[data-anim="on"] .challenge-chip.swap-in {
+            animation: vgChipSwap 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes vgChipSwap {
+            0% { transform: scale(0.86) translateY(-4px); opacity: 0.4; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Category Spotlight Intro Overlay */
+        .category-spotlight-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 14, 0.58);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9000;
+            transition: opacity 0.35s ease;
+        }
+
+        .category-spotlight-backdrop.active {
+            opacity: 1;
+        }
+
+        .category-spotlight-ghost {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(1.65);
+            z-index: 9001;
+            pointer-events: none;
+            margin: 0;
+            opacity: 0;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 28px rgba(245, 197, 24, 0.32);
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, box-shadow 0.5s ease;
+            white-space: nowrap;
+        }
+
+        .category-spotlight-ghost.cat-older,
+        .category-spotlight-ghost.cat-newer {
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.38);
+        }
+
+        .category-spotlight-ghost.cat-boss {
+            box-shadow: 0 18px 52px rgba(0, 0, 0, 0.6), 0 0 36px rgba(245, 197, 24, 0.55);
+        }
+
+        .category-spotlight-ghost.in {
+            opacity: 1;
+        }
+
+        .category-spotlight-ghost.settled {
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.22);
+        }
+
+        .challenge-chip.spotlight-hidden {
+            visibility: hidden;
+        }
+
+        .rank-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            padding: 0.26rem 0.7rem;
+            border-radius: var(--r-sm);
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink);
+        }
+
+        .rank-chip i { color: var(--accent); }
+
+        .progress-track {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.34rem;
+            flex-wrap: nowrap;
+        }
+
+        .progress-pip {
+            width: 22px;
+            height: 7px;
+            border-radius: 99px;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .progress-pip.current {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            transform: scaleY(1.3);
+            box-shadow: 0 0 8px var(--accent-soft);
+        }
+
+        .progress-pip.win {
+            background: var(--correct-green);
+            border-color: var(--correct-green);
+        }
+
+        .progress-pip.loss {
+            background: var(--wrong-red);
+            border-color: var(--wrong-red);
+        }
+
+        .progress-pip.boss {
+            width: 28px;
+            border-color: #f59e0b;
+        }
+
+        .progress-pip.boss.current {
+            background: rgba(245, 197, 24, 0.35);
+            box-shadow: 0 0 10px rgba(245, 197, 24, 0.55);
+        }
+
+        .xp-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            margin-top: 0.22rem;
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .xp-bar {
+            width: 120px;
+            height: 6px;
+            border-radius: 99px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            overflow: hidden;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #22c55e);
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .levelup-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.14rem 0.5rem;
+            border-radius: 99px;
+            background: var(--accent);
+            color: var(--accent-fg);
+            font: 800 0.68rem var(--font-mono);
+            text-transform: uppercase;
+        }
+
+        .razor-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-left: 0.45rem;
+            padding: 0.12rem 0.48rem;
+            border-radius: 99px;
+            background: rgba(249, 115, 22, 0.2);
+            border: 1px solid #f97316;
+            color: #fb923c;
+            font: 800 0.68rem var(--font-mono);
+            vertical-align: middle;
+        }
+
         .vs-container {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            gap: clamp(0.6rem, 1.5vw, 1.15rem);
-            align-items: stretch;
+            grid-template-columns: auto auto auto;
+            justify-content: center;
+            gap: clamp(0.6rem, 1.8vw, 1.35rem);
+            align-items: center;
             width: 100%;
             min-height: 0;
         }
@@ -100,18 +308,93 @@
             background: var(--bg-1);
             border: var(--b-w) solid var(--line);
             border-radius: var(--r-md);
-            padding: clamp(0.65rem, 1.4dvh, 1rem);
+            padding: 0.78rem 0.72rem;
+            height: clamp(300px, 56dvh, 520px);
+            aspect-ratio: 3 / 4;
+            max-width: min(390px, 42vw);
             text-align: center;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 0.36rem;
+            justify-content: flex-end;
+            gap: 0.3rem;
             cursor: pointer;
-            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
             position: relative;
             overflow: hidden;
-            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.24);
+            box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .movie-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(6, 9, 15, 0.94) 0%,
+                rgba(6, 9, 15, 0.72) 34%,
+                rgba(6, 9, 15, 0.16) 65%,
+                rgba(6, 9, 15, 0.08) 100%
+            );
+            pointer-events: none;
+            z-index: 1;
+            transition: background 0.25s ease;
+        }
+
+        .movie-card.correct::after {
+            background: linear-gradient(
+                to top,
+                rgba(5, 46, 22, 0.94) 0%,
+                rgba(5, 46, 22, 0.62) 36%,
+                rgba(34, 197, 94, 0.12) 70%,
+                transparent 100%
+            );
+        }
+
+        .movie-card.wrong::after {
+            background: linear-gradient(
+                to top,
+                rgba(69, 10, 10, 0.94) 0%,
+                rgba(69, 10, 10, 0.62) 36%,
+                rgba(239, 68, 68, 0.12) 70%,
+                transparent 100%
+            );
+        }
+
+        .movie-card > :not(.poster):not(.fallback-poster):not(.card-keycap):not(.pick-tag):not(.winner-stamp) {
+            position: relative;
+            z-index: 2;
+        }
+
+        .movie-card .movie-title {
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+            min-height: 0;
+        }
+
+        .movie-card .game-hint-chip {
+            background: rgba(12, 16, 24, 0.72);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: #e2e8f0;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .movie-card .game-hint-chip.clue-hidden {
+            color: #f5c518;
+            border-color: rgba(245, 197, 24, 0.55);
+        }
+
+        .movie-card .sales-badge {
+            background: rgba(12, 16, 24, 0.84);
+            color: #fff;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .movie-card .reveal-bar {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.2);
         }
 
         body[data-theme-mode="light"] .movie-card {
@@ -133,6 +416,133 @@
         .movie-card.picked:not(.correct):not(.wrong) {
             border-color: var(--accent);
             box-shadow: 0 0 0 2px var(--ring), 5px 5px 0 rgba(0, 0, 0, 0.3);
+            transform: translateY(-4px) scale(1.015);
+        }
+
+        .movie-card.boss-card:not(.correct):not(.wrong) {
+            border-color: rgba(245, 197, 24, 0.65);
+            box-shadow: 0 0 18px rgba(245, 197, 24, 0.18), 4px 4px 0 rgba(0, 0, 0, 0.28);
+        }
+
+        .movie-card.correct {
+            background: var(--correct-dim);
+            border-color: var(--correct-green);
+            color: var(--correct-ink);
+            box-shadow: 0 0 24px rgba(34, 197, 94, 0.28), 5px 5px 0 rgba(0, 0, 0, 0.24);
+        }
+
+        .movie-card.wrong {
+            background: var(--wrong-dim);
+            border-color: var(--wrong-red);
+            color: var(--wrong-ink);
+            opacity: 0.86;
+            filter: saturate(0.75);
+        }
+
+        .movie-card.dim-loser:not(.picked) {
+            opacity: 0.78;
+            transform: scale(0.98);
+        }
+
+        .winner-stamp {
+            display: none;
+            position: absolute;
+            bottom: 0.55rem;
+            right: 0.55rem;
+            font: 800 0.64rem var(--font-mono);
+            letter-spacing: 0.6px;
+            padding: 3px 8px;
+            border-radius: var(--r-sm);
+            background: var(--correct-green);
+            color: #052e16;
+            text-transform: uppercase;
+            z-index: 3;
+            box-shadow: 0 2px 10px rgba(34, 197, 94, 0.45);
+        }
+
+        body[data-anim="on"] .movie-card.correct .winner-stamp {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            animation: vgStampIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .movie-card.correct .winner-stamp {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        @keyframes vgStampIn {
+            0% { transform: scale(1.7) rotate(-10deg); opacity: 0; }
+            65% { transform: scale(0.94) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .vs-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.28rem;
+            font-family: var(--font-display);
+            font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+            font-weight: 800;
+            color: var(--accent);
+            padding: 0 0.25rem;
+            min-width: 68px;
+            text-align: center;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body[data-anim="on"] .vs-badge.suspense {
+            animation: vgVsPulse 0.38s ease-in-out infinite alternate;
+        }
+
+        body[data-anim="on"] .vs-badge.impact {
+            animation: vgVsImpact 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes vgVsPulse {
+            from { transform: scale(0.92); opacity: 0.78; }
+            to { transform: scale(1.16); opacity: 1; }
+        }
+
+        @keyframes vgVsImpact {
+            0% { transform: scale(0.75); }
+            55% { transform: scale(1.24); }
+            100% { transform: scale(1); }
+        }
+
+        .vs-delta {
+            font: 800 0.72rem var(--font-mono);
+            padding: 0.16rem 0.5rem;
+            border-radius: 99px;
+            background: var(--bg-2);
+            border: 1px solid var(--accent);
+            color: var(--ink);
+            white-space: nowrap;
+        }
+
+        .burst-spark {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 9998;
+            animation: vgSparkBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes vgSparkBurst {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rot)); opacity: 0; }
+        }
+
+        .game-hint-chip.clue-hidden {
+            border-style: dashed;
+            color: var(--accent);
+            opacity: 0.9;
         }
 
         .pick-tag {
@@ -162,17 +572,7 @@
             100% { transform: scale(1); }
         }
 
-        .movie-card.correct {
-            background: var(--correct-dim);
-            border-color: var(--correct-green);
-            color: var(--correct-ink);
-        }
-
-        .movie-card.wrong {
-            background: var(--wrong-dim);
-            border-color: var(--wrong-red);
-            color: var(--wrong-ink);
-        }
+        .movie-card-dup-win-removed { display: none; }
 
         .movie-card.disabled { pointer-events: none; }
 
@@ -183,36 +583,38 @@
             font: 800 0.68rem var(--font-mono);
             padding: 2px 7px;
             border-radius: var(--r-sm);
-            background: var(--bg-2);
-            border: 1px solid var(--line);
-            color: var(--ink-muted);
+            background: rgba(12, 16, 24, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #f8fafc;
+            z-index: 3;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
         }
 
-        .vs-badge {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: var(--font-display);
-            font-size: clamp(1.35rem, 2.8vw, 1.9rem);
-            font-weight: 800;
-            color: var(--accent);
-            padding: 0 0.25rem;
-        }
+        .vs-badge-removed-placeholder { display: none; }
 
         body[data-theme-mode="light"] .vs-badge {
             color: var(--ink);
         }
 
         .poster {
-            width: auto;
-            max-width: min(310px, 38vw);
-            height: clamp(220px, 44dvh, 405px);
-            aspect-ratio: 3 / 4;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-width: none;
             object-fit: cover;
-            border-radius: var(--r-sm);
-            border: var(--b-w) solid var(--line);
-            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.34);
+            object-position: center;
+            border-radius: 0;
+            border: none;
+            box-shadow: none;
             background: var(--bg-2);
+            z-index: 0;
+            transition: transform 0.35s ease;
+        }
+
+        .movie-card:hover:not(.disabled) .poster {
+            transform: scale(1.04);
         }
 
         .poster-skeleton {
@@ -406,17 +808,20 @@
         }
 
         .fallback-poster {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             background: var(--bg-2);
-            border: var(--b-w) solid var(--accent);
-            padding: 0.85rem;
+            border: none;
+            padding: 0.85rem 0.85rem 4.8rem;
             text-align: center;
             gap: 0.45rem;
-            width: auto;
-            min-width: clamp(165px, 31dvh, 295px);
+            z-index: 0;
         }
 
         .fallback-icon {
@@ -468,6 +873,9 @@
             .vs-container { grid-template-columns: 1fr; gap: 0.42rem; }
             .vs-badge { font-size: 1rem; padding: 0; }
             .movie-card {
+                height: auto;
+                max-width: none;
+                aspect-ratio: auto;
                 display: grid;
                 grid-template-columns: 94px minmax(0, 1fr);
                 column-gap: 0.72rem;
@@ -477,14 +885,21 @@
                 justify-items: start;
                 padding: 0.52rem 0.68rem;
             }
+            .movie-card::after { display: none; }
+            .movie-card .movie-title { color: var(--ink); text-shadow: none; }
             .movie-card .poster,
             .movie-card .fallback-poster {
+                position: relative;
+                inset: auto;
                 grid-column: 1;
                 grid-row: 1 / span 5;
                 width: 94px;
                 min-width: 94px;
                 max-width: 94px;
                 height: 126px;
+                border-radius: var(--r-sm);
+                border: var(--b-w) solid var(--line);
+                padding: 0.35rem;
             }
             .movie-title { min-height: 0; justify-content: flex-start; font-size: 0.9rem; }
             .game-hint-row { justify-content: flex-start; }
@@ -561,10 +976,11 @@
         <div class="help-content">
             <h3>Objective</h3>
             <p>Pick which video game sold <strong>more copies</strong> worldwide.</p>
-            <h3>Modes</h3>
+            <h3>Modes &amp; Progression</h3>
             <ul>
-                <li><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory.</li>
-                <li><strong>Endless Survival</strong> — Keep your streak alive; one wrong pick ends the run.</li>
+                <li><strong>Question Rotation</strong> — Rounds alternate between <em>Higher Sales</em>, <em>Older Release</em>, and <em>Newer Release</em>. Round 10 is a <strong>2× Boss Matchup</strong>!</li>
+                <li><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory and earn XP toward higher ranks.</li>
+                <li><strong>Endless Survival</strong> — Keep your streak alive as questions shift and matchups get closer.</li>
             </ul>
             <h3>Shortcuts</h3>
             <div class="help-shortcuts">
@@ -577,8 +993,12 @@
 
 <main class="game-panel vg-workspace">
     <div class="round-info">
-        <div class="round-chip" id="round-chip">Round <span id="round-val">1</span> / 10</div>
-        <div class="round-chip">Highest Worldwide Sales (Units Sold)</div>
+        <div class="round-info-row">
+            <div class="round-chip" id="round-chip">Round <span id="round-val">1</span> / 10</div>
+            <div class="challenge-chip" id="challenge-chip"><i class="fa-solid fa-sack-dollar"></i> Higher Worldwide Sales</div>
+            <div class="rank-chip" id="rank-chip"><i class="fa-solid fa-medal"></i> <span id="rank-label">Rookie</span></div>
+        </div>
+        <div class="progress-track" id="progress-track" aria-label="Round progress"></div>
     </div>
 
     <div id="vs-container" class="vs-container"></div>

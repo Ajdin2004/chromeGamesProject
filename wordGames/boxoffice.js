@@ -53,9 +53,82 @@ let lifelineUsed = false;
 let currentBatch = [];
 let currentMode = 'duel'; // 'duel' | 'guess' | 'daily'
 let currentDifficulty = 'normal';
+let currentCategory = 'rating'; // 'rating' | 'older' | 'newer' | 'lowest'
+let lastSpotlightKey = '';
+let spotlightToken = 0;
+let spotlightCleanup = null;
+let isBossRound = false;
+let roundHistory = []; // 'win' | 'loss'
+let runXpGained = 0;
 let dailyDate = '';
 let revealToken = 0;
 let isRevealing = false;
+
+const BO_RANKS = [
+    { name: 'Extra', minXp: 0, icon: 'fa-clapperboard' },
+    { name: 'Film Buff', minXp: 250, icon: 'fa-ticket' },
+    { name: 'Critic', minXp: 700, icon: 'fa-star' },
+    { name: 'Director', minXp: 1400, icon: 'fa-video' },
+    { name: 'Legend', minXp: 2500, icon: 'fa-crown' }
+];
+
+const BO_CATEGORIES = {
+    rating: { id: 'rating', label: 'Which Movie Has a Higher IMDb Rating?', icon: 'fa-star', css: 'cat-rating' },
+    older: { id: 'older', label: 'Which Movie Was Released Earlier (Older)?', icon: 'fa-hourglass-start', css: 'cat-older' },
+    newer: { id: 'newer', label: 'Which Movie Was Released More Recently?', icon: 'fa-rocket', css: 'cat-newer' },
+    lowest: { id: 'lowest', label: 'Which Movie Has a Lower IMDb Rating?', icon: 'fa-triangle-exclamation', css: 'cat-lowest' }
+};
+
+function getRankInfo(xp) {
+    let idx = 0;
+    for (let i = 0; i < BO_RANKS.length; i++) {
+        if (xp >= BO_RANKS[i].minXp) idx = i;
+    }
+    const current = BO_RANKS[idx];
+    const next = BO_RANKS[idx + 1] || null;
+    const progress = next
+        ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100))
+        : 100;
+    return { index: idx, name: current.name, icon: current.icon, current, next, progress, xp };
+}
+
+function parseYear(movie) {
+    const y = parseInt(movie && movie.releaseVersion, 10);
+    return Number.isFinite(y) && y >= 1900 ? y : 2000;
+}
+
+function pickCategoryForRound(roundNumber) {
+    if (mpState.active || currentMode === 'daily') return 'rating';
+    const pattern = ['rating', 'older', 'rating', 'newer', 'lowest', 'rating', 'older', 'newer', 'rating', 'rating'];
+    return pattern[(roundNumber - 1) % pattern.length];
+}
+
+function getMetricValue(movie, category) {
+    if (category === 'older' || category === 'newer') return parseYear(movie);
+    return movie.rating;
+}
+
+function isMetricWinner(aVal, bVal, category) {
+    if (category === 'older' || category === 'lowest') return aVal <= bVal;
+    return aVal >= bVal;
+}
+
+function formatMetricValue(val, category) {
+    if (category === 'older' || category === 'newer') return String(Math.round(val));
+    return formatRating(val);
+}
+
+function formatMetricDelta(aVal, bVal, category) {
+    const diff = Math.abs(aVal - bVal);
+    if (category === 'older' || category === 'newer') return `${diff} yr${diff === 1 ? '' : 's'}`;
+    return `${diff.toFixed(1)}★`;
+}
+
+function isRazorThin(aVal, bVal, category) {
+    if (aVal === bVal) return true;
+    if (category === 'older' || category === 'newer') return Math.abs(aVal - bVal) <= 2;
+    return Math.abs(aVal - bVal) <= 0.35;
+}
 
 // ---------------- Multiplayer State (CGMP 2-4P) ----------------
 const mpState = {
@@ -324,6 +397,9 @@ const pointsVal = document.getElementById('points-val');
 const streakVal = document.getElementById('streak-val');
 const multVal = document.getElementById('mult-val');
 const roundVal = document.getElementById('round-val');
+const challengeChip = document.getElementById('challenge-chip');
+const rankChip = document.getElementById('rank-chip');
+const progressTrack = document.getElementById('progress-track');
 const modeBtns = document.querySelectorAll('.mode-btn');
 const difficultyBtns = document.querySelectorAll('.difficulty-btn');
 const difficultySelector = document.getElementById('difficulty-selector');
@@ -395,12 +471,146 @@ function getMultiplier(currStreak) {
     return 1;
 }
 
+function renderProgressTrack() {
+    if (!progressTrack) return;
+    let html = '';
+    for (let r = 1; r <= ROUNDS_PER_GAME; r++) {
+        const state = roundHistory[r - 1] || '';
+        const cls = ['progress-pip'];
+        if (r === ROUNDS_PER_GAME) cls.push('boss');
+        if (state === 'win') cls.push('win');
+        else if (state === 'loss') cls.push('loss');
+        else if (r === round && gameActive) cls.push('current');
+        html += `<span class="${cls.join(' ')}" title="Round ${r}${r === ROUNDS_PER_GAME ? ' (Boss 2×)' : ''}"></span>`;
+    }
+    progressTrack.innerHTML = html;
+}
+
+function updateChallengeChip() {
+    if (!challengeChip) return;
+    const cat = BO_CATEGORIES[currentCategory] || BO_CATEGORIES.rating;
+    challengeChip.className = `challenge-chip ${cat.css}${isBossRound ? ' cat-boss' : ''}`;
+    if (isBossRound) {
+        challengeChip.innerHTML = `<i class="fa-solid fa-crown"></i> Boss Round · ${cat.label} (2× XP)`;
+    } else {
+        challengeChip.innerHTML = `<i class="fa-solid ${cat.icon}"></i> ${cat.label}`;
+    }
+    if (isMotionOn()) {
+        challengeChip.classList.remove('swap-in');
+        void challengeChip.offsetWidth;
+        challengeChip.classList.add('swap-in');
+    }
+}
+
+function clearCategorySpotlight() {
+    spotlightToken++;
+    if (typeof spotlightCleanup === 'function') {
+        spotlightCleanup();
+        spotlightCleanup = null;
+    }
+    if (challengeChip) challengeChip.classList.remove('spotlight-hidden');
+}
+
+function playCategorySpotlight() {
+    if (!challengeChip || !isMotionOn()) return;
+    clearCategorySpotlight();
+
+    const myToken = spotlightToken;
+    const targetRect = challengeChip.getBoundingClientRect();
+    if (targetRect.width === 0 || targetRect.height === 0) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'category-spotlight-backdrop';
+
+    const ghost = document.createElement('div');
+    ghost.className = `${challengeChip.className.replace('swap-in', '').replace('spotlight-hidden', '').trim()} category-spotlight-ghost`;
+    ghost.innerHTML = challengeChip.innerHTML;
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(ghost);
+    challengeChip.classList.add('spotlight-hidden');
+
+    const timers = [];
+    const cleanup = () => {
+        timers.forEach(id => clearTimeout(id));
+        backdrop.remove();
+        ghost.remove();
+        if (challengeChip) challengeChip.classList.remove('spotlight-hidden');
+    };
+    spotlightCleanup = cleanup;
+
+    requestAnimationFrame(() => {
+        if (myToken !== spotlightToken) return;
+        backdrop.classList.add('active');
+        ghost.classList.add('in');
+    });
+
+    const flyTimer = setTimeout(() => {
+        if (myToken !== spotlightToken) return;
+        const rect = challengeChip.getBoundingClientRect();
+        const targetCenterX = rect.left + rect.width / 2;
+        const targetCenterY = rect.top + rect.height / 2;
+        const dx = targetCenterX - window.innerWidth / 2;
+        const dy = targetCenterY - window.innerHeight / 2;
+
+        ghost.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`;
+        ghost.classList.add('settled');
+        backdrop.classList.remove('active');
+    }, 680);
+    timers.push(flyTimer);
+
+    const endTimer = setTimeout(() => {
+        if (myToken !== spotlightToken) return;
+        cleanup();
+        spotlightCleanup = null;
+        if (challengeChip && isMotionOn()) {
+            challengeChip.classList.remove('swap-in');
+            void challengeChip.offsetWidth;
+            challengeChip.classList.add('swap-in');
+        }
+    }, 1360);
+    timers.push(endTimer);
+}
+
+function updateRankChip() {
+    if (!rankChip) return;
+    const info = getRankInfo(getStats().xp || 0);
+    rankChip.innerHTML = `<i class="fa-solid ${info.icon}"></i> <span>${info.name}</span> · ${info.xp} XP`;
+}
+
+function spawnCardSparks(cardEl) {
+    if (!isMotionOn() || !cardEl) return;
+    const rect = cardEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const colors = ['#22c55e', '#f5c518', '#38bdf8', '#fde047'];
+    for (let i = 0; i < 16; i++) {
+        const spark = document.createElement('div');
+        spark.className = 'burst-spark';
+        const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.25;
+        const dist = 55 + Math.random() * 90;
+        const dx = Math.round(Math.cos(angle) * dist);
+        const dy = Math.round(Math.sin(angle) * dist);
+        spark.style.left = `${cx}px`;
+        spark.style.top = `${cy}px`;
+        spark.style.background = colors[i % colors.length];
+        spark.style.setProperty('--dx', `${dx}px`);
+        spark.style.setProperty('--dy', `${dy}px`);
+        spark.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 320)}deg`);
+        document.body.appendChild(spark);
+        setTimeout(() => spark.remove(), 680);
+    }
+}
+
 function updateHud() {
     scoreVal.textContent = String(score);
     pointsVal.textContent = String(points);
     streakVal.textContent = String(streak);
     multVal.textContent = `${getMultiplier(streak)}×`;
     roundVal.textContent = String(Math.min(round, ROUNDS_PER_GAME));
+    updateChallengeChip();
+    updateRankChip();
+    renderProgressTrack();
 }
 
 // ---------------- Stats ----------------
@@ -415,7 +625,8 @@ function defaultStats() {
         lastDaily: '',
         guessGamesPlayed: 0,
         guessTotalGuesses: 0,
-        guessBestScore: null
+        guessBestScore: null,
+        xp: 0
     };
 }
 
@@ -595,6 +806,10 @@ function startGame() {
     streak = 0;
     totalCorrect = 0;
     totalWrong = 0;
+    roundHistory = [];
+    runXpGained = 0;
+    lastSpotlightKey = '';
+    clearCategorySpotlight();
     gameActive = true;
     answeredThisRound = false;
     revealToken++;
@@ -634,7 +849,7 @@ function setupDuelMode() {
 
     updateHud();
     loadNextRound();
-    toastEl.textContent = 'Which movie has the higher IMDb rating?';
+    toastEl.textContent = 'Questions rotate each round — watch for Plot Twists & Round 10 Boss!';
 }
 
 function setupDaily() {
@@ -839,12 +1054,24 @@ function handleGuessSubmit() {
     guessInput.focus();
 }
 
-function getRoundPair(roundNumber) {
+function getRoundPair(roundNumber, category = currentCategory) {
     let idxA = ((roundNumber - 1) * 2) % currentBatch.length;
     let idxB = (idxA + 1) % currentBatch.length;
 
     if (currentBatch[idxA].title === currentBatch[idxB].title) {
         idxB = (idxB + 1) % currentBatch.length;
+    }
+
+    if (!mpState.active && currentMode === 'duel' && currentBatch.length > 4) {
+        const valA = getMetricValue(currentBatch[idxA], category);
+        for (let step = 1; step < Math.min(20, currentBatch.length); step++) {
+            const candIdx = (idxA + step) % currentBatch.length;
+            const cand = currentBatch[candIdx];
+            if (cand.title !== currentBatch[idxA].title && getMetricValue(cand, category) !== valA) {
+                idxB = candIdx;
+                break;
+            }
+        }
     }
 
     return { a: currentBatch[idxA], b: currentBatch[idxB] };
@@ -869,9 +1096,19 @@ function loadNextRound() {
     document.getElementById('guess-game').style.display = 'none';
     document.getElementById('round-info').style.display = 'flex';
 
-    currentPair = getRoundPair(round);
+    currentCategory = pickCategoryForRound(round);
+    isBossRound = !mpState.active && currentMode === 'duel' && round === ROUNDS_PER_GAME;
+
+    currentPair = getRoundPair(round, currentCategory);
+    updateHud();
     renderMatchup();
     preloadNextRound();
+
+    const spotKey = `${currentCategory}:${isBossRound ? 'boss' : 'std'}`;
+    if (spotKey !== lastSpotlightKey) {
+        lastSpotlightKey = spotKey;
+        playCategorySpotlight();
+    }
 }
 
 function createStyledFallbackCard(title, year) {
@@ -897,7 +1134,7 @@ function renderMatchup() {
 
     cards.forEach(({ movie, side, key }) => {
         const card = document.createElement('div');
-        card.className = 'movie-card';
+        card.className = `movie-card${isBossRound ? ' boss-card' : ''}`;
         card.id = `movie-${side}`;
         card.dataset.side = side;
 
@@ -911,6 +1148,11 @@ function renderMatchup() {
         pickTag.textContent = 'Your Pick';
         card.appendChild(pickTag);
 
+        const winnerStamp = document.createElement('span');
+        winnerStamp.className = 'winner-stamp';
+        winnerStamp.innerHTML = '<i class="fa-solid fa-crown"></i> WINNER';
+        card.appendChild(winnerStamp);
+
         attachMoviePoster(card, movie);
 
         const title = document.createElement('div');
@@ -918,23 +1160,26 @@ function renderMatchup() {
         title.textContent = movie.title;
         card.appendChild(title);
 
+        const isYearRound = currentCategory === 'older' || currentCategory === 'newer';
         const meta = document.createElement('div');
         meta.className = 'movie-meta clue-locked';
         meta.id = `meta-${side}`;
-        meta.textContent = 'Year & Genre hidden (H for Clue)';
+        meta.textContent = isYearRound
+            ? `???? · ${(movie.genre || 'N/A').split(',')[0]}`
+            : 'Year & Genre hidden (H for Clue)';
         card.appendChild(meta);
 
         const director = document.createElement('div');
         director.className = 'movie-director clue-locked';
         director.id = `dir-${side}`;
-        director.textContent = 'Director hidden';
+        director.textContent = isYearRound && movie.director ? `Dir. ${movie.director}` : 'Director hidden';
         card.appendChild(director);
 
         const stars = document.createElement('div');
         stars.className = 'movie-stars';
         stars.id = `stars-${side}`;
         stars.style.visibility = 'hidden';
-        stars.innerHTML = starsHTML(movie.rating);
+        stars.innerHTML = isYearRound ? '' : starsHTML(movie.rating);
         card.appendChild(stars);
 
         const revealWrap = document.createElement('div');
@@ -944,7 +1189,9 @@ function renderMatchup() {
         const ratingBadge = document.createElement('div');
         ratingBadge.className = 'rating-badge';
         ratingBadge.id = `rating-${side}`;
-        ratingBadge.innerHTML = `<i class="fa-solid fa-star"></i> 0.0`;
+        ratingBadge.innerHTML = isYearRound
+            ? `<i class="fa-regular fa-calendar"></i> 1980`
+            : `<i class="fa-solid fa-star"></i> 0.0`;
 
         const revealBar = document.createElement('div');
         revealBar.className = 'reveal-bar';
@@ -960,7 +1207,8 @@ function renderMatchup() {
 
     const vsBadge = document.createElement('div');
     vsBadge.className = 'vs-badge';
-    vsBadge.textContent = 'VS';
+    vsBadge.id = 'vs-badge';
+    vsBadge.textContent = isBossRound ? 'BOSS' : 'VS';
     vsContainer.insertBefore(vsBadge, vsContainer.children[1]);
 }
 
@@ -971,15 +1219,22 @@ function handleGuess(side) {
     answeredThisRound = true;
     isRevealing = true;
 
+    const cat = currentCategory;
+    const isYearRound = cat === 'older' || cat === 'newer';
     const picked = side === 'a' ? currentPair.a : currentPair.b;
     const other = side === 'a' ? currentPair.b : currentPair.a;
-    const pickedCorrect = picked.rating >= other.rating;
-    const isTie = picked.rating === other.rating;
+    const valA = getMetricValue(currentPair.a, cat);
+    const valB = getMetricValue(currentPair.b, cat);
+    const pickedVal = getMetricValue(picked, cat);
+    const otherVal = getMetricValue(other, cat);
+    const isTie = pickedVal === otherVal;
+    const pickedCorrect = isTie || isMetricWinner(pickedVal, otherVal, cat);
+    const razor = isRazorThin(valA, valB, cat);
 
     document.querySelectorAll('.movie-card').forEach(c => c.classList.add('disabled'));
 
     const pickedCard = document.getElementById(`movie-${side}`);
-    const otherCard = document.getElementById(`movie-${isTie ? side : (side === 'a' ? 'b' : 'a')}`);
+    const otherCard = document.getElementById(`movie-${side === 'a' ? 'b' : 'a'}`);
     if (pickedCard) pickedCard.classList.add('picked');
 
     const wrapA = document.getElementById('rating-wrap-a');
@@ -990,64 +1245,103 @@ function handleGuess(side) {
     const barB = document.getElementById('bar-b');
     const starsA = document.getElementById('stars-a');
     const starsB = document.getElementById('stars-b');
+    const vsBadge = document.getElementById('vs-badge');
 
     if (wrapA) wrapA.classList.add('visible');
     if (wrapB) wrapB.classList.add('visible');
-    if (starsA) starsA.style.visibility = 'visible';
-    if (starsB) starsB.style.visibility = 'visible';
+    if (!isYearRound) {
+        if (starsA) starsA.style.visibility = 'visible';
+        if (starsB) starsB.style.visibility = 'visible';
+    }
+    if (vsBadge) {
+        vsBadge.classList.add('suspense');
+        vsBadge.textContent = '?';
+    }
+
+    const barPctFor = (val) => {
+        if (isYearRound) {
+            return Math.min(100, Math.max(8, ((val - 1960) / Math.max(1, new Date().getFullYear() - 1960)) * 100));
+        }
+        return Math.min(100, Math.max(0, (val / 10) * 100));
+    };
 
     const finalizeVerdict = () => {
         if (myToken !== revealToken) return;
         revealPairClues();
 
         [
-            { movie: currentPair.a, badge: badgeA, bar: barA, stars: starsA },
-            { movie: currentPair.b, badge: badgeB, bar: barB, stars: starsB }
-        ].forEach(({ movie, badge, bar, stars }) => {
+            { val: valA, movie: currentPair.a, badge: badgeA, bar: barA, stars: starsA },
+            { val: valB, movie: currentPair.b, badge: badgeB, bar: barB, stars: starsB }
+        ].forEach(({ val, movie, badge, bar, stars }) => {
             if (badge) {
                 badge.classList.remove('counting');
                 badge.classList.add('reveal-pop');
-                badge.innerHTML = `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
+                badge.innerHTML = isYearRound
+                    ? `<i class="fa-regular fa-calendar"></i> ${Math.round(val)}`
+                    : `<i class="fa-solid fa-star"></i> ${formatRating(movie.rating)}`;
             }
-            if (bar) bar.style.width = `${Math.min(100, Math.max(0, (movie.rating / 10) * 100))}%`;
-            if (stars) stars.innerHTML = starsHTML(movie.rating);
+            if (bar) bar.style.width = `${barPctFor(val)}%`;
+            if (stars && !isYearRound) stars.innerHTML = starsHTML(movie.rating);
         });
 
-        if (isTie || pickedCorrect) {
+        if (vsBadge) {
+            vsBadge.classList.remove('suspense');
+            vsBadge.classList.add('impact');
+            vsBadge.innerHTML = `<span>${pickedCorrect ? '✓' : '✗'}</span><span class="vs-delta">${formatMetricDelta(valA, valB, cat)}</span>`;
+        }
+
+        const prevStats = getStats();
+        const prevRank = getRankInfo(prevStats.xp || 0);
+
+        if (pickedCorrect) {
             pickedCard.classList.add('correct');
             if (isMotionOn()) pickedCard.classList.add('flash-win');
-            if (!isTie) otherCard.classList.add('wrong');
+            if (!isTie && otherCard) otherCard.classList.add('dim-loser');
+            spawnCardSparks(pickedCard);
+
             score++;
             streak++;
             totalCorrect++;
+            roundHistory[round - 1] = 'win';
             const mult = getMultiplier(streak);
-            const gained = Math.round(100 * mult);
+            const gained = Math.round(100 * mult) * (isBossRound ? 2 : 1);
+            const xpGain = (25 + Math.min(streak, 6) * 5 + (razor ? 20 : 0)) * (isBossRound ? 2 : 1);
             points += gained;
+            runXpGained += xpGain;
             bestStreak = Math.max(bestStreak, streak);
 
+            let newRank = prevRank;
+            let leveledUp = false;
             if (!isMpActive()) {
-                const stats = getStats();
-                if (bestStreak > stats.bestStreak) {
-                    stats.bestStreak = bestStreak;
-                    saveStats(stats);
-                }
+                prevStats.bestStreak = Math.max(prevStats.bestStreak || 0, bestStreak);
+                prevStats.xp = (prevStats.xp || 0) + xpGain;
+                saveStats(prevStats);
+                newRank = getRankInfo(prevStats.xp);
+                leveledUp = newRank.index > prevRank.index;
+                if (leveledUp) runConfetti();
             }
 
-            resultTitle.textContent = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)`;
+            const razorTag = razor && !isTie ? '<span class="razor-pill">RAZOR THIN</span>' : '';
+            const bossTag = isBossRound ? ' · 2× BOSS' : '';
+            resultTitle.innerHTML = `${isTie ? 'TIE!' : 'CORRECT!'} +${gained} pts (${mult}×)${bossTag}${razorTag}`;
             resultTitle.style.color = '';
             resultTitle.className = 'result-title correct-text';
-            resultDetail.innerHTML = `<strong>${picked.title}</strong> (${formatRating(picked.rating)}) vs <strong>${other.title}</strong> (${formatRating(other.rating)}).`;
+            resultDetail.innerHTML = `
+                <div><strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}) vs <strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}).</div>
+                ${!isMpActive() ? `<div class="xp-row"><span>${newRank.name}</span><div class="xp-bar"><div class="xp-bar-fill" style="width:${newRank.progress}%"></div></div><span>+${xpGain} XP</span>${leveledUp ? `<span class="levelup-pill"><i class="fa-solid fa-arrow-up"></i> Level Up!</span>` : ''}</div>` : ''}
+            `;
             Sound.correct();
         } else {
             pickedCard.classList.add('wrong');
-            otherCard.classList.add('correct');
+            if (otherCard) otherCard.classList.add('correct');
             triggerShake(pickedCard);
             streak = 0;
             totalWrong++;
-            resultTitle.textContent = 'WRONG! Streak reset';
+            roundHistory[round - 1] = 'loss';
+            resultTitle.innerHTML = `WRONG! Streak reset${razor ? '<span class="razor-pill">SO CLOSE!</span>' : ''}`;
             resultTitle.className = 'result-title';
             resultTitle.style.color = 'var(--secondary-red)';
-            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatRating(other.rating)}) beats <strong>${picked.title}</strong> (${formatRating(picked.rating)}).`;
+            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}) wins over <strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}).`;
             Sound.wrong();
         }
 
@@ -1091,26 +1385,39 @@ function handleGuess(side) {
     if (badgeA) badgeA.classList.add('counting');
     if (badgeB) badgeB.classList.add('counting');
 
-    const duration = 1150;
+    const duration = 1260;
     const start = performance.now();
     let lastTick = 0;
 
     function step(now) {
         if (myToken !== revealToken) return;
         const t = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - t, 3);
+        const eased = 1 - Math.pow(1 - t, 3.6);
 
-        const currA = currentPair.a.rating * eased;
-        const currB = currentPair.b.rating * eased;
+        if (isYearRound) {
+            const baseY = 1970;
+            const currA = Math.round(baseY + (valA - baseY) * eased + (1 - t) * 5 * Math.sin(now * 0.04));
+            const currB = Math.round(baseY + (valB - baseY) * eased - (1 - t) * 5 * Math.sin(now * 0.04));
+            if (badgeA) badgeA.innerHTML = `<i class="fa-regular fa-calendar"></i> ${currA}`;
+            if (badgeB) badgeB.innerHTML = `<i class="fa-regular fa-calendar"></i> ${currB}`;
+            if (barA) barA.style.width = `${barPctFor(currA)}%`;
+            if (barB) barB.style.width = `${barPctFor(currB)}%`;
+        } else {
+            const maxBoth = Math.max(valA, valB);
+            const targetA = t < 0.72 ? maxBoth * 0.8 * eased : valA * (0.88 + 0.12 * ((t - 0.72) / 0.28));
+            const targetB = t < 0.72 ? maxBoth * 0.8 * eased : valB * (0.88 + 0.12 * ((t - 0.72) / 0.28));
+            const jitter = (1 - t) * 0.45 * Math.sin(now * 0.045);
+            const currA = Math.max(0, Math.min(10, targetA + jitter));
+            const currB = Math.max(0, Math.min(10, targetB - jitter));
+            if (badgeA) badgeA.innerHTML = `<i class="fa-solid fa-star"></i> ${currA.toFixed(1)}`;
+            if (badgeB) badgeB.innerHTML = `<i class="fa-solid fa-star"></i> ${currB.toFixed(1)}`;
+            if (barA) barA.style.width = `${barPctFor(currA)}%`;
+            if (barB) barB.style.width = `${barPctFor(currB)}%`;
+            if (starsA) starsA.innerHTML = starsHTML(currA);
+            if (starsB) starsB.innerHTML = starsHTML(currB);
+        }
 
-        if (badgeA) badgeA.innerHTML = `<i class="fa-solid fa-star"></i> ${currA.toFixed(1)}`;
-        if (badgeB) badgeB.innerHTML = `<i class="fa-solid fa-star"></i> ${currB.toFixed(1)}`;
-        if (barA) barA.style.width = `${Math.min(100, Math.max(0, (currA / 10) * 100))}%`;
-        if (barB) barB.style.width = `${Math.min(100, Math.max(0, (currB / 10) * 100))}%`;
-        if (starsA) starsA.innerHTML = starsHTML(currA);
-        if (starsB) starsB.innerHTML = starsHTML(currB);
-
-        if (now - lastTick >= 95 && t < 0.96) {
+        if (now - lastTick >= (t > 0.7 ? 120 : 75) && t < 0.96) {
             lastTick = now;
             playRevealTick(t);
         }
@@ -1160,17 +1467,13 @@ function endGame() {
         mpCheckMatchEnd(false);
         return;
     }
-    resultTitle.textContent = score >= 8 ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
-    resultTitle.style.color = '';
-    resultTitle.className = 'result-title overall-text';
-    resultDetail.innerHTML = `
-        <div><strong>Score:</strong> ${score} / ${ROUNDS_PER_GAME} &nbsp;|&nbsp; <strong>Points:</strong> ${points}</div>
-        <div><strong>Best Streak:</strong> ${bestStreak}</div>
-    `;
-
     const stats = getStats();
     stats.gamesPlayed++;
-    if (score >= 8) stats.wins++;
+    if (score >= 8) {
+        stats.wins++;
+        stats.xp = (stats.xp || 0) + 100;
+        runXpGained += 100;
+    }
     stats.totalCorrect += totalCorrect;
     stats.totalWrong += totalWrong;
     stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
@@ -1182,6 +1485,16 @@ function endGame() {
         }
     }
     saveStats(stats);
+    const rankInfo = getRankInfo(stats.xp || 0);
+
+    resultTitle.textContent = score >= 8 ? 'SHOWDOWN VICTORY!' : 'GAME COMPLETE!';
+    resultTitle.style.color = '';
+    resultTitle.className = 'result-title overall-text';
+    resultDetail.innerHTML = `
+        <div><strong>Score:</strong> ${score} / ${ROUNDS_PER_GAME} &nbsp;|&nbsp; <strong>Points:</strong> ${points} &nbsp;|&nbsp; <strong>Run XP:</strong> +${runXpGained}</div>
+        <div><strong>Best Streak:</strong> ${bestStreak} &nbsp;|&nbsp; <strong>Rank:</strong> ${rankInfo.name} (${rankInfo.xp} XP)</div>
+        <div class="xp-row"><span>${rankInfo.name}</span><div class="xp-bar"><div class="xp-bar-fill" style="width:${rankInfo.progress}%"></div></div><span>${rankInfo.next ? `Next: ${rankInfo.next.name}` : 'MAX'}</span></div>
+    `;
 
     btnNext.innerHTML = '<i class="fa-solid fa-rotate-right"></i> PLAY AGAIN';
     btnNext.disabled = false;
@@ -1385,6 +1698,10 @@ function mpStartMatch(ctx) {
     streak = 0;
     totalCorrect = 0;
     totalWrong = 0;
+    roundHistory = [];
+    runXpGained = 0;
+    lastSpotlightKey = '';
+    clearCategorySpotlight();
     gameActive = true;
     answeredThisRound = false;
     revealToken++;

@@ -1,4 +1,12 @@
 {
+  "1917": {
+    "title": "1917",
+    "director": "Sam Mendes",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2019",
+    "genre": "Action, Drama, War"
+  },
   "Secret Magic Control Agency": {
     "title": "Secret Magic Control Agency",
     "director": "Alex Tsitsilin",
@@ -4710,5 +4718,1189 @@
     "imdbRating": "7.3",
     "releaseVersion": "2025",
     "genre": "Drama, Fantasy, Sci-Fi"
+  },
+  "Dune: Part Two": {
+    "title": "Dune: Part Two",
+    "director": "Denis Villeneuve",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2024",
+    "genre": "Action, Adventure, Drama"
+  },
+  "Oppenheimer": {
+    "title": "Oppenheimer",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2023",
+    "genre": "Biography, Drama, History"
+  },
+  "Barbie": {
+    "title": "Barbie",
+    "director": "Greta Gerwig",
+    "poster": "",
+    "imdbRating": "6.8",
+    "releaseVersion": "2023",
+    "genre": "Adventure, Comedy, Fantasy"
+  },
+  "Guardians of the Galaxy Vol. 3": {
+    "title": "Guardians of the Galaxy Vol. 3",
+    "director": "James Gunn",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2023",
+    "genre": "Action, Adventure, Comedy"
+  },
+  "Poor Things": {
+    "title": "Poor Things",
+    "director": "Yorgos Lanthimos",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2023",
+    "genre": "Comedy, Drama, Romance"
+  },
+  "The Holdovers": {
+    "title": "The Holdovers",
+    "director": "Alexander Payne",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2023",
+    "genre": "Comedy, Drama"
+  },
+  "Killers of the Flower Moon": {
+    "title": "Killers of the Flower Moon",
+    "director": "Martin Scorsese",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2023",
+    "genre": "Crime, Drama, History"
+  },
+  "Anatomy of a Fall": {
+    "title": "Anatomy of a Fall",
+    "director": "Justine Triet",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2023",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "John Wick: Chapter 4": {
+    "title": "John Wick: Chapter 4",
+    "director": "Chad Stahelski",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2023",
+    "genre": "Action, Crime, Thriller"
+  },
+  "Past Lives": {
+    "title": "Past Lives",
+    "director": "Celine Song",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2023",
+    "genre": "Drama, Romance"
+  },
+  "The Boy and the Heron": {
+    "title": "The Boy and the Heron",
+    "director": "Hayao Miyazaki",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2023",
+    "genre": "Animation, Adventure, Drama"
+  },
+  "Godzilla Minus One": {
+    "title": "Godzilla Minus One",
+    "director": "Takashi Yamazaki",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2023",
+    "genre": "Action, Adventure, Drama"
+  },
+  "Everything Everywhere All at Once": {
+    "title": "Everything Everywhere All at Once",
+    "director": "Daniel Kwan, Daniel Scheinert",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2022",
+    "genre": "Action, Adventure, Comedy"
+  },
+  "Top Gun: Maverick": {
+    "title": "Top Gun: Maverick",
+    "director": "Joseph Kosinski",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2022",
+    "genre": "Action, Drama"
+  },
+  "The Batman": {
+    "title": "The Batman",
+    "director": "Matt Reeves",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2022",
+    "genre": "Action, Crime, Drama"
+  },
+  "The Banshees of Inisherin": {
+    "title": "The Banshees of Inisherin",
+    "director": "Martin McDonagh",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2022",
+    "genre": "Comedy, Drama"
+  },
+  "Aftersun": {
+    "title": "Aftersun",
+    "director": "Charlotte Wells",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2022",
+    "genre": "Drama"
+  },
+  "Triangle of Sadness": {
+    "title": "Triangle of Sadness",
+    "director": "Ruben Östlund",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2022",
+    "genre": "Comedy, Drama"
+  },
+  "Tár": {
+    "title": "Tár",
+    "director": "Todd Field",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2022",
+    "genre": "Drama, Music"
+  },
+  "All Quiet on the Western Front": {
+    "title": "All Quiet on the Western Front",
+    "director": "Edward Berger",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2022",
+    "genre": "Action, Drama, War"
+  },
+  "The Menu": {
+    "title": "The Menu",
+    "director": "Mark Mylod",
+    "poster": "",
+    "imdbRating": "7.2",
+    "releaseVersion": "2022",
+    "genre": "Comedy, Horror, Thriller"
+  },
+  "Glass Onion": {
+    "title": "Glass Onion",
+    "director": "Rian Johnson",
+    "poster": "",
+    "imdbRating": "7.1",
+    "releaseVersion": "2022",
+    "genre": "Comedy, Crime, Drama"
+  },
+  "Bullet Train": {
+    "title": "Bullet Train",
+    "director": "David Leitch",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2022",
+    "genre": "Action, Comedy, Thriller"
+  },
+  "Nope": {
+    "title": "Nope",
+    "director": "Jordan Peele",
+    "poster": "",
+    "imdbRating": "6.8",
+    "releaseVersion": "2022",
+    "genre": "Horror, Mystery, Sci-Fi"
+  },
+  "Decision to Leave": {
+    "title": "Decision to Leave",
+    "director": "Park Chan-wook",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2022",
+    "genre": "Crime, Drama, Mystery"
+  },
+  "Avatar: The Way of Water": {
+    "title": "Avatar: The Way of Water",
+    "director": "James Cameron",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2022",
+    "genre": "Action, Adventure, Fantasy"
+  },
+  "Dune": {
+    "title": "Dune",
+    "director": "Denis Villeneuve",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2021",
+    "genre": "Action, Adventure, Drama"
+  },
+  "Drive My Car": {
+    "title": "Drive My Car",
+    "director": "Ryusuke Hamaguchi",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2021",
+    "genre": "Drama"
+  },
+  "CODA": {
+    "title": "CODA",
+    "director": "Sian Heder",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2021",
+    "genre": "Comedy, Drama, Music"
+  },
+  "Tick, Tick... Boom!": {
+    "title": "Tick, Tick... Boom!",
+    "director": "Lin-Manuel Miranda",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2021",
+    "genre": "Biography, Drama, Music"
+  },
+  "The Power of the Dog": {
+    "title": "The Power of the Dog",
+    "director": "Jane Campion",
+    "poster": "",
+    "imdbRating": "6.8",
+    "releaseVersion": "2021",
+    "genre": "Drama, Romance, Western"
+  },
+  "No Time to Die": {
+    "title": "No Time to Die",
+    "director": "Cary Joji Fukunaga",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2021",
+    "genre": "Action, Adventure, Thriller"
+  },
+  "Soul": {
+    "title": "Soul",
+    "director": "Pete Docter",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2020",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "The Father": {
+    "title": "The Father",
+    "director": "Florian Zeller",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2020",
+    "genre": "Drama, Mystery"
+  },
+  "Another Round": {
+    "title": "Another Round",
+    "director": "Thomas Vinterberg",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2020",
+    "genre": "Comedy, Drama"
+  },
+  "Sound of Metal": {
+    "title": "Sound of Metal",
+    "director": "Darius Marder",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2019",
+    "genre": "Drama, Music"
+  },
+  "Minari": {
+    "title": "Minari",
+    "director": "Lee Isaac Chung",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2020",
+    "genre": "Drama"
+  },
+  "Nomadland": {
+    "title": "Nomadland",
+    "director": "Chloé Zhao",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2020",
+    "genre": "Drama"
+  },
+  "Tenet": {
+    "title": "Tenet",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2020",
+    "genre": "Action, Sci-Fi, Thriller"
+  },
+  "Parasite": {
+    "title": "Parasite",
+    "director": "Bong Joon Ho",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2019",
+    "genre": "Drama, Thriller"
+  },
+  "Joker": {
+    "title": "Joker",
+    "director": "Todd Phillips",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "2019",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Knives Out": {
+    "title": "Knives Out",
+    "director": "Rian Johnson",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2019",
+    "genre": "Comedy, Crime, Drama"
+  },
+  "Ford v Ferrari": {
+    "title": "Ford v Ferrari",
+    "director": "James Mangold",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2019",
+    "genre": "Action, Biography, Drama"
+  },
+  "Once Upon a Time in Hollywood": {
+    "title": "Once Upon a Time in Hollywood",
+    "director": "Quentin Tarantino",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2019",
+    "genre": "Comedy, Drama"
+  },
+  "Jojo Rabbit": {
+    "title": "Jojo Rabbit",
+    "director": "Taika Waititi",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2019",
+    "genre": "Comedy, Drama, War"
+  },
+  "Uncut Gems": {
+    "title": "Uncut Gems",
+    "director": "Josh Safdie, Benny Safdie",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2019",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Marriage Story": {
+    "title": "Marriage Story",
+    "director": "Noah Baumbach",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2019",
+    "genre": "Drama, Romance"
+  },
+  "The Lighthouse": {
+    "title": "The Lighthouse",
+    "director": "Robert Eggers",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2019",
+    "genre": "Drama, Fantasy, Horror"
+  },
+  "Midsommar": {
+    "title": "Midsommar",
+    "director": "Ari Aster",
+    "poster": "",
+    "imdbRating": "7.1",
+    "releaseVersion": "2019",
+    "genre": "Drama, Horror, Mystery"
+  },
+  "Green Book": {
+    "title": "Green Book",
+    "director": "Peter Farrelly",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2018",
+    "genre": "Biography, Comedy, Drama"
+  },
+  "Hereditary": {
+    "title": "Hereditary",
+    "director": "Ari Aster",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2018",
+    "genre": "Drama, Horror, Mystery"
+  },
+  "A Quiet Place": {
+    "title": "A Quiet Place",
+    "director": "John Krasinski",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2018",
+    "genre": "Drama, Horror, Sci-Fi"
+  },
+  "Roma": {
+    "title": "Roma",
+    "director": "Alfonso Cuarón",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2018",
+    "genre": "Drama"
+  },
+  "The Favourite": {
+    "title": "The Favourite",
+    "director": "Yorgos Lanthimos",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2018",
+    "genre": "Biography, Comedy, Drama"
+  },
+  "Blade Runner 2049": {
+    "title": "Blade Runner 2049",
+    "director": "Denis Villeneuve",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2017",
+    "genre": "Action, Drama, Mystery"
+  },
+  "Get Out": {
+    "title": "Get Out",
+    "director": "Jordan Peele",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2017",
+    "genre": "Horror, Mystery, Thriller"
+  },
+  "Dunkirk": {
+    "title": "Dunkirk",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2017",
+    "genre": "Action, Drama, History"
+  },
+  "Coco": {
+    "title": "Coco",
+    "director": "Lee Unkrich",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "2017",
+    "genre": "Animation, Adventure, Drama"
+  },
+  "Three Billboards Outside Ebbing, Missouri": {
+    "title": "Three Billboards Outside Ebbing, Missouri",
+    "director": "Martin McDonagh",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2017",
+    "genre": "Comedy, Crime, Drama"
+  },
+  "Lady Bird": {
+    "title": "Lady Bird",
+    "director": "Greta Gerwig",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2017",
+    "genre": "Comedy, Drama"
+  },
+  "Baby Driver": {
+    "title": "Baby Driver",
+    "director": "Edgar Wright",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2017",
+    "genre": "Action, Crime, Drama"
+  },
+  "Logan": {
+    "title": "Logan",
+    "director": "James Mangold",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2017",
+    "genre": "Action, Drama, Sci-Fi"
+  },
+  "Call Me by Your Name": {
+    "title": "Call Me by Your Name",
+    "director": "Luca Guadagnino",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2017",
+    "genre": "Drama, Romance"
+  },
+  "La La Land": {
+    "title": "La La Land",
+    "director": "Damien Chazelle",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2016",
+    "genre": "Comedy, Drama, Music"
+  },
+  "Arrival": {
+    "title": "Arrival",
+    "director": "Denis Villeneuve",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2016",
+    "genre": "Drama, Mystery, Sci-Fi"
+  },
+  "Moonlight": {
+    "title": "Moonlight",
+    "director": "Barry Jenkins",
+    "poster": "",
+    "imdbRating": "7.4",
+    "releaseVersion": "2016",
+    "genre": "Drama"
+  },
+  "Manchester by the Sea": {
+    "title": "Manchester by the Sea",
+    "director": "Kenneth Lonergan",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2016",
+    "genre": "Drama"
+  },
+  "Hacksaw Ridge": {
+    "title": "Hacksaw Ridge",
+    "director": "Mel Gibson",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2016",
+    "genre": "Biography, Drama, History"
+  },
+  "Hell or High Water": {
+    "title": "Hell or High Water",
+    "director": "David Mackenzie",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2016",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Mad Max: Fury Road": {
+    "title": "Mad Max: Fury Road",
+    "director": "George Miller",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2015",
+    "genre": "Action, Adventure, Sci-Fi"
+  },
+  "Spotlight": {
+    "title": "Spotlight",
+    "director": "Tom McCarthy",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2015",
+    "genre": "Biography, Crime, Drama"
+  },
+  "Room": {
+    "title": "Room",
+    "director": "Lenny Abrahamson",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2015",
+    "genre": "Drama, Thriller"
+  },
+  "Inside Out": {
+    "title": "Inside Out",
+    "director": "Pete Docter",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2015",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "Ex Machina": {
+    "title": "Ex Machina",
+    "director": "Alex Garland",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2014",
+    "genre": "Drama, Sci-Fi, Thriller"
+  },
+  "Whiplash": {
+    "title": "Whiplash",
+    "director": "Damien Chazelle",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2014",
+    "genre": "Drama, Music"
+  },
+  "Interstellar": {
+    "title": "Interstellar",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "8.7",
+    "releaseVersion": "2014",
+    "genre": "Adventure, Drama, Sci-Fi"
+  },
+  "The Grand Budapest Hotel": {
+    "title": "The Grand Budapest Hotel",
+    "director": "Wes Anderson",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2014",
+    "genre": "Adventure, Comedy, Crime"
+  },
+  "Nightcrawler": {
+    "title": "Nightcrawler",
+    "director": "Dan Gilroy",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2014",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Birdman": {
+    "title": "Birdman",
+    "director": "Alejandro G. Iñárritu",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2014",
+    "genre": "Comedy, Drama"
+  },
+  "Her": {
+    "title": "Her",
+    "director": "Spike Jonze",
+    "poster": "",
+    "imdbRating": "8.0",
+    "releaseVersion": "2013",
+    "genre": "Drama, Romance, Sci-Fi"
+  },
+  "Prisoners": {
+    "title": "Prisoners",
+    "director": "Denis Villeneuve",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2013",
+    "genre": "Crime, Drama, Mystery"
+  },
+  "The Wolf of Wall Street": {
+    "title": "The Wolf of Wall Street",
+    "director": "Martin Scorsese",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2013",
+    "genre": "Biography, Comedy, Crime"
+  },
+  "12 Years a Slave": {
+    "title": "12 Years a Slave",
+    "director": "Steve McQueen",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2013",
+    "genre": "Biography, Drama, History"
+  },
+  "Gravity": {
+    "title": "Gravity",
+    "director": "Alfonso Cuarón",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2013",
+    "genre": "Drama, Sci-Fi, Thriller"
+  },
+  "Django Unchained": {
+    "title": "Django Unchained",
+    "director": "Quentin Tarantino",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2012",
+    "genre": "Drama, Western"
+  },
+  "The Hunt": {
+    "title": "The Hunt",
+    "director": "Thomas Vinterberg",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2012",
+    "genre": "Drama"
+  },
+  "Skyfall": {
+    "title": "Skyfall",
+    "director": "Sam Mendes",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2012",
+    "genre": "Action, Adventure, Thriller"
+  },
+  "Drive": {
+    "title": "Drive",
+    "director": "Nicolas Winding Refn",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2011",
+    "genre": "Action, Drama"
+  },
+  "The Intouchables": {
+    "title": "The Intouchables",
+    "director": "Olivier Nakache, Éric Toledano",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2011",
+    "genre": "Biography, Comedy, Drama"
+  },
+  "Moneyball": {
+    "title": "Moneyball",
+    "director": "Bennett Miller",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2011",
+    "genre": "Biography, Drama, Sport"
+  },
+  "Inception": {
+    "title": "Inception",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "8.8",
+    "releaseVersion": "2010",
+    "genre": "Action, Adventure, Sci-Fi"
+  },
+  "The Social Network": {
+    "title": "The Social Network",
+    "director": "David Fincher",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "2010",
+    "genre": "Biography, Drama"
+  },
+  "Shutter Island": {
+    "title": "Shutter Island",
+    "director": "Martin Scorsese",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2010",
+    "genre": "Mystery, Thriller"
+  },
+  "Toy Story 3": {
+    "title": "Toy Story 3",
+    "director": "Lee Unkrich",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2010",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "Inglourious Basterds": {
+    "title": "Inglourious Basterds",
+    "director": "Quentin Tarantino",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "2009",
+    "genre": "Adventure, Drama, War"
+  },
+  "Up": {
+    "title": "Up",
+    "director": "Pete Docter",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2009",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "District 9": {
+    "title": "District 9",
+    "director": "Neill Blomkamp",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2009",
+    "genre": "Action, Sci-Fi, Thriller"
+  },
+  "WALL·E": {
+    "title": "WALL·E",
+    "director": "Andrew Stanton",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "2008",
+    "genre": "Animation, Adventure, Family"
+  },
+  "No Country for Old Men": {
+    "title": "No Country for Old Men",
+    "director": "Ethan Coen, Joel Coen",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2007",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Zodiac": {
+    "title": "Zodiac",
+    "director": "David Fincher",
+    "poster": "",
+    "imdbRating": "7.7",
+    "releaseVersion": "2007",
+    "genre": "Crime, Drama, Mystery"
+  },
+  "Ratatouille": {
+    "title": "Ratatouille",
+    "director": "Brad Bird",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "2007",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "The Departed": {
+    "title": "The Departed",
+    "director": "Martin Scorsese",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2006",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "The Prestige": {
+    "title": "The Prestige",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2006",
+    "genre": "Drama, Mystery, Sci-Fi"
+  },
+  "Pan's Labyrinth": {
+    "title": "Pan's Labyrinth",
+    "director": "Guillermo del Toro",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2006",
+    "genre": "Drama, Fantasy, War"
+  },
+  "Children of Men": {
+    "title": "Children of Men",
+    "director": "Alfonso Cuarón",
+    "poster": "",
+    "imdbRating": "7.9",
+    "releaseVersion": "2006",
+    "genre": "Action, Drama, Sci-Fi"
+  },
+  "Eternal Sunshine of the Spotless Mind": {
+    "title": "Eternal Sunshine of the Spotless Mind",
+    "director": "Michel Gondry",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2004",
+    "genre": "Drama, Romance, Sci-Fi"
+  },
+  "Oldboy": {
+    "title": "Oldboy",
+    "director": "Park Chan-wook",
+    "poster": "",
+    "imdbRating": "8.3",
+    "releaseVersion": "2003",
+    "genre": "Action, Drama, Mystery"
+  },
+  "Spirited Away": {
+    "title": "Spirited Away",
+    "director": "Hayao Miyazaki",
+    "poster": "",
+    "imdbRating": "8.6",
+    "releaseVersion": "2001",
+    "genre": "Animation, Adventure, Family"
+  },
+  "Memento": {
+    "title": "Memento",
+    "director": "Christopher Nolan",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "2000",
+    "genre": "Mystery, Thriller"
+  },
+  "Gladiator": {
+    "title": "Gladiator",
+    "director": "Ridley Scott",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "2000",
+    "genre": "Action, Adventure, Drama"
+  },
+  "The Matrix": {
+    "title": "The Matrix",
+    "director": "Lana Wachowski, Lilly Wachowski",
+    "poster": "",
+    "imdbRating": "8.7",
+    "releaseVersion": "1999",
+    "genre": "Action, Sci-Fi"
+  },
+  "Fight Club": {
+    "title": "Fight Club",
+    "director": "David Fincher",
+    "poster": "",
+    "imdbRating": "8.8",
+    "releaseVersion": "1999",
+    "genre": "Drama"
+  },
+  "The Truman Show": {
+    "title": "The Truman Show",
+    "director": "Peter Weir",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "1998",
+    "genre": "Comedy, Drama"
+  },
+  "Saving Private Ryan": {
+    "title": "Saving Private Ryan",
+    "director": "Steven Spielberg",
+    "poster": "",
+    "imdbRating": "8.6",
+    "releaseVersion": "1998",
+    "genre": "Drama, War"
+  },
+  "Se7en": {
+    "title": "Se7en",
+    "director": "David Fincher",
+    "poster": "",
+    "imdbRating": "8.6",
+    "releaseVersion": "1995",
+    "genre": "Crime, Drama, Mystery"
+  },
+  "The Shawshank Redemption": {
+    "title": "The Shawshank Redemption",
+    "director": "Frank Darabont",
+    "poster": "",
+    "imdbRating": "9.3",
+    "releaseVersion": "1994",
+    "genre": "Drama"
+  },
+  "Pulp Fiction": {
+    "title": "Pulp Fiction",
+    "director": "Quentin Tarantino",
+    "poster": "",
+    "imdbRating": "8.9",
+    "releaseVersion": "1994",
+    "genre": "Crime, Drama"
+  },
+  "Forrest Gump": {
+    "title": "Forrest Gump",
+    "director": "Robert Zemeckis",
+    "poster": "",
+    "imdbRating": "8.8",
+    "releaseVersion": "1994",
+    "genre": "Drama, Romance"
+  },
+  "Jurassic Park": {
+    "title": "Jurassic Park",
+    "director": "Steven Spielberg",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "1993",
+    "genre": "Action, Adventure, Sci-Fi"
+  },
+  "Schindler's List": {
+    "title": "Schindler's List",
+    "director": "Steven Spielberg",
+    "poster": "",
+    "imdbRating": "9.0",
+    "releaseVersion": "1993",
+    "genre": "Biography, Drama, History"
+  },
+  "The Silence of the Lambs": {
+    "title": "The Silence of the Lambs",
+    "director": "Jonathan Demme",
+    "poster": "",
+    "imdbRating": "8.6",
+    "releaseVersion": "1991",
+    "genre": "Crime, Drama, Thriller"
+  },
+  "Goodfellas": {
+    "title": "Goodfellas",
+    "director": "Martin Scorsese",
+    "poster": "",
+    "imdbRating": "8.7",
+    "releaseVersion": "1990",
+    "genre": "Biography, Crime, Drama"
+  },
+  "Back to the Future": {
+    "title": "Back to the Future",
+    "director": "Robert Zemeckis",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "1985",
+    "genre": "Adventure, Comedy, Sci-Fi"
+  },
+  "Blade Runner": {
+    "title": "Blade Runner",
+    "director": "Ridley Scott",
+    "poster": "",
+    "imdbRating": "8.1",
+    "releaseVersion": "1982",
+    "genre": "Action, Drama, Sci-Fi"
+  },
+  "The Shining": {
+    "title": "The Shining",
+    "director": "Stanley Kubrick",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "1980",
+    "genre": "Drama, Horror"
+  },
+  "Alien": {
+    "title": "Alien",
+    "director": "Ridley Scott",
+    "poster": "",
+    "imdbRating": "8.5",
+    "releaseVersion": "1979",
+    "genre": "Horror, Sci-Fi"
+  },
+  "The Godfather": {
+    "title": "The Godfather",
+    "director": "Francis Ford Coppola",
+    "poster": "",
+    "imdbRating": "9.2",
+    "releaseVersion": "1972",
+    "genre": "Crime, Drama"
+  },
+  "The Room": {
+    "title": "The Room",
+    "director": "Tommy Wiseau",
+    "poster": "",
+    "imdbRating": "3.6",
+    "releaseVersion": "2003",
+    "genre": "Drama"
+  },
+  "Sharknado": {
+    "title": "Sharknado",
+    "director": "Anthony C. Ferrante",
+    "poster": "",
+    "imdbRating": "3.3",
+    "releaseVersion": "2013",
+    "genre": "Action, Adventure, Comedy"
+  },
+  "Twilight": {
+    "title": "Twilight",
+    "director": "Catherine Hardwicke",
+    "poster": "",
+    "imdbRating": "5.3",
+    "releaseVersion": "2008",
+    "genre": "Drama, Fantasy, Romance"
+  },
+  "Batman & Robin": {
+    "title": "Batman & Robin",
+    "director": "Joel Schumacher",
+    "poster": "",
+    "imdbRating": "3.8",
+    "releaseVersion": "1997",
+    "genre": "Action, Sci-Fi"
+  },
+  "Cats": {
+    "title": "Cats",
+    "director": "Tom Hooper",
+    "poster": "",
+    "imdbRating": "2.8",
+    "releaseVersion": "2019",
+    "genre": "Comedy, Drama, Family"
+  },
+  "Morbius": {
+    "title": "Morbius",
+    "director": "Daniel Espinosa",
+    "poster": "",
+    "imdbRating": "5.1",
+    "releaseVersion": "2022",
+    "genre": "Action, Adventure, Horror"
+  },
+  "Madame Web": {
+    "title": "Madame Web",
+    "director": "S.J. Clarkson",
+    "poster": "",
+    "imdbRating": "4.0",
+    "releaseVersion": "2024",
+    "genre": "Action, Adventure, Sci-Fi"
+  },
+  "The Emoji Movie": {
+    "title": "The Emoji Movie",
+    "director": "Tony Leondis",
+    "poster": "",
+    "imdbRating": "3.4",
+    "releaseVersion": "2017",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "Ghostbusters": {
+    "title": "Ghostbusters",
+    "director": "Ivan Reitman",
+    "poster": "",
+    "imdbRating": "7.8",
+    "releaseVersion": "1984",
+    "genre": "Action, Comedy, Fantasy"
+  },
+  "Indiana Jones and the Raiders of the Lost Ark": {
+    "title": "Indiana Jones and the Raiders of the Lost Ark",
+    "director": "Steven Spielberg",
+    "poster": "",
+    "imdbRating": "8.4",
+    "releaseVersion": "1981",
+    "genre": "Action, Adventure"
+  },
+  "Furiosa: A Mad Max Saga": {
+    "title": "Furiosa: A Mad Max Saga",
+    "director": "George Miller",
+    "poster": "",
+    "imdbRating": "7.5",
+    "releaseVersion": "2024",
+    "genre": "Action, Adventure, Sci-Fi"
+  },
+  "Inside Out 2": {
+    "title": "Inside Out 2",
+    "director": "Kelsey Mann",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2024",
+    "genre": "Animation, Adventure, Comedy"
+  },
+  "Deadpool & Wolverine": {
+    "title": "Deadpool & Wolverine",
+    "director": "Shawn Levy",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2024",
+    "genre": "Action, Adventure, Comedy"
+  },
+  "The Substance": {
+    "title": "The Substance",
+    "director": "Coralie Fargeat",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2024",
+    "genre": "Drama, Horror, Sci-Fi"
+  },
+  "Challengers": {
+    "title": "Challengers",
+    "director": "Luca Guadagnino",
+    "poster": "",
+    "imdbRating": "7.1",
+    "releaseVersion": "2024",
+    "genre": "Comedy, Drama, Romance"
+  },
+  "Civil War": {
+    "title": "Civil War",
+    "director": "Alex Garland",
+    "poster": "",
+    "imdbRating": "7.0",
+    "releaseVersion": "2024",
+    "genre": "Action, Thriller"
+  },
+  "The Wild Robot": {
+    "title": "The Wild Robot",
+    "director": "Chris Sanders",
+    "poster": "",
+    "imdbRating": "8.2",
+    "releaseVersion": "2024",
+    "genre": "Animation, Adventure, Sci-Fi"
+  },
+  "Anora": {
+    "title": "Anora",
+    "director": "Sean Baker",
+    "poster": "",
+    "imdbRating": "7.6",
+    "releaseVersion": "2024",
+    "genre": "Comedy, Drama, Romance"
+  },
+  "Alien: Romulus": {
+    "title": "Alien: Romulus",
+    "director": "Fede Álvarez",
+    "poster": "",
+    "imdbRating": "7.1",
+    "releaseVersion": "2024",
+    "genre": "Horror, Sci-Fi, Thriller"
+  },
+  "Longlegs": {
+    "title": "Longlegs",
+    "director": "Osgood Perkins",
+    "poster": "",
+    "imdbRating": "6.6",
+    "releaseVersion": "2024",
+    "genre": "Crime, Horror, Thriller"
+  },
+  "Nosferatu": {
+    "title": "Nosferatu",
+    "director": "Robert Eggers",
+    "poster": "",
+    "imdbRating": "7.3",
+    "releaseVersion": "2024",
+    "genre": "Fantasy, Horror, Mystery"
   }
 }
