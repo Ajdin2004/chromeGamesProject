@@ -268,6 +268,48 @@
         if (enabled) playMusic();
     }
 
-    window.AtelierMedia = { initMusic: initMusic };
+    var VO_VOL_KEY = 'cg_voiceline_volume';
+    var voListeners = [];
+
+    function getVoVolume() {
+        try {
+            var raw = localStorage.getItem(VO_VOL_KEY);
+            if (raw !== null) {
+                var parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
+            }
+        } catch (e) { /* ignore */ }
+        return 0.2;
+    }
+
+    function initVoVolumeControl() {
+        var slider = document.getElementById('vo-volume-slider');
+        var label = document.getElementById('vo-volume-label');
+        if (!slider) return;
+        var initial = getVoVolume();
+        var pct = Math.round(initial * 100);
+        slider.value = String(pct);
+        if (label) label.textContent = pct + '%';
+        slider.addEventListener('input', function () {
+            var v = Math.max(0, Math.min(1, Number(slider.value) / 100));
+            if (label) label.textContent = Math.round(v * 100) + '%';
+            try { localStorage.setItem(VO_VOL_KEY, String(v)); } catch (e) { /* ignore */ }
+            for (var i = 0; i < voListeners.length; i++) {
+                try { voListeners[i](v); } catch (e) { /* ignore */ }
+            }
+        });
+    }
+
+    window.getVoVolume = getVoVolume;
+    window.onVoVolumeChange = function (fn) {
+        if (typeof fn === 'function') voListeners.push(fn);
+    };
+
+    window.AtelierMedia = { initMusic: initMusic, getVoVolume: getVoVolume };
     initWallpaper();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initVoVolumeControl);
+    } else {
+        initVoVolumeControl();
+    }
 })();

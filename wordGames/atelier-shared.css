@@ -1601,4 +1601,30 @@ body.atelier-mobile-nav .header-bar .stats-bar {
     }
 }
 
+/* Shared voiceline / conversation volume slider */
+.quote-audio-row {
+    flex-wrap: wrap;
+}
+.vo-volume-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: var(--r-sm, 6px);
+    border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.16));
+    background: var(--bg-2, rgba(255, 255, 255, 0.06));
+    font: 700 0.68rem var(--font-mono, monospace);
+    color: var(--ink-muted, #9aa4b2);
+}
+.vo-volume-slider {
+    width: 78px;
+    accent-color: var(--accent, #38bdf8);
+    cursor: pointer;
+}
+.vo-volume-label {
+    min-width: 2.3rem;
+    text-align: right;
+    color: var(--ink, #e5e7eb);
+}
+
 

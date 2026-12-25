@@ -620,8 +620,12 @@ function playConvoLine(idx, singleOnly = false) {
         try { convoAudioPlayer.pause(); } catch (e) {}
     }
     const player = new Audio(line.audio);
-    player.volume = 0.85;
+    player.volume = getVoVolume();
     convoAudioPlayer = player;
+    if (window.onVoVolumeChange && !window._voHooked) {
+        window._voHooked = true;
+        window.onVoVolumeChange(v => { if (convoAudioPlayer) convoAudioPlayer.volume = v; });
+    }
     player.addEventListener('ended', () => {
         if (!convoAudioPlaying || convoAudioPlayer !== player) return;
         if (singleOnly) {
@@ -698,7 +702,7 @@ function toggleConvoAudio() {
     } else {
         // Fallback to combined audio clip if per-line clips are unavailable
         const player = new Audio(CURRENT_CONVO.audio);
-        player.volume = 0.85;
+        player.volume = getVoVolume();
         convoAudioPlayer = player;
         setActiveConvoLine(0);
         player.addEventListener('ended', () => { stopConvoAudio(); updateConvoStage(); });

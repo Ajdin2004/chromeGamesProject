@@ -629,7 +629,8 @@ function toggleQuoteAudio() {
     if (!quoteAudioPlayer || quoteAudioPlayer.src !== audioUrl) {
         stopQuoteAudio();
         quoteAudioPlayer = new Audio(audioUrl);
-        quoteAudioPlayer.volume = 0.8;
+        quoteAudioPlayer.volume = getVoVolume();
+        if (window.onVoVolumeChange) window.onVoVolumeChange(v => { if (quoteAudioPlayer) quoteAudioPlayer.volume = v; });
         quoteAudioPlayer.addEventListener('ended', () => { quoteAudioPlaying = false; restoreBgMusic(); updateQuoteStage(); });
         quoteAudioPlayer.addEventListener('error', () => { quoteAudioPlaying = false; restoreBgMusic(); if (toastEl) toastEl.textContent = 'Voiceline audio failed to load.'; updateQuoteStage(); });
     }

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -529,6 +529,11 @@
                     <button id="btn-play-quote-audio" type="button" class="quote-audio-btn" disabled>
                         <i class="fa-solid fa-lock"></i> Audio (3 wrong left)
                     </button>
+                    <label class="vo-volume-wrap" title="Voiceline volume">
+                        <i class="fa-solid fa-volume-low"></i>
+                        <input id="vo-volume-slider" class="vo-volume-slider" type="range" min="0" max="100" step="1" value="20" aria-label="Voiceline volume">
+                        <span id="vo-volume-label" class="vo-volume-label">20%</span>
+                    </label>
                 </div>
             </div>
             <div id="quote-meta" class="stage-meta">8 guesses left</div>
