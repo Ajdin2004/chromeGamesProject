@@ -323,7 +323,7 @@ function getEmojiGridRows() {
         const row = guessesHistory.map(n => n === TARGET_CHARACTER.name ? '🟩' : '🟥').join('');
         return row ? [row] : [];
     }
-    const attrKeys = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner', 'releaseVersion'];
+    const attrKeys = ['gender', 'attribute', 'archetype', 'rarity', 'releaseVersion', 'banner'];
     return guessesHistory.map(charName => {
         const char = CHARACTERS.find(c => c.name === charName);
         if (!char) return '';
@@ -1208,14 +1208,12 @@ function updateTraitHelper() {
     const keys = [
         { key: 'gender', label: 'Gender' },
         { key: 'attribute', label: 'Reactor' },
-        { key: 'role', label: 'Role' },
-        { key: 'archetype', label: 'Arch' },
+        { key: 'archetype', label: 'Archetype' },
         { key: 'rarity', label: 'Rarity' },
         { key: 'banner', label: 'Source' },
         { key: 'releaseVersion', label: 'Ver' }
     ];
     const confirmed = new Map();
-    const partialRoleWords = new Set();
     const eliminated = new Set();
     let minVer = null;
     let maxVer = null;
@@ -1227,12 +1225,6 @@ function updateTraitHelper() {
             const st = compareAttribute(key, c[key], TARGET_CHARACTER[key]);
             if (st === 'correct') {
                 confirmed.set(key, { label, val: key === 'releaseVersion' ? `v${c[key]}` : c[key], key });
-            } else if (st === 'partial' && key === 'role') {
-                const gWords = String(c.role).split(/\s+/);
-                const tWords = String(TARGET_CHARACTER.role).toLowerCase().split(/\s+/);
-                gWords.forEach((w) => {
-                    if (tWords.includes(w.toLowerCase())) partialRoleWords.add(w);
-                });
             } else if (st === 'wrong') {
                 if (key !== 'releaseVersion') eliminated.add(c[key]);
             }
@@ -1262,13 +1254,6 @@ function updateTraitHelper() {
         }
         traitHelperEl.appendChild(chip);
     });
-
-    if (!confirmed.has('role') && partialRoleWords.size > 0) {
-        const chip = document.createElement('span');
-        chip.className = 'trait-chip range';
-        chip.textContent = `◐ Role: ${Array.from(partialRoleWords).join(' / ')}`;
-        traitHelperEl.appendChild(chip);
-    }
 
     if (!confirmed.has('releaseVersion') && (minVer !== null || maxVer !== null)) {
         const chip = document.createElement('span');
@@ -1427,7 +1412,7 @@ function submitGuess() {
         else { checkHintState(); updateTraitHelper(); }
         triggerGameOverModal(TARGET_CHARACTER);
     } else {
-        const hasExactMatch = ['gender', 'attribute', 'role', 'archetype', 'rarity', 'banner']
+        const hasExactMatch = ['gender', 'attribute', 'archetype', 'rarity', 'banner']
             .some(key => compareAttribute(key, guessedChar[key], TARGET_CHARACTER[key]) === 'correct');
         playSfx(hasExactMatch ? 'correct' : 'pop');
         toastEl.textContent = `${MAX_GUESSES - guessesHistory.length} guesses left`;
@@ -1447,7 +1432,6 @@ function renderRowUI(char, shouldAnimate = false) {
     const fields = [
         { key: 'gender', val: char.gender, label: 'Gender' },
         { key: 'attribute', val: char.attribute, label: 'Reactor' },
-        { key: 'role', val: char.role, label: 'Role' },
         { key: 'archetype', val: char.archetype, label: 'Archetype' },
         { key: 'rarity', val: char.rarity, label: 'Rarity' },
         { key: 'releaseVersion', val: char.releaseVersion, label: 'Version' },

@@ -36,7 +36,7 @@
   },
   "Alf": {
     "name": "Alf",
-    "gender": "Male",
+    "gender": "Female",
     "attribute": "Ignis",
     "role": "Resonance Striker",
     "archetype": "Striker",
@@ -191,7 +191,7 @@
   },
   "Bentham": {
     "name": "Bentham",
-    "gender": "Male",
+    "gender": "Female",
     "attribute": "Glacies",
     "role": "Resonance Striker",
     "archetype": "Striker",
@@ -231,7 +231,7 @@
   },
   "Firtho": {
     "name": "Firtho",
-    "gender": "Male",
+    "gender": "Female",
     "attribute": "Radiatio",
     "role": "Sustain Healer",
     "archetype": "Sustain",
@@ -251,7 +251,7 @@
   },
   "Captain Kaboom": {
     "name": "Captain Kaboom",
-    "gender": "Male",
+    "gender": "Female",
     "attribute": "Radiatio",
     "role": "Skill Breaker",
     "archetype": "Breaker",

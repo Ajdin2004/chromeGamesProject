@@ -1135,10 +1135,7 @@ function handleAutocomplete() {
             info.appendChild(nameSpan);
             div.appendChild(info);
 
-            const meta = document.createElement('span');
-            meta.className = 'suggestion-meta';
-            meta.textContent = `${r.path} · ${r.element}`;
-            div.appendChild(meta);
+           
 
             if (idx === 0) {
                 const tabHint = document.createElement('span');
