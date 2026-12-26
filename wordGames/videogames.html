@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Video Game Showdown | Chromium Games</title>
+    <title>Gamesdle | Chromium Games</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicons/videogames.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,6 +116,11 @@
         .challenge-chip.cat-newer {
             background: rgba(56, 189, 248, 0.14);
             border-color: #38bdf8;
+        }
+
+        .challenge-chip.cat-metacritic {
+            background: rgba(34, 197, 94, 0.14);
+            border-color: #22c55e;
         }
 
         .challenge-chip.cat-boss {
@@ -855,6 +860,590 @@
             font-weight: 800;
         }
 
+        /* --- Pixel Guess Mode --- */
+        .vg-workspace.dle-mode {
+            justify-content: flex-start;
+            overflow-y: auto;
+            padding-top: calc(max(10px, env(safe-area-inset-top)) + 54px) !important;
+            padding-bottom: 1rem !important;
+        }
+
+        .pixel-stage {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.62rem;
+            width: min(820px, 100%);
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+
+        .pixel-stage.active {
+            display: flex;
+        }
+
+        .pixel-meta-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            width: min(720px, 100%);
+            font: 700 0.78rem var(--font-mono);
+            color: var(--ink-muted);
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .pixel-meta-bar strong {
+            color: var(--accent);
+            font-weight: 800;
+        }
+        body[data-theme-mode="light"] .pixel-meta-bar strong { color: var(--ink); }
+
+        .pixel-frame {
+            position: relative;
+            width: min(720px, 100%);
+            height: clamp(260px, 46dvh, 410px);
+            flex-shrink: 0;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-2);
+            overflow: hidden;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pixel-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            image-rendering: pixelated;
+        }
+
+        .pixel-canvas.revealed {
+            image-rendering: auto;
+        }
+
+        .pixel-hints {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.42rem;
+            width: min(720px, 100%);
+            flex-shrink: 0;
+        }
+
+        .clue-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.36rem;
+            padding: 0.28rem 0.68rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+            font: 600 0.72rem var(--font-mono);
+            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+
+        .clue-pill.unlocked {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+
+        .clue-pill i {
+            color: var(--accent);
+            font-size: 0.7rem;
+        }
+
+        .pixel-input-wrap {
+            position: relative;
+            width: min(620px, 100%);
+            flex-shrink: 0;
+        }
+
+        .pixel-input-row {
+            display: flex;
+            gap: 0.45rem;
+            width: 100%;
+        }
+
+        .pixel-input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.56rem 0.85rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-1);
+            color: var(--ink);
+            font: 600 0.88rem var(--font-sans, 'Inter', sans-serif);
+            outline: none;
+            transition: border-color 0.18s ease;
+        }
+
+        .pixel-input:focus {
+            border-color: var(--accent);
+        }
+
+        .pixel-btn {
+            padding: 0.52rem 0.9rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            font: 800 0.76rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            white-space: nowrap;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+
+        .pixel-btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .pixel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .pixel-btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .pixel-btn-ghost {
+            background: var(--bg-2);
+            color: var(--ink);
+        }
+
+        .pixel-dropdown {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 4px);
+            max-height: 220px;
+            overflow-y: auto;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            z-index: 60;
+            display: none;
+        }
+
+        .pixel-dropdown.open {
+            display: block;
+        }
+
+        .pixel-dd-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            padding: 0.42rem 0.72rem;
+            cursor: pointer;
+            font-size: 0.84rem;
+            color: var(--ink);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .pixel-dd-left {
+            display: flex;
+            align-items: center;
+            gap: 0.52rem;
+            min-width: 0;
+        }
+
+        .pixel-dd-thumb {
+            width: 34px;
+            height: 22px;
+            border-radius: 3px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--bg-2);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .pixel-dd-thumb-fallback {
+            width: 34px;
+            height: 22px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            background: var(--bg-2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            color: var(--ink-muted);
+        }
+
+        .pixel-dd-item:last-child { border-bottom: none; }
+        .pixel-dd-item:hover,
+        .pixel-dd-item.active {
+            background: var(--accent-soft);
+        }
+
+        .pixel-dd-meta {
+            font: 600 0.7rem var(--font-mono);
+            color: var(--ink-muted);
+            white-space: nowrap;
+        }
+
+        .pixel-guesses-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.36rem;
+            width: min(720px, 100%);
+            min-height: 30px;
+            flex-shrink: 0;
+        }
+
+        .pixel-guess-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.22rem 0.6rem;
+            border-radius: var(--r-sm);
+            background: var(--wrong-dim, rgba(239, 68, 68, 0.14));
+            border: 1px solid var(--wrong-red, #ef4444);
+            color: var(--ink);
+            font: 600 0.72rem var(--font-mono);
+        }
+
+        .pixel-guess-chip.correct {
+            background: rgba(34, 197, 94, 0.16);
+            border-color: #22c55e;
+        }
+
+        .pixel-guess-chip .pg-tag {
+            padding: 0.08rem 0.32rem;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.25);
+            font-size: 0.66rem;
+        }
+
+        .pixel-guess-chip .pg-tag.match {
+            background: rgba(34, 197, 94, 0.28);
+            color: #4ade80;
+        }
+
+        .pixel-result {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            width: min(720px, 100%);
+            padding: 0.55rem 0.85rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-1);
+            flex-shrink: 0;
+        }
+
+        .pixel-result.visible {
+            display: flex;
+        }
+
+        .pixel-result-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.14rem;
+            min-width: 0;
+        }
+
+        .pixel-result-title {
+            font: 800 0.9rem var(--font-display);
+        }
+
+        .pixel-result-detail {
+            font: 500 0.74rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        /* --- Classic Dle Mode --- */
+        .classic-stage {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.65rem;
+            width: min(920px, 100%);
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+
+        .classic-stage.active {
+            display: flex;
+        }
+
+        .classic-legend {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            font: 600 0.7rem var(--font-mono);
+            color: var(--ink-muted);
+            flex-wrap: wrap;
+        }
+
+        .classic-legend-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .classic-grid-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--r-sm);
+        }
+
+        .classic-grid-header,
+        .classic-row {
+            display: grid;
+            grid-template-columns: minmax(150px, 1.5fr) 0.75fr 1.15fr 1.25fr 0.85fr 0.85fr;
+            gap: 0.38rem;
+            min-width: 640px;
+            width: 100%;
+        }
+
+        .classic-grid-header {
+            padding: 0.35rem 0.2rem;
+            font: 800 0.68rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--ink-muted);
+            text-align: center;
+            border-bottom: var(--b-w) solid var(--line);
+            margin-bottom: 0.35rem;
+        }
+
+        .classic-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 0.38rem;
+            width: 100%;
+        }
+
+        .classic-cell {
+            min-height: 54px;
+            padding: 0.35rem 0.42rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font: 700 0.74rem var(--font-mono);
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .classic-cell.cell-game {
+            flex-direction: row;
+            justify-content: flex-start;
+            text-align: left;
+            gap: 0.48rem;
+            padding: 0.3rem 0.5rem;
+            font-family: var(--font-sans, 'Inter', sans-serif);
+            font-size: 0.78rem;
+            background: var(--bg-1);
+        }
+
+        .classic-cell-thumb {
+            width: 42px;
+            height: 36px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--bg-2);
+        }
+
+        .classic-cell.match-exact {
+            background: rgba(34, 197, 94, 0.22);
+            border-color: #22c55e;
+            color: var(--ink);
+        }
+
+        .classic-cell.match-partial {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: #f59e0b;
+            color: var(--ink);
+        }
+
+        .classic-cell.match-miss {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: #ef4444;
+            color: var(--ink);
+        }
+
+        .classic-arrow {
+            font-size: 0.72rem;
+            opacity: 0.9;
+            margin-left: 2px;
+        }
+
+        /* --- Dle Animations --- */
+        @keyframes classicCellFlip {
+            0% { transform: rotateX(90deg) scale(0.94); opacity: 0; }
+            60% { transform: rotateX(-8deg) scale(1.02); opacity: 1; }
+            100% { transform: rotateX(0deg) scale(1); opacity: 1; }
+        }
+
+        @keyframes pixelShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(4px); }
+        }
+
+        @keyframes clueUnlockPop {
+            0% { transform: scale(0.84); opacity: 0.4; }
+            60% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pixelRevealGlow {
+            0% { box-shadow: 0 0 0 rgba(34, 197, 94, 0); }
+            50% { box-shadow: 0 0 28px rgba(34, 197, 94, 0.55), 4px 4px 0 rgba(0, 0, 0, 0.28); }
+            100% { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.28); }
+        }
+
+        body[data-anim="on"] .classic-row.animate-in .classic-cell {
+            opacity: 0;
+            transform-origin: center top;
+            animation: classicCellFlip 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(1) { animation-delay: 0ms; }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(2) { animation-delay: 90ms; }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(3) { animation-delay: 180ms; }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(4) { animation-delay: 270ms; }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(5) { animation-delay: 360ms; }
+        body[data-anim="on"] .classic-row.animate-in .classic-cell:nth-child(6) { animation-delay: 450ms; }
+
+        body[data-anim="on"] .pixel-frame.shake {
+            animation: pixelShake 0.38s ease;
+        }
+
+        body[data-anim="on"] .pixel-frame.revealed-glow {
+            animation: pixelRevealGlow 0.75s ease;
+        }
+
+        body[data-anim="on"] .clue-pill.just-unlocked {
+            animation: clueUnlockPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .classic-daily-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            width: min(620px, 100%);
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--accent);
+            background: var(--accent-soft);
+            font: 700 0.78rem var(--font-mono);
+            color: var(--ink);
+            flex-wrap: wrap;
+        }
+
+        .classic-daily-bar.visible {
+            display: flex;
+        }
+
+        /* --- Dle Victory / Loss Modal --- */
+        #dle-end-modal {
+            z-index: 2500;
+        }
+
+        .dle-end-card {
+            max-width: 480px !important;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .dle-end-countdown {
+            display: none;
+            font: 700 0.78rem var(--font-mono);
+            color: var(--accent);
+            padding: 0.28rem 0.72rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+        }
+
+        .dle-end-countdown.visible {
+            display: inline-block;
+        }
+
+        .dle-end-badge {
+            font: 800 0.74rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0.22rem 0.72rem;
+            border-radius: var(--r-sm);
+            border: 1px solid currentColor;
+        }
+
+        .dle-end-badge.win { color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+        .dle-end-badge.lose { color: var(--wrong-red, #ef4444); background: rgba(239, 68, 68, 0.14); }
+
+        .dle-end-img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-2);
+        }
+
+        .dle-end-title {
+            font: 800 1.25rem var(--font-display);
+            color: var(--ink);
+        }
+
+        .dle-end-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+
+        .dle-end-pill {
+            padding: 0.2rem 0.55rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            font: 600 0.7rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .dle-end-summary {
+            font: 600 0.82rem var(--font-mono);
+            color: var(--ink);
+        }
+
+        .dle-end-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            margin-top: 0.2rem;
+        }
+
         @media (max-width: 780px) {
             body[data-cg-fullscreen="1"] {
                 height: 100dvh;
@@ -937,8 +1526,9 @@
 <!-- Top-Left Compact HUD -->
 <div class="cg-hud-tl">
     <div class="mode-toggle" role="tablist" aria-label="Game Mode">
-        <button id="btn-mode-showdown" class="mode-btn active" role="tab">10-Round</button>
-        <button id="btn-mode-endless" class="mode-btn" role="tab">Endless</button>
+        <button id="btn-mode-classic" class="mode-btn active" role="tab"><i class="fa-solid fa-calendar-day"></i> Classic Daily</button>
+        <button id="btn-mode-pixel" class="mode-btn" role="tab"><i class="fa-solid fa-image"></i> Pixel Guess</button>
+        <button id="btn-mode-showdown" class="mode-btn" role="tab">10-Round</button>
     </div>
     <div class="cg-hud-pill hud-stat-group">
         <span><i class="fa-solid fa-trophy"></i> <strong id="score-val">0</strong></span>
@@ -972,22 +1562,37 @@
 <!-- Help modal -->
 <div id="help-modal" class="modal-overlay">
     <div class="modal-card">
-        <div class="modal-title">How to Play</div>
+        <div class="modal-title">How to Play Gamesdle</div>
         <div class="help-content">
-            <h3>Objective</h3>
-            <p>Pick which video game sold <strong>more copies</strong> worldwide.</p>
-            <h3>Modes &amp; Progression</h3>
+            <h3>Modes</h3>
             <ul>
-                <li><strong>Question Rotation</strong> — Rounds alternate between <em>Higher Sales</em>, <em>Older Release</em>, and <em>Newer Release</em>. Round 10 is a <strong>2× Boss Matchup</strong>!</li>
-                <li><strong>10-Round Showdown</strong> — Score <strong>7+ out of 10</strong> to claim victory and earn XP toward higher ranks.</li>
-                <li><strong>Endless Survival</strong> — Keep your streak alive as questions shift and matchups get closer.</li>
+                <li><strong>Classic Daily (-dle)</strong> — One mystery video game per day (resets at midnight, progress saved all day)! Guess in 8 tries using color-coded clues for <em>Year</em> (↑/↓), <em>Genre</em>, <em>Platforms</em>, <em>Metacritic</em> (↑/↓), and <em>ESRB</em>.</li>
+                <li><strong>Pixel Guess (Endless)</strong> — Replayable mode where you identify games from heavily pixelated <strong>in-game screenshots</strong> that sharpen with every guess and unlock progressive hints!</li>
+                <li><strong>10-Round Showdown</strong> — Compare two games across <em>Higher Sales</em>, <em>Higher Metacritic</em>, <em>Older</em>, and <em>Newer</em>. Round 10 is a <strong>2× Boss Matchup</strong>!</li>
             </ul>
             <h3>Shortcuts</h3>
             <div class="help-shortcuts">
-                <p><kbd>1</kbd>/<kbd>←</kbd> Left card &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right card &nbsp; <kbd>Enter</kbd> Next &nbsp; <kbd>?</kbd> Help</p>
+                <p><kbd>1</kbd>/<kbd>←</kbd> Left card &nbsp; <kbd>2</kbd>/<kbd>→</kbd> Right card &nbsp; <kbd>Enter</kbd> Submit / Next &nbsp; <kbd>?</kbd> Help</p>
             </div>
         </div>
         <button id="help-close" class="btn-close-win">GOT IT</button>
+    </div>
+</div>
+
+<!-- Victory / Loss Modal (Classic & Pixel Guess) -->
+<div id="dle-end-modal" class="modal-overlay">
+    <div class="modal-card dle-end-card">
+        <div id="dle-end-badge" class="dle-end-badge win">VICTORY</div>
+        <img id="dle-end-img" class="dle-end-img" alt="Game preview" referrerpolicy="no-referrer">
+        <div id="dle-end-title" class="dle-end-title"></div>
+        <div id="dle-end-meta" class="dle-end-meta"></div>
+        <div id="dle-end-summary" class="dle-end-summary"></div>
+        <div id="dle-end-countdown" class="dle-end-countdown"></div>
+        <div class="dle-end-actions">
+            <button id="btn-dle-end-next" class="pixel-btn pixel-btn-primary" type="button"><i class="fa-solid fa-forward"></i> Next Game</button>
+            <button id="btn-dle-end-switch" class="pixel-btn pixel-btn-ghost" type="button"><i class="fa-solid fa-shuffle"></i> Switch Mode</button>
+            <button id="btn-dle-end-close" class="pixel-btn pixel-btn-ghost" type="button">Close</button>
+        </div>
     </div>
 </div>
 
@@ -1002,6 +1607,64 @@
     </div>
 
     <div id="vs-container" class="vs-container"></div>
+
+    <section id="classic-stage" class="classic-stage" aria-label="Classic Gamesdle Mode">
+        <div class="pixel-meta-bar">
+            <span id="classic-guesses-left"><strong>8</strong> guesses left</span>
+            <div class="classic-legend">
+            </div>
+        </div>
+        <div class="pixel-input-wrap">
+            <div class="pixel-input-row">
+                <input id="classic-input" class="pixel-input" type="text" placeholder="Guess a video game..." autocomplete="off" spellcheck="false">
+                <button id="btn-classic-guess" class="pixel-btn pixel-btn-primary" type="button"><i class="fa-solid fa-check"></i> Guess</button>
+                <button id="btn-classic-giveup" class="pixel-btn pixel-btn-ghost" type="button" title="Reveal answer"><i class="fa-solid fa-flag"></i> Give Up</button>
+            </div>
+            <div id="classic-dropdown" class="pixel-dropdown" role="listbox"></div>
+        </div>
+        <div id="classic-daily-bar" class="classic-daily-bar">
+            <span id="classic-daily-status">Next daily game in --:--:--</span>
+            <button id="btn-classic-view-result" class="pixel-btn pixel-btn-primary" type="button"><i class="fa-solid fa-trophy"></i> View Result</button>
+        </div>
+        <div class="classic-grid-wrap">
+            <div class="classic-grid-header">
+                <span><i class="fa-solid fa-gamepad"></i> Game</span>
+                <span><i class="fa-solid fa-calendar"></i> Year</span>
+                <span><i class="fa-solid fa-tags"></i> Genre</span>
+                <span><i class="fa-solid fa-tv"></i> Platforms</span>
+                <span><i class="fa-solid fa-star"></i> Metacritic</span>
+                <span><i class="fa-solid fa-shield"></i> ESRB</span>
+            </div>
+            <div id="classic-rows" class="classic-rows"></div>
+        </div>
+    </section>
+
+    <section id="pixel-stage" class="pixel-stage" aria-label="Pixel Guess Mode">
+        <div class="pixel-meta-bar">
+            <span id="pixel-clarity">Clarity: <strong>0%</strong></span>
+            <span id="pixel-guesses-left">6 guesses left</span>
+        </div>
+        <div class="pixel-frame">
+            <canvas id="pixel-canvas" class="pixel-canvas" width="720" height="405"></canvas>
+        </div>
+        <div id="pixel-hints" class="pixel-hints"></div>
+        <div class="pixel-input-wrap">
+            <div class="pixel-input-row">
+                <input id="pixel-input" class="pixel-input" type="text" placeholder="Type a video game title..." autocomplete="off" spellcheck="false">
+                <button id="btn-pixel-guess" class="pixel-btn pixel-btn-primary" type="button"><i class="fa-solid fa-check"></i> Guess</button>
+                <button id="btn-pixel-skip" class="pixel-btn pixel-btn-ghost" type="button" title="Skip to clear image further"><i class="fa-solid fa-forward-step"></i> Skip</button>
+            </div>
+            <div id="pixel-dropdown" class="pixel-dropdown" role="listbox"></div>
+        </div>
+        <div id="pixel-guesses-list" class="pixel-guesses-list"></div>
+        <div id="pixel-result" class="pixel-result">
+            <div class="pixel-result-copy">
+                <div id="pixel-result-title" class="pixel-result-title"></div>
+                <div id="pixel-result-detail" class="pixel-result-detail"></div>
+            </div>
+            <button id="btn-pixel-next" class="pixel-btn pixel-btn-primary" type="button"><i class="fa-solid fa-forward"></i> Next Game</button>
+        </div>
+    </section>
 
     <div id="result-box" class="result-box">
         <div class="result-copy">

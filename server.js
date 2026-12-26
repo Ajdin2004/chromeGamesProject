@@ -110,6 +110,7 @@ async function proxyItunes(req, res) {
 // Reuse Netlify function logic for local development so local & production stay identical
 const moviePosterFunction = require('./netlify/functions/movie-poster.js');
 const gamePosterFunction = require('./netlify/functions/poster.js');
+const rawgGamesFunction = require('./netlify/functions/rawg-games.js');
 
 async function proxyMoviePoster(req, res) {
   const query = parseQueryParams(req.url);
@@ -131,6 +132,19 @@ async function proxyGamePoster(req, res) {
     sendResponse(res, result.statusCode, result.body, result.headers || {});
   } catch (error) {
     sendResponse(res, 500, JSON.stringify({ error: error.message || 'Game poster proxy failed.' }), {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+    });
+  }
+}
+
+async function proxyRawgGames(req, res) {
+  const query = parseQueryParams(req.url);
+  try {
+    const result = await rawgGamesFunction.handler({ queryStringParameters: query });
+    sendResponse(res, result.statusCode, result.body, result.headers || {});
+  } catch (error) {
+    sendResponse(res, 500, JSON.stringify({ error: error.message || 'RAWG games proxy failed.' }), {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
     });
@@ -201,6 +215,11 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/api/poster' || pathname === '/.netlify/functions/poster') {
     proxyGamePoster(req, res);
+    return;
+  }
+
+  if (pathname === '/api/rawg-games' || pathname === '/.netlify/functions/rawg-games') {
+    proxyRawgGames(req, res);
     return;
   }
 

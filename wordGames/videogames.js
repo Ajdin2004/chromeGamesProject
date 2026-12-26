@@ -3,8 +3,9 @@
 
 const ROUNDS_PER_GAME = 10;
 const TOTAL_MATCHUP_POOL = 2 * ROUNDS_PER_GAME;
-const WIKIDATA_TIMEOUT_MS = 8000;
-const VG_CACHE_KEY = 'vg_wikidata_cache_v1';
+const RAWG_TIMEOUT_MS = 9000;
+const VG_RAWG_CACHE_KEY = 'vg_rawg_cache_v2';
+const VG_CLASSIC_DAILY_KEY = 'gamesdle_classic_daily_v1';
 const VG_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const VG_STATS_KEY = 'vg_stats';
 const VG_BEST_STREAK_KEY = 'vg_best_streak';
@@ -235,9 +236,10 @@ const VG_RANKS = [
 ];
 
 const VG_CATEGORIES = {
-    sales: { id: 'sales', label: 'Higher Worldwide Sales', icon: 'fa-sack-dollar', css: 'cat-sales' },
-    older: { id: 'older', label: 'Released Earlier (Older)', icon: 'fa-hourglass-start', css: 'cat-older' },
-    newer: { id: 'newer', label: 'Released More Recently', icon: 'fa-rocket', css: 'cat-newer' }
+    sales: { id: 'sales', label: 'What Game Has Higher Worldwide Sales', icon: 'fa-sack-dollar', css: 'cat-sales' },
+    metacritic: { id: 'metacritic', label: 'Which Game Has a Higher Metacritic Score', icon: 'fa-star', css: 'cat-metacritic' },
+    older: { id: 'older', label: 'Which Game Was Released Earlier (Older)', icon: 'fa-hourglass-start', css: 'cat-older' },
+    newer: { id: 'newer', label: 'Which Game Was Released More Recently', icon: 'fa-rocket', css: 'cat-newer' }
 };
 
 function getRankInfo(xp) {
@@ -289,9 +291,9 @@ let totalCorrect = 0;
 let totalWrong = 0;
 let answeredThisRound = false;
 let gameActive = true;
-let gameMode = 'showdown'; // 'showdown' | 'endless'
+let gameMode = 'classic'; // 'classic' | 'pixel' | 'showdown' | 'endless'
 let currentBatch = [];
-let currentCategory = 'sales'; // 'sales' | 'older' | 'newer'
+let currentCategory = 'sales'; // 'sales' | 'metacritic' | 'older' | 'newer'
 let lastSpotlightKey = '';
 let spotlightToken = 0;
 let spotlightCleanup = null;
@@ -353,25 +355,31 @@ function preloadImageUrl(url) {
     img.src = url;
 }
 
-// 3-tier cached poster lookup:
-// a) Wikipedia exact/redirect pageimages
-// b) Wikipedia search
-// c) /api/poster?title=...
-async function fetchGamePoster(title) {
-    if (posterCache.has(title)) return posterCache.get(title);
-    if (posterInflight.has(title)) return posterInflight.get(title);
+// 2-tier cached poster lookup:
+// a) /api/poster?title=...&year=... (RAWG API -> Steam -> Wikipedia video game search)
+// b) Client-side Wikipedia "<title> video game" fallback (if /api/poster is unreachable)
+function getPosterCacheKey(title, year) {
+    return year ? `${title}::${year}` : title;
+}
+
+async function fetchGamePoster(title, year) {
+    const cacheKey = getPosterCacheKey(title, year);
+    if (posterCache.has(cacheKey)) return posterCache.get(cacheKey);
+    if (posterInflight.has(cacheKey)) return posterInflight.get(cacheKey);
 
     const task = (async () => {
         let posterUrl = null;
 
         try {
-            const exactRes = await fetch(
-                `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pilicense=any&redirects=1&format=json&pithumbsize=600&origin=*`
-            );
-            if (exactRes.ok) {
-                posterUrl = extractFirstWikiThumbnail(await exactRes.json());
+            const yearParam = year ? `&year=${encodeURIComponent(year)}` : '';
+            const proxyRes = await fetch(`/api/poster?title=${encodeURIComponent(title)}${yearParam}`);
+            if (proxyRes.ok) {
+                const proxyData = await proxyRes.json();
+                if (proxyData && proxyData.posterUrl) {
+                    posterUrl = proxyData.posterUrl;
+                }
             }
-        } catch (err) { /* fall through to Tier B */ }
+        } catch (err) { /* fall through to Wikipedia video game search */ }
 
         if (!posterUrl) {
             try {
@@ -381,31 +389,19 @@ async function fetchGamePoster(title) {
                 if (searchRes.ok) {
                     posterUrl = extractFirstWikiThumbnail(await searchRes.json());
                 }
-            } catch (err) { /* fall through to Tier C */ }
-        }
-
-        if (!posterUrl) {
-            try {
-                const proxyRes = await fetch(`/api/poster?title=${encodeURIComponent(title)}`);
-                if (proxyRes.ok) {
-                    const proxyData = await proxyRes.json();
-                    if (proxyData && proxyData.posterUrl) {
-                        posterUrl = proxyData.posterUrl;
-                    }
-                }
             } catch (err) { /* ignore */ }
         }
 
-        posterCache.set(title, posterUrl);
+        posterCache.set(cacheKey, posterUrl);
         if (posterUrl) preloadImageUrl(posterUrl);
         return posterUrl;
     })();
 
-    posterInflight.set(title, task);
+    posterInflight.set(cacheKey, task);
     try {
         return await task;
     } finally {
-        posterInflight.delete(title);
+        posterInflight.delete(cacheKey);
     }
 }
 
@@ -424,8 +420,47 @@ const roundVal = document.getElementById('round-val');
 const challengeChip = document.getElementById('challenge-chip');
 const rankChip = document.getElementById('rank-chip');
 const progressTrack = document.getElementById('progress-track');
+const btnModeClassic = document.getElementById('btn-mode-classic');
 const btnModeShowdown = document.getElementById('btn-mode-showdown');
 const btnModeEndless = document.getElementById('btn-mode-endless');
+const btnModePixel = document.getElementById('btn-mode-pixel');
+const vgWorkspaceEl = document.querySelector('.vg-workspace');
+const roundInfoEl = document.querySelector('.round-info');
+const classicStageEl = document.getElementById('classic-stage');
+const classicGuessesLeftEl = document.getElementById('classic-guesses-left');
+const classicInput = document.getElementById('classic-input');
+const classicDropdown = document.getElementById('classic-dropdown');
+const btnClassicGuess = document.getElementById('btn-classic-guess');
+const btnClassicGiveUp = document.getElementById('btn-classic-giveup');
+const classicDailyBarEl = document.getElementById('classic-daily-bar');
+const classicDailyStatusEl = document.getElementById('classic-daily-status');
+const btnClassicViewResult = document.getElementById('btn-classic-view-result');
+const classicRowsEl = document.getElementById('classic-rows');
+const pixelStageEl = document.getElementById('pixel-stage');
+const pixelFrameEl = document.querySelector('.pixel-frame');
+const pixelCanvas = document.getElementById('pixel-canvas');
+const pixelClarityEl = document.getElementById('pixel-clarity');
+const pixelGuessesLeftEl = document.getElementById('pixel-guesses-left');
+const pixelHintsEl = document.getElementById('pixel-hints');
+const pixelInput = document.getElementById('pixel-input');
+const pixelDropdown = document.getElementById('pixel-dropdown');
+const btnPixelGuess = document.getElementById('btn-pixel-guess');
+const btnPixelSkip = document.getElementById('btn-pixel-skip');
+const pixelGuessesListEl = document.getElementById('pixel-guesses-list');
+const pixelResultEl = document.getElementById('pixel-result');
+const pixelResultTitleEl = document.getElementById('pixel-result-title');
+const pixelResultDetailEl = document.getElementById('pixel-result-detail');
+const btnPixelNext = document.getElementById('btn-pixel-next');
+const dleEndModal = document.getElementById('dle-end-modal');
+const dleEndBadge = document.getElementById('dle-end-badge');
+const dleEndImg = document.getElementById('dle-end-img');
+const dleEndTitle = document.getElementById('dle-end-title');
+const dleEndMeta = document.getElementById('dle-end-meta');
+const dleEndSummary = document.getElementById('dle-end-summary');
+const dleEndCountdown = document.getElementById('dle-end-countdown');
+const btnDleEndNext = document.getElementById('btn-dle-end-next');
+const btnDleEndSwitch = document.getElementById('btn-dle-end-switch');
+const btnDleEndClose = document.getElementById('btn-dle-end-close');
 const statsModal = document.getElementById('stats-modal');
 const statsBtn = document.getElementById('stats-btn');
 const statsClose = document.getElementById('stats-close');
@@ -451,11 +486,19 @@ function shuffleArray(arr) {
 }
 
 function normalizeGameTitle(title) {
-    return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return String(title || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
 }
 
 function getPlatformHint(game) {
     if (game.platform) return game.platform;
+    if (Array.isArray(game.platforms) && game.platforms.length) {
+        return game.platforms.slice(0, 3).join(' / ');
+    }
     const key = normalizeGameTitle(game.title);
     if (PLATFORM_HINTS[key]) return PLATFORM_HINTS[key];
     if (key.includes('wii')) return 'Nintendo Wii';
@@ -463,9 +506,31 @@ function getPlatformHint(game) {
     return 'Multi-platform';
 }
 
+function inferFallbackGenres(title) {
+    const k = normalizeGameTitle(title);
+    if (!k) return ['Action'];
+    if (/\b(mario kart|gran turismo|forza|need for speed)\b/.test(k)) return ['Racing'];
+    if (/\b(wii sports|wii fit|fifa|rocket league|ring fit|nba|madden)\b/.test(k)) return ['Sports'];
+    if (/\b(smash bros|street fighter|mortal kombat|tekken)\b/.test(k)) return ['Fighting', 'Action'];
+    if (/\b(tetris|portal|brain age|human fall flat)\b/.test(k)) return ['Puzzle'];
+    if (/\b(starcraft|civilization)\b/.test(k)) return ['Strategy'];
+    if (/\b(the sims|animal crossing|stardew valley|euro truck|nintendogs|garry s mod)\b/.test(k)) return ['Simulation'];
+    if (/\b(pac man|duck hunt)\b/.test(k)) return ['Arcade'];
+    if (/\b(super mario|sonic|celeste|cuphead|hollow knight)\b/.test(k)) return ['Platformer', 'Action'];
+    if (/\b(pokemon|final fantasy|persona|chrono trigger|kingdom hearts|diablo|world of warcraft|baldur s gate|elden ring|dark souls|bloodborne|fallout|elder scrolls|witcher|cyberpunk|hogwarts|mass effect|undertale|monster hunter|palworld)\b/.test(k)) {
+        return ['RPG', 'Action'];
+    }
+    if (/\b(call of duty|halo|doom|half life|counter strike|overwatch|pubg|splatoon|left 4 dead|rainbow six|borderlands|far cry|bioshock|helldivers|dayz|rust)\b/.test(k)) {
+        return ['Shooter', 'Action'];
+    }
+    if (/\b(among us|wii play|phasmophobia|dead by daylight)\b/.test(k)) return ['Indie', 'Action'];
+    if (/\b(minecraft|terraria|valheim|subnautica|no man s sky)\b/.test(k)) return ['Adventure', 'Indie'];
+    return ['Action', 'Adventure'];
+}
+
 function deduplicateGames(rawGames) {
     const byKey = new Map();
-    const maxValidYear = new Date().getFullYear();
+    const maxValidYear = new Date().getFullYear() + 1;
 
     for (const item of rawGames) {
         const key = normalizeGameTitle(item.title);
@@ -474,13 +539,45 @@ function deduplicateGames(rawGames) {
         const year = Number.isFinite(item.year) && item.year >= 1970 && item.year <= maxValidYear ? item.year : 2020;
         const existing = byKey.get(key);
         if (!existing) {
-            byKey.set(key, { ...item, year });
+            byKey.set(key, {
+                ...item,
+                year,
+                unitsSold: Number.isFinite(item.unitsSold) ? item.unitsSold : 0,
+                metacritic: Number.isFinite(item.metacritic) ? item.metacritic : null,
+                rating: Number.isFinite(item.rating) ? item.rating : null,
+                added: Number.isFinite(item.added) ? item.added : 0,
+                genres: Array.isArray(item.genres) && item.genres.length ? item.genres : inferFallbackGenres(item.title),
+                hasRawgGenres: Array.isArray(item.genres) && item.genres.length > 0,
+                platforms: Array.isArray(item.platforms) ? item.platforms : [],
+                esrb: item.esrb || '',
+                backgroundImage: item.backgroundImage || '',
+                screenshots: Array.isArray(item.screenshots) ? item.screenshots : []
+            });
             continue;
         }
 
-        existing.unitsSold = Math.max(existing.unitsSold, item.unitsSold);
+        if (Number.isFinite(item.unitsSold) && item.unitsSold > (existing.unitsSold || 0)) {
+            existing.unitsSold = item.unitsSold;
+        }
         if (year < existing.year) existing.year = year;
         if (!existing.image && item.image) existing.image = item.image;
+        if (!existing.platform && item.platform) existing.platform = item.platform;
+        if (!existing.rawgId && item.rawgId) existing.rawgId = item.rawgId;
+        if (!existing.metacritic && Number.isFinite(item.metacritic)) existing.metacritic = item.metacritic;
+        if (!existing.rating && Number.isFinite(item.rating)) existing.rating = item.rating;
+        if (Number.isFinite(item.added) && item.added > (existing.added || 0)) existing.added = item.added;
+        if ((!existing.hasRawgGenres) && Array.isArray(item.genres) && item.genres.length) {
+            existing.genres = item.genres;
+            existing.hasRawgGenres = true;
+        }
+        if ((!existing.platforms || !existing.platforms.length) && Array.isArray(item.platforms) && item.platforms.length) {
+            existing.platforms = item.platforms;
+        }
+        if (!existing.esrb && item.esrb) existing.esrb = item.esrb;
+        if (!existing.backgroundImage && item.backgroundImage) existing.backgroundImage = item.backgroundImage;
+        if ((!existing.screenshots || !existing.screenshots.length) && Array.isArray(item.screenshots) && item.screenshots.length) {
+            existing.screenshots = item.screenshots;
+        }
     }
 
     return Array.from(byKey.values());
@@ -506,9 +603,9 @@ function buildPosterImage(src, game) {
     return img;
 }
 
-function loadCachedWikidataGames() {
+function loadCachedRawgGames() {
     try {
-        const raw = localStorage.getItem(VG_CACHE_KEY);
+        const raw = localStorage.getItem(VG_RAWG_CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.games) || !parsed.games.length) return null;
@@ -519,95 +616,88 @@ function loadCachedWikidataGames() {
     }
 }
 
-function saveCachedWikidataGames(games) {
+function saveCachedRawgGames(games) {
     try {
-        localStorage.setItem(VG_CACHE_KEY, JSON.stringify({ ts: Date.now(), games }));
+        localStorage.setItem(VG_RAWG_CACHE_KEY, JSON.stringify({ ts: Date.now(), games }));
     } catch (e) { /* ignore quota */ }
 }
 
 async function fetchWikidataGames() {
-    // 1. Start INSTANTLY with curated list (+ any cached Wikidata games)
-    const cached = loadCachedWikidataGames();
+    // 1. Start INSTANTLY with curated list merged with any cached RAWG games
+    const cached = loadCachedRawgGames();
     const initialPool = cached && cached.games.length
         ? deduplicateGames(CURATED_FALLBACK_GAMES.concat(cached.games))
-        : CURATED_FALLBACK_GAMES.map(g => ({ ...g }));
+        : deduplicateGames(CURATED_FALLBACK_GAMES);
 
     GAMES = initialPool;
     datasetReady = true;
-    if (!mpState.active) startGame();
+    applyModeVisibility(gameMode);
+    if (!mpState.active) {
+        if (gameMode === 'classic') startClassicRound();
+        else if (gameMode === 'pixel') startPixelRound();
+        else startGame();
+    }
 
-    // If cache is still fresh (<24h), skip network completely
+    // If RAWG cache is still fresh (<24h), skip network completely
     if (cached && cached.fresh) return;
 
-    // 2. Quietly enrich GAMES in the background from Wikidata
-    const sparqlQuery = `
-        SELECT DISTINCT ?gameLabel ?year ?unitsSold ?image WHERE {
-          ?game wdt:P31 wd:Q7889;
-                wdt:P2664 ?unitsSold;
-                rdfs:label ?gameLabel.
-          FILTER(LANG(?gameLabel) = "en")
-          OPTIONAL { ?game wdt:P18 ?image. }
-          OPTIONAL {
-            ?game wdt:P577 ?pubdate.
-            BIND(YEAR(?pubdate) AS ?rawYear)
-          }
-          BIND(COALESCE(?rawYear, 2020) AS ?year)
-        }
-        ORDER BY DESC(?unitsSold)
-        LIMIT 260
-    `;
-
-    const endpointUrl = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(sparqlQuery);
+    // 2. Fetch primary video game dataset from RAWG API proxy
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WIKIDATA_TIMEOUT_MS);
+    const timeoutId = setTimeout(() => controller.abort(), RAWG_TIMEOUT_MS);
 
     try {
-        const response = await fetch(endpointUrl, {
-            headers: { 'Accept': 'application/sparql-results+json' },
-            signal: controller.signal
-        });
-
+        const response = await fetch('/api/rawg-games?pages=5', { signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
+        const remoteGames = Array.isArray(data && data.games) ? data.games : [];
 
-        const filtered = data.results.bindings
-            .map(item => ({
-                title: item.gameLabel.value,
-                year: parseInt(item.year.value, 10),
-                unitsSold: parseFloat(item.unitsSold.value),
-                image: item.image ? item.image.value.replace('http://', 'https://') : ''
-            }))
-            .filter(game => {
-                const isRawId = /^[QG]\d+$/.test(game.title);
-                const isLatinEnglish = /^[\x00-\x7F\sA-Za-z0-9\:\-\.\'\!\?\&]+$/.test(game.title);
-                return !isRawId && isLatinEnglish && game.unitsSold > 0;
-            });
-
-        const dedupedRemote = deduplicateGames(filtered);
-        if (dedupedRemote.length >= 10) {
-            saveCachedWikidataGames(dedupedRemote);
-            GAMES = deduplicateGames(CURATED_FALLBACK_GAMES.concat(dedupedRemote));
+        if (remoteGames.length >= 10) {
+            saveCachedRawgGames(remoteGames);
+            GAMES = deduplicateGames(CURATED_FALLBACK_GAMES.concat(remoteGames));
+            if (gameMode === 'pixel' && (!pixelTarget || !pixelTarget.screenshots || pixelTarget.screenshots.length < 2)) {
+                startPixelRound();
+            } else if (gameMode === 'classic' && !classicGameOver && classicGuesses.length === 0) {
+                startClassicRound();
+            }
         }
     } catch (err) {
-        console.warn("Background Wikidata refresh skipped:", err);
+        console.warn('RAWG dataset refresh skipped:', err);
     } finally {
         clearTimeout(timeoutId);
     }
 }
 
+function hasMetacriticPool() {
+    let count = 0;
+    for (const g of GAMES) {
+        if (Number.isFinite(g.metacritic) && g.metacritic > 0) {
+            count++;
+            if (count >= 6) return true;
+        }
+    }
+    return false;
+}
+
 function pickCategoryForRound(roundNumber) {
     if (mpState.active) return 'sales';
+    const mcReady = hasMetacriticPool();
     if (gameMode === 'showdown') {
-        const pattern = ['sales', 'older', 'sales', 'newer', 'sales', 'older', 'newer', 'sales', 'older', 'sales'];
+        const pattern = mcReady
+            ? ['sales', 'metacritic', 'older', 'sales', 'newer', 'metacritic', 'older', 'sales', 'metacritic', 'sales']
+            : ['sales', 'older', 'sales', 'newer', 'sales', 'older', 'newer', 'sales', 'older', 'sales'];
         return pattern[(roundNumber - 1) % pattern.length];
     }
-    const cycle = ['sales', 'older', 'sales', 'newer'];
+    const cycle = mcReady
+        ? ['sales', 'metacritic', 'older', 'newer']
+        : ['sales', 'older', 'sales', 'newer'];
     return cycle[(roundNumber - 1) % cycle.length];
 }
 
 function getMetricValue(game, category) {
-    return category === 'sales' ? game.unitsSold : game.year;
+    if (category === 'sales') return game.unitsSold || 0;
+    if (category === 'metacritic') return game.metacritic || 0;
+    return game.year || 2020;
 }
 
 function isMetricWinner(aVal, bVal, category) {
@@ -617,6 +707,7 @@ function isMetricWinner(aVal, bVal, category) {
 
 function formatMetricValue(value, category) {
     if (category === 'sales') return formatCopies(value);
+    if (category === 'metacritic') return `${Math.round(value)} / 100`;
     return `${Math.round(value)}`;
 }
 
@@ -627,6 +718,9 @@ function formatMetricDelta(aVal, bVal, category) {
         if (diff >= 1_000) return `+${Math.round(diff / 1_000)}K`;
         return `+${Math.round(diff)}`;
     }
+    if (category === 'metacritic') {
+        return `+${Math.round(diff)} pts`;
+    }
     return `${diff} yr${diff === 1 ? '' : 's'}`;
 }
 
@@ -636,6 +730,9 @@ function isRazorThin(aVal, bVal, category) {
         const hi = Math.max(aVal, bVal);
         const lo = Math.min(aVal, bVal);
         return (hi - lo) / Math.max(1, hi) <= 0.16;
+    }
+    if (category === 'metacritic') {
+        return Math.abs(aVal - bVal) <= 3;
     }
     return Math.abs(aVal - bVal) <= 2;
 }
@@ -794,8 +891,16 @@ function getRoundPair(roundNumber, category = currentCategory) {
         return mpState.pairs[roundNumber - 1];
     }
 
-    const pool = GAMES.length >= 2 ? GAMES : currentBatch;
-    if (pool.length < 2) return { a: pool[0], b: pool[0] };
+    const rawPool = GAMES.length >= 2 ? GAMES : currentBatch;
+    let pool = rawPool;
+    if (category === 'sales') {
+        const salesPool = rawPool.filter(g => g && g.unitsSold > 0);
+        if (salesPool.length >= 2) pool = salesPool;
+    } else if (category === 'metacritic') {
+        const mcPool = rawPool.filter(g => g && Number.isFinite(g.metacritic) && g.metacritic > 0);
+        if (mcPool.length >= 2) pool = mcPool;
+    }
+    if (pool.length < 2) return { a: rawPool[0], b: rawPool[0] };
 
     // Difficulty progression: early rounds favor wider gaps, later rounds tighten
     const progress = gameMode === 'showdown'
@@ -816,6 +921,8 @@ function getRoundPair(roundNumber, category = currentCategory) {
         let normDiff = 0.5;
         if (category === 'sales') {
             normDiff = Math.abs(valA - valB) / Math.max(1, Math.max(valA, valB));
+        } else if (category === 'metacritic') {
+            normDiff = Math.min(1, Math.abs(valA - valB) / 30);
         } else {
             normDiff = Math.min(1, Math.abs(valA - valB) / 25);
         }
@@ -842,14 +949,7 @@ function getRoundPair(roundNumber, category = currentCategory) {
 
 function preloadGamePoster(game) {
     if (!game) return;
-    if (game.image) {
-        const probe = new Image();
-        probe.referrerPolicy = 'no-referrer';
-        probe.onerror = () => { fetchGamePoster(game.title); };
-        probe.src = game.image;
-        return;
-    }
-    fetchGamePoster(game.title);
+    fetchGamePoster(game.title, game.year);
 }
 
 function preloadNextRound() {
@@ -880,14 +980,44 @@ function updateHud() {
     renderProgressTrack();
 }
 
+function applyModeVisibility(mode) {
+    if (btnModeClassic) btnModeClassic.classList.toggle('active', mode === 'classic');
+    if (btnModePixel) btnModePixel.classList.toggle('active', mode === 'pixel');
+    if (btnModeShowdown) btnModeShowdown.classList.toggle('active', mode === 'showdown');
+    if (btnModeEndless) btnModeEndless.classList.toggle('active', mode === 'endless');
+
+    const isClassic = mode === 'classic';
+    const isPixel = mode === 'pixel';
+    const isDle = isClassic || isPixel;
+
+    if (vgWorkspaceEl) vgWorkspaceEl.classList.toggle('dle-mode', isDle);
+    if (roundInfoEl) roundInfoEl.style.display = isDle ? 'none' : '';
+    if (vsContainer) vsContainer.style.display = isDle ? 'none' : '';
+    if (resultBox) {
+        resultBox.style.display = isDle ? 'none' : '';
+        if (isDle) resultBox.classList.remove('visible');
+    }
+    if (classicStageEl) classicStageEl.classList.toggle('active', isClassic);
+    if (pixelStageEl) pixelStageEl.classList.toggle('active', isPixel);
+}
+
 function setMode(mode) {
     if (mpState.active) return;
     if (mode === gameMode) return;
     Sound.click();
     gameMode = mode;
-    btnModeShowdown.classList.toggle('active', mode === 'showdown');
-    btnModeEndless.classList.toggle('active', mode === 'endless');
-    startGame();
+    closeDleEndModal();
+    applyModeVisibility(mode);
+
+    if (mode === 'classic') {
+        clearCategorySpotlight();
+        startClassicRound();
+    } else if (mode === 'pixel') {
+        clearCategorySpotlight();
+        startPixelRound();
+    } else {
+        startGame();
+    }
 }
 
 function startGame() {
@@ -949,25 +1079,8 @@ function loadNextRound() {
 }
 
 function attachPosterToCard(card, game) {
-    const cached = posterCache.has(game.title) ? posterCache.get(game.title) : undefined;
-
-    if (game.image) {
-        const img = buildPosterImage(game.image, game);
-        img.onerror = async () => {
-            const fallbackUrl = await fetchGamePoster(game.title);
-            if (fallbackUrl && fallbackUrl !== game.image && card.contains(img)) {
-                const retryImg = buildPosterImage(fallbackUrl, game);
-                retryImg.onerror = () => {
-                    if (card.contains(retryImg)) retryImg.replaceWith(createStyledFallbackCard(game.title, game.year));
-                };
-                img.replaceWith(retryImg);
-            } else if (card.contains(img)) {
-                img.replaceWith(createStyledFallbackCard(game.title, game.year));
-            }
-        };
-        card.appendChild(img);
-        return;
-    }
+    const cacheKey = getPosterCacheKey(game.title, game.year);
+    const cached = posterCache.has(cacheKey) ? posterCache.get(cacheKey) : undefined;
 
     if (typeof cached === 'string' && cached) {
         const img = buildPosterImage(cached, game);
@@ -987,7 +1100,7 @@ function attachPosterToCard(card, game) {
         return;
     }
 
-    fetchGamePoster(game.title).then(posterUrl => {
+    fetchGamePoster(game.title, game.year).then(posterUrl => {
         fallback.classList.remove('poster-skeleton');
         if (posterUrl && card.contains(fallback)) {
             const img = buildPosterImage(posterUrl, game);
@@ -1414,9 +1527,1057 @@ function renderStatsModal() {
     document.getElementById('stat-accuracy').textContent = acc + '%';
 }
 
+// --- Pixel Guess Mode (RAWG Image + Progressive Pixelation & Hints) ---
+const PIXEL_MAX_GUESSES = 6;
+const PIXEL_LEVELS = [12, 18, 28, 42, 64, 96];
+
+let pixelTarget = null;
+let pixelGuesses = [];
+let pixelGameOver = false;
+let pixelWon = false;
+let pixelImageObj = null;
+let pixelImageSrc = '';
+let pixelUsedKeys = new Set();
+let pixelDropdownMatches = [];
+let pixelDropdownIndex = -1;
+
+function getPixelWidthForWrong(wrongCount, revealed) {
+    if (revealed) return 0;
+    return PIXEL_LEVELS[Math.min(wrongCount, PIXEL_LEVELS.length - 1)];
+}
+
+function drawPixelatedGameImage(img, pixelW) {
+    if (!pixelCanvas || !img || !img.complete || !img.naturalWidth) return;
+    const cw = pixelCanvas.width;
+    const ch = pixelCanvas.height;
+    const ctx = pixelCanvas.getContext('2d');
+    if (!ctx) return;
+
+    // Center-crop ("cover") coordinates from source image
+    const srcRatio = img.naturalWidth / img.naturalHeight;
+    const dstRatio = cw / ch;
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if (srcRatio > dstRatio) {
+        sw = img.naturalHeight * dstRatio;
+        sx = (img.naturalWidth - sw) / 2;
+    } else {
+        sh = img.naturalWidth / dstRatio;
+        sy = (img.naturalHeight - sh) / 2;
+    }
+
+    ctx.clearRect(0, 0, cw, ch);
+    if (!pixelW || pixelW <= 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+        pixelCanvas.classList.add('revealed');
+        return;
+    }
+
+    pixelCanvas.classList.remove('revealed');
+    const pixelH = Math.max(7, Math.round(pixelW * (ch / cw)));
+    const off = document.createElement('canvas');
+    off.width = pixelW;
+    off.height = pixelH;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, sx, sy, sw, sh, 0, 0, pixelW, pixelH);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pixelW, pixelH, 0, 0, cw, ch);
+}
+
+function buildTitleMask(title) {
+    return String(title || '').split(' ').map(word => {
+        if (!word) return '';
+        const first = word[0];
+        const rest = word.slice(1).replace(/[A-Za-z0-9]/g, '_');
+        return first + rest;
+    }).join(' ');
+}
+
+function pickInGameScreenshot(game) {
+    if (!game) return '';
+    if (Array.isArray(game.screenshots) && game.screenshots.length) {
+        const ingame = game.screenshots.filter(s => s && s !== game.backgroundImage);
+        if (ingame.length) {
+            return ingame[Math.floor(Math.random() * ingame.length)];
+        }
+        return game.screenshots[0];
+    }
+    return game.backgroundImage || '';
+}
+
+function pickNextPixelGame() {
+    const screenshotPool = GAMES.filter(g => g && Array.isArray(g.screenshots) && g.screenshots.length >= 2);
+    const rawgPool = GAMES.filter(g => g && g.backgroundImage);
+    const pool = screenshotPool.length >= 4 ? screenshotPool : (rawgPool.length >= 4 ? rawgPool : GAMES);
+    if (!pool.length) return null;
+
+    let candidates = pool.filter(g => !pixelUsedKeys.has(normalizeGameTitle(g.title)));
+    if (!candidates.length) {
+        pixelUsedKeys.clear();
+        candidates = pool;
+    }
+
+    // Weight toward well-known popular games while keeping variety
+    const sorted = [...candidates].sort((a, b) => (b.added || b.unitsSold || 0) - (a.added || a.unitsSold || 0));
+    const topSlice = sorted.slice(0, Math.min(sorted.length, 90));
+    const chosen = topSlice[Math.floor(Math.random() * topSlice.length)];
+    if (chosen) pixelUsedKeys.add(normalizeGameTitle(chosen.title));
+    return chosen;
+}
+
+function loadPixelTargetImage(game) {
+    if (!game || !pixelCanvas) return;
+    const ctx = pixelCanvas.getContext('2d');
+    if (ctx) {
+        ctx.clearRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+    }
+
+    const applySrc = (src, triedBg = false) => {
+        if (!src || !pixelTarget || pixelTarget.title !== game.title) return;
+        pixelImageSrc = src;
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => {
+            if (pixelImageSrc !== src) return;
+            pixelImageObj = img;
+            drawPixelatedGameImage(img, getPixelWidthForWrong(pixelGuesses.filter(g => !g.correct).length, pixelGameOver));
+        };
+        img.onerror = async () => {
+            if (pixelImageSrc !== src) return;
+            if (!triedBg && game.backgroundImage && game.backgroundImage !== src) {
+                applySrc(game.backgroundImage, true);
+                return;
+            }
+            const fallback = await fetchGamePoster(game.title, game.year);
+            if (fallback && fallback !== src) applySrc(fallback, true);
+        };
+        img.src = src;
+        pixelImageObj = img;
+    };
+
+    const primaryImg = pickInGameScreenshot(game);
+    if (primaryImg) {
+        applySrc(primaryImg, primaryImg === game.backgroundImage);
+    } else {
+        fetchGamePoster(game.title, game.year).then(url => {
+            if (url) applySrc(url, true);
+        });
+    }
+}
+
+function renderPixelHints() {
+    if (!pixelHintsEl || !pixelTarget) return;
+    const wrongCount = pixelGuesses.filter(g => !g.correct).length;
+    const rev = pixelGameOver;
+
+    const genresText = Array.isArray(pixelTarget.genres) && pixelTarget.genres.length
+        ? pixelTarget.genres.slice(0, 2).join(', ')
+        : 'Video Game';
+    const platText = getPlatformHint(pixelTarget);
+    const mcText = Number.isFinite(pixelTarget.metacritic) ? ` · Metacritic ${pixelTarget.metacritic}` : '';
+    const ratingText = Number.isFinite(pixelTarget.rating) ? `★ ${pixelTarget.rating}/5` : '';
+    const esrbText = pixelTarget.esrb ? `${pixelTarget.esrb}` : '';
+    const extraMeta = [esrbText, ratingText].filter(Boolean).join(' · ') || `${pixelTarget.title.split(' ').length} words`;
+
+    const clues = [
+        {
+            unlockAt: 1,
+            icon: 'fa-calendar',
+            unlockedHtml: `<strong>${pixelTarget.year || '?'}</strong> &middot; ${genresText}`,
+            label: 'Year & Genre'
+        },
+        {
+            unlockAt: 2,
+            icon: 'fa-gamepad',
+            unlockedHtml: `<strong>${platText}</strong>${mcText}`,
+            label: 'Platform & Score'
+        },
+        {
+            unlockAt: 3,
+            icon: 'fa-font',
+            unlockedHtml: `Title: <strong>${buildTitleMask(pixelTarget.title)}</strong>`,
+            label: 'Title Clue'
+        },
+        {
+            unlockAt: 4,
+            icon: 'fa-star',
+            unlockedHtml: `<strong>${extraMeta}</strong>`,
+            label: 'Rating Clue'
+        }
+    ];
+
+    pixelHintsEl.innerHTML = '';
+    for (const clue of clues) {
+        const unlocked = rev || wrongCount >= clue.unlockAt;
+        const justUnlocked = !rev && wrongCount === clue.unlockAt;
+        const pill = document.createElement('div');
+        pill.className = `clue-pill${unlocked ? ' unlocked' : ''}${justUnlocked ? ' just-unlocked' : ''}`;
+        if (unlocked) {
+            pill.innerHTML = `<i class="fa-solid ${clue.icon}"></i> ${clue.unlockedHtml}`;
+        } else {
+            const rem = clue.unlockAt - wrongCount;
+            pill.innerHTML = `<i class="fa-solid fa-lock"></i> ${clue.label} (${rem} wrong)`;
+        }
+        pixelHintsEl.appendChild(pill);
+    }
+}
+
+function renderPixelGuessesList() {
+    if (!pixelGuessesListEl || !pixelTarget) return;
+    pixelGuessesListEl.innerHTML = '';
+
+    const targetGenres = new Set((pixelTarget.genres || []).map(g => g.toLowerCase()));
+
+    for (const g of pixelGuesses) {
+        const chip = document.createElement('div');
+        chip.className = `pixel-guess-chip${g.correct ? ' correct' : ''}`;
+        if (g.skipped) {
+            chip.innerHTML = `<i class="fa-solid fa-forward-step"></i> Skipped`;
+        } else if (g.correct) {
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${g.title} <span class="pg-tag match">${g.year || '?'}</span>`;
+        } else {
+            let yearTag = '';
+            if (g.year && pixelTarget.year) {
+                if (g.year === pixelTarget.year) {
+                    yearTag = `<span class="pg-tag match">${g.year} ✓</span>`;
+                } else {
+                    const arrow = g.year < pixelTarget.year ? '↑' : '↓';
+                    yearTag = `<span class="pg-tag">${g.year} ${arrow}</span>`;
+                }
+            }
+            const sharedGenre = (g.genres || []).find(gn => targetGenres.has(gn.toLowerCase()));
+            const genreTag = sharedGenre ? `<span class="pg-tag match">${sharedGenre}</span>` : '';
+            chip.innerHTML = `<i class="fa-solid fa-xmark"></i> ${g.title} ${yearTag} ${genreTag}`;
+        }
+        pixelGuessesListEl.appendChild(chip);
+    }
+}
+
+function updatePixelStageUI() {
+    if (!pixelTarget) return;
+    const wrongCount = pixelGuesses.filter(g => !g.correct).length;
+    const pixelW = getPixelWidthForWrong(wrongCount, pixelGameOver);
+    const pixelH = pixelW ? Math.max(7, Math.round(pixelW * 9 / 16)) : 0;
+    const clarityPct = pixelGameOver ? 100 : Math.min(95, Math.round((wrongCount / PIXEL_MAX_GUESSES) * 100));
+
+    if (pixelImageObj && pixelImageObj.complete && pixelImageObj.naturalWidth) {
+        drawPixelatedGameImage(pixelImageObj, pixelW);
+    }
+
+    if (pixelClarityEl) {
+        pixelClarityEl.innerHTML = pixelGameOver
+            ? `Clarity: <strong>100%</strong>`
+            : `Clarity: <strong>${clarityPct}%</strong> (${pixelW}&times;${pixelH})`;
+    }
+
+    if (pixelGuessesLeftEl) {
+        const left = Math.max(0, PIXEL_MAX_GUESSES - pixelGuesses.length);
+        pixelGuessesLeftEl.textContent = pixelGameOver
+            ? (pixelWon ? `Solved in ${pixelGuesses.length}/${PIXEL_MAX_GUESSES}` : `Answer: ${pixelTarget.title}`)
+            : `${left} guess${left === 1 ? '' : 'es'} left`;
+    }
+
+    if (pixelInput) pixelInput.disabled = pixelGameOver;
+    if (btnPixelGuess) btnPixelGuess.disabled = pixelGameOver;
+    if (btnPixelSkip) btnPixelSkip.disabled = pixelGameOver;
+
+    renderPixelHints();
+    renderPixelGuessesList();
+}
+
+function finishPixelRound(won) {
+    pixelGameOver = true;
+    pixelWon = won;
+    closePixelDropdown();
+
+    let xpGain = 0;
+    if (won) {
+        Sound.correct();
+        score++;
+        streak++;
+        totalCorrect++;
+        if (streak > bestStreak) {
+            bestStreak = streak;
+            stats.bestStreak = bestStreak;
+        }
+        stats.totalCorrect++;
+        stats.played++;
+        stats.wins++;
+        xpGain = Math.max(15, (PIXEL_MAX_GUESSES - pixelGuesses.length + 1) * 12);
+        stats.xp = (stats.xp || 0) + xpGain;
+        saveStats(stats);
+        launchConfetti();
+        if (pixelResultTitleEl) {
+            pixelResultTitleEl.style.color = '#22c55e';
+            pixelResultTitleEl.textContent = `Correct! ${pixelTarget.title}`;
+        }
+        toastEl.textContent = `Solved in ${pixelGuesses.length}/${PIXEL_MAX_GUESSES} (+${xpGain} XP)!`;
+    } else {
+        Sound.wrong();
+        streak = 0;
+        totalWrong++;
+        stats.totalWrong++;
+        stats.played++;
+        saveStats(stats);
+        if (pixelResultTitleEl) {
+            pixelResultTitleEl.style.color = 'var(--wrong-red)';
+            pixelResultTitleEl.textContent = `It was ${pixelTarget.title}`;
+        }
+        toastEl.textContent = `Out of guesses! Try the next game.`;
+    }
+
+    const details = [
+        pixelTarget.year ? `${pixelTarget.year}` : '',
+        (pixelTarget.genres || []).slice(0, 2).join(', '),
+        Number.isFinite(pixelTarget.metacritic) ? `Metacritic ${pixelTarget.metacritic}` : ''
+    ].filter(Boolean).join(' · ');
+
+    if (pixelResultDetailEl) pixelResultDetailEl.textContent = details || getPlatformHint(pixelTarget);
+    if (pixelResultEl) pixelResultEl.classList.add('visible');
+
+    scoreVal.textContent = String(score);
+    streakVal.textContent = String(streak);
+    bestVal.textContent = String(bestStreak);
+    updateRankChip();
+    updatePixelStageUI();
+
+    if (pixelFrameEl && isMotionOn()) {
+        pixelFrameEl.classList.remove('revealed-glow');
+        void pixelFrameEl.offsetWidth;
+        pixelFrameEl.classList.add('revealed-glow');
+    }
+
+    openDleEndModal({
+        mode: 'pixel',
+        won,
+        target: pixelTarget,
+        guessesUsed: pixelGuesses.length,
+        maxGuesses: PIXEL_MAX_GUESSES,
+        xpGain,
+        previewSrc: pixelImageSrc || pixelTarget.backgroundImage || ''
+    });
+}
+
+function startPixelRound() {
+    if (!GAMES.length) return;
+    pixelTarget = pickNextPixelGame();
+    if (!pixelTarget) return;
+
+    pixelGuesses = [];
+    pixelGameOver = false;
+    pixelWon = false;
+    pixelImageObj = null;
+    pixelImageSrc = '';
+    closePixelDropdown();
+    closeDleEndModal();
+
+    if (pixelInput) {
+        pixelInput.value = '';
+        pixelInput.disabled = false;
+    }
+    if (pixelResultEl) pixelResultEl.classList.remove('visible');
+
+    updatePixelStageUI();
+    loadPixelTargetImage(pixelTarget);
+    toastEl.textContent = 'Guess the video game from the pixelated image — each miss clears it & unlocks hints!';
+    if (pixelInput) pixelInput.focus();
+}
+
+function closePixelDropdown() {
+    pixelDropdownMatches = [];
+    pixelDropdownIndex = -1;
+    if (pixelDropdown) {
+        pixelDropdown.classList.remove('open');
+        pixelDropdown.innerHTML = '';
+    }
+}
+
+function renderPixelDropdown(query) {
+    if (!pixelDropdown || pixelGameOver) return;
+    const q = normalizeGameTitle(query);
+    if (!q) {
+        closePixelDropdown();
+        return;
+    }
+
+    const guessedKeys = new Set(pixelGuesses.map(g => normalizeGameTitle(g.title)));
+    const matches = GAMES
+        .filter(g => g && !guessedKeys.has(normalizeGameTitle(g.title)))
+        .map(g => {
+            const norm = normalizeGameTitle(g.title);
+            const idx = norm.indexOf(q);
+            return idx === -1 ? null : { game: g, idx, len: norm.length };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.idx - b.idx || a.len - b.len)
+        .slice(0, 8)
+        .map(x => x.game);
+
+    pixelDropdownMatches = matches;
+    pixelDropdownIndex = matches.length ? 0 : -1;
+
+    if (!matches.length) {
+        closePixelDropdown();
+        return;
+    }
+
+    pixelDropdown.innerHTML = '';
+    matches.forEach((g, i) => {
+        const item = document.createElement('div');
+        item.className = `pixel-dd-item${i === pixelDropdownIndex ? ' active' : ''}`;
+        item.setAttribute('role', 'option');
+        item.innerHTML = `<span>${g.title}</span><span class="pixel-dd-meta">${g.year || ''}</span>`;
+        item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            submitPixelGuess(g);
+        });
+        pixelDropdown.appendChild(item);
+    });
+    pixelDropdown.classList.add('open');
+}
+
+function submitPixelGuess(chosenGame) {
+    if (pixelGameOver || !pixelTarget) return;
+
+    let match = chosenGame;
+    if (!match && pixelInput) {
+        const raw = pixelInput.value.trim();
+        if (!raw) return;
+        const norm = normalizeGameTitle(raw);
+        match = GAMES.find(g => normalizeGameTitle(g.title) === norm)
+            || pixelDropdownMatches[Math.max(0, pixelDropdownIndex)]
+            || pixelDropdownMatches[0];
+        if (!match) {
+            toastEl.textContent = 'Select a game from the suggestions list.';
+            return;
+        }
+    }
+    if (!match) return;
+
+    const normGuess = normalizeGameTitle(match.title);
+    if (pixelGuesses.some(g => normalizeGameTitle(g.title) === normGuess)) {
+        toastEl.textContent = `You already guessed ${match.title}.`;
+        return;
+    }
+
+    const isCorrect = normGuess === normalizeGameTitle(pixelTarget.title);
+    pixelGuesses.push({
+        title: match.title,
+        year: match.year,
+        genres: match.genres || [],
+        skipped: false,
+        correct: isCorrect
+    });
+
+    if (pixelInput) pixelInput.value = '';
+    closePixelDropdown();
+
+    if (isCorrect) {
+        finishPixelRound(true);
+    } else if (pixelGuesses.length >= PIXEL_MAX_GUESSES) {
+        finishPixelRound(false);
+    } else {
+        Sound.wrong();
+        if (pixelFrameEl && isMotionOn()) {
+            pixelFrameEl.classList.remove('shake');
+            void pixelFrameEl.offsetWidth;
+            pixelFrameEl.classList.add('shake');
+        }
+        updatePixelStageUI();
+        if (pixelInput) pixelInput.focus();
+    }
+}
+
+function skipPixelGuess() {
+    if (pixelGameOver || !pixelTarget) return;
+    Sound.click();
+    pixelGuesses.push({ title: '', year: null, genres: [], skipped: true, correct: false });
+    if (pixelInput) pixelInput.value = '';
+    closePixelDropdown();
+
+    if (pixelGuesses.length >= PIXEL_MAX_GUESSES) {
+        finishPixelRound(false);
+    } else {
+        if (pixelFrameEl && isMotionOn()) {
+            pixelFrameEl.classList.remove('shake');
+            void pixelFrameEl.offsetWidth;
+            pixelFrameEl.classList.add('shake');
+        }
+        updatePixelStageUI();
+        if (pixelInput) pixelInput.focus();
+    }
+}
+
+// --- Shared Victory / Loss Modal (Classic & Pixel Guess) ---
+let lastDleEndMode = 'classic';
+let lastDleEndPayload = null;
+let dailyCountdownTimer = null;
+
+function getLocalDateKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getTimeUntilMidnightStr() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    const diffSec = Math.max(0, Math.floor((next - now) / 1000));
+    const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+    const s = String(diffSec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+}
+
+function startDailyCountdown() {
+    if (dailyCountdownTimer) clearInterval(dailyCountdownTimer);
+    const tick = () => {
+        const str = getTimeUntilMidnightStr();
+        if (classicDailyStatusEl) {
+            classicDailyStatusEl.textContent = `Daily completed · Next game in ${str}`;
+        }
+        if (dleEndCountdown && dleEndCountdown.classList.contains('visible')) {
+            dleEndCountdown.textContent = `Next Classic Daily in ${str}`;
+        }
+        if (classicDailyDate && classicDailyDate !== getLocalDateKey() && gameMode === 'classic') {
+            startClassicRound();
+        }
+    };
+    tick();
+    dailyCountdownTimer = setInterval(tick, 1000);
+}
+
+function openDleEndModal({ mode, won, target, guessesUsed, maxGuesses, xpGain, previewSrc }) {
+    if (!dleEndModal || !target) return;
+    lastDleEndMode = mode;
+    lastDleEndPayload = { mode, won, target, guessesUsed, maxGuesses, xpGain, previewSrc };
+
+    if (dleEndBadge) {
+        dleEndBadge.className = `dle-end-badge ${won ? 'win' : 'lose'}`;
+        dleEndBadge.textContent = won ? 'VICTORY!' : 'DEFEAT';
+    }
+    if (dleEndTitle) dleEndTitle.textContent = target.title;
+
+    if (dleEndImg) {
+        const imgUrl = previewSrc || target.backgroundImage || '';
+        if (imgUrl) {
+            dleEndImg.src = imgUrl;
+            dleEndImg.style.display = 'block';
+        } else {
+            dleEndImg.style.display = 'none';
+            fetchGamePoster(target.title, target.year).then(url => {
+                if (url && dleEndModal.classList.contains('active')) {
+                    dleEndImg.src = url;
+                    dleEndImg.style.display = 'block';
+                }
+            });
+        }
+    }
+
+    if (dleEndMeta) {
+        const pills = [
+            target.year ? `${target.year}` : '',
+            (target.genres || []).slice(0, 2).join(', '),
+            getPlatformHint(target),
+            Number.isFinite(target.metacritic) ? `Metacritic ${target.metacritic}` : '',
+            target.esrb ? `ESRB: ${target.esrb}` : ''
+        ].filter(Boolean);
+        dleEndMeta.innerHTML = pills.map(p => `<span class="dle-end-pill">${p}</span>`).join('');
+    }
+
+    if (dleEndSummary) {
+        dleEndSummary.textContent = won
+            ? `Solved in ${guessesUsed}/${maxGuesses} · Streak ${streak} · +${xpGain} XP`
+            : `Out of guesses (${maxGuesses}/${maxGuesses}) · Streak reset`;
+    }
+
+    const isClassicDaily = mode === 'classic';
+    if (btnDleEndNext) {
+        btnDleEndNext.style.display = isClassicDaily ? 'none' : 'inline-flex';
+    }
+    if (dleEndCountdown) {
+        dleEndCountdown.classList.toggle('visible', isClassicDaily);
+        if (isClassicDaily) {
+            dleEndCountdown.textContent = `Next Classic Daily in ${getTimeUntilMidnightStr()}`;
+            startDailyCountdown();
+        }
+    }
+
+    if (btnDleEndSwitch) {
+        btnDleEndSwitch.innerHTML = mode === 'pixel'
+            ? '<i class="fa-solid fa-calendar-day"></i> Classic Daily'
+            : '<i class="fa-solid fa-image"></i> Play Pixel Guess';
+    }
+
+    setTimeout(() => {
+        if ((mode === 'pixel' && pixelGameOver) || (mode === 'classic' && classicGameOver)) {
+            dleEndModal.classList.add('active');
+        }
+    }, 280);
+}
+
+function closeDleEndModal() {
+    if (dleEndModal) dleEndModal.classList.remove('active');
+}
+
+// --- Classic Gamesdle Mode (Daily Reset & Full-Day Persistence) ---
+const CLASSIC_MAX_GUESSES = 8;
+
+let classicTarget = null;
+let classicDailyDate = '';
+let classicGuesses = [];
+let classicGameOver = false;
+let classicWon = false;
+let classicDropdownMatches = [];
+let classicDropdownIndex = -1;
+
+function hashDateKey(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+
+function getClassicRichPool() {
+    const rich = GAMES.filter(g =>
+        g && Array.isArray(g.genres) && g.genres.length > 0 && Array.isArray(g.platforms) && g.platforms.length > 0 && g.backgroundImage
+    );
+    const pool = rich.length >= 10 ? rich : GAMES;
+    return [...pool].sort((a, b) => normalizeGameTitle(a.title).localeCompare(normalizeGameTitle(b.title)));
+}
+
+function pickDailyClassicGame(dateKey) {
+    const pool = getClassicRichPool();
+    if (!pool.length) return null;
+    const idx = hashDateKey(`gamesdle-classic-${dateKey}`) % pool.length;
+    return pool[idx];
+}
+
+function loadClassicDailyState(todayKey) {
+    try {
+        const raw = localStorage.getItem(VG_CLASSIC_DAILY_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.date !== todayKey) return null;
+        return parsed;
+    } catch (_) {
+        return null;
+    }
+}
+
+function saveClassicDailyState() {
+    if (!classicTarget || !classicDailyDate) return;
+    try {
+        localStorage.setItem(VG_CLASSIC_DAILY_KEY, JSON.stringify({
+            date: classicDailyDate,
+            targetTitle: classicTarget.title,
+            guesses: classicGuesses.map(g => g.title),
+            gameOver: classicGameOver,
+            won: classicWon
+        }));
+    } catch (_) { /* ignore quota */ }
+}
+
+function compareStringSets(guessArr, targetArr) {
+    const gSet = new Set((guessArr || []).map(x => String(x).toLowerCase()));
+    const tSet = new Set((targetArr || []).map(x => String(x).toLowerCase()));
+    if (!gSet.size || !tSet.size) return 'match-miss';
+    let overlap = 0;
+    for (const val of gSet) {
+        if (tSet.has(val)) overlap++;
+    }
+    if (overlap === tSet.size && gSet.size === tSet.size) return 'match-exact';
+    if (overlap > 0) return 'match-partial';
+    return 'match-miss';
+}
+
+function renderClassicRow(guessGame, animate = true) {
+    if (!classicRowsEl || !classicTarget) return;
+    const row = document.createElement('div');
+    row.className = `classic-row${animate ? ' animate-in' : ''}`;
+
+    // 1. Game cell
+    const thumbSrc = guessGame.backgroundImage || '';
+    const thumbHtml = thumbSrc
+        ? `<img class="classic-cell-thumb" src="${thumbSrc}" alt="" referrerpolicy="no-referrer">`
+        : `<span class="classic-cell-thumb classic-thumb-pending" style="display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-gamepad"></i></span>`;
+
+    // 2. Year cell
+    const gYear = guessGame.year || 0;
+    const tYear = classicTarget.year || 0;
+    let yearCls = 'match-miss';
+    let yearArrow = '';
+    if (gYear && tYear) {
+        if (gYear === tYear) yearCls = 'match-exact';
+        else {
+            if (Math.abs(gYear - tYear) <= 3) yearCls = 'match-partial';
+            yearArrow = gYear < tYear ? '<span class="classic-arrow">↑</span>' : '<span class="classic-arrow">↓</span>';
+        }
+    }
+
+    // 3. Genre cell
+    const gGenres = Array.isArray(guessGame.genres) && guessGame.genres.length ? guessGame.genres.slice(0, 2) : ['Unknown'];
+    const genreCls = compareStringSets(guessGame.genres, classicTarget.genres);
+
+    // 4. Platforms cell
+    const gPlats = Array.isArray(guessGame.platforms) && guessGame.platforms.length
+        ? guessGame.platforms.slice(0, 3)
+        : [getPlatformHint(guessGame)];
+    const tPlats = Array.isArray(classicTarget.platforms) && classicTarget.platforms.length
+        ? classicTarget.platforms
+        : [getPlatformHint(classicTarget)];
+    const platCls = compareStringSets(gPlats, tPlats);
+
+    // 5. Metacritic cell
+    const gMc = Number.isFinite(guessGame.metacritic) ? guessGame.metacritic : null;
+    const tMc = Number.isFinite(classicTarget.metacritic) ? classicTarget.metacritic : null;
+    let mcCls = 'match-miss';
+    let mcArrow = '';
+    if (gMc !== null && tMc !== null) {
+        if (gMc === tMc) mcCls = 'match-exact';
+        else {
+            if (Math.abs(gMc - tMc) <= 5) mcCls = 'match-partial';
+            mcArrow = gMc < tMc ? '<span class="classic-arrow">↑</span>' : '<span class="classic-arrow">↓</span>';
+        }
+    } else if (gMc === null && tMc === null) {
+        mcCls = 'match-exact';
+    }
+
+    // 6. ESRB cell
+    const gEsrb = guessGame.esrb || 'Unrated';
+    const tEsrb = classicTarget.esrb || 'Unrated';
+    const esrbCls = gEsrb.toLowerCase() === tEsrb.toLowerCase() ? 'match-exact' : 'match-miss';
+
+    row.innerHTML = `
+        <div class="classic-cell cell-game">${thumbHtml}<span>${guessGame.title}</span></div>
+        <div class="classic-cell ${yearCls}">${gYear || '?'}${yearArrow}</div>
+        <div class="classic-cell ${genreCls}">${gGenres.join(', ')}</div>
+        <div class="classic-cell ${platCls}">${gPlats.join(', ')}</div>
+        <div class="classic-cell ${mcCls}">${gMc !== null ? gMc : 'N/A'}${mcArrow}</div>
+        <div class="classic-cell ${esrbCls}">${gEsrb}</div>
+    `;
+
+    classicRowsEl.prepend(row);
+
+    // Hydrate missing thumbnail asynchronously so curated games without RAWG backgroundImage still show real art
+    if (!thumbSrc) {
+        const placeholder = row.querySelector('.classic-thumb-pending');
+        if (placeholder) {
+            fetchGamePoster(guessGame.title, guessGame.year).then(url => {
+                if (url && row.contains(placeholder)) {
+                    guessGame.backgroundImage = url;
+                    const img = document.createElement('img');
+                    img.className = 'classic-cell-thumb';
+                    img.src = url;
+                    img.alt = '';
+                    img.referrerPolicy = 'no-referrer';
+                    placeholder.replaceWith(img);
+                }
+            });
+        }
+    }
+}
+
+function updateClassicUI() {
+    const left = Math.max(0, CLASSIC_MAX_GUESSES - classicGuesses.length);
+    if (classicGuessesLeftEl) {
+        classicGuessesLeftEl.innerHTML = classicGameOver
+            ? (classicWon ? `Daily Solved in <strong>${classicGuesses.length}/${CLASSIC_MAX_GUESSES}</strong>` : `Today's Game: <strong>${classicTarget ? classicTarget.title : ''}</strong>`)
+            : `Daily &middot; <strong>${left}</strong> guess${left === 1 ? '' : 'es'} left`;
+    }
+    if (classicInput) classicInput.disabled = classicGameOver;
+    if (btnClassicGuess) btnClassicGuess.disabled = classicGameOver;
+    if (btnClassicGiveUp) btnClassicGiveUp.disabled = classicGameOver;
+    if (classicDailyBarEl) {
+        classicDailyBarEl.classList.toggle('visible', classicGameOver);
+        if (classicGameOver) startDailyCountdown();
+    }
+}
+
+function finishClassicRound(won, fromRestore = false) {
+    classicGameOver = true;
+    classicWon = won;
+    closeClassicDropdown();
+
+    let xpGain = 0;
+    if (!fromRestore) {
+        if (won) {
+            Sound.correct();
+            score++;
+            streak++;
+            totalCorrect++;
+            if (streak > bestStreak) {
+                bestStreak = streak;
+                stats.bestStreak = bestStreak;
+            }
+            stats.totalCorrect++;
+            stats.played++;
+            stats.wins++;
+            xpGain = Math.max(15, (CLASSIC_MAX_GUESSES - classicGuesses.length + 1) * 10);
+            stats.xp = (stats.xp || 0) + xpGain;
+            saveStats(stats);
+            launchConfetti();
+            toastEl.textContent = `Daily Solved! ${classicTarget.title} in ${classicGuesses.length}/${CLASSIC_MAX_GUESSES} (+${xpGain} XP)!`;
+        } else {
+            Sound.wrong();
+            streak = 0;
+            totalWrong++;
+            stats.totalWrong++;
+            stats.played++;
+            saveStats(stats);
+            toastEl.textContent = `Today's game was ${classicTarget.title}! Come back tomorrow or play Pixel Guess.`;
+        }
+        saveClassicDailyState();
+    }
+
+    scoreVal.textContent = String(score);
+    streakVal.textContent = String(streak);
+    bestVal.textContent = String(bestStreak);
+    updateRankChip();
+    updateClassicUI();
+
+    const modalPayload = {
+        mode: 'classic',
+        won,
+        target: classicTarget,
+        guessesUsed: classicGuesses.length,
+        maxGuesses: CLASSIC_MAX_GUESSES,
+        xpGain,
+        previewSrc: classicTarget.backgroundImage || pickInGameScreenshot(classicTarget)
+    };
+    lastDleEndPayload = modalPayload;
+
+    if (!fromRestore) {
+        openDleEndModal(modalPayload);
+    }
+}
+
+function startClassicRound() {
+    if (!GAMES.length) return;
+    const todayKey = getLocalDateKey();
+    const saved = loadClassicDailyState(todayKey);
+
+    classicDailyDate = todayKey;
+    closeClassicDropdown();
+    closeDleEndModal();
+
+    if (saved && saved.targetTitle) {
+        const foundTarget = GAMES.find(g => normalizeGameTitle(g.title) === normalizeGameTitle(saved.targetTitle));
+        classicTarget = foundTarget || pickDailyClassicGame(todayKey);
+    } else {
+        classicTarget = pickDailyClassicGame(todayKey);
+    }
+    if (!classicTarget) return;
+
+    classicGuesses = [];
+    classicGameOver = false;
+    classicWon = false;
+
+    if (classicRowsEl) classicRowsEl.innerHTML = '';
+    if (classicInput) classicInput.value = '';
+
+    // Restore saved guesses for today
+    if (saved && Array.isArray(saved.guesses) && saved.guesses.length) {
+        for (const title of saved.guesses) {
+            const matched = GAMES.find(g => normalizeGameTitle(g.title) === normalizeGameTitle(title));
+            if (matched) {
+                classicGuesses.push(matched);
+                renderClassicRow(matched, false);
+            }
+        }
+        if (saved.gameOver) {
+            finishClassicRound(Boolean(saved.won), true);
+            toastEl.textContent = saved.won
+                ? `You already solved today's Classic Daily (${classicTarget.title})! Try Pixel Guess while waiting for tomorrow.`
+                : `Today's Classic Daily was ${classicTarget.title}. Try Pixel Guess while waiting for tomorrow!`;
+            return;
+        }
+    }
+
+    updateClassicUI();
+    toastEl.textContent = 'Classic Daily: guess today\'s mystery video game! Progress persists all day.';
+    if (classicInput) classicInput.focus();
+}
+
+function closeClassicDropdown() {
+    classicDropdownMatches = [];
+    classicDropdownIndex = -1;
+    if (classicDropdown) {
+        classicDropdown.classList.remove('open');
+        classicDropdown.innerHTML = '';
+    }
+}
+
+function renderClassicDropdown(query) {
+    if (!classicDropdown || classicGameOver) return;
+    const q = normalizeGameTitle(query);
+    if (!q) {
+        closeClassicDropdown();
+        return;
+    }
+
+    const guessedKeys = new Set(classicGuesses.map(g => normalizeGameTitle(g.title)));
+    const matches = GAMES
+        .filter(g => g && !guessedKeys.has(normalizeGameTitle(g.title)))
+        .map(g => {
+            const norm = normalizeGameTitle(g.title);
+            const idx = norm.indexOf(q);
+            const hasRich = g.backgroundImage && g.genres && g.genres.length ? 0 : 1;
+            return idx === -1 ? null : { game: g, idx, hasRich, len: norm.length };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.idx - b.idx || a.hasRich - b.hasRich || a.len - b.len)
+        .slice(0, 8)
+        .map(x => x.game);
+
+    classicDropdownMatches = matches;
+    classicDropdownIndex = matches.length ? 0 : -1;
+
+    if (!matches.length) {
+        closeClassicDropdown();
+        return;
+    }
+
+    classicDropdown.innerHTML = '';
+    matches.forEach((g, i) => {
+        const item = document.createElement('div');
+        item.className = `pixel-dd-item${i === classicDropdownIndex ? ' active' : ''}`;
+        item.setAttribute('role', 'option');
+        item.innerHTML = `<span>${g.title}</span><span class="pixel-dd-meta">${g.year || ''}</span>`;
+        item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            submitClassicGuess(g);
+        });
+        classicDropdown.appendChild(item);
+    });
+    classicDropdown.classList.add('open');
+}
+
+function submitClassicGuess(chosenGame) {
+    if (classicGameOver || !classicTarget) return;
+
+    let match = chosenGame;
+    if (!match && classicInput) {
+        const raw = classicInput.value.trim();
+        if (!raw) return;
+        const norm = normalizeGameTitle(raw);
+        match = GAMES.find(g => normalizeGameTitle(g.title) === norm)
+            || classicDropdownMatches[Math.max(0, classicDropdownIndex)]
+            || classicDropdownMatches[0];
+        if (!match) {
+            toastEl.textContent = 'Select a game from the suggestions list.';
+            return;
+        }
+    }
+    if (!match) return;
+
+    const normGuess = normalizeGameTitle(match.title);
+    if (classicGuesses.some(g => normalizeGameTitle(g.title) === normGuess)) {
+        toastEl.textContent = `You already guessed ${match.title}.`;
+        return;
+    }
+
+    classicGuesses.push(match);
+    renderClassicRow(match, true);
+    if (classicInput) classicInput.value = '';
+    closeClassicDropdown();
+    saveClassicDailyState();
+
+    const isCorrect = normGuess === normalizeGameTitle(classicTarget.title);
+    if (isCorrect) {
+        finishClassicRound(true);
+    } else if (classicGuesses.length >= CLASSIC_MAX_GUESSES) {
+        finishClassicRound(false);
+    } else {
+        Sound.wrong();
+        updateClassicUI();
+        if (classicInput) classicInput.focus();
+    }
+}
+
 // --- Event Wiring ---
-btnModeShowdown.addEventListener('click', () => setMode('showdown'));
-btnModeEndless.addEventListener('click', () => setMode('endless'));
+if (btnModeClassic) btnModeClassic.addEventListener('click', () => setMode('classic'));
+if (btnModeShowdown) btnModeShowdown.addEventListener('click', () => setMode('showdown'));
+if (btnModeEndless) btnModeEndless.addEventListener('click', () => setMode('pixel'));
+if (btnModePixel) btnModePixel.addEventListener('click', () => setMode('pixel'));
+
+if (classicInput) {
+    classicInput.addEventListener('input', () => renderClassicDropdown(classicInput.value));
+    classicInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' && classicDropdownMatches.length) {
+            e.preventDefault();
+            classicDropdownIndex = (classicDropdownIndex + 1) % classicDropdownMatches.length;
+            Array.from(classicDropdown.children).forEach((el, idx) => el.classList.toggle('active', idx === classicDropdownIndex));
+        } else if (e.key === 'ArrowUp' && classicDropdownMatches.length) {
+            e.preventDefault();
+            classicDropdownIndex = (classicDropdownIndex - 1 + classicDropdownMatches.length) % classicDropdownMatches.length;
+            Array.from(classicDropdown.children).forEach((el, idx) => el.classList.toggle('active', idx === classicDropdownIndex));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!classicGameOver) submitClassicGuess();
+        } else if (e.key === 'Escape') {
+            closeClassicDropdown();
+        }
+    });
+    classicInput.addEventListener('blur', () => setTimeout(closeClassicDropdown, 120));
+}
+if (btnClassicGuess) btnClassicGuess.addEventListener('click', () => submitClassicGuess());
+if (btnClassicGiveUp) btnClassicGiveUp.addEventListener('click', () => {
+    if (!classicGameOver && classicTarget) finishClassicRound(false);
+});
+if (btnClassicViewResult) btnClassicViewResult.addEventListener('click', () => {
+    if (lastDleEndPayload && lastDleEndPayload.mode === 'classic') {
+        openDleEndModal(lastDleEndPayload);
+    }
+});
+
+if (btnDleEndNext) btnDleEndNext.addEventListener('click', () => {
+    Sound.click();
+    closeDleEndModal();
+    if (lastDleEndMode === 'pixel') startPixelRound();
+});
+if (btnDleEndSwitch) btnDleEndSwitch.addEventListener('click', () => {
+    closeDleEndModal();
+    setMode(lastDleEndMode === 'pixel' ? 'classic' : 'pixel');
+});
+if (btnDleEndClose) btnDleEndClose.addEventListener('click', closeDleEndModal);
+if (dleEndModal) dleEndModal.addEventListener('click', (e) => {
+    if (e.target === dleEndModal) closeDleEndModal();
+});
+
+if (pixelInput) {
+    pixelInput.addEventListener('input', () => renderPixelDropdown(pixelInput.value));
+    pixelInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' && pixelDropdownMatches.length) {
+            e.preventDefault();
+            pixelDropdownIndex = (pixelDropdownIndex + 1) % pixelDropdownMatches.length;
+            Array.from(pixelDropdown.children).forEach((el, idx) => el.classList.toggle('active', idx === pixelDropdownIndex));
+        } else if (e.key === 'ArrowUp' && pixelDropdownMatches.length) {
+            e.preventDefault();
+            pixelDropdownIndex = (pixelDropdownIndex - 1 + pixelDropdownMatches.length) % pixelDropdownMatches.length;
+            Array.from(pixelDropdown.children).forEach((el, idx) => el.classList.toggle('active', idx === pixelDropdownIndex));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (pixelGameOver) startPixelRound();
+            else submitPixelGuess();
+        } else if (e.key === 'Escape') {
+            closePixelDropdown();
+        }
+    });
+    pixelInput.addEventListener('blur', () => setTimeout(closePixelDropdown, 120));
+}
+if (btnPixelGuess) btnPixelGuess.addEventListener('click', () => submitPixelGuess());
+if (btnPixelSkip) btnPixelSkip.addEventListener('click', () => skipPixelGuess());
+if (btnPixelNext) btnPixelNext.addEventListener('click', () => { Sound.click(); startPixelRound(); });
 
 statsBtn.addEventListener('click', () => {
     Sound.click();
@@ -1426,7 +2587,7 @@ statsBtn.addEventListener('click', () => {
 statsClose.addEventListener('click', () => statsModal.classList.remove('active'));
 statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('active'); });
 resetStatsBtn.addEventListener('click', () => {
-    if (confirm('Reset all Video Game Showdown stats?')) {
+    if (confirm('Reset all Gamesdle stats?')) {
         stats = defaultStats();
         bestStreak = 0;
         saveStats(stats);
@@ -1442,6 +2603,26 @@ helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal
 
 document.addEventListener('keydown', (e) => {
     if (helpModal.classList.contains('active') || statsModal.classList.contains('active')) return;
+    if (dleEndModal && dleEndModal.classList.contains('active')) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (btnDleEndNext) btnDleEndNext.click();
+        } else if (e.key === 'Escape') {
+            closeDleEndModal();
+        }
+        return;
+    }
+    if (gameMode === 'pixel' || gameMode === 'classic') {
+        const activeInput = gameMode === 'pixel' ? pixelInput : classicInput;
+        if (e.key === '?' && document.activeElement !== activeInput) {
+            e.preventDefault();
+            helpModal.classList.add('active');
+        } else if (e.key === 'Enter' && gameMode === 'pixel' && pixelGameOver) {
+            e.preventDefault();
+            startPixelRound();
+        }
+        return;
+    }
     if (e.key === '?') {
         e.preventDefault();
         helpModal.classList.add('active');
@@ -1721,8 +2902,8 @@ async function mpStartMatch(ctx) {
     });
 
     gameMode = 'showdown';
-    btnModeShowdown.classList.add('active');
-    btnModeEndless.classList.remove('active');
+    closeDleEndModal();
+    applyModeVisibility('showdown');
     gameActive = false;
     answeredThisRound = false;
     revealToken++;

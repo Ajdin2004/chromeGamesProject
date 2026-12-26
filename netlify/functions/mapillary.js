@@ -29,13 +29,13 @@ function fetchJson(targetUrl) {
   });
 }
 
-function sendJson(statusCode, payload) {
+function sendJson(statusCode, payload, cacheControl = 'no-store') {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'no-store',
+      'Cache-Control': cacheControl,
     },
     body: JSON.stringify(payload),
   };
@@ -50,7 +50,7 @@ exports.handler = async (event) => {
     return sendJson(200, {
       configured: Boolean(token),
       accessToken: token || null,
-    });
+    }, 'public, max-age=300');
   }
 
   if (action === 'images') {

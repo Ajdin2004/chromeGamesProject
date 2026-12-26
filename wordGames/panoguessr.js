@@ -33,15 +33,97 @@
         let summaryMap = null;
         let summaryMapSeq = 0;
         let authInitPromise = null;
+        let locationsInitPromise = null;
         let usedIds = new Set();
         let usedImageIds = new Set();
         let activeLoadSeq = 0;
         const roundResolvePromises = new Map();
 
-        // Mapillary auth state
+        // Mapillary auth state & lazy library loaders
         let serverHasToken = false;
         let mapillaryToken = '';
         const zoneCache = new Map();
+        const MLY_CFG_CACHE_KEY = 'panoguessr_mly_cfg_v1';
+        const MLY_CFG_TTL_MS = 6 * 60 * 60 * 1000;
+        let mapillaryLoadPromise = null;
+        let maplibreLoadPromise = null;
+        const prefetchedDailyFirst = new Map();
+        const prefetchedDailyPromises = new Map();
+        let prefetchedAnywhereLoc = null;
+        let prefetchedAnywherePromise = null;
+        let lobbyPrewarmTimer = null;
+
+        function loadScriptWithFallback(urls, checkFn, label) {
+            if (checkFn()) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+                let idx = 0;
+                const tryNext = () => {
+                    if (checkFn()) return resolve();
+                    if (idx >= urls.length) {
+                        return reject(new Error(`${label} failed to load.`));
+                    }
+                    const script = document.createElement('script');
+                    script.src = urls[idx++];
+                    script.async = true;
+                    script.onload = () => {
+                        if (checkFn()) resolve();
+                        else tryNext();
+                    };
+                    script.onerror = () => tryNext();
+                    document.head.appendChild(script);
+                };
+                tryNext();
+            });
+        }
+
+        function ensureMapillaryLoaded() {
+            if (window.mapillary && window.mapillary.Viewer) return Promise.resolve();
+            if (!mapillaryLoadPromise) {
+                mapillaryLoadPromise = loadScriptWithFallback(
+                    [
+                        'https://cdn.jsdelivr.net/npm/mapillary-js@4.1.2/dist/mapillary.js',
+                        'https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js'
+                    ],
+                    () => Boolean(window.mapillary && window.mapillary.Viewer),
+                    'MapillaryJS'
+                ).catch(err => {
+                    mapillaryLoadPromise = null;
+                    throw err;
+                });
+            }
+            return mapillaryLoadPromise;
+        }
+
+        function ensureMapLibreLoaded() {
+            if (window.maplibregl && window.maplibregl.Map) return Promise.resolve();
+            if (!maplibreLoadPromise) {
+                maplibreLoadPromise = loadScriptWithFallback(
+                    [
+                        'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+                        'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
+                    ],
+                    () => Boolean(window.maplibregl && window.maplibregl.Map),
+                    'MapLibre GL JS'
+                ).catch(err => {
+                    maplibreLoadPromise = null;
+                    throw err;
+                });
+            }
+            return maplibreLoadPromise;
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+            if (typeof AbortController === 'undefined') {
+                return fetch(url, options);
+            }
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: ctrl.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
 
         const MP_COOP_TARGET = 17500;
         const MP_PIN_COLORS = ['#0ea5e9', '#f59e0b', '#ec4899', '#a855f7'];
@@ -292,12 +374,30 @@
         /* ---- MAPILLARY AUTH & API ---- */
         async function initMapillaryAuth() {
             try {
-                const res = await fetch('/api/mapillary?action=config', { cache: 'no-store' });
+                const raw = sessionStorage.getItem(MLY_CFG_CACHE_KEY);
+                if (raw) {
+                    const cached = JSON.parse(raw);
+                    if (cached && cached.accessToken && (Date.now() - Number(cached.ts || 0)) < MLY_CFG_TTL_MS) {
+                        serverHasToken = true;
+                        mapillaryToken = cached.accessToken;
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const res = await fetchWithTimeout('/api/mapillary?action=config', {}, 6000);
                 if (!res.ok) return;
                 const cfg = await res.json();
                 if (cfg && cfg.configured && cfg.accessToken) {
                     serverHasToken = true;
                     mapillaryToken = cfg.accessToken;
+                    try {
+                        sessionStorage.setItem(MLY_CFG_CACHE_KEY, JSON.stringify({
+                            accessToken: cfg.accessToken,
+                            ts: Date.now()
+                        }));
+                    } catch (_) {}
                 }
             } catch (_) {}
         }
@@ -346,11 +446,43 @@
             const key = `${safeBbox.map(n => n.toFixed(4)).join(',')}|${limit}`;
             if (zoneCache.has(key)) return zoneCache.get(key);
 
-            let items = [];
-            if (serverHasToken) {
-                const res = await fetch(
+            let items = null;
+
+            // Query Mapillary Graph API directly from the browser when token is present
+            // to avoid extra serverless function round-trips and cold starts.
+            if (mapillaryToken) {
+                const url =
+                    `https://graph.mapillary.com/images` +
+                    `?access_token=${encodeURIComponent(mapillaryToken)}` +
+                    `&fields=id,geometry,computed_geometry,is_pano,creator` +
+                    `&bbox=${safeBbox.map(n => n.toFixed(5)).join(',')}` +
+                    `&is_pano=true` +
+                    `&limit=${limit}`;
+                try {
+                    const res = await fetchWithTimeout(url, {}, 4500);
+                    if (!res.ok) {
+                        const errBody = await res.json().catch(() => ({}));
+                        const msg = (errBody.error && errBody.error.message) || `Mapillary API error (${res.status})`;
+                        if (isMapillaryScanLimitError(msg)) {
+                            zoneCache.set(key, []);
+                            return [];
+                        }
+                        if (!serverHasToken) throw new Error(msg);
+                    } else {
+                        const json = await res.json();
+                        items = Array.isArray(json.data) ? json.data : [];
+                    }
+                } catch (err) {
+                    if (!serverHasToken) throw err;
+                }
+            }
+
+            // Fallback to server proxy if direct query did not succeed
+            if (items === null && serverHasToken) {
+                const res = await fetchWithTimeout(
                     `/api/mapillary?action=images&bbox=${safeBbox.map(n => n.toFixed(5)).join(',')}&limit=${limit}`,
-                    { cache: 'no-store' }
+                    { cache: 'no-store' },
+                    5500
                 );
                 if (!res.ok) {
                     const errBody = await res.json().catch(() => ({}));
@@ -363,29 +495,9 @@
                 }
                 const json = await res.json();
                 items = Array.isArray(json.data) ? json.data : [];
-            } else {
-                const url =
-                    `https://graph.mapillary.com/images` +
-                    `?access_token=${encodeURIComponent(mapillaryToken)}` +
-                    `&fields=id,geometry,computed_geometry,is_pano,creator` +
-                    `&bbox=${safeBbox.map(n => n.toFixed(5)).join(',')}` +
-                    `&is_pano=true` +
-                    `&limit=${limit}`;
-                const res = await fetch(url);
-                if (!res.ok) {
-                    const errBody = await res.json().catch(() => ({}));
-                    const msg = (errBody.error && errBody.error.message) || `Mapillary API error (${res.status})`;
-                    if (isMapillaryScanLimitError(msg)) {
-                        zoneCache.set(key, []);
-                        return [];
-                    }
-                    throw new Error(msg);
-                }
-                const json = await res.json();
-                items = Array.isArray(json.data) ? json.data : [];
             }
 
-            const valid = items.filter(it =>
+            const valid = (items || []).filter(it =>
                 it &&
                 it.id &&
                 it.geometry &&
@@ -438,7 +550,7 @@
             });
         }
 
-        async function resolveZoneToLocation(zone, roundIndex, deterministicSeed) {
+        async function resolveZoneToLocation(zone, roundIndex, deterministicSeed, recordUsed = true) {
             // Already resolved concrete Mapillary image
             if (zone && zone.imageId && Number.isFinite(zone.lat) && Number.isFinite(zone.lng)) {
                 return zone;
@@ -454,7 +566,9 @@
             for (const entry of tryBboxes) {
                 try {
                     const panos = await fetchMapillaryPanosInBbox(entry.bbox, entry.limit);
-                    const fresh = preferReconstructedPanos(panos.filter(p => !usedImageIds.has(String(p.id))));
+                    const fresh = preferReconstructedPanos(
+                        recordUsed ? panos.filter(p => !usedImageIds.has(String(p.id))) : panos
+                    );
                     if (fresh.length) {
                         let chosen;
                         if (deterministicSeed) {
@@ -468,7 +582,7 @@
                         if (!coords) continue;
                         const [lng, lat] = coords;
                         const imageId = String(chosen.id);
-                        usedImageIds.add(imageId);
+                        if (recordUsed) usedImageIds.add(imageId);
                         return {
                             id: `${zone.id}:${imageId}`,
                             imageId,
@@ -542,10 +656,12 @@
             return fresh[Math.floor(Math.random() * fresh.length)];
         }
 
-        async function resolveAnywhereLocation(roundIndex) {
+        async function resolveAnywhereLocation(roundIndex, recordUsed = true) {
             // Fast parallel waves using raceFirstTruthy: resolves as soon as the FASTEST probe hits
             for (let wave = 0; wave < 3; wave++) {
                 const chosen = await raceFirstTruthy([
+                    probeRandomLandPano(),
+                    probeRandomLandPano(),
                     probeRandomLandPano(),
                     probeRandomLandPano(),
                     probeRandomLandPano(),
@@ -558,7 +674,7 @@
                     if (coords) {
                         const [cLng, cLat] = coords;
                         const imageId = String(chosen.id);
-                        usedImageIds.add(imageId);
+                        if (recordUsed) usedImageIds.add(imageId);
                         return {
                             id: `anywhere:${imageId}`,
                             imageId,
@@ -576,20 +692,65 @@
             // Fallback to a random global zone (resolve on first hit)
             const candidates = randomShuffle(allZones.filter(z => !usedIds.has(z.id))).slice(0, 4);
             const hit = await raceFirstTruthy(
-                candidates.map(z => resolveZoneToLocation(z, roundIndex, '').then(r => (r ? { z, r } : null)))
+                candidates.map(z => resolveZoneToLocation(z, roundIndex, '', recordUsed).then(r => (r ? { z, r } : null)))
             );
             if (hit) {
-                usedIds.add(hit.z.id);
+                if (recordUsed) usedIds.add(hit.z.id);
                 return hit.r;
             }
             // Last resort: verified Mapillary seed IDs
             const seedPool = verifiedSeeds.filter(s => !usedImageIds.has(String(s.imageId)));
             if (seedPool.length) {
                 const seed = seedPool[Math.floor(Math.random() * seedPool.length)];
-                usedImageIds.add(String(seed.imageId));
+                if (recordUsed) usedImageIds.add(String(seed.imageId));
                 return { ...seed };
             }
             throw new Error('Could not find a 360° Mapillary street view on this try.');
+        }
+
+        function prewarmLobbyLocations() {
+            if (!mapillaryToken || !allZones.length || lobbyOverlay.classList.contains('hidden')) return;
+
+            // 1. Pre-resolve Daily 5 Round 1 for the currently selected territory
+            const territoryKey = getTerritoryKey();
+            const dailyCacheKey = `${getTodayKey()}|${territoryKey}`;
+            if (!prefetchedDailyFirst.has(dailyCacheKey) && !prefetchedDailyPromises.has(dailyCacheKey)) {
+                const pool = getPool();
+                if (pool.length >= ROUNDS_PER_GAME) {
+                    const seed = `panoguessr-${getTodayKey()}-${territoryKey}`;
+                    const firstZone = seededShuffle(pool, seed)[0];
+                    if (firstZone) {
+                        const p = resolveZoneToLocation(firstZone, 0, seed, false)
+                            .then(loc => {
+                                if (loc) prefetchedDailyFirst.set(dailyCacheKey, loc);
+                                return loc;
+                            })
+                            .catch(() => null)
+                            .finally(() => {
+                                prefetchedDailyPromises.delete(dailyCacheKey);
+                            });
+                        prefetchedDailyPromises.set(dailyCacheKey, p);
+                    }
+                }
+            }
+
+            // 2. Pre-resolve 1 Anywhere on Earth location so standalone mode starts instantly
+            if (!prefetchedAnywhereLoc && !prefetchedAnywherePromise) {
+                prefetchedAnywherePromise = resolveAnywhereLocation(0, false)
+                    .then(loc => {
+                        if (loc) prefetchedAnywhereLoc = loc;
+                        return loc;
+                    })
+                    .catch(() => null)
+                    .finally(() => {
+                        prefetchedAnywherePromise = null;
+                    });
+            }
+        }
+
+        function scheduleLobbyPrewarm() {
+            clearTimeout(lobbyPrewarmTimer);
+            lobbyPrewarmTimer = setTimeout(() => prewarmLobbyLocations(), 250);
         }
 
         async function resolveRoundLocation(roundIndex) {
@@ -603,6 +764,22 @@
 
             const task = (async () => {
                 if (gameMode === 'anywhere' && !mpState.active) {
+                    if (roundIndex === 0 && prefetchedAnywhereLoc) {
+                        const warmed = prefetchedAnywhereLoc;
+                        prefetchedAnywhereLoc = null;
+                        usedImageIds.add(String(warmed.imageId));
+                        roundLocations[roundIndex] = warmed;
+                        return warmed;
+                    }
+                    if (roundIndex === 0 && prefetchedAnywherePromise) {
+                        const warmed = await prefetchedAnywherePromise;
+                        if (warmed && prefetchedAnywhereLoc === warmed) {
+                            prefetchedAnywhereLoc = null;
+                            usedImageIds.add(String(warmed.imageId));
+                            roundLocations[roundIndex] = warmed;
+                            return warmed;
+                        }
+                    }
                     const resolved = await resolveAnywhereLocation(roundIndex);
                     roundLocations[roundIndex] = resolved;
                     return resolved;
@@ -611,6 +788,20 @@
                 const detSeed = (gameMode === 'daily' && !mpState.active)
                     ? `panoguessr-${getTodayKey()}-${getTerritoryKey()}`
                     : '';
+
+                if (roundIndex === 0 && detSeed) {
+                    const dailyCacheKey = `${getTodayKey()}|${getTerritoryKey()}`;
+                    let warmed = prefetchedDailyFirst.get(dailyCacheKey) || null;
+                    if (!warmed && prefetchedDailyPromises.has(dailyCacheKey)) {
+                        warmed = await prefetchedDailyPromises.get(dailyCacheKey);
+                    }
+                    if (warmed && warmed.imageId && Number.isFinite(warmed.lat) && Number.isFinite(warmed.lng)) {
+                        usedImageIds.add(String(warmed.imageId));
+                        const copy = { ...warmed };
+                        roundLocations[roundIndex] = copy;
+                        return copy;
+                    }
+                }
 
                 // 1. Try the assigned zone first
                 let resolved = null;
@@ -678,6 +869,10 @@
         }
 
         async function showMapillaryImage(imageId, locRef = null) {
+            if (!window.mapillary || !window.mapillary.Viewer) {
+                setLoading(true, 'Loading 360° street viewer…');
+                await ensureMapillaryLoaded();
+            }
             if (!window.mapillary || !window.mapillary.Viewer) {
                 throw new Error('MapillaryJS failed to load.');
             }
@@ -767,6 +962,7 @@
                         }
                     }
                     renderTerritories();
+                    scheduleLobbyPrewarm();
                 });
                 grid.appendChild(btn);
             });
@@ -914,7 +1110,7 @@
         async function initGuessMap() {
             if (!guessMap) {
                 if (!guessMapInitPromise) {
-                    guessMapInitPromise = getEnglishMapStyle().then(style => {
+                    guessMapInitPromise = Promise.all([ensureMapLibreLoaded(), getEnglishMapStyle()]).then(([, style]) => {
                         if (guessMap) return;
                         guessMap = new maplibregl.Map({
                             container: 'guess-map',
@@ -969,6 +1165,9 @@
 
         /* ---- GAME FLOW ---- */
         async function startGame(mode) {
+            if (!allZones.length && locationsInitPromise) {
+                await locationsInitPromise;
+            }
             if (!mapillaryToken && authInitPromise) {
                 await authInitPromise;
             }
@@ -1039,7 +1238,23 @@
             setPanoError(false);
             setLoading(true, 'Finding an explorable 360° street…');
             mapDock.classList.remove('mobile-open');
-            initGuessMap();
+
+            // If guessMap already exists (Rounds 2-5), reset it immediately.
+            // On Round 1, let the 360° panorama claim network & main thread first,
+            // and initialize the minimap as soon as the pano renders (or after a short fallback).
+            let mapFallbackTimer = null;
+            if (guessMap) {
+                initGuessMap();
+            } else {
+                currentGuess = null;
+                submitGuessBtn.disabled = true;
+                submitGuessBtn.textContent = 'Place a pin on the map';
+                mapFallbackTimer = setTimeout(() => {
+                    if (loadSeq === activeLoadSeq && !guessMap && lobbyOverlay.classList.contains('hidden')) {
+                        initGuessMap();
+                    }
+                }, 1200);
+            }
 
             // Guests in multiplayer wait for host to resolve & broadcast concrete imageId
             if (mpState.active && mpState.ctx && !mpState.ctx.isHost) {
@@ -1053,7 +1268,10 @@
 
             try {
                 const loc = await resolveRoundLocation(currentRound);
-                if (loadSeq !== activeLoadSeq) return;
+                if (loadSeq !== activeLoadSeq) {
+                    if (mapFallbackTimer) clearTimeout(mapFallbackTimer);
+                    return;
+                }
 
                 if (mpState.active && mpState.ctx && mpState.ctx.isHost) {
                     CGMP.send('round_loc', {
@@ -1064,13 +1282,17 @@
                 }
 
                 await showMapillaryImage(loc.imageId, loc);
+                if (mapFallbackTimer) clearTimeout(mapFallbackTimer);
                 if (loadSeq !== activeLoadSeq) return;
                 setLoading(false);
+                if (!guessMap) initGuessMap();
                 prefetchNextRound(currentRound);
                 if (mpState.active) mpRenderStandings();
             } catch (err) {
+                if (mapFallbackTimer) clearTimeout(mapFallbackTimer);
                 if (loadSeq !== activeLoadSeq) return;
                 setLoading(false);
+                if (!guessMap && lobbyOverlay.classList.contains('hidden')) initGuessMap();
                 if (lobbyOverlay.classList.contains('hidden')) {
                     setPanoError(true, err.message || "This Mapillary street view couldn't load.");
                 }
@@ -1211,7 +1433,7 @@
 
             const myResultSeq = ++resultMapSeq;
             if (resultMap) { resultMap.remove(); resultMap = null; }
-            getEnglishMapStyle().then(style => {
+            Promise.all([ensureMapLibreLoaded(), getEnglishMapStyle()]).then(([, style]) => {
                 if (myResultSeq !== resultMapSeq || resultOverlay.classList.contains('hidden')) return;
                 resultMap = new maplibregl.Map({
                     container: 'result-map',
@@ -1320,7 +1542,7 @@
 
             const mySummarySeq = ++summaryMapSeq;
             if (summaryMap) { summaryMap.remove(); summaryMap = null; }
-            getEnglishMapStyle().then(style => {
+            Promise.all([ensureMapLibreLoaded(), getEnglishMapStyle()]).then(([, style]) => {
                 if (mySummarySeq !== summaryMapSeq || summaryOverlay.classList.contains('hidden')) return;
                 summaryMap = new maplibregl.Map({
                     container: 'summary-map',
@@ -1420,6 +1642,7 @@
         });
         mobileMapToggle.addEventListener('click', () => {
             mapDock.classList.add('mobile-open');
+            if (!guessMap) initGuessMap();
             setTimeout(() => guessMap && guessMap.resize(), 260);
         });
         document.getElementById('close-mobile-map-btn').addEventListener('click', () => {
@@ -1812,16 +2035,17 @@
         }
 
         /* ---- BOOT ---- */
+        // 1. Start MapillaryJS download & auth in parallel immediately (non-blocking)
+        ensureMapillaryLoaded().catch(() => {});
         authInitPromise = initMapillaryAuth();
-        getEnglishMapStyle(); // Pre-warm OpenFreeMap English style while user is in lobby
-        Promise.all([
-            fetch('../data/panoguessr_locations.json').then(r => {
+
+        // 2. Render lobby territories immediately once locations JSON arrives (don't wait on auth cold start)
+        locationsInitPromise = fetch('../data/panoguessr_locations.json')
+            .then(r => {
                 if (!r.ok) throw new Error('Failed to load locations');
                 return r.json();
-            }),
-            authInitPromise
-        ])
-            .then(([data]) => {
+            })
+            .then(data => {
                 if (Array.isArray(data)) {
                     allZones = data;
                     verifiedSeeds = [];
@@ -1835,3 +2059,10 @@
                 document.getElementById('pool-count-lbl').textContent = 'Error loading zones';
                 showToast('Could not load panoguessr_locations.json');
             });
+
+        // 3. Once locations + auth are ready, pre-warm Round 1 in the background and load MapLibre + map style
+        Promise.all([locationsInitPromise, authInitPromise]).then(() => {
+            prewarmLobbyLocations();
+            ensureMapLibreLoaded().catch(() => {});
+            getEnglishMapStyle();
+        });
