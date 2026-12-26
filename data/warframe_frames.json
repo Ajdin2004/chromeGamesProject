@@ -1,0 +1,2914 @@
+{
+  "Ash": {
+    "name": "Ash",
+    "id": "ash",
+    "aliases": [
+      "ninja",
+      "assassin",
+      "smoke"
+    ],
+    "initials": "AS",
+    "color": "#64748b",
+    "gender": "Male",
+    "role": "DPS, Stealth",
+    "damage": "Slash, True",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Hemorrhage",
+    "ultimate": "Blade Storm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Shuriken",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NinjaStar.png"
+      },
+      {
+        "slot": 2,
+        "name": "Smoke Screen",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NinjaSmokeScreen.png"
+      },
+      {
+        "slot": 3,
+        "name": "Teleport",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NinjaTeleport.png"
+      },
+      {
+        "slot": 4,
+        "name": "Blade Storm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NinjaStorm.png"
+      }
+    ],
+    "clue": "A shadowy assassin whose passive strengthens Bleed procs and who marks targets for lethal phantom clones.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Ash.png"
+  },
+  "Atlas": {
+    "name": "Atlas",
+    "id": "atlas",
+    "aliases": [
+      "rock",
+      "stone",
+      "rumblers",
+      "punch"
+    ],
+    "initials": "AT",
+    "color": "#a16207",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Impact",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Rubble",
+    "ultimate": "Rumblers",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Landslide",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AtlasRockPunch.png"
+      },
+      {
+        "slot": 2,
+        "name": "Tectonics",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AtlasBarrier.png"
+      },
+      {
+        "slot": 3,
+        "name": "Petrify",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AtlasStoneGaze.png"
+      },
+      {
+        "slot": 4,
+        "name": "Rumblers",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AtlasSummon.png"
+      }
+    ],
+    "clue": "A stone-fisted brawler immune to knockdowns on the ground who turns enemies into armor-boosting rubble.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Atlas.png"
+  },
+  "Banshee": {
+    "name": "Banshee",
+    "id": "banshee",
+    "aliases": [
+      "sound",
+      "sonar",
+      "silence"
+    ],
+    "initials": "BA",
+    "color": "#eab308",
+    "gender": "Female",
+    "role": "CC, Support",
+    "damage": "Blast, Impact",
+    "source": "Dojo",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Suppressor",
+    "ultimate": "Sound Quake",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Sonic Boom",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BansheeSonicBoom.png"
+      },
+      {
+        "slot": 2,
+        "name": "Sonar",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BansheeSonar.png"
+      },
+      {
+        "slot": 3,
+        "name": "Silence",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BansheeSilence.png"
+      },
+      {
+        "slot": 4,
+        "name": "Sound Quake",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BansheeSoundQuake.png"
+      }
+    ],
+    "clue": "A sound-based tactician whose weapons are naturally silenced and who paints massive weak spots onto foes.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Banshee.png"
+  },
+  "Baruuk": {
+    "name": "Baruuk",
+    "id": "baruuk",
+    "aliases": [
+      "monk",
+      "restraint",
+      "desert wind"
+    ],
+    "initials": "BR",
+    "color": "#d97706",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Impact, Multi",
+    "source": "Vendor",
+    "hasPrime": "Yes",
+    "releaseYear": 2018,
+    "passive": "Restraint",
+    "ultimate": "Serene Storm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Elude",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BaruukBulletDodger.png"
+      },
+      {
+        "slot": 2,
+        "name": "Lull",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BaruukCalmingWave.png"
+      },
+      {
+        "slot": 3,
+        "name": "Desolate Hands",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BaruukOrbitalDisarm.png"
+      },
+      {
+        "slot": 4,
+        "name": "Serene Storm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BaruukOverTheEdge.png"
+      }
+    ],
+    "clue": "A reluctant pacifist monk who erodes his Restraint meter before unleashing devastating elemental wind fists.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Pacifist.png"
+  },
+  "Caliban": {
+    "name": "Caliban",
+    "id": "caliban",
+    "aliases": [
+      "sentient",
+      "conculyst",
+      "hybrid"
+    ],
+    "initials": "CA",
+    "color": "#0ea5e9",
+    "gender": "Male",
+    "role": "CC, Support",
+    "damage": "Tau, Blast",
+    "source": "Bounty",
+    "hasPrime": "Yes",
+    "releaseYear": 2021,
+    "passive": "Adaptive Armor",
+    "ultimate": "Fusion Strike",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Razor Gyre",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CalibanWhirlwind.png"
+      },
+      {
+        "slot": 2,
+        "name": "Sentient Wrath",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CalibanShockwave.png"
+      },
+      {
+        "slot": 3,
+        "name": "Lethal Progeny",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CalibanSummonSentients.png"
+      },
+      {
+        "slot": 4,
+        "name": "Fusion Strike",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CalibanTriLaser.png"
+      }
+    ],
+    "clue": "A Sentient-Warframe hybrid who adapts to damage types, summons allied Conculysts, and fires sweeping armor-stripping beams.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Caliban.png"
+  },
+  "Chroma": {
+    "name": "Chroma",
+    "id": "chroma",
+    "aliases": [
+      "dragon",
+      "vex armor",
+      "effigy"
+    ],
+    "initials": "CH",
+    "color": "#b45309",
+    "gender": "Male",
+    "role": "Tank, Support",
+    "damage": "Multi",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Draconic Evolution",
+    "ultimate": "Effigy",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Spectral Scream",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DragonElementalAttack.png"
+      },
+      {
+        "slot": 2,
+        "name": "Elemental Ward",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DragonLuckyDragon.png"
+      },
+      {
+        "slot": 3,
+        "name": "Vex Armor",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DragonDragonScales.png"
+      },
+      {
+        "slot": 4,
+        "name": "Effigy",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DragonSentient.png"
+      }
+    ],
+    "clue": "A dragon-pelted hunter who swaps between primary elements mid-mission and gains triple-jump wings.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Chroma.png"
+  },
+  "Citrine": {
+    "name": "Citrine",
+    "id": "citrine",
+    "aliases": [
+      "crystal",
+      "gem",
+      "belric",
+      "rania"
+    ],
+    "initials": "CI",
+    "color": "#f43f5e",
+    "gender": "Female",
+    "role": "Support, DPS",
+    "damage": "Slash, Multi",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2023,
+    "passive": "Geoluminescence",
+    "ultimate": "Crystallize",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Fractured Blast",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CitrineBleedingShards.png"
+      },
+      {
+        "slot": 2,
+        "name": "Preserving Shell",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CitrineProtectiveShell.png"
+      },
+      {
+        "slot": 3,
+        "name": "Prismatic Gem",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CitrineChromaticGeode.png"
+      },
+      {
+        "slot": 4,
+        "name": "Crystallize",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/CitrineCrystalGrowths.png"
+      }
+    ],
+    "clue": "A crystalline guardian from Tyana Pass who projects rainbow status beams and encases foes in red-crit growths.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Citrine.png"
+  },
+  "Cyte-09": {
+    "name": "Cyte-09",
+    "id": "cyte09",
+    "aliases": [
+      "cyte",
+      "quincy",
+      "1999",
+      "sniper",
+      "hex"
+    ],
+    "initials": "C9",
+    "color": "#4d7c0f",
+    "gender": "Male",
+    "role": "DPS, Stealth",
+    "damage": "Multi",
+    "source": "Bounty",
+    "hasPrime": "No",
+    "releaseYear": 2024,
+    "passive": "Weak Point Specialist",
+    "ultimate": "Neutralize",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Seek",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrumentariusSeek.png"
+      },
+      {
+        "slot": 2,
+        "name": "Resupply",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrumentariusResupply.png"
+      },
+      {
+        "slot": 3,
+        "name": "Evade",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrumentariusEvade.png"
+      },
+      {
+        "slot": 4,
+        "name": "Neutralize",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrumentariusNeutralize.png"
+      }
+    ],
+    "clue": "A tactical 1999 marksman who sees enemies through walls, drops elemental ammo packs, and wields an exalted sniper rifle.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Frumentarius.png"
+  },
+  "Dagath": {
+    "name": "Dagath",
+    "id": "dagath",
+    "aliases": [
+      "horse",
+      "kaiti",
+      "doom",
+      "headless"
+    ],
+    "initials": "DA",
+    "color": "#dc2626",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Viral",
+    "source": "Dojo",
+    "hasPrime": "No",
+    "releaseYear": 2023,
+    "passive": "Abundant Abyss",
+    "ultimate": "Rakhali's Cavalry",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Wyrd Scythes",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DagathImpiety.png"
+      },
+      {
+        "slot": 2,
+        "name": "Doom",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DagathUnhallowed.png"
+      },
+      {
+        "slot": 3,
+        "name": "Grave Spirit",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DagathApparition.png"
+      },
+      {
+        "slot": 4,
+        "name": "Rakhali's Cavalry",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DagathUndyingGallop.png"
+      }
+    ],
+    "clue": "A faceless phantom rider who curses enemies with Doom and summons spectral Kaithes to stampede across corridors.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Dagath.png"
+  },
+  "Dante": {
+    "name": "Dante",
+    "id": "dante",
+    "aliases": [
+      "scribe",
+      "noctua",
+      "book",
+      "owl",
+      "pages"
+    ],
+    "initials": "DN",
+    "color": "#eab308",
+    "gender": "Male",
+    "role": "Support, DPS",
+    "damage": "Slash, Multi",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2024,
+    "passive": "Chronicler's Mark",
+    "ultimate": "Final Verse",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Noctua",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DanteNoctua.png"
+      },
+      {
+        "slot": 2,
+        "name": "Light Verse",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DanteLightVerse.png"
+      },
+      {
+        "slot": 3,
+        "name": "Dark Verse",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DanteDarkVerse.png"
+      },
+      {
+        "slot": 4,
+        "name": "Final Verse",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/DanteResolution.png"
+      }
+    ],
+    "clue": "An ancient Entrati scribe who casts combos from Light and Dark pages while fighting with an exalted flying tome.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Pagemaster.png"
+  },
+  "Ember": {
+    "name": "Ember",
+    "id": "ember",
+    "aliases": [
+      "fire",
+      "inferno",
+      "flame"
+    ],
+    "initials": "EM",
+    "color": "#f97316",
+    "gender": "Female",
+    "role": "DPS",
+    "damage": "Heat",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Ignition",
+    "ultimate": "Inferno",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Fireball",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/EmberFireBall.png"
+      },
+      {
+        "slot": 2,
+        "name": "Immolation",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/EmberImmolation.png"
+      },
+      {
+        "slot": 3,
+        "name": "Fire Blast",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/EmberFireBlast.png"
+      },
+      {
+        "slot": 4,
+        "name": "Inferno",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/EmberInferno.png"
+      }
+    ],
+    "clue": "A classic pyromancer who manages an Immolation heat gauge and rains flaming meteors onto every burning enemy in sight.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Ember.png"
+  },
+  "Equinox": {
+    "name": "Equinox",
+    "id": "equinox",
+    "aliases": [
+      "day",
+      "night",
+      "duality",
+      "maim"
+    ],
+    "initials": "EQ",
+    "color": "#94a3b8",
+    "gender": "Female",
+    "role": "DPS, Support",
+    "damage": "Slash",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Equilibrium",
+    "ultimate": "Mend & Maim",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Metamorphosis",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YinYangSwitch.png"
+      },
+      {
+        "slot": 2,
+        "name": "Rest & Rage",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YinYangTargetCalm.png"
+      },
+      {
+        "slot": 3,
+        "name": "Pacify & Provoke",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YinYangAuraEnemyDamage.png"
+      },
+      {
+        "slot": 4,
+        "name": "Mend & Maim",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YinYangBlastHeal.png"
+      }
+    ],
+    "clue": "A dual-aspect frame whose Day and Night forms require eight separate blueprints dropped by Tyl Regor.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Equinox.png"
+  },
+  "Excalibur": {
+    "name": "Excalibur",
+    "id": "excalibur",
+    "aliases": [
+      "excal",
+      "umbra",
+      "sword",
+      "starter"
+    ],
+    "initials": "EX",
+    "color": "#38bdf8",
+    "gender": "Male",
+    "role": "DPS",
+    "damage": "Slash, Multi",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Swordsmanship",
+    "ultimate": "Exalted Blade",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Slash Dash",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Power04.png"
+      },
+      {
+        "slot": 2,
+        "name": "Radial Blind",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Power01.png"
+      },
+      {
+        "slot": 3,
+        "name": "Radial Javelin",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Power03.png"
+      },
+      {
+        "slot": 4,
+        "name": "Exalted Blade",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ExcaliburSwordOfDoom.png"
+      }
+    ],
+    "clue": "The iconic poster-child starter frame who gains bonus speed and damage with swords and shoots waves of pure light.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Excalibur.png"
+  },
+  "Follie": {
+    "name": "Follie",
+    "id": "follie",
+    "aliases": [
+      "ink",
+      "paint",
+      "artist",
+      "shadowgrapher"
+    ],
+    "initials": "FO",
+    "color": "#a855f7",
+    "gender": "Female",
+    "role": "CC, Support",
+    "damage": "Multi",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2026,
+    "passive": "Inkblot Overflow",
+    "ultimate": "Plein Air",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Forced Perspective",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InkblotField.png"
+      },
+      {
+        "slot": 2,
+        "name": "Shadowgraph",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InkblotSketch.png"
+      },
+      {
+        "slot": 3,
+        "name": "Self Portrait",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InkblotClone.png"
+      },
+      {
+        "slot": 4,
+        "name": "Plein Air",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InkblotBalloon.png"
+      }
+    ],
+    "clue": "A whimsical shadowgrapher who coats enemies in ink and lifts them into surreal balloons that strip armor when popped.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Inkblot.png"
+  },
+  "Frost": {
+    "name": "Frost",
+    "id": "frost",
+    "aliases": [
+      "ice",
+      "snow globe",
+      "cold"
+    ],
+    "initials": "FR",
+    "color": "#67e8f9",
+    "gender": "Male",
+    "role": "CC, Tank",
+    "damage": "Cold",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Fortifying Freeze",
+    "ultimate": "Avalanche",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Freeze",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrostFreeze.png"
+      },
+      {
+        "slot": 2,
+        "name": "Ice Wave",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrostIceWave.png"
+      },
+      {
+        "slot": 3,
+        "name": "Snow Globe",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrostSnowGlobe.png"
+      },
+      {
+        "slot": 4,
+        "name": "Avalanche",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FrostAvalanche.png"
+      }
+    ],
+    "clue": "A steadfast winter defender famous for protecting objectives inside an impenetrable spherical dome of ice.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Frost.png"
+  },
+  "Gara": {
+    "name": "Gara",
+    "id": "gara",
+    "aliases": [
+      "glass",
+      "splinter storm",
+      "cetus"
+    ],
+    "initials": "GA",
+    "color": "#2dd4bf",
+    "gender": "Female",
+    "role": "Tank, DPS",
+    "damage": "Slash, Puncture",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2017,
+    "passive": "Dazzling Flash",
+    "ultimate": "Mass Vitrify",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Shattered Lash",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GlassShank.png"
+      },
+      {
+        "slot": 2,
+        "name": "Splinter Storm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GlassShatteredAura.png"
+      },
+      {
+        "slot": 3,
+        "name": "Spectrorage",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GlassFragmentedReality.png"
+      },
+      {
+        "slot": 4,
+        "name": "Mass Vitrify",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GlassRing.png"
+      }
+    ],
+    "clue": "The glass warrior of Cetus who melts enemy armor with shimmering rings and stacks infinite shard damage around herself.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Gara.png"
+  },
+  "Garuda": {
+    "name": "Garuda",
+    "id": "garuda",
+    "aliases": [
+      "blood",
+      "talons",
+      "gore"
+    ],
+    "initials": "GR",
+    "color": "#991b1b",
+    "gender": "Female",
+    "role": "DPS, Tank",
+    "damage": "Slash, Impact",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2018,
+    "passive": "Death's Gate",
+    "ultimate": "Seeking Talons",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Dread Mirror",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GarudaMeatShield.png"
+      },
+      {
+        "slot": 2,
+        "name": "Blood Altar",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GarudaSanguineSiphon.png"
+      },
+      {
+        "slot": 3,
+        "name": "Bloodletting",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GarudaBloodSunder.png"
+      },
+      {
+        "slot": 4,
+        "name": "Seeking Talons",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GarudaBoneZone.png"
+      }
+    ],
+    "clue": "A crimson slaughterer who sacrifices health for energy, hides behind a bloody mirror, and fights with built-in razor talons.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Garuda.png"
+  },
+  "Gauss": {
+    "name": "Gauss",
+    "id": "gauss",
+    "aliases": [
+      "speed",
+      "redline",
+      "thermal sunder",
+      "fast"
+    ],
+    "initials": "GS",
+    "color": "#3b82f6",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Heat, Cold",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2019,
+    "passive": "Kinetic Battery",
+    "ultimate": "Redline",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Mach Rush",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RunnerMachRush.png"
+      },
+      {
+        "slot": 2,
+        "name": "Kinetic Plating",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RunnerKineticPlating.png"
+      },
+      {
+        "slot": 3,
+        "name": "Thermal Sunder",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RunnerEnergyTransfer.png"
+      },
+      {
+        "slot": 4,
+        "name": "Redline",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RunnerRedline.png"
+      }
+    ],
+    "clue": "A supersonic runner fueled by kinetic momentum who pushes fire rate and reload speed past the redline.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Gauss.png"
+  },
+  "Grendel": {
+    "name": "Grendel",
+    "id": "grendel",
+    "aliases": [
+      "meatball",
+      "eat",
+      "feast",
+      "nourish"
+    ],
+    "initials": "GD",
+    "color": "#b91c1c",
+    "gender": "Male",
+    "role": "Tank, Support",
+    "damage": "Toxin, Viral",
+    "source": "Vendor",
+    "hasPrime": "Yes",
+    "releaseYear": 2019,
+    "passive": "Glutton",
+    "ultimate": "Regurgitate",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Feast",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GrendelDevour.png"
+      },
+      {
+        "slot": 2,
+        "name": "Nourish",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GrendelConsume.png"
+      },
+      {
+        "slot": 3,
+        "name": "Pulverize",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GrendelBellyBowling.png"
+      },
+      {
+        "slot": 4,
+        "name": "Regurgitate",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GrendelRegurgitate.png"
+      }
+    ],
+    "clue": "A voracious oni who swallows enemies whole, rolls around as an armored bowling ball, and buffs squads with Viral energy.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Grendel.png"
+  },
+  "Gyre": {
+    "name": "Gyre",
+    "id": "gyre",
+    "aliases": [
+      "electric",
+      "tesla",
+      "ballerina",
+      "zariman"
+    ],
+    "initials": "GY",
+    "color": "#60a5fa",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Electricity",
+    "source": "Bounty",
+    "hasPrime": "Yes",
+    "releaseYear": 2022,
+    "passive": "Electrostatic Criticals",
+    "ultimate": "Rotorswell",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Arcsphere",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GyrePulse.png"
+      },
+      {
+        "slot": 2,
+        "name": "Coil Horizon",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GyreSphere.png"
+      },
+      {
+        "slot": 3,
+        "name": "Cathode Grace",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GyreEnergised.png"
+      },
+      {
+        "slot": 4,
+        "name": "Rotorswell",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GyreOvercharged.png"
+      }
+    ],
+    "clue": "A spinning clockwork ballerina from the Zariman whose abilities land critical hits on shocked enemies.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Gyre.png"
+  },
+  "Harrow": {
+    "name": "Harrow",
+    "id": "harrow",
+    "aliases": [
+      "priest",
+      "thurible",
+      "covenant",
+      "rell"
+    ],
+    "initials": "HA",
+    "color": "#6366f1",
+    "gender": "Male",
+    "role": "Support, CC",
+    "damage": "Impact",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2017,
+    "passive": "Overshield Reserve",
+    "ultimate": "Covenant",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Condemn",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PriestCondemn.png"
+      },
+      {
+        "slot": 2,
+        "name": "Penance",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PriestPenance.png"
+      },
+      {
+        "slot": 3,
+        "name": "Thurible",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PriestRavage.png"
+      },
+      {
+        "slot": 4,
+        "name": "Covenant",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PriestPact.png"
+      }
+    ],
+    "clue": "A zealous monastic protector who chains foes, swings an energy censer, and rewards headshots with massive critical buffs.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Harrow.png"
+  },
+  "Hildryn": {
+    "name": "Hildryn",
+    "id": "hildryn",
+    "aliases": [
+      "shield",
+      "balefire",
+      "muscle",
+      "valkyrie"
+    ],
+    "initials": "HI",
+    "color": "#0284c7",
+    "gender": "Female",
+    "role": "Tank, Support",
+    "damage": "Radiation",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2019,
+    "passive": "Shield Gating",
+    "ultimate": "Aegis Storm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Balefire",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HildrynBalefire.png"
+      },
+      {
+        "slot": 2,
+        "name": "Pillage",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HildrynShieldPillage.png"
+      },
+      {
+        "slot": 3,
+        "name": "Haven",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HildrynHaven.png"
+      },
+      {
+        "slot": 4,
+        "name": "Aegis Storm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HildrynWingedDeath.png"
+      }
+    ],
+    "clue": "A towering shieldmaiden who has no energy pool at all, fueling every ability directly from her colossal shields.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/IronFrame.png"
+  },
+  "Hydroid": {
+    "name": "Hydroid",
+    "id": "hydroid",
+    "aliases": [
+      "pirate",
+      "water",
+      "tentacle",
+      "kraken"
+    ],
+    "initials": "HY",
+    "color": "#0891b2",
+    "gender": "Male",
+    "role": "CC, DPS",
+    "damage": "Corrosive",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2014,
+    "passive": "Full Corrosion",
+    "ultimate": "Tentacle Swarm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Tempest Barrage",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PirateCannonBarage.png"
+      },
+      {
+        "slot": 2,
+        "name": "Tidal Surge",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PirateTidalWave.png"
+      },
+      {
+        "slot": 3,
+        "name": "Plunder",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PiratePlunderArmor.png"
+      },
+      {
+        "slot": 4,
+        "name": "Tentacle Swarm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PirateKraken.png"
+      }
+    ],
+    "clue": "A nautical corsair who can completely strip enemy armor with Corrosive procs and summon a thrashing Kraken.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Hydroid.png"
+  },
+  "Inaros": {
+    "name": "Inaros",
+    "id": "inaros",
+    "aliases": [
+      "sand",
+      "mummy",
+      "scarab",
+      "pharaoh"
+    ],
+    "initials": "IN",
+    "color": "#ca8a04",
+    "gender": "Male",
+    "role": "Tank, CC",
+    "damage": "Corrosive, Slash",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2016,
+    "passive": "Undying",
+    "ultimate": "Scarab Swarm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Desiccation",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SandmanBlast.png"
+      },
+      {
+        "slot": 2,
+        "name": "Sandstorm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SandmanStorm.png"
+      },
+      {
+        "slot": 3,
+        "name": "Scarab Shell",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SandmanSwarm.png"
+      },
+      {
+        "slot": 4,
+        "name": "Scarab Swarm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SandmanScarabArmor.png"
+      }
+    ],
+    "clue": "A desert pharaoh with zero shields who sustains himself with enormous health and commands flesh-eating sand scarabs.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Inaros.png"
+  },
+  "Ivara": {
+    "name": "Ivara",
+    "id": "ivara",
+    "aliases": [
+      "archer",
+      "bow",
+      "frog",
+      "stealth",
+      "spy"
+    ],
+    "initials": "IV",
+    "color": "#10b981",
+    "gender": "Female",
+    "role": "Stealth, DPS",
+    "damage": "Puncture, Multi",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Enemy Sense",
+    "ultimate": "Artemis Bow",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Quiver",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RangerVersatileQuiver.png"
+      },
+      {
+        "slot": 2,
+        "name": "Navigator",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RangerAfterTouch.png"
+      },
+      {
+        "slot": 3,
+        "name": "Prowl",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RangerSteal.png"
+      },
+      {
+        "slot": 4,
+        "name": "Artemis Bow",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RangerExaltedBow.png"
+      }
+    ],
+    "clue": "A patient huntress farmed from Spy vaults who pickpockets enemies while invisible and guides projectiles in mid-air.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Ivara.png"
+  },
+  "Jade": {
+    "name": "Jade",
+    "id": "jade",
+    "aliases": [
+      "angel",
+      "glory",
+      "stalker",
+      "choir"
+    ],
+    "initials": "JA",
+    "color": "#22c55e",
+    "gender": "Female",
+    "role": "Support, DPS",
+    "damage": "Heat",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2024,
+    "passive": "The Anointed",
+    "ultimate": "Glory On High",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Light's Judgment",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ChoirAbsolution.png"
+      },
+      {
+        "slot": 2,
+        "name": "Symphony Of Mercy",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ChoirChorus.png"
+      },
+      {
+        "slot": 3,
+        "name": "Ophanim Eyes",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ChoirEyesOfLight.png"
+      },
+      {
+        "slot": 4,
+        "name": "Glory On High",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ChoirEruption.png"
+      }
+    ],
+    "clue": "A radiant seraphic frame capable of equipping two Aura mods, soaring overhead, and reviving downed allies with her gaze.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Jade.png"
+  },
+  "Khora": {
+    "name": "Khora",
+    "id": "khora",
+    "aliases": [
+      "whip",
+      "venari",
+      "kavat",
+      "cage",
+      "dome"
+    ],
+    "initials": "KH",
+    "color": "#c026d3",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Slash, Multi",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2018,
+    "passive": "Ferocious Kavat",
+    "ultimate": "Strangledome",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Whipclaw",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KhoraCrack.png"
+      },
+      {
+        "slot": 2,
+        "name": "Ensnare",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KhoraAllTiedUp.png"
+      },
+      {
+        "slot": 3,
+        "name": "Venari",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KhoraSummon.png"
+      },
+      {
+        "slot": 4,
+        "name": "Strangledome",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KhoraStrangleDome.png"
+      }
+    ],
+    "clue": "A relentless beastmaster who commands a personal metallic Kavat alongside a dangling chain-dome farm.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Khora.png"
+  },
+  "Koumei": {
+    "name": "Koumei",
+    "id": "koumei",
+    "aliases": [
+      "dice",
+      "gambler",
+      "shrine",
+      "fate",
+      "puppet"
+    ],
+    "initials": "KM",
+    "color": "#f472b6",
+    "gender": "Female",
+    "role": "Support, CC",
+    "damage": "Multi",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2024,
+    "passive": "Shadow's Trinity",
+    "ultimate": "Bunraku",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Kumihimo",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KoumeiKumihimo.png"
+      },
+      {
+        "slot": 2,
+        "name": "Omikuji",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KoumeiOmikuji.png"
+      },
+      {
+        "slot": 3,
+        "name": "Omamori",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KoumeiOmamori.png"
+      },
+      {
+        "slot": 4,
+        "name": "Bunraku",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KoumeiBunraku.png"
+      }
+    ],
+    "clue": "A shrine maiden of fate who rolls five dice on every cast and earns randomized Decree buffs by completing challenges.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Koumei.png"
+  },
+  "Kullervo": {
+    "name": "Kullervo",
+    "id": "kullervo",
+    "aliases": [
+      "duviri",
+      "daggers",
+      "wrathful",
+      "prisoner"
+    ],
+    "initials": "KU",
+    "color": "#dc2626",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Slash",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2023,
+    "passive": "Whispers of Hatred",
+    "ultimate": "Storm Of Ukko",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Wrathful Advance",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KullervoExecute.png"
+      },
+      {
+        "slot": 2,
+        "name": "Recompense",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KullervoBackstab.png"
+      },
+      {
+        "slot": 3,
+        "name": "Collective Curse",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KullervoSharedFate.png"
+      },
+      {
+        "slot": 4,
+        "name": "Storm Of Ukko",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/KullervoRisingBlades.png"
+      }
+    ],
+    "clue": "A cursed Duviri prisoner pierced by daggers who teleports into massive guaranteed melee red-crits.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PaxDuviricus.png"
+  },
+  "Lavos": {
+    "name": "Lavos",
+    "id": "lavos",
+    "aliases": [
+      "alchemist",
+      "snake",
+      "cooldown",
+      "potion"
+    ],
+    "initials": "LA",
+    "color": "#14b8a6",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Multi",
+    "source": "Vendor",
+    "hasPrime": "Yes",
+    "releaseYear": 2020,
+    "passive": "Valence Infusion",
+    "ultimate": "Catalyze",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Ophidian Bite",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AlchemistSerpent.png"
+      },
+      {
+        "slot": 2,
+        "name": "Vial Rush",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AlchemistRush.png"
+      },
+      {
+        "slot": 3,
+        "name": "Transmutation Probe",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AlchemistTransmuter.png"
+      },
+      {
+        "slot": 4,
+        "name": "Catalyze",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/AlchemistDistill.png"
+      }
+    ],
+    "clue": "A serpent-draped alchemist who runs purely on cooldowns instead of energy and imbues every cast with custom elements.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Lavos.png"
+  },
+  "Limbo": {
+    "name": "Limbo",
+    "id": "limbo",
+    "aliases": [
+      "rift",
+      "cataclysm",
+      "hat",
+      "gentleman",
+      "time"
+    ],
+    "initials": "LI",
+    "color": "#4f46e5",
+    "gender": "Male",
+    "role": "CC, Stealth",
+    "damage": "Impact",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2014,
+    "passive": "Rift Plane",
+    "ultimate": "Cataclysm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Banish",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LimboBanish.png"
+      },
+      {
+        "slot": 2,
+        "name": "Stasis",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LimboRiftWalk.png"
+      },
+      {
+        "slot": 3,
+        "name": "Rift Surge",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LimboVolatile.png"
+      },
+      {
+        "slot": 4,
+        "name": "Cataclysm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LimboTearInSpace.png"
+      }
+    ],
+    "clue": "A dapper mathematician in a top hat who dashes between dimensions and freezes enemies inside his Rift.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Limbo.png"
+  },
+  "Loki": {
+    "name": "Loki",
+    "id": "loki",
+    "aliases": [
+      "trickster",
+      "invis",
+      "switch",
+      "decoy"
+    ],
+    "initials": "LO",
+    "color": "#84cc16",
+    "gender": "Male",
+    "role": "Stealth, CC",
+    "damage": "Radiation",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Tenfold Wall Latch",
+    "ultimate": "Radial Disarm",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Decoy",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LokiDecoy.png"
+      },
+      {
+        "slot": 2,
+        "name": "Invisibility",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LokiInvisibility.png"
+      },
+      {
+        "slot": 3,
+        "name": "Switch Teleport",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LokiSwitchTeleport.png"
+      },
+      {
+        "slot": 4,
+        "name": "Radial Disarm",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/LokiRadialDisarm.png"
+      }
+    ],
+    "clue": "A classic horned trickster who can cling to walls for ten times longer and permanently strip firearms from rooms of enemies.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Loki.png"
+  },
+  "Mag": {
+    "name": "Mag",
+    "id": "mag",
+    "aliases": [
+      "magnet",
+      "pull",
+      "bubble",
+      "starter"
+    ],
+    "initials": "MA",
+    "color": "#38bdf8",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Magnetic",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Enhanced Vacuum",
+    "ultimate": "Crush",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Pull",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/MagPull.png"
+      },
+      {
+        "slot": 2,
+        "name": "Magnetize",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/MagMagnetize.png"
+      },
+      {
+        "slot": 3,
+        "name": "Polarize",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/MagShieldRenew.png"
+      },
+      {
+        "slot": 4,
+        "name": "Crush",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/MagCrush.png"
+      }
+    ],
+    "clue": "One of the three original starter frames, wrapping enemies in deadly force bubbles that pull every bullet inward.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Mag.png"
+  },
+  "Mesa": {
+    "name": "Mesa",
+    "id": "mesa",
+    "aliases": [
+      "cowgirl",
+      "gunslinger",
+      "peacemaker",
+      "regulators"
+    ],
+    "initials": "ME",
+    "color": "#f59e0b",
+    "gender": "Female",
+    "role": "DPS, Tank",
+    "damage": "Multi",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2014,
+    "passive": "Sharpshooter",
+    "ultimate": "Peacemaker",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Ballistic Battery",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GunslingerBallisticBattery.png"
+      },
+      {
+        "slot": 2,
+        "name": "Shooting Gallery",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GunslingerRussianRoulette.png"
+      },
+      {
+        "slot": 3,
+        "name": "Shatter Shield",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GunslingerRicochetArmour.png"
+      },
+      {
+        "slot": 4,
+        "name": "Peacemaker",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/GunslingerGunFu.png"
+      }
+    ],
+    "clue": "A blindfolded gunslinger who gains extra health with no melee equipped and locks on with twin Regulators.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Mesa.png"
+  },
+  "Mirage": {
+    "name": "Mirage",
+    "id": "mirage",
+    "aliases": [
+      "jester",
+      "clones",
+      "eclipse",
+      "disco"
+    ],
+    "initials": "MI",
+    "color": "#fbbf24",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Radiation, Multi",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2014,
+    "passive": "Acrobatic",
+    "ultimate": "Prism",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Hall Of Mirrors",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HarlequinReflection.png"
+      },
+      {
+        "slot": 2,
+        "name": "Sleight Of Hand",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HarlequinDeadlyTrap.png"
+      },
+      {
+        "slot": 3,
+        "name": "Eclipse",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HarlequinLightDark.png"
+      },
+      {
+        "slot": 4,
+        "name": "Prism",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/HarlequinPrism.png"
+      }
+    ],
+    "clue": "A theatrical illusionist who surrounds herself with four firing doppelgangers and toggles between light and shadow buffs.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Mirage.png"
+  },
+  "Narin": {
+    "name": "Narin",
+    "id": "narin",
+    "aliases": [
+      "iceblade",
+      "rapier",
+      "dancer",
+      "blizzard"
+    ],
+    "initials": "NA",
+    "color": "#38bdf8",
+    "gender": "Female",
+    "role": "DPS, Tank",
+    "damage": "Cold, Puncture",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2026,
+    "passive": "Sangodae",
+    "ultimate": "Nurinarim",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Neote",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NarinThrust.png"
+      },
+      {
+        "slot": 2,
+        "name": "Naraemagi",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NarinRiposte.png"
+      },
+      {
+        "slot": 3,
+        "name": "Hakchum",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NarinLeap.png"
+      },
+      {
+        "slot": 4,
+        "name": "Nurinarim",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NarinBladeDance.png"
+      }
+    ],
+    "clue": "Warframe's first female ice frame, a graceful rapier sword-dancer who siphons Cold procs into shields and Overguard.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Narin.png"
+  },
+  "Nekros": {
+    "name": "Nekros",
+    "id": "nekros",
+    "aliases": [
+      "necromancer",
+      "loot",
+      "desecrate",
+      "shadows"
+    ],
+    "initials": "NE",
+    "color": "#7c3aed",
+    "gender": "Male",
+    "role": "Support, Tank",
+    "damage": "Slash, Impact",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Soul Siphon",
+    "ultimate": "Shadows Of The Dead",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Soul Punch",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NecroSoulPunch.png"
+      },
+      {
+        "slot": 2,
+        "name": "Terrify",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NecroTerrorTotem.png"
+      },
+      {
+        "slot": 3,
+        "name": "Desecrate",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NecroSearchTheDead.png"
+      },
+      {
+        "slot": 4,
+        "name": "Shadows Of The Dead",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NecroCloneTheDead.png"
+      }
+    ],
+    "clue": "A skeletal necromancer prized by farming squads for squeezing extra loot drops out of fallen corpses.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nekros.png"
+  },
+  "Nezha": {
+    "name": "Nezha",
+    "id": "nezha",
+    "aliases": [
+      "halo",
+      "chakram",
+      "fire walker",
+      "slide"
+    ],
+    "initials": "NZ",
+    "color": "#f43f5e",
+    "gender": "Male",
+    "role": "Tank, CC",
+    "damage": "Heat, Puncture",
+    "source": "Dojo",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Frictionless",
+    "ultimate": "Divine Spears",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Fire Walker",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NezhaTrail.png"
+      },
+      {
+        "slot": 2,
+        "name": "Blazing Chakram",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NezhaRing.png"
+      },
+      {
+        "slot": 3,
+        "name": "Warding Halo",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NezhaSash.png"
+      },
+      {
+        "slot": 4,
+        "name": "Divine Spears",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NezhaSpear.png"
+      }
+    ],
+    "clue": "A slippery, flame-trailing acrobat guarded by a spinning ring who impales rooms on glowing ground spears.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nezha.png"
+  },
+  "Nidus": {
+    "name": "Nidus",
+    "id": "nidus",
+    "aliases": [
+      "infested",
+      "mutation",
+      "stacks",
+      "maggots"
+    ],
+    "initials": "NI",
+    "color": "#be123c",
+    "gender": "Male",
+    "role": "Tank, CC",
+    "damage": "Toxin, Slash",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2016,
+    "passive": "Undying Mutation",
+    "ultimate": "Ravenous",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Virulence",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InfestedRupture.png"
+      },
+      {
+        "slot": 2,
+        "name": "Larva",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InfestedTendrils.png"
+      },
+      {
+        "slot": 3,
+        "name": "Parasitic Link",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InfestedSymboticLink.png"
+      },
+      {
+        "slot": 4,
+        "name": "Ravenous",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/InfestedInfest.png"
+      }
+    ],
+    "clue": "A living Infestation with no shields that builds Mutation stacks to cheat death and sprout writhing maggot gardens.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nidus.png"
+  },
+  "Nokko": {
+    "name": "Nokko",
+    "id": "nokko",
+    "aliases": [
+      "mushroom",
+      "fungus",
+      "spore",
+      "cap"
+    ],
+    "initials": "NK",
+    "color": "#65a30d",
+    "gender": "Male",
+    "role": "CC, Support",
+    "damage": "Viral",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2025,
+    "passive": "Viral Decay",
+    "ultimate": "Sporespring",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Stinkbrain",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NokkoToxic.png"
+      },
+      {
+        "slot": 2,
+        "name": "Brightbonnet",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NokkoPower.png"
+      },
+      {
+        "slot": 3,
+        "name": "Reroot",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NokkoShrink.png"
+      },
+      {
+        "slot": 4,
+        "name": "Sporespring",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NokkoLaunch.png"
+      }
+    ],
+    "clue": "A playful fungal Warframe who plants glowing mushroom caps for energy loops, Viral sleep spores, and explosive bounces.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nokko.png"
+  },
+  "Nova": {
+    "name": "Nova",
+    "id": "nova",
+    "aliases": [
+      "antimatter",
+      "wormhole",
+      "speedva",
+      "slowva"
+    ],
+    "initials": "NV",
+    "color": "#8b5cf6",
+    "gender": "Female",
+    "role": "CC, DPS",
+    "damage": "Blast, Radiation",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Antimatter Blast",
+    "ultimate": "Molecular Prime",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Null Star",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NovaNullStar.png"
+      },
+      {
+        "slot": 2,
+        "name": "Antimatter Drop",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NovaAntimatterDrop.png"
+      },
+      {
+        "slot": 3,
+        "name": "Wormhole",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NovaWormHole.png"
+      },
+      {
+        "slot": 4,
+        "name": "Molecular Prime",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NovaMolecularPrime.png"
+      }
+    ],
+    "clue": "An antimatter specialist who opens teleportation portals and primes enemies to either crawl or sprint before exploding.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nova.png"
+  },
+  "Nyx": {
+    "name": "Nyx",
+    "id": "nyx",
+    "aliases": [
+      "mind control",
+      "psychic",
+      "chaos",
+      "absorb"
+    ],
+    "initials": "NY",
+    "color": "#2dd4bf",
+    "gender": "Female",
+    "role": "CC, Tank",
+    "damage": "Radiation",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Psychic Confusion",
+    "ultimate": "Absorb",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Mind Control",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NyxMindControl.png"
+      },
+      {
+        "slot": 2,
+        "name": "Psychic Bolts",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NyxPsychicBolts.png"
+      },
+      {
+        "slot": 3,
+        "name": "Chaos",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NyxChaos.png"
+      },
+      {
+        "slot": 4,
+        "name": "Absorb",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/NyxAbsorb.png"
+      }
+    ],
+    "clue": "A telepath who turns enemy armies against each other and meditates inside an invulnerable bubble of stored damage.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Nyx.png"
+  },
+  "Oberon": {
+    "name": "Oberon",
+    "id": "oberon",
+    "aliases": [
+      "paladin",
+      "goat",
+      "deer",
+      "grass",
+      "druid"
+    ],
+    "initials": "OB",
+    "color": "#16a34a",
+    "gender": "Male",
+    "role": "Support, CC",
+    "damage": "Radiation",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Companion Bond",
+    "ultimate": "Reckoning",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Smite",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PaladinSmite.png"
+      },
+      {
+        "slot": 2,
+        "name": "Hallowed Ground",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PaladinHallowedGround.png"
+      },
+      {
+        "slot": 3,
+        "name": "Renewal",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PaladinRenewal.png"
+      },
+      {
+        "slot": 4,
+        "name": "Reckoning",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/PaladinReckoning.png"
+      }
+    ],
+    "clue": "An antlered paladin who blankets the floor in purifying ferns, heals continuously, and prevents lethal damage with Phoenix Renewal.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Oberon.png"
+  },
+  "Octavia": {
+    "name": "Octavia",
+    "id": "octavia",
+    "aliases": [
+      "music",
+      "mandachord",
+      "mallet",
+      "dj"
+    ],
+    "initials": "OC",
+    "color": "#e879f9",
+    "gender": "Female",
+    "role": "Support, Stealth",
+    "damage": "Multi",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2017,
+    "passive": "Inspiration",
+    "ultimate": "Amp",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Mallet",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BardMusicBox.png"
+      },
+      {
+        "slot": 2,
+        "name": "Resonator",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BardPiedPiper.png"
+      },
+      {
+        "slot": 3,
+        "name": "Metronome",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BardPumpJam.png"
+      },
+      {
+        "slot": 4,
+        "name": "Amp",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BardAmplifier.png"
+      }
+    ],
+    "clue": "A musical maestro with a customizable Mandachord whose squad crouches to the beat to vanish completely.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Octavia.png"
+  },
+  "Oraxia": {
+    "name": "Oraxia",
+    "id": "oraxia",
+    "aliases": [
+      "spider",
+      "arachnid",
+      "web",
+      "brood"
+    ],
+    "initials": "OR",
+    "color": "#15803d",
+    "gender": "Female",
+    "role": "Stealth, DPS",
+    "damage": "Toxin",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2025,
+    "passive": "Predator's Lurk",
+    "ultimate": "Silken Stride",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Mercy's Kiss",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OraxiaStrikeLeap.png"
+      },
+      {
+        "slot": 2,
+        "name": "Webbed Embrace",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OraxiaWebTangle.png"
+      },
+      {
+        "slot": 3,
+        "name": "Widow's Brood",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OraxiaSpiderlingBrood.png"
+      },
+      {
+        "slot": 4,
+        "name": "Silken Stride",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OraxiaWallCling.png"
+      }
+    ],
+    "clue": "An arachnid huntress who turns invisible while wall-latching, cocoons prey in webs, and hatches spiderlings.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Oraxia.png"
+  },
+  "Protea": {
+    "name": "Protea",
+    "id": "protea",
+    "aliases": [
+      "time",
+      "turret",
+      "dispensary",
+      "granum"
+    ],
+    "initials": "PR",
+    "color": "#ea580c",
+    "gender": "Female",
+    "role": "DPS, Support",
+    "damage": "Heat, Slash",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2020,
+    "passive": "Temporal Surge",
+    "ultimate": "Temporal Anchor",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Grenade Fan",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ProteaGrenadeFan.png"
+      },
+      {
+        "slot": 2,
+        "name": "Blaze Artillery",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ProteaBFG.png"
+      },
+      {
+        "slot": 3,
+        "name": "Dispensary",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ProteaDispensary.png"
+      },
+      {
+        "slot": 4,
+        "name": "Temporal Anchor",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/ProteaTemporalAnchor.png"
+      }
+    ],
+    "clue": "A Corpus-built tactical engineer who deploys auto-tracking plasma turrets, supply pods, and rewinds time itself.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Odalisk.png"
+  },
+  "Qorvex": {
+    "name": "Qorvex",
+    "id": "qorvex",
+    "aliases": [
+      "concrete",
+      "radiation",
+      "pillar",
+      "reactor"
+    ],
+    "initials": "QO",
+    "color": "#f59e0b",
+    "gender": "Male",
+    "role": "Tank, DPS",
+    "damage": "Radiation",
+    "source": "Vendor",
+    "hasPrime": "No",
+    "releaseYear": 2023,
+    "passive": "Core Exposure",
+    "ultimate": "Crucible Blast",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Chyrinka Pillar",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/QorvexChyrinkaPillar.png"
+      },
+      {
+        "slot": 2,
+        "name": "Containment Wall",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/QorvexContainmentWall.png"
+      },
+      {
+        "slot": 3,
+        "name": "Disometric Guard",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/QorvexDisometricGuard.png"
+      },
+      {
+        "slot": 4,
+        "name": "Crucible Blast",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/QorvexCrucibleBlast.png"
+      }
+    ],
+    "clue": "A brutalist concrete reactor built by Albrecht Entrati that slams walls together and fires chest-beam chain reactions.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Qorvex.png"
+  },
+  "Revenant": {
+    "name": "Revenant",
+    "id": "revenant",
+    "aliases": [
+      "eidolon",
+      "mesmer",
+      "thrall",
+      "laser"
+    ],
+    "initials": "RE",
+    "color": "#38bdf8",
+    "gender": "Male",
+    "role": "Tank, DPS",
+    "damage": "Multi",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2018,
+    "passive": "Radial Blast",
+    "ultimate": "Danse Macabre",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Enthrall",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RevenantEnthrall.png"
+      },
+      {
+        "slot": 2,
+        "name": "Mesmer Skin",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RevenantMesmerSkin.png"
+      },
+      {
+        "slot": 3,
+        "name": "Reave",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RevenantReave.png"
+      },
+      {
+        "slot": 4,
+        "name": "Danse Macabre",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RevenantDanseMacabre.png"
+      }
+    ],
+    "clue": "An Eidolon-haunted frame prized for total damage immunity charges and spinning laser-light-show sweeps.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Revenant.png"
+  },
+  "Rhino": {
+    "name": "Rhino",
+    "id": "rhino",
+    "aliases": [
+      "iron skin",
+      "roar",
+      "stomp",
+      "tank"
+    ],
+    "initials": "RH",
+    "color": "#94a3b8",
+    "gender": "Male",
+    "role": "Tank, Support",
+    "damage": "Blast, Impact",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Heavy Landing",
+    "ultimate": "Rhino Stomp",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Rhino Charge",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RhinoDash.png"
+      },
+      {
+        "slot": 2,
+        "name": "Iron Skin",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RhinoIronSkin.png"
+      },
+      {
+        "slot": 3,
+        "name": "Roar",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RhinoRadialBlast.png"
+      },
+      {
+        "slot": 4,
+        "name": "Rhino Stomp",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/RhinoStomp.png"
+      }
+    ],
+    "clue": "The quintessential heavyweight juggernaut whose signature scream is the most popular Helminth damage buff in the game.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Rhino.png"
+  },
+  "Saryn": {
+    "name": "Saryn",
+    "id": "saryn",
+    "aliases": [
+      "spores",
+      "poison",
+      "miasma",
+      "toxic"
+    ],
+    "initials": "SA",
+    "color": "#84cc16",
+    "gender": "Female",
+    "role": "DPS",
+    "damage": "Corrosive, Toxin, Viral",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Potency",
+    "ultimate": "Miasma",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Spores",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SarynVenom.png"
+      },
+      {
+        "slot": 2,
+        "name": "Molt",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SarynMoult.png"
+      },
+      {
+        "slot": 3,
+        "name": "Toxic Lash",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SarynContagion.png"
+      },
+      {
+        "slot": 4,
+        "name": "Miasma",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SarynMiasma.png"
+      }
+    ],
+    "clue": "A venomous plague queen who spreads endlessly scaling Corrosive infections across entire Sanctuary Onslaught tilesets.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Saryn.png"
+  },
+  "Sevagoth": {
+    "name": "Sevagoth",
+    "id": "sevagoth",
+    "aliases": [
+      "shadow",
+      "ghost",
+      "captain",
+      "gloom",
+      "tempestarii"
+    ],
+    "initials": "SE",
+    "color": "#4f46e5",
+    "gender": "Male",
+    "role": "DPS, CC",
+    "damage": "Slash, Viral",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2021,
+    "passive": "Tombstone",
+    "ultimate": "Exalted Shadow",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Reap",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WraithReap.png"
+      },
+      {
+        "slot": 2,
+        "name": "Sow",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WraithSow.png"
+      },
+      {
+        "slot": 3,
+        "name": "Gloom",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WraithGloom.png"
+      },
+      {
+        "slot": 4,
+        "name": "Exalted Shadow",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WraithDontFearTheReaper.png"
+      }
+    ],
+    "clue": "A spectral Railjack helmsman who commands a separate clawed form and lends every frame the life-stealing Gloom aura.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Wraith.png"
+  },
+  "Sirius & Orion": {
+    "name": "Sirius & Orion",
+    "id": "siriusorion",
+    "aliases": [
+      "sirius",
+      "orion",
+      "twins",
+      "brothers",
+      "celestial"
+    ],
+    "initials": "SO",
+    "color": "#fbbf24",
+    "gender": "Male",
+    "role": "DPS, Support",
+    "damage": "Void, Multi",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2026,
+    "passive": "Celestial Duality",
+    "ultimate": "Celestial Clash",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Gravitic Slash",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OrionGraviticSlash.png"
+      },
+      {
+        "slot": 2,
+        "name": "Astral Shell",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OrionDarkestNight.png"
+      },
+      {
+        "slot": 3,
+        "name": "Event Horizon",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OrionVortex.png"
+      },
+      {
+        "slot": 4,
+        "name": "Celestial Clash",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/SiriusOrionUltimate.png"
+      }
+    ],
+    "clue": "A revolutionary two-in-one Warframe slot uniting twin celestial brothers with separate 1–3 kits and a shared cosmic ultimate.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/OrionSirius.png"
+  },
+  "Styanax": {
+    "name": "Styanax",
+    "id": "styanax",
+    "aliases": [
+      "spartan",
+      "hoplite",
+      "spear",
+      "shield"
+    ],
+    "initials": "ST",
+    "color": "#0284c7",
+    "gender": "Male",
+    "role": "DPS, Support",
+    "damage": "Slash, Blast",
+    "source": "Vendor",
+    "hasPrime": "Yes",
+    "releaseYear": 2022,
+    "passive": "Shield Crit",
+    "ultimate": "Final Stand",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Axios Javelin",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/StyanaxImpale.png"
+      },
+      {
+        "slot": 2,
+        "name": "Tharros Strike",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/StyanaxShieldBash.png"
+      },
+      {
+        "slot": 3,
+        "name": "Rally Point",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/StyanaxRallyTroops.png"
+      },
+      {
+        "slot": 4,
+        "name": "Final Stand",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/StyanaxOneManArmy.png"
+      }
+    ],
+    "clue": "A heroic hoplite warrior who earns critical chance from shields, strips defenses with a bash, and rains phantom javelins.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Styanax.png"
+  },
+  "Temple": {
+    "name": "Temple",
+    "id": "temple",
+    "aliases": [
+      "flare",
+      "rocker",
+      "guitar",
+      "lizzie",
+      "metal",
+      "1999"
+    ],
+    "initials": "TE",
+    "color": "#ef4444",
+    "gender": "Non-binary",
+    "role": "DPS, Support",
+    "damage": "Heat",
+    "source": "Vendor",
+    "hasPrime": "No",
+    "releaseYear": 2025,
+    "passive": "Backbeat",
+    "ultimate": "Exalted Solo",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Pyrotechnics",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TempleShred.png"
+      },
+      {
+        "slot": 2,
+        "name": "Overdrive",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TempleSpeakers.png"
+      },
+      {
+        "slot": 3,
+        "name": "Ripper's Wail",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TempleSolo.png"
+      },
+      {
+        "slot": 4,
+        "name": "Exalted Solo",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TempleGuitar.png"
+      }
+    ],
+    "clue": "A glam-rock pyrotechnician who times casts to a metronome beat and shreds with Lizzie, an exalted flamethrower guitar.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Temple.png"
+  },
+  "Titania": {
+    "name": "Titania",
+    "id": "titania",
+    "aliases": [
+      "fairy",
+      "pixie",
+      "razorwing",
+      "butterfly"
+    ],
+    "initials": "TI",
+    "color": "#34d399",
+    "gender": "Female",
+    "role": "DPS, Support",
+    "damage": "Slash, Puncture",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2016,
+    "passive": "Upsurge",
+    "ultimate": "Razorwing",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Spellbind",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FaerieDust.png"
+      },
+      {
+        "slot": 2,
+        "name": "Tribute",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FaerieSoul.png"
+      },
+      {
+        "slot": 3,
+        "name": "Lantern",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FaerieLamp.png"
+      },
+      {
+        "slot": 4,
+        "name": "Razorwing",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/FaerieShrink.png"
+      }
+    ],
+    "clue": "A graceful fae who shrinks down to fly at blistering speed while surrounded by buzzing Razorfly drones.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Titania.png"
+  },
+  "Trinity": {
+    "name": "Trinity",
+    "id": "trinity",
+    "aliases": [
+      "healer",
+      "ev",
+      "blessing",
+      "lobster"
+    ],
+    "initials": "TR",
+    "color": "#ec4899",
+    "gender": "Female",
+    "role": "Support, Tank",
+    "damage": "True",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Triage",
+    "ultimate": "Blessing",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Well Of Life",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TrinityWellOfLife.png"
+      },
+      {
+        "slot": 2,
+        "name": "Energy Vampire",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TrinityEnergyVampire.png"
+      },
+      {
+        "slot": 3,
+        "name": "Link",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TrinityLink.png"
+      },
+      {
+        "slot": 4,
+        "name": "Blessing",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TrinityBlessing.png"
+      }
+    ],
+    "clue": "The original combat medic with a lobster-like skirt who feeds squads infinite energy and instant full-health restores.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Trinity.png"
+  },
+  "Uriel": {
+    "name": "Uriel",
+    "id": "uriel",
+    "aliases": [
+      "demon",
+      "hellfire",
+      "brimstone",
+      "legion"
+    ],
+    "initials": "UR",
+    "color": "#ea580c",
+    "gender": "Male",
+    "role": "DPS, Support",
+    "damage": "Heat",
+    "source": "Mission",
+    "hasPrime": "No",
+    "releaseYear": 2025,
+    "passive": "Infernal Legion",
+    "ultimate": "Brimstone",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Infernalis",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/UrielInfernalis.png"
+      },
+      {
+        "slot": 2,
+        "name": "Remedium",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/UrielRemedium.png"
+      },
+      {
+        "slot": 3,
+        "name": "Demonium",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/UrielDemonium.png"
+      },
+      {
+        "slot": 4,
+        "name": "Brimstone",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/UrielBrimstone.png"
+      }
+    ],
+    "clue": "A hellfire commander who turns into a flaming meteor in mid-air and leads three named demonic minions into battle.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Demonframe.png"
+  },
+  "Valkyr": {
+    "name": "Valkyr",
+    "id": "valkyr",
+    "aliases": [
+      "cat",
+      "berserker",
+      "hysteria",
+      "claws"
+    ],
+    "initials": "VL",
+    "color": "#dc2626",
+    "gender": "Female",
+    "role": "DPS, Tank",
+    "damage": "Slash, Multi",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Nimble Recovery",
+    "ultimate": "Hysteria",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Rip Line",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BerserkerGrapplingHook.png"
+      },
+      {
+        "slot": 2,
+        "name": "Warcry",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BerserkerScream.png"
+      },
+      {
+        "slot": 3,
+        "name": "Paralysis",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BerserkerShieldBash.png"
+      },
+      {
+        "slot": 4,
+        "name": "Hysteria",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BerserkerLastStand.png"
+      }
+    ],
+    "clue": "A rage-fueled Corpus experiment who grapples across ceilings and shreds enemies while totally invulnerable with energy claws.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Valkyr.png"
+  },
+  "Vauban": {
+    "name": "Vauban",
+    "id": "vauban",
+    "aliases": [
+      "engineer",
+      "train",
+      "vortex",
+      "bastille",
+      "booben"
+    ],
+    "initials": "VB",
+    "color": "#64748b",
+    "gender": "Male",
+    "role": "CC, DPS",
+    "damage": "Electricity, Puncture",
+    "source": "Vendor",
+    "hasPrime": "Yes",
+    "releaseYear": 2013,
+    "passive": "Opportunist",
+    "ultimate": "Bastille",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Tesla Nervos",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VaubanTeslaDrones.png"
+      },
+      {
+        "slot": 2,
+        "name": "Minelayer",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VaubanMinelayer.png"
+      },
+      {
+        "slot": 3,
+        "name": "Photon Strike",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VaubanOrbitalStrike.png"
+      },
+      {
+        "slot": 4,
+        "name": "Bastille",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VaubanBastille.png"
+      }
+    ],
+    "clue": "A Nightwave-earned combat engineer who drops orbital lasers, flings jump pads, and suspends crowds inside swirling vortices.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Vauban.png"
+  },
+  "Volt": {
+    "name": "Volt",
+    "id": "volt",
+    "aliases": [
+      "lightning",
+      "speed",
+      "shock",
+      "eidolon",
+      "starter"
+    ],
+    "initials": "VO",
+    "color": "#60a5fa",
+    "gender": "Male",
+    "role": "DPS, Support",
+    "damage": "Electricity",
+    "source": "Dojo",
+    "hasPrime": "Yes",
+    "releaseYear": 2012,
+    "passive": "Static Discharge",
+    "ultimate": "Discharge",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Shock",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VoltChainLightning.png"
+      },
+      {
+        "slot": 2,
+        "name": "Speed",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VoltSuperSpeed.png"
+      },
+      {
+        "slot": 3,
+        "name": "Electric Shield",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VoltShield.png"
+      },
+      {
+        "slot": 4,
+        "name": "Discharge",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/VoltOverLoad.png"
+      }
+    ],
+    "clue": "A lightning-fast starter frame who builds bonus shock damage simply by running and boosts critical hits through mobile barriers.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Volt.png"
+  },
+  "Voruna": {
+    "name": "Voruna",
+    "id": "voruna",
+    "aliases": [
+      "wolf",
+      "pack",
+      "lua",
+      "ulfrun"
+    ],
+    "initials": "VR",
+    "color": "#9333ea",
+    "gender": "Female",
+    "role": "DPS, Stealth",
+    "damage": "Slash, Multi",
+    "source": "Mission",
+    "hasPrime": "Yes",
+    "releaseYear": 2022,
+    "passive": "Four Wolves",
+    "ultimate": "Ulfrun's Descent",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Shroud Of Dynar",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WerewolfShroud.png"
+      },
+      {
+        "slot": 2,
+        "name": "Fangs Of Raksh",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WerewolfBite.png"
+      },
+      {
+        "slot": 3,
+        "name": "Lycath's Hunt",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WerewolfLeap.png"
+      },
+      {
+        "slot": 4,
+        "name": "Ulfrun's Descent",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WerewolfHowl.png"
+      }
+    ],
+    "clue": "A wolf-pack huntress of Lua who toggles four distinct passive blessings from the ghostly wolf heads mounted on her frame.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Voruna.png"
+  },
+  "Wisp": {
+    "name": "Wisp",
+    "id": "wisp",
+    "aliases": [
+      "ghost",
+      "motes",
+      "sol gate",
+      "sun",
+      "float"
+    ],
+    "initials": "WI",
+    "color": "#f59e0b",
+    "gender": "Female",
+    "role": "Support, Stealth",
+    "damage": "Heat, Electricity, Radiation",
+    "source": "Boss",
+    "hasPrime": "Yes",
+    "releaseYear": 2019,
+    "passive": "Phased",
+    "ultimate": "Sol Gate",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Reservoirs",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WispReservoir.png"
+      },
+      {
+        "slot": 2,
+        "name": "Wil-O-Wisp",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WispLight.png"
+      },
+      {
+        "slot": 3,
+        "name": "Breach Surge",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WispHarnessTheLight.png"
+      },
+      {
+        "slot": 4,
+        "name": "Sol Gate",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WispSolGate.png"
+      }
+    ],
+    "clue": "A floating apparition who turns invisible while airborne, drops buffing motes, and opens a portal straight to the sun.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Wisp.png"
+  },
+  "Wukong": {
+    "name": "Wukong",
+    "id": "wukong",
+    "aliases": [
+      "monkey",
+      "twin",
+      "cloud",
+      "staff",
+      "sun"
+    ],
+    "initials": "WU",
+    "color": "#d97706",
+    "gender": "Male",
+    "role": "DPS, Tank",
+    "damage": "Impact, Multi",
+    "source": "Dojo",
+    "hasPrime": "Yes",
+    "releaseYear": 2015,
+    "passive": "Five Levels of Immortality",
+    "ultimate": "Primal Fury",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Celestial Twin",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WukongHairOfTheKing.png"
+      },
+      {
+        "slot": 2,
+        "name": "Cloud Walker",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WukongCloudWalker.png"
+      },
+      {
+        "slot": 3,
+        "name": "Defy",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WukongDefy.png"
+      },
+      {
+        "slot": 4,
+        "name": "Primal Fury",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/WukongPrimalFury.png"
+      }
+    ],
+    "clue": "A mischievous sage who dodges death three times per mission, zips through laser grids as mist, and splits into a clone.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Wukong.png"
+  },
+  "Xaku": {
+    "name": "Xaku",
+    "id": "xaku",
+    "aliases": [
+      "skeleton",
+      "void",
+      "broken",
+      "guns"
+    ],
+    "initials": "XA",
+    "color": "#38bdf8",
+    "gender": "Non-binary",
+    "role": "DPS, CC",
+    "damage": "Void",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2020,
+    "passive": "Evasion",
+    "ultimate": "The Vast Untime",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Xata's Whisper",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BrokenFrameVoidRot.png"
+      },
+      {
+        "slot": 2,
+        "name": "Grasp Of Lohk",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BrokenFrameTendrilGrasp.png"
+      },
+      {
+        "slot": 3,
+        "name": "The Lost",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BrokenFrameEmbraceTheFallen.png"
+      },
+      {
+        "slot": 4,
+        "name": "The Vast Untime",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BrokenFrameSelfDestruct.png"
+      }
+    ],
+    "clue": "A patchwork Void vessel forged from three broken frames who steals enemy guns and explodes into a floating skeleton.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/BrokenFrame.png"
+  },
+  "Yareli": {
+    "name": "Yareli",
+    "id": "yareli",
+    "aliases": [
+      "merulina",
+      "k-drive",
+      "water",
+      "idol",
+      "bubbles"
+    ],
+    "initials": "YA",
+    "color": "#38bdf8",
+    "gender": "Female",
+    "role": "DPS, CC",
+    "damage": "Cold, Slash",
+    "source": "Quest",
+    "hasPrime": "Yes",
+    "releaseYear": 2021,
+    "passive": "Critical Flow",
+    "ultimate": "Riptide",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Sea Snares",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YareliWaterTomb.png"
+      },
+      {
+        "slot": 2,
+        "name": "Merulina",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YareliAquaBoard.png"
+      },
+      {
+        "slot": 3,
+        "name": "Aquablades",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YareliAqueousDisks.png"
+      },
+      {
+        "slot": 4,
+        "name": "Riptide",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/YareliCrushingWaters.png"
+      }
+    ],
+    "clue": "A bubbly Ventkid idol who rides a living aquatic hoverboard while tossing slashing water blades and massive whirlpools.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Yareli.png"
+  },
+  "Zephyr": {
+    "name": "Zephyr",
+    "id": "zephyr",
+    "aliases": [
+      "bird",
+      "wind",
+      "tornado",
+      "air",
+      "float"
+    ],
+    "initials": "ZE",
+    "color": "#06b6d4",
+    "gender": "Female",
+    "role": "CC, Tank",
+    "damage": "Multi",
+    "source": "Dojo",
+    "hasPrime": "Yes",
+    "releaseYear": 2014,
+    "passive": "Airborne",
+    "ultimate": "Tornado",
+    "abilities": [
+      {
+        "slot": 1,
+        "name": "Tail Wind",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TenguTailWind.png"
+      },
+      {
+        "slot": 2,
+        "name": "Airburst",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TenguAirBurst.png"
+      },
+      {
+        "slot": 3,
+        "name": "Turbulence",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TenguTurbulance.png"
+      },
+      {
+        "slot": 4,
+        "name": "Tornado",
+        "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/TenguTornado.png"
+      }
+    ],
+    "clue": "A feather-light avian frame who deflects every incoming projectile and gains huge critical chance while hovering in mid-air.",
+    "image": "https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/Zephyr.png"
+  }
+}

@@ -165,7 +165,7 @@
     var DAILY_SLUGS = [
         'wordle', 'riddler', 'flagguessr', 'earthdle', 'loldle', 'deadlockdle',
         'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle',
-        'silverpalacedle', 'overwatchdle', 'songless', 'boxoffice'
+        'silverpalacedle', 'overwatchdle', 'warframedle', 'songless', 'boxoffice'
     ];
 
     var DAILY_KEY_PREFIXES = {
@@ -182,6 +182,7 @@
         endfieldle: ['endfieldle_save_', 'endfieldle_daily_'],
         silverpalacedle: ['silverpalacedle_save_', 'silverpalacedle_daily_'],
         overwatchdle: ['overwatchdle_save_', 'overwatchdle_quote_save_'],
+        warframedle: ['warframedle_save_', 'warframedle_ability_save_'],
         songless: ['songless_state_', 'songless_save_', 'songless_daily_'],
         boxoffice: ['boxoffice_save_', 'boxoffice_daily_', 'imdb_rumble_save_']
     };
