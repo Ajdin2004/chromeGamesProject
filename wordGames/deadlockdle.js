@@ -51,8 +51,8 @@ function debounce(fn, wait = 150) {
 const HEROES_URL = '../data/deadlockdle_heroes.json';
 const INTERACTIONS_URL = '../data/deadlockdle_interactions.json';
 const SPEAKER_ICONS = {
-    A: 'https://cdn.deadlock.wiki/Archmother.png',
-    B: 'https://cdn.deadlock.wiki/Hidden_King.png'
+    A: 'https://cdn.deadlock.wiki/Hidden_King.png',
+    B: 'https://cdn.deadlock.wiki/Archmother.png'
 };
 
 let HEROES = [];

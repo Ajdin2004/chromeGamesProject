@@ -153,6 +153,7 @@ const btnTypeQuote = document.getElementById('btn-type-quote');
 const btnTypeSplash = document.getElementById('btn-type-splash');
 const tableScrollWrapper = document.querySelector('.table-scroll-wrapper');
 const quoteStageEl = document.getElementById('quote-stage');
+const quoteSpeakerEl = document.getElementById('quote-speaker');
 const quoteTextEl = document.getElementById('quote-text');
 const quoteContextEl = document.getElementById('quote-context');
 const quoteMetaEl = document.getElementById('quote-meta');
@@ -738,9 +739,10 @@ function updateQuoteStage() {
     const wrongCount = getWrongCount();
     const revealed = gameOver;
     const q = currentQuote || (Array.isArray(TARGET_CHARACTER.voicelines) ? TARGET_CHARACTER.voicelines[0] : null);
+    if (quoteSpeakerEl) quoteSpeakerEl.textContent = revealed ? TARGET_CHARACTER.name : 'Unidentified';
     if (quoteTextEl) quoteTextEl.textContent = q ? `"${q.text}"` : 'No quote available.';
     if (quoteContextEl) {
-        quoteContextEl.textContent = revealed ? TARGET_CHARACTER.name : '';
+        quoteContextEl.textContent = revealed ? 'Case Verified' : '';
         quoteContextEl.style.display = revealed ? '' : 'none';
     }
     if (quoteMetaEl) {

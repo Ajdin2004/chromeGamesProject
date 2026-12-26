@@ -127,6 +127,8 @@ const btnTypeQuote = document.getElementById('btn-type-quote');
 const btnTypeSkill = document.getElementById('btn-type-skill');
 const tableScrollWrapper = document.getElementById('table-scroll-wrapper');
 const quoteStageEl = document.getElementById('quote-stage');
+const quoteCardEl = document.getElementById('quote-card');
+const quoteSpeakerEl = document.getElementById('quote-speaker');
 const quoteTextEl = document.getElementById('quote-text');
 const quoteContextEl = document.getElementById('quote-context');
 const btnPlayQuoteAudio = document.getElementById('btn-play-quote-audio');
@@ -726,11 +728,15 @@ function updateQuoteStage() {
     const revealed = gameOver;
     const q = currentQuote || pickQuoteForTarget(TARGET_RESONATOR, 0);
 
+    if (quoteCardEl) quoteCardEl.classList.toggle('audio-playing', Boolean(quoteAudioPlaying));
+    if (quoteSpeakerEl) {
+        quoteSpeakerEl.textContent = revealed ? TARGET_RESONATOR.name : 'Unknown Resonator';
+    }
     if (quoteTextEl) quoteTextEl.textContent = q ? `"${q.text}"` : 'No voiceline available.';
     if (quoteContextEl) {
         // Hide the voiceline title during play so it can't spoil the character
         quoteContextEl.textContent = revealed && q
-            ? `${TARGET_RESONATOR.name} · ${q.title || 'Voiceline'}`
+            ? (q.title || 'Resonance Voiceline')
             : '';
         quoteContextEl.style.display = revealed && q ? '' : 'none';
     }

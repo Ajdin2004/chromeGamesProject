@@ -213,6 +213,7 @@ const btnFooterNextRound = document.getElementById('btn-footer-next-round');
 
 // Quote stage elements
 const quoteStageEl = document.getElementById('quote-stage');
+const quoteSpeakerEl = document.getElementById('quote-speaker');
 const quoteTextEl = document.getElementById('quote-text');
 const quoteContextEl = document.getElementById('quote-context');
 const quoteMetaEl = document.getElementById('quote-meta');
@@ -930,13 +931,14 @@ function updateQuoteStage() {
     const wrongCount = getWrongCount();
     const revealed = gameOver;
 
+    if (quoteSpeakerEl) quoteSpeakerEl.textContent = revealed ? TARGET_HERO.name : 'Unknown Hero';
     if (quoteTextEl) {
         quoteTextEl.textContent = TARGET_HERO.voiceLine
             ? `"${TARGET_HERO.voiceLine}"`
             : 'No voice line available.';
     }
     if (quoteContextEl) {
-        quoteContextEl.textContent = revealed ? `— ${TARGET_HERO.name} (${TARGET_HERO.role})` : '';
+        quoteContextEl.textContent = revealed ? `${TARGET_HERO.role} · ${TARGET_HERO.region}` : '';
         quoteContextEl.style.display = revealed ? '' : 'none';
     }
     if (btnPlayQuoteAudio) {

@@ -77,6 +77,7 @@ const btnTypeQuote = document.getElementById('btn-type-quote');
 const btnTypeSkill = document.getElementById('btn-type-skill');
 const tableScrollWrapper = document.querySelector('.table-scroll-wrapper');
 const quoteStageEl = document.getElementById('quote-stage');
+const quoteSpeakerEl = document.getElementById('quote-speaker');
 const quoteTextEl = document.getElementById('quote-text');
 const quoteContextEl = document.getElementById('quote-context');
 const btnPlayQuoteAudio = document.getElementById('btn-play-quote-audio');
@@ -740,9 +741,10 @@ function updateQuoteStage() {
     const wrongCount = getWrongCount();
     const revealed = gameOver;
     const q = currentQuote || pickQuoteForTarget(TARGET_CHARACTER, 0);
+    if (quoteSpeakerEl) quoteSpeakerEl.textContent = revealed ? TARGET_CHARACTER.name : 'UNIDENTIFIED';
     if (quoteTextEl) quoteTextEl.textContent = q ? `"${q.text}"` : 'No voiceline available.';
     if (quoteContextEl) {
-        quoteContextEl.textContent = revealed ? TARGET_CHARACTER.name : '';
+        quoteContextEl.textContent = revealed ? `// OPERATOR VERIFIED: ${TARGET_CHARACTER.name}` : '';
         quoteContextEl.style.display = revealed ? '' : 'none';
     }
     if (btnPlayQuoteAudio) {

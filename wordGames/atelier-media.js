@@ -92,19 +92,21 @@
         }
     }
 
+    var DEFAULT_MUSIC_VOLUME = 0.05;
+
     function readMusicVolume(key) {
         var stored;
         try {
             stored = localStorage.getItem(key);
         } catch (e) {
-            return 1;
+            return DEFAULT_MUSIC_VOLUME;
         }
-        if (stored === null) return 1;
+        if (stored === null) return DEFAULT_MUSIC_VOLUME;
 
         var value = Number(stored);
         if (Number.isFinite(value) && value >= 0 && value <= 1) return value;
         console.warn('Invalid saved music volume; using the default.');
-        return 1;
+        return DEFAULT_MUSIC_VOLUME;
     }
 
     function initMusic(options) {
@@ -116,11 +118,12 @@
         var baseScale = typeof options.baseScale === 'number' ? options.baseScale : 0.14;
         var fallbackScale = typeof options.fallbackScale === 'number' ? options.fallbackScale : 0.08;
         var volume = readMusicVolume(volumeKey);
-        var enabled = false;
+        var enabled = true;
         var unlockHandler = null;
 
         try {
-            enabled = localStorage.getItem(musicKey) === 'true';
+            var storedEnabled = localStorage.getItem(musicKey);
+            enabled = storedEnabled === null ? true : storedEnabled === 'true';
         } catch (e) { /* ignore */ }
 
         var control = button.closest('.cg-music-control');

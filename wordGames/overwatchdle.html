@@ -303,75 +303,136 @@
         .extra-stage.visible { display: flex; }
 
         .quote-card {
+            --ow-soft: color-mix(in srgb, var(--accent) 34%, transparent);
             width: 100%;
-            max-width: 660px;
-            padding: clamp(1.2rem, 3vh, 1.9rem) clamp(1.1rem, 2.8vw, 1.8rem);
-            border-radius: var(--r-md);
-            border: 2px solid var(--accent);
-            background: var(--bg-1);
-            box-shadow: 6px 6px 0 var(--accent-contrast);
+            max-width: 680px;
+            padding: 0 0 clamp(1.15rem, 2.5vh, 1.55rem);
+            border-radius: 6px;
+            border: 1.5px solid var(--accent);
+            clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+            background:
+                radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+                linear-gradient(180deg, color-mix(in srgb, var(--bg-1) 90%, transparent), color-mix(in srgb, var(--bg-0) 94%, transparent));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
             text-align: center;
             position: relative;
+            overflow: hidden;
         }
-        body[data-theme-mode="light"] .quote-card {
-            box-shadow: 6px 6px 0 var(--line);
+        /* Top Overwatch angled HUD stripe */
+        .ow-hud-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            padding: 0.45rem 1.25rem;
+            background:
+                linear-gradient(
+                    118deg,
+                    var(--accent-soft) 0%,
+                    var(--accent-soft) 34%,
+                    transparent 34.4%,
+                    transparent 100%
+                ),
+                color-mix(in srgb, var(--bg-2) 86%, transparent);
+            border-bottom: 2px solid var(--accent);
         }
-        .quote-card::before,
-        .quote-card::after {
-            content: '';
-            position: absolute;
-            width: 14px;
-            height: 14px;
-            border-color: var(--accent);
-            border-style: solid;
-            pointer-events: none;
-        }
-        .quote-card::before { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
-        .quote-card::after { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
-        .quote-kicker {
+        .ow-live-badge {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            padding: 0.2rem 0.6rem;
-            margin-bottom: 0.65rem;
-            border-radius: 3px;
-            background: var(--accent-soft);
-            border: 1px solid var(--accent);
-            color: var(--accent);
-            font: 700 0.64rem var(--font-mono);
+            gap: 0.45rem;
+            font: 800 0.62rem var(--font-mono);
+            font-style: italic;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+        }
+        @keyframes owPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.4; transform: scale(0.8); }
+        }
+        .ow-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+            animation: owPulse 1.4s ease-in-out infinite;
+        }
+        body[data-motion="off"] .ow-live-dot { animation: none; }
+        .ow-channel {
+            font: 700 0.6rem var(--font-mono);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+        .ow-body {
+            padding: clamp(1.05rem, 2.5vh, 1.5rem) clamp(1.2rem, 3vw, 2rem) 0;
+        }
+        .ow-speaker-name {
+            display: inline-block;
+            font: 900 clamp(1.08rem, 2.4vh, 1.38rem) var(--font-body);
+            font-style: italic;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+            padding: 0 0.6rem 0.25rem;
+            border-bottom: 2px solid var(--accent);
+            margin-bottom: 0.85rem;
         }
         .quote-text {
-            font: 700 clamp(1.02rem, 2.3vh, 1.32rem) var(--font-body);
-            line-height: 1.5;
+            font: 700 clamp(1.02rem, 2.25vh, 1.3rem) var(--font-body);
+            line-height: 1.52;
             color: var(--ink);
-            margin: 0;
+            margin: 0 auto;
+            max-width: 560px;
         }
         .quote-context {
-            margin-top: 0.7rem;
-            font: 700 0.74rem var(--font-mono);
+            margin-top: 0.65rem;
+            font: 700 0.7rem var(--font-mono);
             color: var(--accent);
-            letter-spacing: 0.04em;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
         }
-        .quote-audio-row { margin-top: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .quote-audio-row {
+            margin-top: 1rem;
+            padding: 0.8rem clamp(1.2rem, 3vw, 2rem) 0;
+            border-top: 1px solid var(--line-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
         .quote-audio-btn {
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
             min-height: 36px;
-            padding: 0.35rem 0.85rem;
-            border-radius: var(--r-sm);
+            padding: 0.38rem 1.05rem;
+            border-radius: 3px;
+            transform: skewX(-10deg);
             border: 1.5px solid var(--accent);
             background: var(--accent-soft);
             color: var(--ink);
-            font: 700 0.74rem var(--font-mono);
+            font: 800 0.72rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
             cursor: pointer;
-            transition: background 0.15s ease, color 0.15s ease;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
         }
         .quote-audio-btn:hover:not(:disabled),
-        .quote-audio-btn.playing { background: var(--accent); color: var(--accent-fg); }
+        .quote-audio-btn.playing { background: var(--accent); color: var(--accent-fg); transform: skewX(-10deg) translateY(-1px); }
         .quote-audio-btn:disabled { border-color: var(--line); background: var(--bg-2); color: var(--ink-muted); cursor: not-allowed; opacity: 0.75; }
+        .quote-card .vo-volume-wrap {
+            background: var(--accent-soft);
+            border: 1px solid var(--ow-soft);
+            border-radius: 3px;
+            padding: 0.28rem 0.65rem;
+        }
+        .quote-card .vo-volume-slider { accent-color: var(--accent); }
+        .quote-card .vo-volume-label { color: var(--accent); }
         .stage-meta {
             font: 700 0.72rem var(--font-mono);
             color: var(--ink-muted);
@@ -586,8 +647,8 @@
             <button id="btn-music" type="button" class="cg-icon-btn" title="Play music" aria-label="Play music" aria-pressed="false"><i class="fa-solid fa-music"></i></button>
             <div class="music-volume-popout" role="group" aria-label="Background music volume">
                 <label for="music-volume-slider">Music volume</label>
-                <output id="music-volume-value" class="music-volume-value" for="music-volume-slider">100%</output>
-                <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume">
+                <output id="music-volume-value" class="music-volume-value" for="music-volume-slider">5%</output>
+                <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="5" aria-label="Music volume">
             </div>
         </div>
         <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
@@ -608,9 +669,15 @@
 
         <div id="quote-stage" class="extra-stage" aria-label="Voice line guessing stage">
             <div class="quote-card">
-                <div class="quote-kicker"><i class="fa-solid fa-tower-broadcast"></i> Overwatch Comms Intercept</div>
-                <p id="quote-text" class="quote-text">Loading voice line...</p>
-                <div id="quote-context" class="quote-context"></div>
+                <div class="ow-hud-bar">
+                    <span class="ow-live-badge"><span class="ow-live-dot" aria-hidden="true"></span> Comms Intercept</span>
+                    <span class="ow-channel">OW-2 // Live</span>
+                </div>
+                <div class="ow-body">
+                    <div id="quote-speaker" class="ow-speaker-name">Unknown Hero</div>
+                    <p id="quote-text" class="quote-text">Loading voice line...</p>
+                    <div id="quote-context" class="quote-context"></div>
+                </div>
                 <div class="quote-audio-row">
                     <button id="btn-play-quote-audio" type="button" class="quote-audio-btn" disabled>
                         <i class="fa-solid fa-lock"></i> Audio (3 wrong left)
