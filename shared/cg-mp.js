@@ -1932,10 +1932,23 @@
             playSfx('pop');
         });
         el.querySelector('#cgmp-hud-lobby-btn').addEventListener('click', openModal);
-        el.querySelector('#cgmp-hud-toggle-btn').addEventListener('click', function () {
-            state.hudCollapsed = !state.hudCollapsed;
+        var toggleBtn = el.querySelector('#cgmp-hud-toggle-btn');
+        var badgeEl = el.querySelector('#cgmp-hud-badge');
+        function setHudCollapsed(next) {
+            state.hudCollapsed = Boolean(next);
             hudEl.classList.toggle('collapsed', state.hudCollapsed);
-            this.textContent = state.hudCollapsed ? '+' : '−';
+            toggleBtn.textContent = state.hudCollapsed ? '+' : '−';
+            toggleBtn.title = state.hudCollapsed ? 'Expand HUD' : 'Minimize HUD';
+            toggleBtn.setAttribute('aria-expanded', String(!state.hudCollapsed));
+            if (badgeEl && badgeEl.dataset.shortTag) {
+                badgeEl.textContent = state.hudCollapsed ? badgeEl.dataset.shortTag : badgeEl.dataset.fullTag;
+            }
+        }
+        toggleBtn.addEventListener('click', function () {
+            setHudCollapsed(!state.hudCollapsed);
+        });
+        badgeEl.addEventListener('click', function () {
+            if (state.hudCollapsed) setHudCollapsed(false);
         });
     }
 
@@ -1946,7 +1959,9 @@
         var isCoop = state.mode === 'coop';
         var pCount = state.players.length || 2;
         var modeTag = isCoop ? (pCount > 2 ? (pCount + 'P CO-OP') : 'CO-OP') : (pCount > 2 ? (pCount + 'P') : '1V1');
-        badge.textContent = modeTag + ' · ' + state.code;
+        badge.dataset.shortTag = modeTag;
+        badge.dataset.fullTag = modeTag + ' · ' + state.code;
+        badge.textContent = state.hudCollapsed ? badge.dataset.shortTag : badge.dataset.fullTag;
         badge.classList.toggle('coop', isCoop);
         hudEl.querySelector('#cgmp-hud-local-lbl').textContent = state.localPlayer.name;
         hudEl.querySelector('#cgmp-hud-peer-lbl').textContent = state.peerPlayer ? state.peerPlayer.name : 'Peer';

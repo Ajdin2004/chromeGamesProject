@@ -111,6 +111,24 @@
 
     function initMusic(options) {
         if (!options || !options.button || !options.audio || !options.key) return;
+
+        // Delegate to the unified site-wide CGMusic engine when available,
+        // or queue attachment while cg-music.js finishes loading.
+        if (window.CGMusic && typeof window.CGMusic.attachGameAudio === 'function') {
+            window.CGMusic.attachGameAudio(options);
+            return;
+        }
+        if (typeof document !== 'undefined' && document.head) {
+            window.__cgMusicPendingAttach = options;
+            if (!document.querySelector('script[src*="cg-music.js"]')) {
+                var s = document.createElement('script');
+                s.src = '../shared/cg-music.js';
+                s.async = true;
+                document.head.appendChild(s);
+            }
+            return;
+        }
+
         var button = options.button;
         var audio = options.audio;
         var musicKey = options.key + '_music_enabled';

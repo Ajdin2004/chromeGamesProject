@@ -1469,6 +1469,7 @@
         .shelf-track img, .category-grid-track img, .grid-view-track img, .hero-bento img { -webkit-user-drag: none; }
     </style>
     <link rel="stylesheet" href="shared/cg-hub-features.css">
+    <link rel="stylesheet" href="shared/cg-music.css">
 </head>
 <body>
     <canvas id="bg-canvas"></canvas>
@@ -1925,11 +1926,20 @@
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" type="button" aria-expanded="false">
+                        <i class="fa-solid fa-music"></i> How does the Site-Wide Jukebox &amp; soundtrack unlocking work?
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Open the <strong>Jukebox</strong> button in the header (or press <strong>M</strong>) to browse game soundtracks. New players start with all records locked — play any character <strong>-dle</strong> game to unlock its soundtrack, win a round to upgrade it to a <strong>★ Mastered</strong> sleeve, or play any 3 unique games across the site to earn a <strong>Vinyl Token</strong> and crack open a Mystery Crate! Turn on <strong>Site-Wide</strong> playback to keep your music playing seamlessly across the Hub and games, with the option to keep your current track or switch whenever you enter a game with a new soundtrack.
+                    </div></div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question" type="button" aria-expanded="false">
                         <i class="fa-solid fa-keyboard"></i> Are there keyboard shortcuts on this page?
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="faq-answer"><div class="faq-answer-inner">
-                        Yes — press <strong>/</strong> to jump into search, <strong>R</strong> to launch a random game, and <strong>Esc</strong> to close any open modal. You can also switch between the <strong>Categories</strong> grid and the standalone <strong>Grid</strong>, where you can drag and drop game tiles into any order you like.
+                        Yes — press <strong>/</strong> to jump into search, <strong>R</strong> to launch a random game, <strong>M</strong> to open the Jukebox, and <strong>Esc</strong> to close any open modal. You can also switch between the <strong>Categories</strong> grid and the standalone <strong>Grid</strong>, where you can drag and drop game tiles into any order you like.
                     </div></div>
                 </div>
                 <div class="faq-item">
@@ -2086,6 +2096,7 @@
     <div class="kbd-hint">
         <span><kbd>/</kbd> Search</span>
         <span><kbd>R</kbd> Random</span>
+        <span><kbd>M</kbd> Jukebox</span>
         <span><kbd>Esc</kbd> Close</span>
     </div>
 
@@ -4029,11 +4040,15 @@ function syncSegBtns() {
                 updateContinue();
                 buildBento();
                 filterGames();
+                if (window.CGMusic && typeof window.CGMusic.refresh === 'function') {
+                    window.CGMusic.refresh();
+                }
             }
         };
     </script>
     <script src="shared/cg-mp.js"></script>
     <script src="shared/cg-gamepad.js"></script>
     <script src="shared/cg-hub-features.js"></script>
+    <script src="shared/cg-music.js"></script>
 </body>
 </html>

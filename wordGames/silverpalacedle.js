@@ -371,7 +371,7 @@ async function shareResults(btn, won) {
 
 // --- Background Music Control ---
 window.AtelierMedia.initMusic({
-    key: 'genshindle',
+    key: 'silverpalacedle',
     button: btnMusic,
     audio: bgMusic,
     baseScale: 0.14,

@@ -36,8 +36,13 @@ const mimeTypes = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.webm': 'video/webm',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -46,7 +51,7 @@ function sendResponse(res, status, body, headers = {}) {
   res.end(body);
 }
 
-function serveStatic(res, pathname) {
+function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   const filePath = path.join(ROOT, pathname);
   const normalized = path.normalize(filePath);
@@ -62,12 +67,35 @@ function serveStatic(res, pathname) {
 
     const ext = path.extname(normalized).toLowerCase();
     const contentType = mimeTypes[ext] || 'application/octet-stream';
-    fs.readFile(normalized, (err2, data) => {
-      if (err2) {
-        return sendResponse(res, 500, 'Server error');
+    const total = stats.size;
+    const range = req && req.headers ? req.headers.range : null;
+
+    if (range && /^bytes=\d*-\d*$/i.test(range)) {
+      const parts = range.replace(/bytes=/i, '').split('-');
+      const start = parts[0] ? parseInt(parts[0], 10) : 0;
+      const end = parts[1] ? Math.min(parseInt(parts[1], 10), total - 1) : total - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+        res.end();
+        return;
       }
-      sendResponse(res, 200, data, { 'Content-Type': contentType });
+      const chunkSize = (end - start) + 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': chunkSize,
+        'Content-Type': contentType,
+      });
+      fs.createReadStream(normalized, { start, end }).pipe(res);
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': total,
+      'Accept-Ranges': 'bytes',
     });
+    fs.createReadStream(normalized).pipe(res);
   });
 }
 
@@ -238,7 +266,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  serveStatic(res, pathname);
+  serveStatic(req, res, pathname);
 });
 
 server.listen(PORT, () => {

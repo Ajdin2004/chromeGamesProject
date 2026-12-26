@@ -1673,6 +1673,7 @@
     function ensureCompanionScripts() {
         if (typeof window === 'undefined' || !document || !document.head) return;
         loadCompanionScript('cg-gamepad.js', 'CGGamepad');
+        loadCompanionScript('cg-music.js', 'CGMusic');
     }
 
     /* ---------- Weekly Gauntlet In-Game Banner (?gauntlet=1) ---------- */

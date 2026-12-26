@@ -1014,6 +1014,30 @@
                 var done = hasCustomizedTheme();
                 return { current: done ? 1 : 0, target: 1, done: done, label: done ? 'Saved' : '0 / 1' };
             }
+        },
+        {
+            id: 'crate_digger',
+            title: 'Crate Digger',
+            desc: 'Unlock 3 soundtracks in the Site-Wide Jukebox.',
+            icon: 'fa-record-vinyl',
+            xp: 50,
+            progress: function () {
+                var v = readJSON('cg_music_vault_v1', null);
+                var c = (v && v.unlocked && typeof v.unlocked === 'object') ? Object.keys(v.unlocked).length : 0;
+                return { current: Math.min(c, 3), target: 3, done: c >= 3, label: Math.min(c, 3) + ' / 3 tracks' };
+            }
+        },
+        {
+            id: 'vinyl_audiophile',
+            title: 'Vinyl Audiophile',
+            desc: 'Unlock all 10 game soundtracks in the Jukebox.',
+            icon: 'fa-music',
+            xp: 150,
+            progress: function () {
+                var v = readJSON('cg_music_vault_v1', null);
+                var c = (v && v.unlocked && typeof v.unlocked === 'object') ? Object.keys(v.unlocked).length : 0;
+                return { current: Math.min(c, 10), target: 10, done: c >= 10, label: Math.min(c, 10) + ' / 10 tracks' };
+            }
         }
     ];
 
@@ -1942,6 +1966,11 @@
         // React immediately when Personalization Studio saves
         window.addEventListener('cg-studio-saved', function () {
             lsSet(CUSTOMIZED_KEY, '1');
+            evaluateAchievements(true);
+        });
+
+        // React immediately when a Jukebox soundtrack is unlocked
+        window.addEventListener('cg-music-unlock', function () {
             evaluateAchievements(true);
         });
 

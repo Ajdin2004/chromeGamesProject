@@ -457,12 +457,12 @@ function renderGuessDistribution(container, stats, highlightGuess = null) {
 
 // --- Background Music Control ---
 window.AtelierMedia.initMusic({
-    key: 'loldle',
+    key: 'deadlockdle',
     button: btnMusic,
     audio: bgMusic,
     baseScale: 0.14,
     fallbackScale: 0.08,
-    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery champion!"; },
+    onPlaying: () => { if (toastEl) toastEl.textContent = "Guess today's mystery hero!"; },
     onBlocked: () => { if (toastEl) toastEl.textContent = 'Click anywhere on the page to enable audio.'; },
     onError: () => { if (toastEl) toastEl.textContent = 'Background music failed to load.'; }
 });

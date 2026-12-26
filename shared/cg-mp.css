@@ -500,40 +500,66 @@
 .cgmp-hud {
     position: fixed;
     left: 50%;
-    bottom: 12px;
+    bottom: max(8px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
     z-index: 8800;
     display: none;
     align-items: center;
-    gap: 0.65rem;
-    flex-wrap: wrap;
-    max-width: calc(100vw - 20px);
-    padding: 0.45rem 0.75rem;
-    border-radius: var(--r-md, 6px);
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    max-width: calc(100vw - 16px);
+    padding: 0.28rem 0.48rem;
+    border-radius: var(--r-sm, 4px);
     background: var(--bg-1, #101827);
     border: var(--b-w, 2px) solid var(--line, #2d405b);
-    box-shadow: 4px 4px 0 var(--accent-contrast, #0f0f11);
+    box-shadow: 3px 3px 0 var(--accent-contrast, #0f0f11);
     color: var(--ink, #eef3f8);
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.76rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    transition: opacity 0.18s ease, padding 0.18s ease;
 }
 .cgmp-hud.visible {
     display: flex;
 }
-.cgmp-hud.collapsed .cgmp-hud-body {
+.cgmp-hud.collapsed {
+    left: max(10px, env(safe-area-inset-left));
+    transform: none;
+    gap: 0.25rem;
+    padding: 0.16rem 0.28rem;
+    opacity: 0.85;
+    box-shadow: 2px 2px 0 var(--accent-contrast, #0f0f11);
+}
+.cgmp-hud.collapsed:hover {
+    opacity: 1;
+}
+.cgmp-hud.collapsed .cgmp-hud-body,
+.cgmp-hud.collapsed #cgmp-emote-btn,
+.cgmp-hud.collapsed #cgmp-hud-lobby-btn {
     display: none;
+}
+.cgmp-hud.collapsed .cgmp-hud-badge {
+    cursor: pointer;
+    padding: 0.14rem 0.34rem;
+    font-size: 0.58rem;
+}
+.cgmp-hud.collapsed .cgmp-hud-icon-btn {
+    width: 22px;
+    height: 22px;
+    font-size: 0.72rem;
 }
 .cgmp-hud-badge {
     font-family: var(--font-mono, monospace);
-    font-size: 0.64rem;
+    font-size: 0.6rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0.2rem 0.48rem;
+    letter-spacing: 0.06em;
+    padding: 0.16rem 0.4rem;
     border-radius: 3px;
     background: var(--accent, #e4572e);
     color: var(--accent-fg, #ffffff);
     white-space: nowrap;
+    flex-shrink: 0;
 }
 .cgmp-hud-badge.coop {
     background: var(--correct-green, #2e9e4f);
@@ -542,17 +568,25 @@
 .cgmp-hud-body {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    flex-wrap: wrap;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.cgmp-hud-body::-webkit-scrollbar {
+    display: none;
 }
 .cgmp-hud-stat {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.2rem 0.5rem;
+    gap: 0.28rem;
+    padding: 0.14rem 0.4rem;
     border-radius: var(--r-sm, 4px);
     background: var(--bg-2, #172235);
     border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.14));
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .cgmp-hud-stat.active-turn {
     border-color: var(--accent, #e4572e);
@@ -560,13 +594,13 @@
 }
 .cgmp-hud-stat strong {
     font-family: var(--font-mono, monospace);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     color: var(--accent, #e4572e);
 }
 .cgmp-hud-status {
     font-weight: 700;
     color: var(--ink, #eef3f8);
-    max-width: 240px;
+    max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -574,13 +608,14 @@
 .cgmp-hud-extra {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
+    flex-shrink: 0;
 }
 .cgmp-standings {
     display: none;
     align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
+    gap: 0.28rem;
+    flex-wrap: nowrap;
 }
 .cgmp-standings.visible {
     display: inline-flex;
@@ -588,12 +623,12 @@
 .cgmp-standing-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.18rem 0.48rem;
+    gap: 0.25rem;
+    padding: 0.12rem 0.38rem;
     border-radius: var(--r-sm, 4px);
     background: var(--bg-2, #172235);
     border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.16));
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     white-space: nowrap;
 }
 .cgmp-standing-chip.is-active {
@@ -608,38 +643,42 @@
     text-decoration: line-through;
 }
 .cgmp-standing-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     flex-shrink: 0;
 }
 .cgmp-standing-chip strong {
     font-family: var(--font-mono, monospace);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--accent, #e4572e);
 }
 .cgmp-hud-ping {
     font-family: var(--font-mono, monospace);
-    font-size: 0.64rem;
+    font-size: 0.6rem;
     color: var(--ink-muted, #a2afc0);
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .cgmp-hud-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.22rem;
+    flex-shrink: 0;
 }
 .cgmp-hud-icon-btn {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: var(--r-sm, 4px);
     border: 1px solid var(--line-soft, rgba(255, 255, 255, 0.18));
     background: var(--bg-2, #172235);
     color: var(--ink, #eef3f8);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
 }
 .cgmp-hud-icon-btn:hover {
     border-color: var(--accent, #e4572e);
@@ -777,8 +816,9 @@
 @media (max-width: 640px) {
     .cgmp-trigger-btn .cgmp-btn-label { display: none; }
     .cgmp-trigger-btn { padding: 0 0.55rem; }
-    .cgmp-hud { bottom: 8px; padding: 0.38rem 0.55rem; gap: 0.4rem; }
-    .cgmp-hud-status { max-width: 130px; }
+    .cgmp-hud { bottom: max(6px, env(safe-area-inset-bottom)); padding: 0.22rem 0.38rem; gap: 0.3rem; }
+    .cgmp-hud.collapsed { padding: 0.14rem 0.24rem; }
+    .cgmp-hud-status { max-width: 110px; }
     .cgmp-roster { grid-template-columns: 1fr; }
 }
 

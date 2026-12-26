@@ -227,7 +227,6 @@
         closeBtn.setAttribute('aria-label', 'Close menu');
         closeBtn.textContent = '\u00D7';
         head.appendChild(title);
-        head.appendChild(closeBtn);
         drawer.appendChild(head);
 
         var infoWrap = document.createElement('div');
