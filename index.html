@@ -2938,7 +2938,7 @@ function syncSegBtns() {
             ['Solitaire', 'games/solitaire.html', 'fa-clone', 'cards', 'Card Game', 'A quiet classic solo card game'],
             ['Blackjack', 'games/blackjack.html', 'fa-spade', 'cards strategy', 'Card Game', 'Beat the dealer without going over 21'],
             ['Poker', 'games/poker.html', 'fa-club', 'cards strategy', 'Card Game', 'Build the best hand and cash out'],
-            ['UNO / Crazy Eights', 'games/uno.html', 'fa-layer-group', 'cards strategy', 'Card Game', 'Match colors & numbers, play wilds, and call UNO vs AI or 2–4P online']
+            ['UNO', 'games/uno.html', 'fa-layer-group', 'cards strategy', 'Card Game', 'Match colors & numbers, play wilds, and call UNO vs AI or 2–4P online']
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
             const isMp = MULTIPLAYER_SLUGS.has(slug);
@@ -3730,7 +3730,7 @@ function syncSegBtns() {
             { name: 'Tic-Tac-Toe', key: 'tictactoe_wins', icon: 'fa-hashtag', href: 'games/tictactoe.html' },
             { name: 'Checkers', key: 'checkers_wins', icon: 'fa-chess-pawn', href: 'games/checkers.html' },
             { name: 'Minesweeper', key: 'minesweeper_wins', icon: 'fa-bomb', href: 'games/minesweeper.html' },
-            { name: 'UNO / Crazy Eights', key: 'uno_wins', icon: 'fa-layer-group', href: 'games/uno.html' },
+            { name: 'UNO', key: 'uno_wins', icon: 'fa-layer-group', href: 'games/uno.html' },
             { name: 'Battleship', key: 'battleship_wins', icon: 'fa-ship', href: 'games/battleship.html' },
             { name: 'Air Hockey', key: 'airhockey_wins', icon: 'fa-hockey-puck', href: 'games/airhockey.html' },
             { name: 'Tank Battle', key: 'tankbattle_highscore', icon: 'fa-crosshairs', href: 'games/tankbattle.html' },
