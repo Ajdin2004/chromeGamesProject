@@ -781,3 +781,16 @@
     .cgmp-hud-status { max-width: 130px; }
     .cgmp-roster { grid-template-columns: 1fr; }
 }
+
+/* Mobile drawers have room for the text label (it is only hidden in the cramped top bar) */
+.am-drawer-actions .cgmp-trigger-btn .cgmp-btn-label,
+.atelier-drawer-actions .cgmp-trigger-btn .cgmp-btn-label {
+    display: inline !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.am-drawer-actions .cgmp-trigger-btn,
+.atelier-drawer-actions .cgmp-trigger-btn {
+    padding: 0.5rem 0.65rem;
+}

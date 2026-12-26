@@ -165,7 +165,7 @@
     var DAILY_SLUGS = [
         'wordle', 'riddler', 'flagguessr', 'earthdle', 'loldle', 'deadlockdle',
         'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle',
-        'silverpalacedle', 'songless', 'boxoffice'
+        'silverpalacedle', 'overwatchdle', 'songless', 'boxoffice'
     ];
 
     var DAILY_KEY_PREFIXES = {
@@ -181,6 +181,7 @@
         starraildle: ['starraildle_save_', 'starraildle_daily_'],
         endfieldle: ['endfieldle_save_', 'endfieldle_daily_'],
         silverpalacedle: ['silverpalacedle_save_', 'silverpalacedle_daily_'],
+        overwatchdle: ['overwatchdle_save_', 'overwatchdle_quote_save_'],
         songless: ['songless_state_', 'songless_save_', 'songless_daily_'],
         boxoffice: ['boxoffice_save_', 'boxoffice_daily_', 'imdb_rumble_save_']
     };
@@ -465,11 +466,15 @@
        ============================================================ */
     var STARTER_SLUGS = ['wordle', 'snake', 'solartrivia', 'flappybird', 'chess', 'blockudoku'];
     var CAT_LABELS = {
-        word: 'Word',
-        arcade: 'Arcade',
+        word: 'Word & Trivia',
+        dle: 'Character -dle',
+        geography: 'Geography & Space',
+        arcade: 'Classic Arcade',
         retro: 'Retro',
-        action: 'Action',
-        puzzle: 'Puzzle',
+        action: 'Action & Driving',
+        puzzle: 'Puzzle & Sandbox',
+        board: 'Board & Tabletop',
+        cards: 'Card',
         strategy: 'Strategy',
         multiplayer: 'Multiplayer'
     };
@@ -820,7 +825,9 @@
             read('checkers_wins') > 0 ||
             read('chess_wins') > 0 ||
             read('blackjack_wins') > 0 ||
-            read('poker_wins') > 0
+            read('poker_wins') > 0 ||
+            read('battleship_wins') > 0 ||
+            read('uno_wins') > 0
         );
     }
 

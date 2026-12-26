@@ -402,23 +402,129 @@
         .layout-btn:hover { color: var(--ink); }
         .layout-btn.active { background: var(--accent); color: var(--accent-fg); }
 
-        /* Grid layout mode (default; Shelves is alternative horizontal view) */
-        body[data-layout="grid"] #shelves,
-        body:not([data-layout]) #shelves { display: none; }
-        body[data-layout="shelves"] #grid-view { display: none; }
+        /* Layout modes: Categorized Grid (default) vs Standalone Drag-and-Drop Grid */
+        body[data-layout="categories"] #grid-view,
+        body:not([data-layout]) #grid-view { display: none; }
+        body[data-layout="grid"] #category-grids { display: none; }
+
         .grid-view { margin-bottom: calc(2rem + var(--pad)); animation: surfaceIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .grid-view-track {
+        .grid-view-track,
+        .category-grid-track {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 1rem;
             padding: 8px 2px 12px;
         }
-        .grid-view-track .game-card.tile {
+        .grid-view-track .game-card.tile,
+        .category-grid-track .game-card.tile {
             content-visibility: auto;
             contain-intrinsic-size: auto 260px;
         }
-        body[data-density="compact"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-        body[data-density="spacious"] .grid-view-track { grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); }
+        body[data-density="compact"] .grid-view-track,
+        body[data-density="compact"] .category-grid-track { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+        body[data-density="spacious"] .grid-view-track,
+        body[data-density="spacious"] .category-grid-track { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+
+        /* Standalone Grid: Drag-and-Drop Reordering UI */
+        .grid-view-tools {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        .grid-drag-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: var(--ink-muted);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.25rem 0.6rem;
+        }
+        .grid-drag-hint i { color: var(--accent); font-size: 0.7rem; }
+        .grid-reset-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            font-family: var(--font-body);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--ink);
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.28rem 0.65rem;
+            cursor: pointer;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+        .grid-reset-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .grid-reset-btn.hidden { display: none; }
+
+        .grid-view-track .game-card.tile {
+            cursor: grab;
+            user-select: none;
+        }
+        .grid-view-track .game-card.tile:active { cursor: grabbing; }
+        .tile-drag-grip {
+            position: absolute;
+            top: 8px;
+            right: 42px;
+            z-index: 5;
+            width: 28px;
+            height: 28px;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-muted);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            cursor: grab;
+            opacity: 0;
+            transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+            touch-action: none;
+        }
+        .grid-view-track .tile-drag-grip { display: flex; }
+        .grid-view-track .game-card.tile:hover .tile-drag-grip,
+        .grid-view-track .game-card.tile:focus-visible .tile-drag-grip {
+            opacity: 1;
+        }
+        .tile-drag-grip:hover {
+            color: var(--accent-fg);
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .grid-view-track .tile-drag-grip { opacity: 0.9; }
+        }
+        .grid-view-track.is-reordering .game-card.tile:hover .tile-body,
+        .grid-view-track.is-reordering .game-card.tile:focus-visible .tile-body {
+            transform: translate3d(0, 0, 0);
+            pointer-events: auto;
+        }
+        .grid-view-track.is-reordering .game-card.tile:hover .tile-preview::after { opacity: 1; }
+        .grid-view-track .game-card.tile.is-dragging-tile {
+            opacity: 0.35;
+            border-style: dashed;
+            border-color: var(--accent);
+            transform: scale(0.97);
+            box-shadow: none;
+        }
+        .grid-view-track .game-card.tile.is-drop-target {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
         /* ---------- 7. HERO BENTO STRIP ---------- */
         .hero-bento { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: 190px 190px; gap: 1rem; margin-bottom: 2.2rem; }
         .bento-tile {
@@ -467,26 +573,101 @@
         #bento-continue { animation-delay: 0.1s; }
         #bento-daily { animation-delay: 0.2s; }
 
-        /* ---------- 8. SHELVES ---------- */
-        .shelf { margin-bottom: calc(2rem + var(--pad)); content-visibility: auto; contain-intrinsic-size: 0 300px; }
+        /* ---------- 8. CATEGORIZED GRID SECTIONS ---------- */
+        .category-section {
+            margin-bottom: calc(2.4rem + var(--pad));
+            content-visibility: auto;
+            contain-intrinsic-size: 0 340px;
+            animation: surfaceIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         @keyframes surfaceIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .shelf { animation: surfaceIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .shelf:nth-child(2) { animation-delay: 0.08s; }
-        .shelf:nth-child(3) { animation-delay: 0.16s; }
-        .shelf:nth-child(4) { animation-delay: 0.24s; }
-        .shelf:nth-child(5) { animation-delay: 0.32s; }
-        .shelf-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-size: 1.05rem; font-weight: 800; font-family: var(--font-display); }
+        .category-section:nth-child(2) { animation-delay: 0.06s; }
+        .category-section:nth-child(3) { animation-delay: 0.12s; }
+        .category-section:nth-child(4) { animation-delay: 0.18s; }
+        .category-section:nth-child(5) { animation-delay: 0.24s; }
+        .category-section-head {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+            padding-bottom: 0.65rem;
+            border-bottom: var(--b-w) solid var(--line-soft);
+        }
+        .category-section-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: var(--r-sm);
+            background: var(--accent-soft);
+            border: 1px solid var(--line-soft);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+        .category-section-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            min-width: 0;
+        }
+        .category-section-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        .category-section-title {
+            font-family: var(--font-display);
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--ink);
+            margin: 0;
+        }
+        .category-section-desc {
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+            margin: 0;
+        }
+        .category-collapse-btn {
+            margin-left: auto;
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.2s ease;
+        }
+        .category-collapse-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .category-section.is-collapsed .category-collapse-btn i { transform: rotate(-90deg); }
+        .category-section.is-collapsed .category-grid-track { display: none; }
+        .shelf-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-size: 1.05rem; font-weight: 800; font-family: var(--font-display); flex-wrap: wrap; }
         .shelf-head i { color: var(--accent); font-size: 0.9rem; }
         .shelf-count {
             font-size: 0.66rem; font-weight: 700; font-family: var(--font-mono);
             color: var(--ink-muted); background: var(--bg-2); border: 1px solid var(--line-soft);
             border-radius: 2px; padding: 0.12rem 0.45rem;
         }
+        /* Horizontal shelf styles (kept for Recommended for You) */
+        .shelf { margin-bottom: calc(2rem + var(--pad)); content-visibility: auto; contain-intrinsic-size: 0 300px; animation: surfaceIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .shelf-track {
             display: grid; grid-auto-flow: column; grid-auto-columns: var(--card-min); gap: 1rem;
             overflow-x: auto; padding: 14px 4px 12px;
             scroll-snap-type: x proximity; scrollbar-width: thin;
             scrollbar-color: var(--accent) var(--line-soft); cursor: grab;
+            user-select: none;
         }
         .shelf-track.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
         .shelf-track.is-dragging .game-card.tile { cursor: grabbing; }
@@ -1137,10 +1318,11 @@
         }
         @media (max-width: 700px) {
             .shelf-track { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; overflow-x: visible; scrollbar-width: none; }
-            .grid-view-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
             .shelf-track::-webkit-scrollbar { display: none; }
-            .game-card.tile { min-height: 165px; --preview-height: 96px; }
             .shelf-nav { display: none; }
+            .grid-view-track,
+            .category-grid-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+            .game-card.tile { min-height: 165px; --preview-height: 96px; }
             .hero { flex-direction: column; align-items: flex-start; }
             .tagline { text-align: left; }
         }
@@ -1171,7 +1353,7 @@
         body[data-anim="off"] .tile-icon { transition: none; }
         body[data-anim="off"] .tile-preview.is-loading::before { animation: none; opacity: 0.45; }
         @media (prefers-reduced-motion: reduce) {
-            body:not([data-anim="on"]) .game-card, body:not([data-anim="on"]) .bento-tile, body:not([data-anim="on"]) .hero, body:not([data-anim="on"]) .controls-bar, body:not([data-anim="on"]) .shelf, body:not([data-anim="on"]) .creator-hub, body:not([data-anim="on"]) .about-section, body:not([data-anim="on"]) .faq-section, body:not([data-anim="on"]) .changelog-section, body:not([data-anim="on"]) .coming-soon-section, body:not([data-anim="on"]) .brand-title, body:not([data-anim="on"]) .accent-block { animation: none; opacity: 1; transform: none; }
+            body:not([data-anim="on"]) .game-card, body:not([data-anim="on"]) .bento-tile, body:not([data-anim="on"]) .hero, body:not([data-anim="on"]) .controls-bar, body:not([data-anim="on"]) .shelf, body:not([data-anim="on"]) .category-section, body:not([data-anim="on"]) .creator-hub, body:not([data-anim="on"]) .about-section, body:not([data-anim="on"]) .faq-section, body:not([data-anim="on"]) .changelog-section, body:not([data-anim="on"]) .coming-soon-section, body:not([data-anim="on"]) .brand-title, body:not([data-anim="on"]) .accent-block { animation: none; opacity: 1; transform: none; }
             body:not([data-anim="on"]) .game-card:hover, body:not([data-anim="on"]) .bento-tile:hover, body:not([data-anim="on"]) a.creator-card:hover { transform: none; }
             body:not([data-anim="on"]) .tile-body, body:not([data-anim="on"]) .tile-preview, body:not([data-anim="on"]) .tile-preview > img.tile-preview-img, body:not([data-anim="on"]) .tile-preview::after, body:not([data-anim="on"]) .tile-preview-badge, body:not([data-anim="on"]) .tile-preview video, body:not([data-anim="on"]) .tile-icon, body:not([data-anim="on"]) .tile-head, body:not([data-anim="on"]) .tile-desc, body:not([data-anim="on"]) .tile-foot, body:not([data-anim="on"]) .game-card.tile .badge { transition: none; }
             body:not([data-anim="on"]) .tile-preview.is-loading::before { animation: none; opacity: 0.45; }
@@ -1283,11 +1465,8 @@
             transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease, filter 0.38s ease;
         }
 
-        /* ---------- 18. SHELF DRAG-TO-SCROLL (desktop) ----------
-           Mouse dragging scrolls the shelf; native image ghost-dragging and
-           text selection are disabled so the gesture feels like touch. */
-        .shelf-track { user-select: none; }
-        .shelf-track img, .hero-bento img { -webkit-user-drag: none; }
+        /* ---------- 18. IMAGE DRAG PREVENTION ---------- */
+        .shelf-track img, .category-grid-track img, .grid-view-track img, .hero-bento img { -webkit-user-drag: none; }
     </style>
     <link rel="stylesheet" href="shared/cg-hub-features.css">
 </head>
@@ -1376,22 +1555,24 @@
             </div>
             <div class="category-tags">
                 <button class="category-btn active" data-category="all">All</button>
-                <button class="category-btn" data-category="multiplayer"><i class="fa-solid fa-users"></i> Multiplayer</button>
                 <button id="recent-category-btn" class="category-btn hidden" data-category="recent">Recently Played</button>
                 <button class="category-btn" data-category="favorites">★ Favorites</button>
-                <button class="category-btn" data-category="word">Word Games</button>
-                <button class="category-btn" data-category="arcade">Arcade</button>
-                <button class="category-btn" data-category="action">Action</button>
-                <button class="category-btn" data-category="retro">Retro</button>
-                <button class="category-btn" data-category="puzzle">Puzzle</button>
-                <button class="category-btn" data-category="strategy">Strategy</button>
+                <button class="category-btn" data-category="word">Word &amp; Trivia</button>
+                <button class="category-btn" data-category="dle">Character -dles</button>
+                <button class="category-btn" data-category="geography">Geography &amp; Space</button>
+                <button class="category-btn" data-category="arcade">Classic Arcade</button>
+                <button class="category-btn" data-category="action">Action &amp; Driving</button>
+                <button class="category-btn" data-category="puzzle">Puzzle &amp; Sandbox</button>
+                <button class="category-btn" data-category="board">Board &amp; Tabletop</button>
+                <button class="category-btn" data-category="cards">Card Games</button>
+                <button class="category-btn" data-category="multiplayer"><i class="fa-solid fa-users"></i> Multiplayer</button>
             </div>
             <div class="controls-right">
                 <div class="layout-toggle" role="group" aria-label="Game layout">
-                    <button type="button" class="layout-btn" data-layout="shelves" title="Horizontal shelves">
-                        <i class="fa-solid fa-bars-staggered"></i> Shelves
+                    <button type="button" class="layout-btn active" data-layout="categories" title="Categorized grid">
+                        <i class="fa-solid fa-layer-group"></i> Categories
                     </button>
-                    <button type="button" class="layout-btn active" data-layout="grid" title="All games grid">
+                    <button type="button" class="layout-btn" data-layout="grid" title="Custom drag-and-drop grid">
                         <i class="fa-solid fa-grip"></i> Grid
                     </button>
                 </div>
@@ -1443,15 +1624,21 @@
         <!--<section id="weekly-gauntlet-mount" class="hub-widget-mount" aria-label="Weekly Arcade Gauntlet"></section> -->
         <section id="smart-recs-mount" class="hub-widget-mount" aria-label="Recommended for You"></section>
 
-        <!-- Category Shelves (tiles rendered by JS) -->
-        <div id="shelves"></div>
+        <!-- Categorized Grid View (separate cohesive category grids rendered by JS) -->
+        <div id="category-grids" aria-label="Categorized Games"></div>
 
-        <!-- Unified Grid View (tiles rendered by JS when Grid layout is active) -->
+        <!-- Standalone Grid View (all games with drag-and-drop reordering) -->
         <section id="grid-view" class="grid-view" aria-label="All Games Grid">
             <div class="shelf-head">
                 <i class="fa-solid fa-grip"></i>
                 <span id="grid-view-title">All Games</span>
                 <span id="grid-view-count" class="shelf-count">0</span>
+                <div class="grid-view-tools">
+                    <span class="grid-drag-hint"><i class="fa-solid fa-grip-vertical"></i> Drag tiles to reorder</span>
+                    <button type="button" id="reset-grid-order-btn" class="grid-reset-btn hidden" title="Reset to default game order">
+                        <i class="fa-solid fa-rotate-left"></i> Reset Order
+                    </button>
+                </div>
             </div>
             <div id="grid-view-track" class="grid-view-track"></div>
         </section>
@@ -1742,7 +1929,7 @@
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="faq-answer"><div class="faq-answer-inner">
-                        Yes — press <strong>/</strong> to jump into search, <strong>R</strong> to launch a random game, and <strong>Esc</strong> to close any open modal. The shelves also support drag-to-swipe scrolling, and each shelf has arrow buttons for card-by-card browsing.
+                        Yes — press <strong>/</strong> to jump into search, <strong>R</strong> to launch a random game, and <strong>Esc</strong> to close any open modal. You can also switch between the <strong>Categories</strong> grid and the standalone <strong>Grid</strong>, where you can drag and drop game tiles into any order you like.
                     </div></div>
                 </div>
                 <div class="faq-item">
@@ -1769,7 +1956,7 @@
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="faq-answer"><div class="faq-answer-inner">
-                        Absolutely. The site is fully responsive, and most games support touch controls. On smaller screens the shelves switch to a 2-column grid instead of horizontal scrolling.
+                        Absolutely. The site is fully responsive, and most games support touch controls. On smaller screens both the categorized view and standalone grid automatically adapt to a clean 2-column layout.
                     </div></div>
                 </div>
                 <div class="faq-item">
@@ -1787,6 +1974,26 @@
         <section class="changelog-section">
             <h2 class="section-heading"><i class="fa-solid fa-fire"></i> What's New</h2>
             <ul class="changelog-list">
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
+                    <p><strong>UNO / Crazy Eights</strong> — Match colors &amp; numbers, play wilds, and call UNO against AI or 2–4P online.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
+                    <p><strong>Battleship</strong> — Deploy your fleet and sink the enemy armada vs AI or 1v1 online.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
+                    <p><strong>Air Hockey</strong> — Fast 60fps air-hockey duels vs AI, local 2P, or 1v1 online.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
+                    <p><strong>Tank Battle</strong> — Ricochet shells through destructible mazes vs AI waves or 2–4P online.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
+                    <p><strong>Overwatch-dle</strong> — Guess the Overwatch 2 hero by role, weapon, origin, and release year.</p>
+                </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">Update</span>
                     <p><strong>UI changes</strong> — The user interface has been updated for a more modern and intuitive experience. Across all games. the personalization options have been expanded to most games.</p>
@@ -2420,7 +2627,8 @@ function syncSegBtns() {
             'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips',
             'blockudoku_highscore', 'pacman_highscore', 'asteroids_highscore', 'invaders_highscore',
             'jetfighter_highscore', 'typingrush_highscore', 'gauntlet_best_score',
-            'tictactoe_wins', 'checkers_wins', 'minesweeper_wins'
+            'tictactoe_wins', 'checkers_wins', 'minesweeper_wins',
+            'uno_wins', 'battleship_wins', 'airhockey_wins', 'tankbattle_highscore', 'overwatchdle_streak'
         ];
         function readScore(key) {
             try { const v = parseInt(localStorage.getItem(key) || '0', 10); return isNaN(v) ? 0 : Math.max(0, v); }
@@ -2597,86 +2805,158 @@ function syncSegBtns() {
             silverpalacedle: 'https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30'
         };
         const MULTIPLAYER_SLUGS = new Set([
-            // 22 Word & Daily Games (all up to 4P)
+            // 23 Word & Daily Games (all up to 4P)
             'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
-            'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
-            // 22 Arcade, Action, Puzzle & Strategy Games
-            'pong', 'pacman', 'asteroids', 'spaceinvaders', 'darts', 'highway', 'parking', 'jetfighter',
+            'overwatchdle', 'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
+            // 26 Arcade, Action, Puzzle & Strategy Games
+            'pong', 'pacman', 'asteroids', 'spaceinvaders', 'darts', 'highway', 'parking', 'jetfighter', 'tankbattle',
             'dino', 'flappybird', 'snake', 'minesweeper', 'elementalsandbox', 'blockpuzzler', 'blockudoku',
-            'chess', 'checkers', 'tictactoe', 'solitaire', 'poker', 'blackjack', 'pool'
+            'chess', 'checkers', 'tictactoe', 'battleship', 'airhockey', 'solitaire', 'poker', 'blackjack', 'uno', 'pool'
         ]);
         const MAX_4P_SLUGS = new Set([
-            // All 22 Word & Daily Games
+            // All 23 Word & Daily Games
             'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
-            'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
-            // 16 2–4P Arcade / Puzzle / Card Games (excluding 2P-only: chess, checkers, tictactoe, pong, spaceinvaders, pool)
+            'overwatchdle', 'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet',
+            // 18 2–4P Arcade / Puzzle / Card Games (excluding 2P-only: chess, checkers, tictactoe, pong, spaceinvaders, pool, battleship, airhockey)
             'snake', 'flappybird', 'darts', 'minesweeper', 'solitaire',
-            'dino', 'parking', 'highway', 'jetfighter', 'blockudoku', 'blockpuzzler', 'elementalsandbox',
-            'pacman', 'asteroids', 'blackjack', 'poker'
+            'dino', 'parking', 'highway', 'jetfighter', 'tankbattle', 'blockudoku', 'blockpuzzler', 'elementalsandbox',
+            'pacman', 'asteroids', 'blackjack', 'poker', 'uno'
         ]);
+        const CATEGORY_SECTIONS = [
+            {
+                id: 'word',
+                title: 'Word, Music & Trivia',
+                icon: 'fa-spell-check',
+                desc: 'Daily word puzzles, riddles, typing speed, music, movies, and trivia'
+            },
+            {
+                id: 'dle',
+                title: 'Character & Game -dles',
+                icon: 'fa-wand-magic-sparkles',
+                desc: 'Guess champions, heroes, agents, resonators, and video games'
+            },
+            {
+                id: 'geography',
+                title: 'Geography & Space',
+                icon: 'fa-earth-americas',
+                desc: 'Explore 360° street views, world flags, country facts, and the cosmos'
+            },
+            {
+                id: 'arcade',
+                title: 'Classic Arcade',
+                icon: 'fa-ghost',
+                desc: 'Timeless arcade legends and endless reflex runners'
+            },
+            {
+                id: 'action',
+                title: 'Action & Driving',
+                icon: 'fa-jet-fighter-up',
+                desc: 'Space shooters, aerial dogfights, highway racing, and precision parking'
+            },
+            {
+                id: 'puzzle',
+                title: 'Puzzle & Sandbox',
+                icon: 'fa-puzzle-piece',
+                desc: 'Block-fitting challenges, logic grids, and reactive elemental sandboxes'
+            },
+            {
+                id: 'board',
+                title: 'Board & Tabletop',
+                icon: 'fa-chess-knight',
+                desc: 'Head-to-head board classics and parlor precision sports'
+            },
+            {
+                id: 'cards',
+                title: 'Card Games',
+                icon: 'fa-clone',
+                desc: 'Solo classics and casino table card games'
+            }
+        ];
         const GAMES = [
-            ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Daily word puzzle'],
-            ['Riddler', 'wordGames/riddler.html', 'fa-question', 'word', 'Daily riddles and brain teasers'],
-            ['Boggle', 'wordGames/boggle.html', 'fa-table-cells', 'word', 'Find as many words as you can'],
-            ['Flagguessr', 'wordGames/flagguessr.html', 'fa-flag', 'word', 'Guess the country from its flag'],
-            ['Earthdle', 'wordGames/earthdle.html', 'fa-earth-americas', 'word', 'Identify the place from clues'],
-            ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'word', 'Pin the country behind world facts and live trivia'],
-            ['Solar Trivia', 'wordGames/solartrivia.html', 'fa-sun', 'word', 'Explore a 3D solar system and guess the world behind space facts'],
-            ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'word', 'Explore live 360° Mapillary street views and pin where you are'],
-            ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'word', 'League of Legends daily guessing'],
-            ['Deadlockdle', 'wordGames/deadlockdle.html', 'fa-crosshairs', 'word', 'Guess the Deadlock hero'],
-            ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'word', 'Guess the Wuthering Waves resonator'],
-            ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'word', 'Guess the Zenless Zone Zero agent'],
-            ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'word', 'Guess the Genshin character'],
-            ['Starraildle', 'wordGames/starraildle.html', 'fa-train', 'word', 'Guess the Honkai character'],
-            ['Endfieldle', 'wordGames/endfieldle.html', 'fa-industry', 'word', 'Guess the Arknights: Endfield operator'],
-            ['Silver Palacedle', 'wordGames/silverpalacedle.html', 'fa-gem', 'word', 'Guess the Silver Palace character'],
-            ['Orbitalion', 'wordGames/orbitalion.html', 'fa-rocket', 'word', 'Launch from Earth — rarer answers blast through stages to the planets'],
-            ['Songless', 'wordGames/songless.html', 'fa-music', 'word', 'Identify the song from clues'],
-            ['Typing Rush', 'wordGames/typingrush.html', 'fa-keyboard', 'word', 'Type quickly and build your score'],
-            ['Gamesdle', 'wordGames/videogames.html', 'fa-gamepad', 'word', 'Guess games by clues, pixelated screenshots & showdown'],
-            ['Box Office', 'wordGames/boxoffice.html', 'fa-film', 'word', 'Put movies in the right order'],
-            ['Gauntlet', 'wordGames/gauntlet.html', 'fa-shield-halved', 'word', 'Survive a gauntlet of challenges'],
-            ['Neon Pong', 'games/pong.html', 'fa-table-tennis-paddle-ball', 'arcade retro', 'Fast pong against the AI'],
-            ['Pac-Man', 'games/pacman.html', 'fa-ghost', 'arcade retro', 'Eat dots and avoid the ghosts'],
-            ['Asteroids', 'games/asteroids.html', 'fa-rocket', 'action arcade', 'Destroy asteroids and survive'],
-            ['Space Invaders', 'games/spaceinvaders.html', 'fa-plane', 'action arcade', 'Defend Earth from invaders'],
-            ['Darts', 'games/darts.html', 'fa-bullseye', 'arcade', 'Checkout from 501 in style'],
-            ['Highway Racer', 'games/highway.html', 'fa-car-side', 'action', 'Dodge traffic at full speed'],
-            ['Parking Mania', 'games/parking.html', 'fa-square-parking', 'action arcade', 'Park precisely through tricky lots'],
-            ['Jet Fighter', 'games/jetfighter.html', 'fa-jet-fighter-up', 'action', 'Fight through escalating enemy waves'],
-            ['Dino Run', 'games/dino.html', 'fa-dinosaur', 'arcade retro', 'Run, jump, and beat your record'],
-            ['Flappy Bird', 'games/flappybird.html', 'fa-dove', 'arcade', 'Navigate the pipes and stay airborne'],
-            ['Snake', 'games/snake.html', 'fa-worm', 'arcade retro', 'Grow longer without hitting yourself'],
-            ['Minesweeper', 'games/minesweeper.html', 'fa-bomb', 'arcade puzzle', 'Clear the board without a misstep'],
-            ['Elemental Sandbox', 'games/elementalsandbox.html', 'fa-flask', 'arcade puzzle', 'Draw elements, watch them react, and unlock new materials'],
-            ['Block Puzzle', 'games/blockpuzzler.html', 'fa-shapes', 'arcade puzzle', 'Fit falling blocks and clear lines'],
-            ['Blockudoku', 'games/blockudoku.html', 'fa-table-cells-large', 'arcade puzzle', 'Clear rows, columns, and boxes'],
-            ['Chess', 'games/chess.html', 'fa-chess', 'strategy', 'Classic strategy for two players'],
-            ['Checkers', 'games/checkers.html', 'fa-chess-pawn', 'strategy', 'Capture, jump, and get crowned'],
-            ['Tic-Tac-Toe', 'games/tictactoe.html', 'fa-hashtag', 'strategy', 'A classic three-by-three duel'],
-            ['Solitaire', 'games/solitaire.html', 'fa-clone', 'puzzle', 'A quiet classic card game'],
-            ['Poker', 'games/poker.html', 'fa-club', 'strategy', 'Build the best hand and cash out'],
-            ['Blackjack', 'games/blackjack.html', 'fa-spade', 'strategy', 'Beat the dealer in a classic card game'],
-            ['Pool', 'games/pool.html', 'fa-circle', 'arcade', 'Line up the perfect shot']
+            // 1. Word, Music & Trivia
+            ['Wordle', 'wordGames/wordle.html', 'fa-font', 'word', 'Word Puzzle', 'Daily 5-letter word puzzle'],
+            ['Boggle', 'wordGames/boggle.html', 'fa-table-cells', 'word', 'Word Grid', 'Find as many words as you can'],
+            ['Riddler', 'wordGames/riddler.html', 'fa-question', 'word', 'Riddles', 'Daily riddles and brain teasers'],
+            ['Typing Rush', 'wordGames/typingrush.html', 'fa-keyboard', 'word', 'Typing', 'Type quickly and build your score'],
+            ['Songless', 'wordGames/songless.html', 'fa-music', 'word', 'Music', 'Identify the song from short clips'],
+            ['Box Office', 'wordGames/boxoffice.html', 'fa-film', 'word', 'Movies', 'Put movies in the right box-office order'],
+            ['Gauntlet', 'wordGames/gauntlet.html', 'fa-shield-halved', 'word', 'Trivia', 'Survive a gauntlet of escalating challenges'],
+
+            // 2. Character & Game -dles
+            ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'dle', 'Character -dle', 'League of Legends daily champion guessing'],
+            ['Deadlockdle', 'wordGames/deadlockdle.html', 'fa-crosshairs', 'dle', 'Character -dle', 'Guess the Deadlock hero'],
+            ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'dle', 'Character -dle', 'Guess the Genshin Impact character'],
+            ['Starraildle', 'wordGames/starraildle.html', 'fa-train', 'dle', 'Character -dle', 'Guess the Honkai: Star Rail character'],
+            ['Zenlessdle', 'wordGames/zenlessdle.html', 'fa-city', 'dle', 'Character -dle', 'Guess the Zenless Zone Zero agent'],
+            ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'dle', 'Character -dle', 'Guess the Wuthering Waves resonator'],
+            ['Endfieldle', 'wordGames/endfieldle.html', 'fa-industry', 'dle', 'Character -dle', 'Guess the Arknights: Endfield operator'],
+            ['Silver Palacedle', 'wordGames/silverpalacedle.html', 'fa-gem', 'dle', 'Character -dle', 'Guess the Silver Palace character'],
+            ['Overwatch-dle', 'wordGames/overwatchdle.html', 'fa-bullseye', 'dle', 'Character -dle', 'Guess the Overwatch 2 hero by role, weapon, origin, and year'],
+            ['Gamesdle', 'wordGames/videogames.html', 'fa-gamepad', 'dle', 'Game -dle', 'Guess games by clues, pixelated screenshots & showdown'],
+
+            // 3. Geography & Space
+            ['PanoGuessr', 'wordGames/panoguessr.html', 'fa-street-view', 'geography', 'Street View', 'Explore live 360° Mapillary street views and pin where you are'],
+            ['Flagguessr', 'wordGames/flagguessr.html', 'fa-flag', 'geography', 'Flags', 'Guess the country from its flag'],
+            ['Earthdle', 'wordGames/earthdle.html', 'fa-earth-americas', 'geography', 'Geography', 'Identify the place from clues'],
+            ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'geography', 'World Trivia', 'Pin the country behind world facts and live trivia'],
+            ['Solar Trivia', 'wordGames/solartrivia.html', 'fa-sun', 'geography', 'Space Trivia', 'Explore a 3D solar system and guess the world behind space facts'],
+            ['Orbitalion', 'wordGames/orbitalion.html', 'fa-rocket', 'geography', 'Space Trivia', 'Launch from Earth — rarer answers blast through stages to the planets'],
+
+            // 4. Classic Arcade
+            ['Pac-Man', 'games/pacman.html', 'fa-ghost', 'arcade retro', 'Classic Arcade', 'Eat dots and outsmart the ghosts'],
+            ['Snake', 'games/snake.html', 'fa-worm', 'arcade retro', 'Classic Arcade', 'Grow longer without hitting yourself'],
+            ['Neon Pong', 'games/pong.html', 'fa-table-tennis-paddle-ball', 'arcade retro', 'Classic Arcade', 'Fast-paced neon pong against the AI'],
+            ['Dino Run', 'games/dino.html', 'fa-dinosaur', 'arcade retro', 'Endless Runner', 'Run, jump, and beat your record'],
+            ['Flappy Bird', 'games/flappybird.html', 'fa-dove', 'arcade', 'Endless Arcade', 'Navigate the pipes and stay airborne'],
+
+            // 5. Action & Driving
+            ['Space Invaders', 'games/spaceinvaders.html', 'fa-plane', 'action retro', 'Space Shooter', 'Defend Earth from waves of invaders'],
+            ['Asteroids', 'games/asteroids.html', 'fa-rocket', 'action retro', 'Space Shooter', 'Destroy asteroids and survive in deep space'],
+            ['Jet Fighter', 'games/jetfighter.html', 'fa-jet-fighter-up', 'action', 'Aerial Combat', 'Fight through escalating enemy waves'],
+            ['Tank Battle', 'games/tankbattle.html', 'fa-crosshairs', 'action arcade', 'Tank Arena', 'Ricochet shells through destructible mazes vs AI waves or 2–4P online'],
+            ['Highway Racer', 'games/highway.html', 'fa-car-side', 'action', 'Racing', 'Dodge traffic at full speed'],
+            ['Parking Mania', 'games/parking.html', 'fa-square-parking', 'action', 'Driving', 'Park precisely through tricky lots'],
+
+            // 6. Puzzle & Sandbox
+            ['Block Puzzle', 'games/blockpuzzler.html', 'fa-shapes', 'puzzle', 'Block Puzzle', 'Fit falling blocks and clear lines'],
+            ['Blockudoku', 'games/blockudoku.html', 'fa-table-cells-large', 'puzzle', 'Grid Puzzle', 'Clear rows, columns, and 3×3 boxes'],
+            ['Minesweeper', 'games/minesweeper.html', 'fa-bomb', 'puzzle', 'Logic Puzzle', 'Clear the board without a misstep'],
+            ['Elemental Sandbox', 'games/elementalsandbox.html', 'fa-flask', 'puzzle', 'Sandbox', 'Draw elements, watch them react, and unlock new materials'],
+
+            // 7. Board & Tabletop
+            ['Chess', 'games/chess.html', 'fa-chess', 'board strategy', 'Board Game', 'Classic strategy for two players'],
+            ['Checkers', 'games/checkers.html', 'fa-chess-pawn', 'board strategy', 'Board Game', 'Capture, jump, and get crowned'],
+            ['Tic-Tac-Toe', 'games/tictactoe.html', 'fa-hashtag', 'board strategy', 'Board Game', 'A classic three-by-three duel'],
+            ['Battleship', 'games/battleship.html', 'fa-ship', 'board strategy', 'Board Game', 'Deploy your fleet and sink the enemy armada vs AI or 1v1 online'],
+            ['Air Hockey', 'games/airhockey.html', 'fa-hockey-puck', 'board arcade', 'Tabletop', 'Fast 60fps air-hockey duels vs AI, local 2P, or 1v1 online'],
+            ['Pool', 'games/pool.html', 'fa-circle', 'board', 'Tabletop', 'Line up the perfect billiards shot'],
+            ['Darts', 'games/darts.html', 'fa-bullseye', 'board', 'Tabletop', 'Checkout from 501 in style'],
+
+            // 8. Card Games
+            ['Solitaire', 'games/solitaire.html', 'fa-clone', 'cards', 'Card Game', 'A quiet classic solo card game'],
+            ['Blackjack', 'games/blackjack.html', 'fa-spade', 'cards strategy', 'Card Game', 'Beat the dealer without going over 21'],
+            ['Poker', 'games/poker.html', 'fa-club', 'cards strategy', 'Card Game', 'Build the best hand and cash out'],
+            ['UNO / Crazy Eights', 'games/uno.html', 'fa-layer-group', 'cards strategy', 'Card Game', 'Match colors & numbers, play wilds, and call UNO vs AI or 2–4P online']
         ].map((game, index) => {
             const slug = game[1].split('/').pop().replace('.html', '');
             const isMp = MULTIPLAYER_SLUGS.has(slug);
             const maxPlayers = isMp ? (MAX_4P_SLUGS.has(slug) ? 4 : 2) : 1;
             const cats = game[3].split(' ');
+            const primaryCategory = cats[0];
             if (isMp) cats.push('multiplayer');
             return {
                 name: game[0],
                 href: game[1],
                 icon: game[2],
+                primaryCategory,
                 categories: cats,
-                tag: game[3].split(' ')[0],
+                tag: game[4],
                 multiplayer: isMp,
                 maxPlayers,
-                desc: game[4],
-                added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || index >= 20) ? '2026-01-01' : '2024-01-01',
+                desc: game[5],
+                added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || slug === 'orbitalion' || slug === 'elementalsandbox' || slug === 'blackjack' || slug === 'uno' || slug === 'battleship' || slug === 'airhockey' || slug === 'tankbattle' || slug === 'overwatchdle') ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',
@@ -2684,15 +2964,7 @@ function syncSegBtns() {
                 favicon: EXTERNAL_FAVICONS[slug] || `assets/favicons/${slug}.svg`
             };
         });
-        const SHELVES = [
-            { title: 'Multiplayer & Co-op (2–4P)', icon: 'fa-users', match: game => game.multiplayer },
-            { title: 'Word & Daily Games', icon: 'fa-spell-check', match: game => game.categories.includes('word') },
-            { title: 'Strategy & Puzzle', icon: 'fa-chess-knight', match: game => game.categories.includes('strategy') || game.categories.includes('puzzle') },
-            { title: 'Arcade Floor', icon: 'fa-gamepad', match: game => game.categories.includes('arcade') },
-            { title: 'Action Alley', icon: 'fa-bolt', match: game => game.categories.includes('action') },
-            { title: 'Retro Classics', icon: 'fa-compact-disc', match: game => game.categories.includes('retro') }
-        ];
-        const shelvesEl = document.getElementById('shelves');
+        const categoryGridsEl = document.getElementById('category-grids');
         const searchInput = document.getElementById('search-input');
         const sortSelect = document.getElementById('sort-select');
         const emptyState = document.getElementById('empty-state');
@@ -2705,13 +2977,19 @@ function syncSegBtns() {
             const loadingAttrs = lazy ? ' loading="lazy" decoding="async"' : '';
             return `<img class="${cls}" src="${safeSrc}" alt="" draggable="false"${loadingAttrs} onerror="const i=document.createElement('i');i.className='fa-solid ${icon}';this.replaceWith(i)">`;
         }
-        function buildTile(game) {
+        function buildTile(game, { draggable = false } = {}) {
             const tile = document.createElement('a');
             tile.href = game.href; tile.className = 'game-card tile';
-            tile.dataset.category = game.categories.join(' '); tile.dataset.name = `${game.name} ${game.desc} ${game.tag} ${game.multiplayer ? (game.maxPlayers >= 4 ? '4p multiplayer co-op' : '1v1 multiplayer co-op') : ''}`.toLowerCase(); tile.dataset.added = game.added; tile._game = game;
+            tile.dataset.category = game.categories.join(' ');
+            tile.dataset.primaryCategory = game.primaryCategory;
+            tile.dataset.name = `${game.name} ${game.desc} ${game.tag} ${game.primaryCategory} ${game.multiplayer ? (game.maxPlayers >= 4 ? '4p multiplayer co-op' : '1v1 multiplayer co-op') : ''}`.toLowerCase();
+            tile.dataset.added = game.added;
+            tile._game = game;
+            if (draggable) tile.draggable = true;
+            const dragGrip = draggable ? '<span class="tile-drag-grip" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>' : '';
             const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
             const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            tile.innerHTML = `<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview is-loading" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-body"><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div></div>`;
+            tile.innerHTML = `${dragGrip}<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview is-loading" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-body"><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div></div>`;
             const previewBox = tile.querySelector('.tile-preview');
             const previewImg = tile.querySelector('img.tile-preview-img');
             if (previewBox && previewImg) {
@@ -2732,13 +3010,42 @@ function syncSegBtns() {
             }
             return tile;
         }
-        SHELVES.forEach(shelf => {
-            const section = document.createElement('section'); section.className = 'shelf';
-            const games = GAMES.filter(shelf.match);
-            section.innerHTML = `<div class="shelf-head"><i class="fa-solid ${shelf.icon}"></i>${shelf.title}<span class="shelf-count">${games.length}</span><div class="shelf-nav"><button class="shelf-nav-btn" data-dir="-1" title="Scroll back" aria-label="Scroll back"><i class="fa-solid fa-chevron-left"></i></button><button class="shelf-nav-btn" data-dir="1" title="Scroll forward" aria-label="Scroll forward"><i class="fa-solid fa-chevron-right"></i></button></div></div><div class="shelf-track"></div>`;
-            const track = section.querySelector('.shelf-track'); games.forEach(game => track.appendChild(buildTile(game)));
-            section.querySelectorAll('.shelf-nav-btn').forEach(button => button.addEventListener('click', () => track.scrollBy({ left: Number(button.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })));
-            shelvesEl.appendChild(section);
+        const COLLAPSED_CATS_KEY = 'cg_collapsed_cats';
+        const collapsedCats = new Set(getJSON(COLLAPSED_CATS_KEY, []));
+        CATEGORY_SECTIONS.forEach(cat => {
+            const games = GAMES.filter(game => game.primaryCategory === cat.id);
+            if (!games.length) return;
+            const section = document.createElement('section');
+            section.className = 'category-section' + (collapsedCats.has(cat.id) ? ' is-collapsed' : '');
+            section.dataset.categoryId = cat.id;
+            section.innerHTML = `
+                <div class="category-section-head">
+                    <div class="category-section-icon"><i class="fa-solid ${cat.icon}"></i></div>
+                    <div class="category-section-meta">
+                        <div class="category-section-title-row">
+                            <h2 class="category-section-title">${cat.title}</h2>
+                            <span class="shelf-count">${games.length}</span>
+                        </div>
+                        <p class="category-section-desc">${cat.desc}</p>
+                    </div>
+                    <button type="button" class="category-collapse-btn" title="Collapse or expand ${cat.title}" aria-label="Toggle ${cat.title}" aria-expanded="${!collapsedCats.has(cat.id)}">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="category-grid-track"></div>
+            `;
+            const track = section.querySelector('.category-grid-track');
+            games.forEach(game => track.appendChild(buildTile(game, { draggable: false })));
+            const collapseBtn = section.querySelector('.category-collapse-btn');
+            collapseBtn.addEventListener('click', () => {
+                const collapsed = section.classList.toggle('is-collapsed');
+                collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+                if (collapsed) collapsedCats.add(cat.id);
+                else collapsedCats.delete(cat.id);
+                setJSON(COLLAPSED_CATS_KEY, Array.from(collapsedCats));
+                sfx('click');
+            });
+            categoryGridsEl.appendChild(section);
         });
 
         /* ============================================================
@@ -2853,69 +3160,176 @@ function syncSegBtns() {
         renderCreatorHub();
 
         /* ============================================================
-           SHELF DRAG-TO-SCROLL (desktop mouse)
-           Drag a shelf sideways to scroll it, with a small momentum glide.
-           Native image dragging is disabled — dragging previously made the
-           browser ghost-drag the preview image instead of scrolling. A real
-           drag also suppresses the follow-up click so tiles don't navigate.
+           STANDALONE GRID + DRAG-AND-DROP REORDERING
+           Users can drag and drop any game tile in the standalone grid
+           to arrange their own layout; order is persisted locally.
            ============================================================ */
-        let shelfDrag = null;
-        let shelfDragConsumed = false;
-        function bindShelfDragging(track) {
-            track.addEventListener('dragstart', e => e.preventDefault());
-            track.addEventListener('click', e => {
-                if (shelfDragConsumed) { e.preventDefault(); e.stopPropagation(); shelfDragConsumed = false; }
-            }, true);
-            track.addEventListener('mousedown', e => {
-                if (e.button !== 0) return;
-                if (track._momentumRaf) { cancelAnimationFrame(track._momentumRaf); track._momentumRaf = null; track.classList.remove('is-dragging'); }
-                shelfDrag = { track, startX: e.clientX, startScroll: track.scrollLeft, moved: false, lastX: e.clientX, lastT: performance.now(), velocity: 0 };
-            });
-        }
-        window.addEventListener('mousemove', e => {
-            if (!shelfDrag) return;
-            const dx = e.clientX - shelfDrag.startX;
-            if (!shelfDrag.moved && Math.abs(dx) < 6) return;
-            if (!shelfDrag.moved) { shelfDrag.moved = true; shelfDrag.track.classList.add('is-dragging'); }
-            shelfDrag.track.scrollLeft = shelfDrag.startScroll - dx;
-            const now = performance.now();
-            const dt = now - shelfDrag.lastT;
-            if (dt > 0) shelfDrag.velocity = (e.clientX - shelfDrag.lastX) / dt;
-            shelfDrag.lastX = e.clientX;
-            shelfDrag.lastT = now;
-        });
-        window.addEventListener('mouseup', () => {
-            if (!shelfDrag) return;
-            const drag = shelfDrag;
-            shelfDrag = null;
-            if (!drag.moved) return;
-            shelfDragConsumed = true;
-            setTimeout(() => { shelfDragConsumed = false; }, 0); // backup reset if no click follows
-            const glide = () => {
-                drag.velocity *= 0.94;
-                if (Math.abs(drag.velocity) < 0.02) { drag.track.classList.remove('is-dragging'); drag.track._momentumRaf = null; return; }
-                drag.track.scrollLeft -= drag.velocity * 16;
-                drag.track._momentumRaf = requestAnimationFrame(glide);
-            };
-            if (Math.abs(drag.velocity) > 0.05) drag.track._momentumRaf = requestAnimationFrame(glide);
-            else drag.track.classList.remove('is-dragging');
-        });
-        // Kill the native ghost-image drag for shelf and bento previews.
-        document.addEventListener('dragstart', e => {
-            if (e.target.closest && e.target.closest('.shelf-track, .hero-bento')) e.preventDefault();
-        });
-        document.querySelectorAll('.shelf-track').forEach(bindShelfDragging);
-
-        /* Unified Grid View (one card per unique game, no duplicates across categories) */
+        const GRID_ORDER_KEY = 'cg_grid_order';
         const gridViewEl = document.getElementById('grid-view');
         const gridTrackEl = document.getElementById('grid-view-track');
         const gridTitleEl = document.getElementById('grid-view-title');
         const gridCountEl = document.getElementById('grid-view-count');
-        GAMES.forEach(game => gridTrackEl.appendChild(buildTile(game)));
+        const resetGridOrderBtn = document.getElementById('reset-grid-order-btn');
+
+        function getSavedGridOrder() {
+            const saved = getJSON(GRID_ORDER_KEY, null);
+            return Array.isArray(saved) && saved.length ? saved.map(normalizePath) : null;
+        }
+        function updateResetOrderVisibility() {
+            if (!resetGridOrderBtn) return;
+            resetGridOrderBtn.classList.toggle('hidden', !getSavedGridOrder());
+        }
+        function saveGridOrder() {
+            const order = Array.from(gridTrackEl.querySelectorAll('.game-card.tile')).map(c => normalizePath(c.getAttribute('href')));
+            setJSON(GRID_ORDER_KEY, order);
+            updateResetOrderVisibility();
+        }
+        function applySavedGridOrder() {
+            const order = getSavedGridOrder();
+            if (!order) return;
+            const rank = new Map(order.map((href, idx) => [href, idx]));
+            const tiles = Array.from(gridTrackEl.querySelectorAll('.game-card.tile'));
+            tiles.sort((a, b) => {
+                const ai = rank.has(normalizePath(a.getAttribute('href'))) ? rank.get(normalizePath(a.getAttribute('href'))) : Infinity;
+                const bi = rank.has(normalizePath(b.getAttribute('href'))) ? rank.get(normalizePath(b.getAttribute('href'))) : Infinity;
+                return ai - bi || (a._defaultIndex - b._defaultIndex);
+            });
+            tiles.forEach(tile => gridTrackEl.appendChild(tile));
+        }
+
+        GAMES.forEach(game => gridTrackEl.appendChild(buildTile(game, { draggable: true })));
+
+        // Drag-and-drop state for standalone grid
+        let draggedTile = null;
+        let gridDragConsumed = false;
+        let dragInitialOrder = '';
+
+        function reorderTileRelativeTo(source, target, clientX) {
+            if (!source || !target || source === target || target.parentElement !== gridTrackEl) return;
+            const rect = target.getBoundingClientRect();
+            const insertAfter = (clientX - rect.left) > (rect.width / 2);
+            if (insertAfter) {
+                if (target.nextSibling !== source) {
+                    gridTrackEl.insertBefore(source, target.nextSibling);
+                }
+            } else {
+                if (target !== source.nextSibling) {
+                    gridTrackEl.insertBefore(source, target);
+                }
+            }
+        }
+
+        // Prevent native image ghost-dragging on categorized grid, shelf & bento
+        document.addEventListener('dragstart', e => {
+            if (e.target.closest && e.target.closest('.shelf-track, .category-grid-track, .hero-bento')) e.preventDefault();
+        });
+
+        gridTrackEl.addEventListener('dragstart', e => {
+            const tile = e.target.closest('.game-card.tile');
+            if (!tile || e.target.closest('.fav-star')) {
+                e.preventDefault();
+                return;
+            }
+            draggedTile = tile;
+            dragInitialOrder = Array.from(gridTrackEl.querySelectorAll('.game-card.tile')).map(c => c.getAttribute('href')).join('|');
+            gridTrackEl.classList.add('is-reordering');
+            requestAnimationFrame(() => {
+                if (draggedTile) draggedTile.classList.add('is-dragging-tile');
+            });
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', normalizePath(tile.getAttribute('href')));
+            }
+        });
+
+        gridTrackEl.addEventListener('dragover', e => {
+            if (!draggedTile) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            const target = e.target.closest('.game-card.tile');
+            if (target && target !== draggedTile) {
+                reorderTileRelativeTo(draggedTile, target, e.clientX);
+            }
+        });
+
+        gridTrackEl.addEventListener('drop', e => {
+            if (!draggedTile) return;
+            e.preventDefault();
+        });
+
+        gridTrackEl.addEventListener('dragend', () => {
+            if (!draggedTile) return;
+            draggedTile.classList.remove('is-dragging-tile');
+            gridTrackEl.classList.remove('is-reordering');
+            const newOrder = Array.from(gridTrackEl.querySelectorAll('.game-card.tile')).map(c => c.getAttribute('href')).join('|');
+            draggedTile = null;
+            gridDragConsumed = true;
+            setTimeout(() => { gridDragConsumed = false; }, 120);
+            if (newOrder !== dragInitialOrder) {
+                if (sortSelect.value !== 'default') sortSelect.value = 'default';
+                saveGridOrder();
+                sfx('click');
+            }
+        });
+
+        // Touch drag-and-drop support via the drag grip button
+        let touchDraggedTile = null;
+        let touchInitialOrder = '';
+        gridTrackEl.addEventListener('touchstart', e => {
+            const grip = e.target.closest('.tile-drag-grip');
+            if (!grip) return;
+            const tile = grip.closest('.game-card.tile');
+            if (!tile) return;
+            touchDraggedTile = tile;
+            touchInitialOrder = Array.from(gridTrackEl.querySelectorAll('.game-card.tile')).map(c => c.getAttribute('href')).join('|');
+            tile.classList.add('is-dragging-tile');
+            gridTrackEl.classList.add('is-reordering');
+        }, { passive: true });
+
+        gridTrackEl.addEventListener('touchmove', e => {
+            if (!touchDraggedTile || !e.touches.length) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            touchDraggedTile.style.pointerEvents = 'none';
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            touchDraggedTile.style.pointerEvents = '';
+            const target = elUnder && elUnder.closest ? elUnder.closest('.game-card.tile') : null;
+            if (target && target !== touchDraggedTile && target.parentElement === gridTrackEl) {
+                reorderTileRelativeTo(touchDraggedTile, target, touch.clientX);
+            }
+        }, { passive: false });
+
+        function finishTouchDrag() {
+            if (!touchDraggedTile) return;
+            touchDraggedTile.classList.remove('is-dragging-tile');
+            gridTrackEl.classList.remove('is-reordering');
+            const newOrder = Array.from(gridTrackEl.querySelectorAll('.game-card.tile')).map(c => c.getAttribute('href')).join('|');
+            touchDraggedTile = null;
+            gridDragConsumed = true;
+            setTimeout(() => { gridDragConsumed = false; }, 120);
+            if (newOrder !== touchInitialOrder) {
+                if (sortSelect.value !== 'default') sortSelect.value = 'default';
+                saveGridOrder();
+                sfx('click');
+            }
+        }
+        gridTrackEl.addEventListener('touchend', finishTouchDrag);
+        gridTrackEl.addEventListener('touchcancel', finishTouchDrag);
+
+        if (resetGridOrderBtn) {
+            resetGridOrderBtn.addEventListener('click', () => {
+                try { localStorage.removeItem(GRID_ORDER_KEY); } catch (e) { /* ignore */ }
+                sortSelect.value = 'default';
+                sortGames();
+                updateResetOrderVisibility();
+                sfx('click');
+                showToast('Grid order reset to default', 'fa-rotate-left');
+            });
+        }
 
         const LAYOUT_KEY = 'cg_layout_mode';
         function setLayoutMode(mode) {
-            const next = mode === 'shelves' ? 'shelves' : 'grid';
+            const next = mode === 'grid' ? 'grid' : 'categories';
             document.body.dataset.layout = next;
             try { localStorage.setItem(LAYOUT_KEY, next); } catch (e) { /* ignore */ }
             document.querySelectorAll('.layout-btn').forEach(btn => {
@@ -2928,10 +3342,18 @@ function syncSegBtns() {
                 if (typeof sfx === 'function') sfx('click');
             });
         });
-        setLayoutMode((() => { try { return localStorage.getItem(LAYOUT_KEY); } catch (e) { return null; } })() || 'grid');
+        setLayoutMode((() => {
+            try {
+                const saved = localStorage.getItem(LAYOUT_KEY);
+                if (saved === 'grid') return 'grid';
+                return 'categories';
+            } catch (e) { return 'categories'; }
+        })());
 
         let cards = Array.from(document.querySelectorAll('.game-card'));
         cards.forEach((card, i) => { card._defaultIndex = i; });
+        applySavedGridOrder();
+        updateResetOrderVisibility();
         const getFavorites = () => getJSON(FAV_KEY, []).map(normalizePath);
         const getRecent = () => getJSON(RECENT_KEY, []).map(normalizePath);
         const getPlayCount = href => getJSON(PLAYS_KEY, {})[normalizePath(href)] || 0;
@@ -2969,21 +3391,31 @@ function syncSegBtns() {
                 const category = card.dataset.category.split(' '); 
                 const categoryMatch = activeCategory === 'all' || (activeCategory === 'recent' && recent.includes(href)) || (activeCategory === 'favorites' && favs.includes(href)) || category.includes(activeCategory); 
                 const show = categoryMatch && card.dataset.name.includes(query); 
-                card.style.display = show ? 'flex' : 'none'; if (show) visible++; }); 
-                document.querySelectorAll('.shelf').forEach(shelf => shelf.style.display = Array.from(shelf.querySelectorAll('.game-card')).some(card => card.style.display !== 'none') ? '' : 'none'); 
-                const gridVisible = Array.from(gridTrackEl.querySelectorAll('.game-card')).filter(c => c.style.display !== 'none').length;
-                if (gridCountEl) gridCountEl.textContent = gridVisible;
-                if (gridTitleEl) {
-                    const activeBtn = document.querySelector(`.category-btn[data-category="${activeCategory}"]`);
-                    gridTitleEl.textContent = activeCategory === 'all' ? 'All Games' : (activeBtn ? activeBtn.textContent.trim() : 'Games');
-                }
-                if (gridViewEl) gridViewEl.style.display = gridVisible > 0 ? '' : 'none';
-                emptyState.classList.toggle('visible', visible === 0); 
+                card.style.display = show ? 'flex' : 'none';
+                if (show) visible++;
+            }); 
+            document.querySelectorAll('.category-section').forEach(section => {
+                const sectionVisible = Array.from(section.querySelectorAll('.game-card')).filter(card => card.style.display !== 'none').length;
+                section.style.display = sectionVisible > 0 ? '' : 'none';
+                const countBadge = section.querySelector('.shelf-count');
+                if (countBadge) countBadge.textContent = sectionVisible;
+            });
+            const gridVisible = Array.from(gridTrackEl.querySelectorAll('.game-card')).filter(c => c.style.display !== 'none').length;
+            if (gridCountEl) gridCountEl.textContent = gridVisible;
+            if (gridTitleEl) {
+                const activeBtn = document.querySelector(`.category-btn[data-category="${activeCategory}"]`);
+                gridTitleEl.textContent = activeCategory === 'all' ? 'All Games' : (activeBtn ? activeBtn.textContent.trim() : 'Games');
             }
+            if (gridViewEl) gridViewEl.style.display = gridVisible > 0 ? '' : 'none';
+            emptyState.classList.toggle('visible', visible === 0); 
+        }
         function sortGames() {
             const sort = sortSelect.value;
             const recent = sort === 'recent' ? getRecent() : null;
-            cards.sort((a, b) => {
+            const savedOrder = sort === 'default' ? getSavedGridOrder() : null;
+            const savedRank = savedOrder ? new Map(savedOrder.map((href, idx) => [href, idx])) : null;
+
+            const compareCards = (a, b, useSavedOrder) => {
                 if (sort === 'az') return a._game.name.localeCompare(b._game.name);
                 if (sort === 'plays') return getPlayCount(b.getAttribute('href')) - getPlayCount(a.getAttribute('href')) || (a._defaultIndex - b._defaultIndex);
                 if (sort === 'recent') {
@@ -2993,9 +3425,24 @@ function syncSegBtns() {
                     const br = bi === -1 ? Infinity : bi;
                     return ar - br || (a._defaultIndex - b._defaultIndex);
                 }
+                if (useSavedOrder && savedRank) {
+                    const ai = savedRank.has(normalizePath(a.getAttribute('href'))) ? savedRank.get(normalizePath(a.getAttribute('href'))) : Infinity;
+                    const bi = savedRank.has(normalizePath(b.getAttribute('href'))) ? savedRank.get(normalizePath(b.getAttribute('href'))) : Infinity;
+                    if (ai !== bi) return ai - bi;
+                }
                 return a._defaultIndex - b._defaultIndex;
+            };
+
+            document.querySelectorAll('.category-grid-track').forEach(track => {
+                const trackCards = Array.from(track.querySelectorAll('.game-card'));
+                trackCards.sort((a, b) => compareCards(a, b, false));
+                trackCards.forEach(card => track.appendChild(card));
             });
-            cards.forEach(card => card.parentElement.appendChild(card));
+
+            const gridCards = Array.from(gridTrackEl.querySelectorAll('.game-card'));
+            gridCards.sort((a, b) => compareCards(a, b, true));
+            gridCards.forEach(card => gridTrackEl.appendChild(card));
+
             filterGames();
         }
 
@@ -3142,7 +3589,10 @@ function syncSegBtns() {
             if (!card || card._cgHandlersBound) return card;
             card._cgHandlersBound = true;
             card.addEventListener('click', event => {
-                if (event.target.closest('.fav-star')) return;
+                if (event.target.closest('.fav-star, .tile-drag-grip') || gridDragConsumed) {
+                    event.preventDefault();
+                    return;
+                }
                 recordPlay(card.getAttribute('href'));
                 launchWithPreviewZoom(card, card.getAttribute('href'), event);
             });
@@ -3219,7 +3669,7 @@ function syncSegBtns() {
         }));
 
         document.getElementById('random-btn').addEventListener('click', () => {
-            const scope = document.body.dataset.layout === 'grid' ? gridTrackEl : shelvesEl;
+            const scope = document.body.dataset.layout === 'grid' ? gridTrackEl : categoryGridsEl;
             const visible = Array.from(scope.querySelectorAll('.game-card')).filter(card => card.style.display !== 'none');
             const unique = Array.from(new Map(visible.map(card => [card.getAttribute('href'), card])).values());
             if (!unique.length) return showToast('No games match your filters', 'fa-triangle-exclamation');
@@ -3280,6 +3730,11 @@ function syncSegBtns() {
             { name: 'Tic-Tac-Toe', key: 'tictactoe_wins', icon: 'fa-hashtag', href: 'games/tictactoe.html' },
             { name: 'Checkers', key: 'checkers_wins', icon: 'fa-chess-pawn', href: 'games/checkers.html' },
             { name: 'Minesweeper', key: 'minesweeper_wins', icon: 'fa-bomb', href: 'games/minesweeper.html' },
+            { name: 'UNO / Crazy Eights', key: 'uno_wins', icon: 'fa-layer-group', href: 'games/uno.html' },
+            { name: 'Battleship', key: 'battleship_wins', icon: 'fa-ship', href: 'games/battleship.html' },
+            { name: 'Air Hockey', key: 'airhockey_wins', icon: 'fa-hockey-puck', href: 'games/airhockey.html' },
+            { name: 'Tank Battle', key: 'tankbattle_highscore', icon: 'fa-crosshairs', href: 'games/tankbattle.html' },
+            { name: 'Overwatch-dle', key: 'overwatchdle_streak', icon: 'fa-bullseye', href: 'wordGames/overwatchdle.html' },
             { name: 'Darts', key: 'darts_highscore', icon: 'fa-bullseye', href: 'games/darts.html', lowerIsBetter: true }
         ];
         function populateLeaderboard() {

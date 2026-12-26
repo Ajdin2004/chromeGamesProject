@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tank Battle · Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/tankbattle.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            background: var(--bg-0);
+            color: var(--ink);
+            font-family: var(--font-body);
+        }
+
+        #gameWrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* ---------- TOP-LEFT HUD ---------- */
+        .cg-hud-tl {
+            gap: 0.38rem;
+        }
+
+        .tb-ammo-dots {
+            letter-spacing: 1.5px;
+            font-size: 0.82rem;
+            line-height: 1;
+        }
+
+        .powerup-pill {
+            display: none;
+            align-items: center;
+            gap: 0.45rem;
+            border-color: var(--accent);
+        }
+
+        .powerup-pill.show {
+            display: inline-flex;
+        }
+
+        #powerupLabel {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .pu-bar-wrap {
+            width: 54px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            overflow: hidden;
+        }
+
+        .pu-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--accent);
+            transition: width 0.08s linear;
+        }
+
+        /* ---------- MOBILE DUAL-STICK & FIRE OVERLAY ---------- */
+        .tb-touch-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 115;
+            display: none;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 0
+                     max(14px, env(safe-area-inset-right))
+                     max(14px, env(safe-area-inset-bottom))
+                     max(14px, env(safe-area-inset-left));
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tb-touch-overlay.active {
+            display: flex;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .tb-touch-overlay:not(.force-show) {
+                display: none !important;
+            }
+        }
+
+        .tb-stick-zone {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        .tb-stick-base {
+            position: relative;
+            width: 108px;
+            height: 108px;
+            border-radius: 50%;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 0 0 1px var(--line-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .tb-stick-base {
+                background: color-mix(in srgb, var(--bg-1) 68%, transparent);
+            }
+        }
+
+        .tb-stick-base::before {
+            content: '';
+            position: absolute;
+            width: 44%;
+            height: 44%;
+            border-radius: 50%;
+            border: 1px dashed var(--line-soft);
+            pointer-events: none;
+        }
+
+        .tb-stick-knob {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: var(--b-w) solid var(--accent-fg);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        .tb-stick-lbl {
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            background: var(--bg-1);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.1rem 0.42rem;
+            pointer-events: none;
+        }
+
+        @supports (background: color-mix(in srgb, red 50%, transparent)) {
+            .tb-stick-lbl {
+                background: color-mix(in srgb, var(--bg-1) 76%, transparent);
+            }
+        }
+
+        .tb-right-cluster {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.7rem;
+            pointer-events: none;
+        }
+
+        .tb-fire-btn {
+            pointer-events: auto;
+            touch-action: none;
+            width: 68px;
+            height: 68px;
+            margin-bottom: 1.35rem;
+            border-radius: 50%;
+            background: var(--accent);
+            border: var(--b-w) solid var(--line);
+            color: var(--accent-fg);
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.2rem;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.32);
+            transition: transform 0.08s ease, filter 0.1s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tb-fire-btn i {
+            font-size: 1.1rem;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .tb-fire-btn span {
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .tb-fire-btn:active,
+        .tb-fire-btn.pressed {
+            transform: scale(0.93);
+            filter: brightness(1.1);
+        }
+
+        /* ---------- OVERLAY CARDS & CONTROLS ---------- */
+        .tb-card-wide {
+            max-width: 472px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .tb-best-badge {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            padding: 0.32rem 0.62rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            flex-shrink: 0;
+        }
+
+        .tb-best-badge span {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--ink-muted);
+        }
+
+        .tb-best-badge strong {
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tb-section-label {
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.85px;
+            color: var(--ink-muted);
+            margin-bottom: 0.34rem;
+        }
+
+        .tb-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tb-mode-group {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.42rem;
+        }
+
+        .tb-mode-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.36rem;
+            min-height: 40px;
+            padding: 0.45rem 0.5rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink-muted);
+            font-family: var(--font-body);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+        }
+
+        .tb-mode-btn:hover {
+            border-color: var(--line);
+            color: var(--ink);
+        }
+
+        .tb-mode-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--ink);
+            box-shadow: inset 0 0 0 1px var(--accent);
+        }
+
+        .tb-mode-btn i {
+            font-size: 0.75rem;
+            color: var(--accent);
+        }
+
+        .tb-select-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .tb-select {
+            width: 100%;
+            min-height: 40px;
+            padding: 0.48rem 2.1rem 0.48rem 0.75rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: border-color 0.14s ease;
+        }
+
+        .tb-select:hover,
+        .tb-select:focus-visible {
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        .tb-select option {
+            background: var(--bg-1);
+            color: var(--ink);
+        }
+
+        .tb-select-caret {
+            position: absolute;
+            right: 0.78rem;
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+            pointer-events: none;
+        }
+
+        .tb-hint-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem 0.65rem;
+            padding: 0.48rem 0.65rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+            line-height: 1.35;
+        }
+
+        .tb-hint-strip strong {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* ---------- STAT GRIDS & BADGES ---------- */
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+
+        .tb-stat-grid-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.52rem 0.65rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.14rem;
+        }
+
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--ink-muted);
+        }
+
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tb-new-best {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            align-self: flex-start;
+            gap: 0.35rem;
+            padding: 0.28rem 0.68rem;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            border-radius: var(--r-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: var(--accent);
+        }
+
+        .tb-new-best[hidden] {
+            display: none !important;
+        }
+
+        /* ---------- HELP / FIELD MANUAL ---------- */
+        .tb-help-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.34rem;
+        }
+
+        .help-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.4rem 0.62rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-size: 0.8rem;
+            color: var(--ink-muted);
+        }
+
+        .help-key {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent);
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        .tb-legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.38rem;
+        }
+
+        .tb-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.55rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-size: 0.74rem;
+            line-height: 1.25;
+            color: var(--ink-muted);
+        }
+
+        .tb-legend-item strong {
+            color: var(--ink);
+            font-weight: 700;
+            display: block;
+            font-size: 0.75rem;
+        }
+
+        .tb-swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            border: 1px solid var(--line);
+            flex-shrink: 0;
+        }
+
+        .tb-pu-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 0.84rem;
+            flex-shrink: 0;
+        }
+
+        /* ---------- RESPONSIVE: NARROW MOBILE (<= 780px) ---------- */
+        @media (max-width: 780px) {
+            .cg-hud-pill {
+                height: 32px;
+                min-height: 32px;
+                padding: 0 0.48rem;
+                font-size: 0.68rem;
+                gap: 0.28rem;
+            }
+
+            .tb-ammo-dots {
+                font-size: 0.74rem;
+                letter-spacing: 1px;
+            }
+
+            .pu-bar-wrap {
+                width: 44px;
+            }
+
+            .tb-stick-base {
+                width: 98px;
+                height: 98px;
+            }
+
+            .tb-stick-knob {
+                width: 40px;
+                height: 40px;
+            }
+
+            .tb-fire-btn {
+                width: 62px;
+                height: 62px;
+                margin-bottom: 1.2rem;
+            }
+        }
+
+        @media (max-width: 460px) {
+            .tb-mode-group {
+                grid-template-columns: 1fr;
+            }
+
+            .tb-stat-grid-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .tb-touch-overlay {
+                padding: 0
+                         max(10px, env(safe-area-inset-right))
+                         max(10px, env(safe-area-inset-bottom))
+                         max(10px, env(safe-area-inset-left));
+            }
+
+            .tb-stick-base {
+                width: 90px;
+                height: 90px;
+            }
+
+            .tb-stick-knob {
+                width: 36px;
+                height: 36px;
+            }
+
+            .tb-right-cluster {
+                gap: 0.45rem;
+            }
+
+            .tb-fire-btn {
+                width: 56px;
+                height: 56px;
+                font-size: 0.6rem;
+                margin-bottom: 1.15rem;
+            }
+
+            .help-row {
+                font-size: 0.75rem;
+                gap: 0.45rem;
+            }
+
+            .help-key {
+                font-size: 0.66rem;
+            }
+
+            .tb-legend-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ---------- RESPONSIVE: SHORT LANDSCAPE (<= 500px height) ---------- */
+        @media (max-height: 500px) {
+            .cg-hud-pill {
+                height: 28px;
+                min-height: 28px;
+                padding: 0 0.42rem;
+                font-size: 0.64rem;
+                gap: 0.24rem;
+            }
+
+            .tb-card-wide {
+                max-width: 520px;
+            }
+
+            .cg-card {
+                padding: 0.72rem 0.95rem;
+                gap: 0.52rem;
+            }
+
+            .tb-mode-group {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .tb-mode-btn,
+            .tb-select {
+                min-height: 34px;
+                padding-top: 0.3rem;
+                padding-bottom: 0.3rem;
+                font-size: 0.74rem;
+            }
+
+            .tb-hint-strip {
+                padding: 0.32rem 0.5rem;
+                font-size: 0.68rem;
+            }
+
+            .cg-stat-box {
+                padding: 0.36rem 0.52rem;
+            }
+
+            .cg-stat-box strong {
+                font-size: 0.86rem;
+            }
+
+            .help-row {
+                padding: 0.28rem 0.5rem;
+                font-size: 0.73rem;
+            }
+
+            .help-key {
+                font-size: 0.65rem;
+            }
+
+            .tb-legend-item {
+                padding: 0.28rem 0.45rem;
+                font-size: 0.69rem;
+            }
+
+            .tb-touch-overlay {
+                padding: 0
+                         max(12px, env(safe-area-inset-right))
+                         max(8px, env(safe-area-inset-bottom))
+                         max(12px, env(safe-area-inset-left));
+            }
+
+            .tb-stick-base {
+                width: 84px;
+                height: 84px;
+            }
+
+            .tb-stick-knob {
+                width: 34px;
+                height: 34px;
+            }
+
+            .tb-stick-lbl {
+                font-size: 0.56rem;
+                padding: 0.06rem 0.34rem;
+            }
+
+            .tb-fire-btn {
+                width: 54px;
+                height: 54px;
+                margin-bottom: 0.95rem;
+                font-size: 0.58rem;
+            }
+
+            .tb-fire-btn i {
+                font-size: 0.92rem;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
+</head>
+<body data-cg-no-stars="1">
+    <!-- Full-Viewport Arena Stage -->
+    <div id="gameWrapper">
+        <canvas id="gameCanvas" aria-label="Tank Battle arena canvas"></canvas>
+    </div>
+
+    <!-- Top-Left Tactical HUD -->
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill">
+            <span>Score <strong id="scoreDisplay">0</strong></span>
+            <span>·</span>
+            <span>Best <strong id="highDisplay">0</strong></span>
+        </div>
+        <div class="cg-hud-pill">
+            <span>Wave <strong id="waveDisplay">1</strong></span>
+            <span>·</span>
+            <span id="mapDisplay">Courtyard</span>
+            <span>·</span>
+            <span id="livesDisplay">❤️❤️❤️</span>
+        </div>
+        <div class="cg-hud-pill">
+            <span>Shells <strong id="ammoDisplay" class="tb-ammo-dots">●●●●●</strong></span>
+        </div>
+        <div class="cg-hud-pill powerup-pill" id="powerupPill">
+            <span id="powerupLabel">SHIELD</span>
+            <div class="pu-bar-wrap"><div class="pu-bar-fill" id="powerupFill"></div></div>
+        </div>
+    </div>
+
+    <!-- Mobile Dual-Stick & Fire Controls -->
+    <div class="tb-touch-overlay" id="touchControls" aria-label="Touch Tank Controls">
+        <div class="tb-stick-zone tb-stick-left" id="moveStickZone">
+            <div class="tb-stick-base" id="moveStickBase">
+                <div class="tb-stick-knob" id="moveStickKnob"></div>
+            </div>
+            <span class="tb-stick-lbl">MOVE</span>
+        </div>
+
+        <div class="tb-right-cluster">
+            <div class="tb-stick-zone tb-stick-right" id="aimStickZone">
+                <div class="tb-stick-base" id="aimStickBase">
+                    <div class="tb-stick-knob" id="aimStickKnob"></div>
+                </div>
+                <span class="tb-stick-lbl">AIM</span>
+            </div>
+            <button type="button" class="tb-fire-btn" id="touchFireBtn" aria-label="Fire Cannon">
+                <i class="fa-solid fa-crosshairs"></i>
+                <span>FIRE</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start / Mission Briefing Overlay -->
+    <div class="cg-overlay active" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+        <div class="cg-card tb-card-wide">
+            <div class="card-head">
+                <div>
+                    <div class="cg-card-title" id="startTitle">Tank Battle</div>
+                    <div class="cg-card-sub">Tactical Ricochet Arena</div>
+                </div>
+                <div class="tb-best-badge">
+                    <span>Best Score</span>
+                    <strong id="startBestScore">0</strong>
+                </div>
+            </div>
+
+            <div class="tb-field">
+                <div class="tb-section-label">Mission Mode</div>
+                <div class="tb-mode-group" role="group" aria-label="Game Mode">
+                    <button type="button" class="tb-mode-btn active" id="modeCampaignBtn" data-mode="campaign">1P Campaign</button>
+                    <button type="button" class="tb-mode-btn" id="modeEndlessBtn" data-mode="endless">1P Survival</button>
+                    <button type="button" class="tb-mode-btn" id="modeMpBtn" data-mode="mp"><i class="fa-solid fa-users"></i> 2–4P Online</button>
+                </div>
+            </div>
+
+            <div class="tb-field">
+                <label class="tb-section-label" for="mapSelect">Starting Arena</label>
+                <div class="tb-select-wrap">
+                    <select id="mapSelect" class="tb-select">
+                        <option value="0">Courtyard</option>
+                        <option value="1">Crossfire</option>
+                        <option value="2">Labyrinth</option>
+                        <option value="3">Citadel</option>
+                        <option value="4">Twin Bridges</option>
+                        <option value="5">Ricochet Ring</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down tb-select-caret" aria-hidden="true"></i>
+                </div>
+            </div>
+
+            <div class="tb-hint-strip">
+                <span><strong>WASD / Arrows</strong> Move</span>
+                <span>·</span>
+                <span><strong>Mouse</strong> Aim</span>
+                <span>·</span>
+                <span><strong>Click / Space</strong> Fire</span>
+                <span>·</span>
+                <span><strong>Touch</strong> Dual Sticks</span>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="startBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Deploy Tank</button>
+                <button type="button" class="cg-btn-ghost" id="startHelpBtn"><i class="fa-solid fa-book"></i> Manual</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="cg-card">
+            <div>
+                <div class="cg-card-title" id="pauseTitle">Mission Paused</div>
+                <div class="cg-card-sub">Hold your armor, Commander.</div>
+            </div>
+
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0</strong></div>
+                <div class="cg-stat-box"><span>Best</span><strong id="pauseBest">0</strong></div>
+                <div class="cg-stat-box"><span>Wave</span><strong id="pauseWave">1</strong></div>
+                <div class="cg-stat-box"><span>Kills</span><strong id="pauseKills">0</strong></div>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="resumeBtn" style="flex:1;"><i class="fa-solid fa-play"></i> Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn"><i class="fa-solid fa-rotate-right"></i> Restart</button>
+                <button type="button" class="cg-btn-ghost" id="quitToMenuBtn"><i class="fa-solid fa-bars"></i> Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over / Victory Overlay -->
+    <div class="cg-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+        <div class="cg-card tb-card-wide">
+            <div>
+                <div class="cg-card-title" id="gameOverTitle">Tank Destroyed</div>
+                <div class="cg-card-sub" id="gameOverSub">Armor breached in the arena.</div>
+            </div>
+
+            <div class="tb-new-best" id="newBestBadge" hidden>★ NEW HIGH SCORE ★</div>
+
+            <div class="cg-stat-grid tb-stat-grid-3">
+                <div class="cg-stat-box"><span>Score</span><strong id="finalScore">0</strong></div>
+                <div class="cg-stat-box"><span>Best</span><strong id="finalBest">0</strong></div>
+                <div class="cg-stat-box"><span>Wave</span><strong id="finalWave">1</strong></div>
+                <div class="cg-stat-box"><span>Kills</span><strong id="finalKills">0</strong></div>
+                <div class="cg-stat-box"><span>Bank Shots</span><strong id="finalBankShots">0</strong></div>
+                <div class="cg-stat-box"><span>Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="playAgainBtn" style="flex:1;"><i class="fa-solid fa-rotate-right"></i> Play Again</button>
+                <button type="button" class="cg-btn-ghost" id="gameOverMenuBtn"><i class="fa-solid fa-bars"></i> Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help / Field Manual Overlay -->
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card tb-card-wide">
+            <div class="card-head">
+                <div>
+                    <div class="cg-card-title" id="helpTitle">Field Manual</div>
+                    <div class="cg-card-sub">Controls, ballistics &amp; enemy dossier.</div>
+                </div>
+                <button type="button" id="closeHelpBtn" class="cg-popover-close" aria-label="Close Manual">&times;</button>
+            </div>
+
+            <div class="tb-field">
+                <div class="tb-section-label">Controls &amp; Arena Tactics</div>
+                <div class="tb-help-stack">
+                    <div class="help-row"><span>Drive Tank</span><span class="help-key">WASD / Arrows / Left Stick</span></div>
+                    <div class="help-row"><span>Aim Turret</span><span class="help-key">Mouse / Right Stick</span></div>
+                    <div class="help-row"><span>Fire Shell</span><span class="help-key">Click / Space / FIRE</span></div>
+                    <div class="help-row"><span>Pause Mission</span><span class="help-key">P / Esc</span></div>
+                    <div class="help-row"><span>Bank Shots</span><span class="help-key">Ricochet off Steel Walls</span></div>
+                    <div class="help-row"><span>Wooden Crates</span><span class="help-key">Shatter for Power-Ups</span></div>
+                    <div class="help-row"><span>Trenches &amp; Pits</span><span class="help-key">Shells Fly Over</span></div>
+                </div>
+            </div>
+
+            <div class="tb-field">
+                <div class="tb-section-label">Hostile Armor</div>
+                <div class="tb-legend-grid">
+                    <div class="tb-legend-item"><span class="tb-swatch" style="background:#84a942;"></span><div><strong>Sentry</strong>1 HP · Stationary turret</div></div>
+                    <div class="tb-legend-item"><span class="tb-swatch" style="background:#2dd4bf;"></span><div><strong>Patrol</strong>1 HP · Maze flanker</div></div>
+                    <div class="tb-legend-item"><span class="tb-swatch" style="background:#f59e0b;"></span><div><strong>Rusher</strong>1 HP · Fast burst assault</div></div>
+                    <div class="tb-legend-item"><span class="tb-swatch" style="background:#e11d48;"></span><div><strong>Sniper</strong>2 HP · Laser bank shots</div></div>
+                    <div class="tb-legend-item" style="grid-column:1 / -1;"><span class="tb-swatch" style="background:#eab308;"></span><div><strong>Juggernaut</strong>3 HP · Heavy armored dual-cannon boss</div></div>
+                </div>
+            </div>
+
+            <div class="tb-field">
+                <div class="tb-section-label">Field Power-Ups</div>
+                <div class="tb-legend-grid">
+                    <div class="tb-legend-item"><span class="tb-pu-icon">⚡</span><div><strong>Rapid Fire</strong>2× fire rate &amp; +2 shells</div></div>
+                    <div class="tb-legend-item"><span class="tb-pu-icon">🛡️</span><div><strong>Shield</strong>Absorbs 1 lethal hit</div></div>
+                    <div class="tb-legend-item"><span class="tb-pu-icon">💨</span><div><strong>Turbo</strong>+38% tread speed</div></div>
+                    <div class="tb-legend-item"><span class="tb-pu-icon">❤️</span><div><strong>Extra Life</strong>+1 armor repair</div></div>
+                </div>
+            </div>
+
+            <div class="cg-btn-row">
+                <button type="button" id="helpDoneBtn" class="cg-btn-primary" style="flex:1;"><i class="fa-solid fa-check"></i> Understood</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../shared/cg-mp.js"></script>
+    <script src="tankbattle.js"></script>
+    <script src="arcade-mobile.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#141418" stroke="#34343e" stroke-width="2.5"/>
+  <!-- Subtle tactical radar rings -->
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#283548" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#283548" stroke-width="1.3" stroke-dasharray="3 3"/>
+  <line x1="11" y1="45" x2="53" y2="45" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Stylized battleship silhouette -->
+  <line x1="29" y1="18" x2="29" y2="25" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+  <line x1="25" y1="21" x2="33" y2="21" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M25 25 L33 25 L34.5 30 L23.5 30 Z" fill="#cbd5e1"/>
+  <path d="M20 30 L38 30 L40 36 L18 36 Z" fill="#94a3b8"/>
+  <line x1="13" y1="33" x2="19" y2="34.5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  <path d="M10 36 L52 36 L47 43.5 L14 43.5 Z" fill="#e2e8f0"/>
+  <!-- Ember target crosshair / hit reticle -->
+  <circle cx="44" cy="21" r="6.8" fill="none" stroke="#e4572e" stroke-width="2.2"/>
+  <line x1="44" y1="11" x2="44" y2="15" stroke="#e4572e" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="44" y1="27" x2="44" y2="31" stroke="#e4572e" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="34" y1="21" x2="38" y2="21" stroke="#e4572e" stroke-width="2.1" stroke-linecap="round"/>
+  <line x1="50" y1="21" x2="54" y2="21" stroke="#e4572e" stroke-width="2.1" stroke-linecap="round"/>
+  <circle cx="44" cy="21" r="2.6" fill="#fb923c"/>
+</svg>

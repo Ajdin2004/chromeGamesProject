@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <title>Overwatchdle | Chromium Games</title>
+    <link rel="icon" type="image/png+xml" href="../assets/favicons/overwatchdle.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        :root {
+            --accent: #f99e1a;
+            --accent-fg: #14100a;
+            --accent-soft: rgba(249, 158, 26, 0.16);
+            --wallpaper: url('../assets/wallpapers/overwatchdle.jpg');
+            --wallpaper-animated: url('../assets/animation/overwatchdle.webp');
+            --wallpaper-final: url('../assets/animation/overwatchdle.png');
+            --wallpaper-duration-ms: 2000;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            max-width: 100vw;
+            max-height: 100dvh;
+            overflow: hidden !important;
+        }
+
+        body[data-cg-fullscreen="1"] {
+            padding: 0 !important;
+        }
+
+        body[data-cg-fullscreen="1"] .game-panel {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: clamp(3.35rem, 6.8vh, 4rem) clamp(0.65rem, 2vw, 1.25rem) max(0.55rem, env(safe-area-inset-bottom));
+            gap: clamp(0.4rem, 0.9vh, 0.7rem);
+        }
+
+        .cg-hud-tl .cg-hud-pill { gap: 0.35rem; padding: 0 0.55rem; height: 36px; }
+        .cg-hud-tl .cg-mode-pill { padding: 3px; gap: 2px; }
+        .cg-hud-tl .mode-btn { min-height: 28px; padding: 0.25rem 0.58rem; font-size: 0.68rem; }
+        .cg-hud-sep { opacity: 0.4; }
+        .cg-hud-tl .endless-counter {
+            display: none;
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+        .cg-hud-tl .endless-counter.visible { display: inline-flex; }
+        .cg-hud-tl .endless-counter strong { color: var(--accent); }
+
+        .search-container {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.38rem;
+        }
+        .input-box input { min-height: 46px; padding: 0.6rem 0.9rem; }
+        .btn-submit { min-height: 46px; }
+        .suggestion-item { min-height: 44px; padding: 0.45rem 0.85rem; }
+
+        .suggestion-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+        .role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.18rem 0.48rem;
+            border-radius: 3px;
+            font: 700 0.64rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border: 1px solid currentColor;
+            white-space: nowrap;
+        }
+        .role-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .role-icon-img {
+            width: 14px;
+            height: 14px;
+            object-fit: contain;
+            flex-shrink: 0;
+            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+        }
+        .attr-icon-img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            margin-bottom: 0.12rem;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+        }
+        .attr-icon-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.12rem;
+        }
+        .attr-icon-row .attr-icon-img {
+            width: 20px;
+            height: 20px;
+            margin-bottom: 0;
+        }
+        .filter-chip.active .role-icon-img {
+            filter: brightness(0);
+        }
+
+        /* Quick-filter chips above search */
+        .filter-chips {
+            display: flex;
+            align-items: center;
+            gap: 0.34rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 0.05rem 0;
+        }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.26rem 0.65rem;
+            min-height: 32px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+            font: 700 0.68rem var(--font-mono);
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+        }
+        .filter-chip:hover {
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+        .filter-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .filter-chip.active i,
+        .filter-chip.active .role-dot {
+            color: var(--accent-fg) !important;
+        }
+        .filter-chip.active .role-dot {
+            background: var(--accent-fg) !important;
+        }
+
+        .trait-helper {
+            display: none;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 0.08rem 0;
+        }
+        .trait-helper.visible { display: flex; }
+        .trait-helper::-webkit-scrollbar { display: none; }
+        .trait-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.22rem 0.52rem;
+            border-radius: var(--r-sm);
+            font: 700 0.68rem var(--font-mono);
+            white-space: nowrap;
+            flex-shrink: 0;
+            border: 1px solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink-muted);
+        }
+        .trait-chip.confirmed {
+            background: var(--correct-dim);
+            border-color: var(--correct-green);
+            color: var(--correct-ink);
+        }
+        .trait-chip.eliminated {
+            background: var(--wrong-dim);
+            border-color: var(--wrong-red);
+            color: var(--wrong-ink);
+            text-decoration: line-through;
+            opacity: 0.85;
+        }
+        .trait-chip.range {
+            background: var(--partial-dim);
+            border-color: var(--partial-yellow);
+            color: var(--partial-ink);
+        }
+
+        .clue-strip {
+            display: none;
+            flex-shrink: 0;
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.44rem 0.72rem;
+            gap: 0.45rem;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: var(--ink);
+        }
+        .clue-strip.visible { display: flex; }
+        .clue-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.24rem 0.58rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            background: var(--bg-2);
+            font: 700 0.7rem var(--font-body);
+            color: var(--ink-muted);
+        }
+        .clue-pill.unlocked {
+            background: var(--partial-dim);
+            border-color: var(--partial-yellow);
+            color: var(--partial-ink);
+        }
+        .clue-silhouette-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            height: 22px;
+            padding: 0 0.3rem;
+            border-radius: 3px;
+            border: 1px solid var(--accent);
+            background: #141821;
+            color: var(--accent);
+            font: 800 0.66rem var(--font-mono);
+            letter-spacing: 0.06em;
+        }
+
+        /* Scrollable comparison table: 1 Hero card + 6 Attribute columns */
+        .table-scroll-wrapper {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 0.25rem;
+        }
+        .grid-header {
+            position: sticky;
+            top: 0;
+            z-index: 12;
+            grid-template-columns: minmax(144px, 1.6fr) repeat(6, minmax(84px, 1fr));
+            background: var(--bg-0);
+            padding: 0.2rem 0.2rem 0.45rem;
+        }
+        .guesses-list .guess-row {
+            grid-template-columns: minmax(144px, 1.6fr) repeat(6, minmax(84px, 1fr));
+        }
+        .attribute-value-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.28rem;
+            flex-wrap: wrap;
+        }
+        .attribute-box .attr-year-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        /* Quote Mode Stage */
+        .extra-stage {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: clamp(0.6rem, 1.5vh, 1rem);
+            padding: 0.75rem 0.5rem 0.5rem;
+        }
+        .extra-stage.visible { display: flex; }
+
+        .quote-card {
+            width: 100%;
+            max-width: 660px;
+            padding: clamp(1.2rem, 3vh, 1.9rem) clamp(1.1rem, 2.8vw, 1.8rem);
+            border-radius: var(--r-md);
+            border: 2px solid var(--accent);
+            background: var(--bg-1);
+            box-shadow: 6px 6px 0 var(--accent-contrast);
+            text-align: center;
+            position: relative;
+        }
+        body[data-theme-mode="light"] .quote-card {
+            box-shadow: 6px 6px 0 var(--line);
+        }
+        .quote-card::before,
+        .quote-card::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--accent);
+            border-style: solid;
+            pointer-events: none;
+        }
+        .quote-card::before { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+        .quote-card::after { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+        .quote-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.6rem;
+            margin-bottom: 0.65rem;
+            border-radius: 3px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font: 700 0.64rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .quote-text {
+            font: 700 clamp(1.02rem, 2.3vh, 1.32rem) var(--font-body);
+            line-height: 1.5;
+            color: var(--ink);
+            margin: 0;
+        }
+        .quote-context {
+            margin-top: 0.7rem;
+            font: 700 0.74rem var(--font-mono);
+            color: var(--accent);
+            letter-spacing: 0.04em;
+        }
+        .quote-audio-row { margin-top: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .quote-audio-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-height: 36px;
+            padding: 0.35rem 0.85rem;
+            border-radius: var(--r-sm);
+            border: 1.5px solid var(--accent);
+            background: var(--accent-soft);
+            color: var(--ink);
+            font: 700 0.74rem var(--font-mono);
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .quote-audio-btn:hover:not(:disabled),
+        .quote-audio-btn.playing { background: var(--accent); color: var(--accent-fg); }
+        .quote-audio-btn:disabled { border-color: var(--line); background: var(--bg-2); color: var(--ink-muted); cursor: not-allowed; opacity: 0.75; }
+        .stage-meta {
+            font: 700 0.72rem var(--font-mono);
+            color: var(--ink-muted);
+            letter-spacing: 0.04em;
+        }
+        .stage-meta strong { color: var(--accent); }
+        .stage-hints {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            max-width: 680px;
+            width: 100%;
+        }
+        .stage-guess-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            max-width: 720px;
+            width: 100%;
+        }
+        .stage-guess-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.32rem 0.65rem 0.32rem 0.38rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--wrong-red);
+            background: var(--wrong-dim);
+            color: var(--wrong-ink);
+            font: 600 0.8rem var(--font-body);
+        }
+        .stage-guess-chip.correct {
+            border-color: var(--correct-green);
+            background: var(--correct-dim);
+            color: var(--correct-ink);
+        }
+        .stage-guess-chip img {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .stage-guess-chip .chip-status { font-size: 0.72rem; opacity: 0.9; }
+
+        .cg-footer-bar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            padding-top: 0.25rem;
+            border-top: 1px solid var(--line-soft);
+        }
+        .cg-footer-bar .toast {
+            text-align: left;
+            font-size: 0.8rem;
+            min-height: 1.2em;
+            flex: 1 1 200px;
+        }
+        .cg-footer-bar .countdown { font-size: 0.74rem; }
+
+        .footer-next-btn {
+            display: none;
+            align-items: center;
+            gap: 0.4rem;
+            min-height: 34px;
+            padding: 0.35rem 0.85rem;
+            border-radius: var(--r-sm);
+            border: 1.5px solid var(--accent);
+            background: var(--accent);
+            color: var(--accent-fg);
+            font: 700 0.74rem var(--font-mono);
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+        .footer-next-btn.visible { display: inline-flex; }
+        .footer-next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .win-stats .stat-full {
+            grid-column: 1 / -1;
+            padding-top: 0.25rem;
+            border-top: 1px solid var(--line-soft);
+        }
+
+        .emoji-grid-preview {
+            font-size: 0.95rem;
+            line-height: 1.35;
+            letter-spacing: 2px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.75rem;
+            width: 100%;
+            text-align: center;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .endless-stats-summary {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            border-radius: var(--r-sm);
+            font: 700 0.76rem var(--font-mono);
+            color: var(--ink);
+        }
+        .endless-stats-summary strong { color: var(--accent); }
+
+        .modal-other-modes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            width: 100%;
+        }
+        .modal-other-modes .btn-mode-suggest {
+            flex: 1 1 120px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            min-height: 38px;
+            padding: 0.45rem 0.75rem;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--accent);
+            background: var(--accent-soft);
+            color: var(--ink);
+            font: 700 0.74rem var(--font-body);
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .modal-other-modes .btn-mode-suggest:hover {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+        #btn-next-round, #btn-next-round-lose {
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+
+        @media (pointer: coarse), (max-width: 900px), (max-height: 500px) {
+            .filter-chip { min-height: 40px; padding: 0.28rem 0.7rem; }
+            .input-box input, .btn-submit { min-height: 46px; }
+            .suggestion-item { min-height: 44px; }
+            .btn-share, .btn-close-win { min-height: 44px; }
+        }
+
+        @media (max-width: 780px) {
+            body[data-cg-fullscreen="1"] .game-panel {
+                padding: calc(max(8px, env(safe-area-inset-top)) + 54px) 0.55rem max(0.5rem, env(safe-area-inset-bottom));
+            }
+            .guesses-list .guess-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 420px) {
+            .guesses-list .guess-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-height: 500px) {
+            body[data-cg-fullscreen="1"] .game-panel {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 48px) clamp(0.5rem, 1.5vw, 1rem) max(0.35rem, env(safe-area-inset-bottom));
+                gap: 0.3rem;
+            }
+            .search-container { gap: 0.25rem; }
+            .clue-strip { padding: 0.28rem 0.55rem; gap: 0.35rem; }
+            .cg-footer-bar { padding-top: 0.15rem; }
+        }
+    </style>
+</head>
+<body data-cg-fullscreen="1">
+
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game mode">
+            <button id="btn-daily-mode" type="button" class="mode-btn active">Daily</button>
+            <button id="btn-endless-mode" type="button" class="mode-btn">Endless</button>
+        </div>
+        <div class="cg-hud-pill cg-mode-pill" role="group" aria-label="Game type">
+            <button id="btn-type-classic" type="button" class="mode-btn active" title="Guess by hero traits">Traits</button>
+            <button id="btn-type-quote" type="button" class="mode-btn" title="Guess by iconic voice line">Quote</button>
+        </div>
+        <div class="cg-hud-pill cg-stats-pill" title="Daily Streak, Max Streak &amp; Win Rate">
+            <span><i class="fa-solid fa-fire"></i> <strong id="stat-streak">0</strong></span>
+            <span class="cg-hud-sep">&middot;</span>
+            <span><i class="fa-solid fa-trophy"></i> <strong id="stat-max-streak">0</strong></span>
+            <span class="cg-hud-sep">&middot;</span>
+            <span><strong id="stat-winrate">0%</strong></span>
+        </div>
+        <div id="endless-counter" class="cg-hud-pill endless-counter" title="Endless Round &amp; Streak">
+            <i class="fa-solid fa-infinity"></i> Rd <strong id="endless-round">1</strong>
+            <span class="cg-hud-sep">&middot;</span>
+            <span><i class="fa-solid fa-bolt"></i> <strong id="endless-streak">0</strong></span>
+            <span class="cg-hud-sep">&middot;</span>
+            <span>Best <strong id="endless-best">0</strong></span>
+        </div>
+    </div>
+
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" type="button" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <div class="cg-music-control" data-menu-label="Music">
+            <button id="btn-music" type="button" class="cg-icon-btn" title="Play music" aria-label="Play music" aria-pressed="false"><i class="fa-solid fa-music"></i></button>
+            <div class="music-volume-popout" role="group" aria-label="Background music volume">
+                <label for="music-volume-slider">Music volume</label>
+                <output id="music-volume-value" class="music-volume-value" for="music-volume-slider">100%</output>
+                <input id="music-volume-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume">
+            </div>
+        </div>
+        <button id="btn-stats" type="button" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" type="button" class="cg-icon-btn" title="How to play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <div class="game-panel">
+        <div id="search-container" class="search-container">
+            <div class="input-box" id="input-wrapper">
+                <input type="text" id="hero-input" placeholder="Enter Overwatch hero name..." autocomplete="off" aria-label="Search Overwatch hero name">
+                <button id="btn-guess" type="button" class="btn-submit">GUESS</button>
+            </div>
+            <div id="suggestions" class="suggestions" role="listbox" aria-label="Hero suggestions"></div>
+        </div>
+
+        <div id="trait-helper" class="trait-helper" aria-label="Confirmed and eliminated hero traits"></div>
+        <div id="hint-box" class="clue-strip" aria-live="polite"></div>
+
+        <div id="quote-stage" class="extra-stage" aria-label="Voice line guessing stage">
+            <div class="quote-card">
+                <div class="quote-kicker"><i class="fa-solid fa-tower-broadcast"></i> Overwatch Comms Intercept</div>
+                <p id="quote-text" class="quote-text">Loading voice line...</p>
+                <div id="quote-context" class="quote-context"></div>
+                <div class="quote-audio-row">
+                    <button id="btn-play-quote-audio" type="button" class="quote-audio-btn" disabled>
+                        <i class="fa-solid fa-lock"></i> Audio (3 wrong left)
+                    </button>
+                    <label class="vo-volume-wrap" title="Voiceline volume">
+                        <i class="fa-solid fa-volume-low"></i>
+                        <input id="vo-volume-slider" class="vo-volume-slider" type="range" min="0" max="100" step="1" value="20" aria-label="Voiceline volume">
+                        <span id="vo-volume-label" class="vo-volume-label">20%</span>
+                    </label>
+                </div>
+            </div>
+            <div id="quote-meta" class="stage-meta">8 guesses left</div>
+            <div id="quote-hints" class="stage-hints" aria-live="polite"></div>
+            <div id="quote-guess-list" class="stage-guess-list"></div>
+        </div>
+
+        <div class="table-scroll-wrapper" id="table-scroll-wrapper">
+            <div class="grid-header">
+                <span><i class="fa-solid fa-user-shield"></i> Hero</span>
+                <span><i class="fa-solid fa-shield-halved"></i> Role</span>
+                <span><i class="fa-solid fa-crosshairs"></i> Weapon</span>
+                <span><i class="fa-solid fa-dna"></i> Species</span>
+                <span><i class="fa-solid fa-flag"></i> Affiliation</span>
+                <span><i class="fa-solid fa-earth-americas"></i> Region</span>
+                <span><i class="fa-solid fa-calendar"></i> Year</span>
+            </div>
+
+            <div id="guesses-container" class="guesses-list"></div>
+        </div>
+
+        <div class="cg-footer-bar">
+            <div id="toast" class="toast">Loading Overwatch roster...</div>
+            <button id="btn-footer-next-round" type="button" class="footer-next-btn"><i class="fa-solid fa-forward"></i> Next Round</button>
+            <div id="countdown-bar" class="countdown"><i class="fa-regular fa-clock"></i> <strong id="countdown">--:--:--</strong></div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+        <canvas id="confetti-canvas"></canvas>
+        <div class="modal-card cg-card">
+            <div id="victory-title" class="modal-title">Play of the Game!</div>
+            <img id="win-avatar" class="win-avatar" src="" alt="Hero Badge">
+            <div id="win-name" class="win-name">---</div>
+
+            <div class="win-stats">
+                <div><strong>Role:</strong> <span id="win-role"></span></div>
+                <div><strong>Weapon:</strong> <span id="win-weapon"></span></div>
+                <div><strong>Species:</strong> <span id="win-species"></span></div>
+                <div><strong>Affiliation:</strong> <span id="win-affiliation"></span></div>
+                <div><strong>Region:</strong> <span id="win-region"></span></div>
+                <div><strong>Year:</strong> <span id="win-year"></span></div>
+                <div class="stat-full"><strong>Ultimate:</strong> <span id="win-ultimate"></span></div>
+            </div>
+
+            <div id="win-emoji-grid" class="emoji-grid-preview"></div>
+            <div class="guess-distribution" id="guess-distribution"></div>
+
+            <div id="win-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-win" type="button" class="btn-share">CONTINUE</button>
+            <button id="btn-share" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button id="btn-next-round" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-card cg-card">
+            <div id="gameover-title" class="modal-title lose">Defeat</div>
+            <img id="lose-avatar" class="win-avatar" src="" alt="Hero Badge">
+            <div id="lose-name" class="win-name">---</div>
+
+            <div class="win-stats">
+                <div><strong>Role:</strong> <span id="lose-role"></span></div>
+                <div><strong>Weapon:</strong> <span id="lose-weapon"></span></div>
+                <div><strong>Species:</strong> <span id="lose-species"></span></div>
+                <div><strong>Affiliation:</strong> <span id="lose-affiliation"></span></div>
+                <div><strong>Region:</strong> <span id="lose-region"></span></div>
+                <div><strong>Year:</strong> <span id="lose-year"></span></div>
+                <div class="stat-full"><strong>Ultimate:</strong> <span id="lose-ultimate"></span></div>
+            </div>
+
+            <div id="lose-emoji-grid" class="emoji-grid-preview"></div>
+
+            <div id="lose-other-modes" class="modal-other-modes"></div>
+            <button id="btn-close-lose" type="button" class="btn-share">CLOSE</button>
+            <button id="btn-share-lose" type="button" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button id="btn-next-round-lose" type="button" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> Next Round</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+        <div class="modal-card cg-card">
+            <div id="stats-title" class="modal-title">Hero Career Stats</div>
+            <div class="stats-grid">
+                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Played</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-won">0</div><div class="stat-label">Won</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label">Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-max-streak">0</div><div class="stat-label">Max</div></div>
+            </div>
+            <div class="endless-stats-summary">
+                <span>Endless Streak: <strong id="stats-endless-streak">0</strong></span>
+                <span>Endless Best: <strong id="stats-endless-best">0</strong></span>
+            </div>
+            <div class="guess-distribution" id="stats-distribution"></div>
+            <button id="btn-close-stats" type="button" class="btn-close-win">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- How to Play Modal -->
+    <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="modal-card cg-card">
+            <div id="help-title" class="modal-title">How to Play</div>
+            <div class="help-content">
+                <h3>Objective</h3>
+                <p>Identify today's mystery <strong>Overwatch</strong> hero in <strong>8 attempts</strong> or less.</p>
+
+                <h3>Attributes</h3>
+                <p>Each guess compares 6 hero traits: <strong>Role</strong>, <strong>Weapon</strong>, <strong>Species</strong>, <strong>Affiliation</strong>, <strong>Region</strong>, and <strong>Release Year</strong>.</p>
+                <div class="color-demo">
+                    <span class="demo-correct">&#10003; Correct</span>
+                    <span class="demo-partial">&#9680; Partial</span>
+                    <span class="demo-wrong">&#10007; Wrong</span>
+                </div>
+                <ul>
+                    <li><strong>Correct</strong> &mdash; exact match</li>
+                    <li><strong>Partial</strong> &mdash; shares at least one comma-separated Weapon type or Affiliation</li>
+                    <li><strong>Wrong</strong> &mdash; no match</li>
+                </ul>
+                <p><strong>Release Year Arrows:</strong> <strong>&uarr;</strong> means the mystery hero released <em>later</em>; <strong>&darr;</strong> means they released <em>earlier</em>.</p>
+
+                <h3>Progressive Clues</h3>
+                <p>In Traits mode, clues unlock after <strong>3</strong> (Ultimate Ability), <strong>5</strong> (Iconic Voice Line), and <strong>7</strong> (Lore/Kit Clue &amp; Silhouette Badge) guesses.</p>
+
+                <h3>Quote Mode</h3>
+                <p>Switch to <strong>Quote</strong> to identify which hero speaks an iconic voice line. Progressive hints unlock after <strong>2</strong> (Role &amp; Region), <strong>4</strong> (Ultimate &amp; Species), and <strong>6</strong> (Affiliation &amp; Release Year) wrong guesses.</p>
+
+                <h3>Endless Mode</h3>
+                <p>Switch to <strong>Endless</strong> in the top-left HUD to chain unlimited rounds and track your best streak without affecting daily stats.</p>
+
+                <h3>Shortcuts</h3>
+                <div class="help-shortcuts">
+                    <p><kbd>?</kbd> Open help &nbsp; <kbd>S</kbd> Share results &nbsp; <kbd>Tab</kbd> Autocomplete</p>
+                </div>
+            </div>
+            <button id="btn-close-help" type="button" class="btn-close-win">GOT IT</button>
+        </div>
+    </div>
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="../music/overwatchdle.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="../shared/cg-mp.js"></script>
+    <script src="atelier-shell.js"></script>
+    <script src="atelier-media.js"></script>
+    <script src="atelier-dle-mp.js"></script>
+    <script src="overwatchdle.js"></script>
+</body>
+</html>

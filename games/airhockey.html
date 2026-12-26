@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Air Hockey · Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/airhockey.svg">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cg-stage {
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            height: 100dvh;
+            padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .game-wrapper {
+            position: relative;
+            width: min(96vw, calc((100dvh - 76px) * 1.7241));
+            height: min(calc(100dvh - 76px), calc(96vw / 1.7241));
+            max-width: 1120px;
+            max-height: 650px;
+            border-radius: var(--r-md);
+            border: var(--b-w) solid var(--line);
+            box-shadow: 6px 6px 0 var(--accent-contrast), var(--shadow-1);
+            overflow: hidden;
+            background: var(--bg-1);
+        }
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .game-wrapper.is-playing canvas#gameCanvas {
+            cursor: none;
+        }
+        .cg-hud-tl {
+            gap: 0.35rem;
+            max-width: calc(100vw - 190px);
+        }
+        .cg-hud-pill.compact-seg {
+            padding: 0.2rem 0.32rem;
+            gap: 0.22rem;
+        }
+        .cg-hud-pill.score-pill {
+            gap: 0.42rem;
+            white-space: nowrap;
+        }
+        .hud-team {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+        }
+        .hud-team.p1 strong {
+            color: var(--accent);
+        }
+        .hud-team.p2 strong {
+            color: #fb7185;
+        }
+        :root[data-theme-mode="light"] .hud-team.p2 strong,
+        body[data-theme-mode="light"] .hud-team.p2 strong {
+            color: #dc2626;
+        }
+        .team-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 1px var(--line-soft);
+        }
+        .team-dot.p1 {
+            background: var(--accent);
+        }
+        .team-dot.p2 {
+            background: #fb7185;
+        }
+        :root[data-theme-mode="light"] .team-dot.p2,
+        body[data-theme-mode="light"] .team-dot.p2 {
+            background: #dc2626;
+        }
+        .hud-sep {
+            color: var(--ink-muted);
+            opacity: 0.7;
+        }
+        .hud-wins {
+            color: var(--ink-muted);
+        }
+        .hud-wins strong {
+            color: var(--ink);
+        }
+        .cg-hud-select {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.16rem 0.32rem;
+            outline: none;
+            cursor: pointer;
+        }
+        .cg-hud-select:hover,
+        .cg-hud-select:focus-visible {
+            border-color: var(--accent);
+        }
+
+        /* Start Overlay setup pickers & stat badge */
+        .start-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .start-wins-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.3rem 0.62rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .start-wins-badge strong {
+            color: var(--accent);
+            font-size: 0.86rem;
+        }
+        .start-setup {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .start-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+        }
+        .start-field[hidden] {
+            display: none;
+        }
+        .start-field-label {
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--ink-muted);
+        }
+        .start-seg-group {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.35rem;
+            padding: 0.25rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+        }
+        .start-seg-group.cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .start-seg-group .cg-mini-seg-btn {
+            width: 100%;
+            min-height: 36px;
+            padding: 0.36rem 0.6rem;
+            font-size: 0.78rem;
+            font-family: var(--font-body);
+            text-align: center;
+        }
+        .start-controls-hint {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            padding: 0.48rem 0.68rem;
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            font-family: var(--font-mono);
+            font-size: 0.69rem;
+            font-weight: 600;
+            color: var(--ink-muted);
+            text-align: center;
+        }
+        .start-controls-hint strong {
+            color: var(--ink);
+            font-weight: 700;
+        }
+        .start-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .start-actions .cg-btn-primary {
+            flex: 1 1 170px;
+        }
+        .start-actions .cg-btn-ghost {
+            flex: 0 1 auto;
+        }
+
+        /* Orientation warning */
+        #orientation-warning {
+            position: fixed;
+            inset: 0;
+            z-index: 190;
+            background: var(--overlay);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.2rem;
+        }
+
+        /* Shared overlay helpers */
+        .cg-help-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            font-size: 0.86rem;
+            color: var(--ink-muted);
+            line-height: 1.45;
+        }
+        .cg-help-list strong {
+            color: var(--ink);
+        }
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+        .cg-stat-box {
+            background: var(--bg-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 0.55rem 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--accent);
+        }
+
+        @media (pointer: coarse) {
+            .cg-hud-pill.compact-seg {
+                height: auto;
+                min-height: 42px;
+                padding: 0.18rem 0.25rem;
+            }
+            .mode-btn,
+            .diff-btn {
+                min-height: 38px;
+                min-width: 40px;
+                padding: 0.28rem 0.48rem;
+                font-size: 0.72rem;
+            }
+            .cg-hud-select {
+                min-height: 38px;
+                min-width: 48px;
+                padding: 0.24rem 0.36rem;
+                font-size: 0.72rem;
+            }
+            .start-seg-group .cg-mini-seg-btn {
+                min-height: 42px;
+            }
+        }
+        @media (max-width: 768px) and (orientation: portrait) {
+            #orientation-warning:not(.dismissed) {
+                display: flex;
+            }
+        }
+        @media (max-width: 780px) {
+            .cg-stage {
+                padding: calc(max(8px, env(safe-area-inset-top)) + 50px) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+            }
+            .game-wrapper {
+                width: min(96vw, calc((100dvh - 70px) * 1.7241));
+                height: min(calc(100dvh - 70px), calc(96vw / 1.7241));
+            }
+            .cg-hud-pill {
+                height: 34px;
+                min-height: 34px;
+                padding: 0 0.48rem;
+                font-size: 0.68rem;
+            }
+        }
+        @media (max-height: 500px) {
+            .cg-hud-pill {
+                height: 32px;
+                min-height: 32px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
+            }
+            .cg-stage {
+                padding: calc(max(6px, env(safe-area-inset-top)) + 44px) 10px 8px 10px;
+            }
+            .game-wrapper {
+                width: min(96vw, calc((100dvh - 58px) * 1.7241));
+                height: min(calc(100dvh - 58px), calc(96vw / 1.7241));
+            }
+            .start-setup {
+                gap: 0.42rem;
+            }
+            .start-seg-group .cg-mini-seg-btn {
+                min-height: 32px;
+                padding: 0.24rem 0.48rem;
+                font-size: 0.74rem;
+            }
+            .start-controls-hint {
+                padding: 0.34rem 0.52rem;
+                font-size: 0.64rem;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="arcade-mobile.css">
+</head>
+<body>
+    <div id="orientation-warning" role="dialog" aria-label="Landscape recommended">
+        <div class="cg-card" style="max-width: 340px; text-align: center;">
+            <div class="cg-card-title">Rotate for Best Rink</div>
+            <div class="cg-card-sub">Air Hockey plays widest in landscape mode, or continue in portrait with touch drag.</div>
+            <div class="cg-btn-row" style="justify-content: center;">
+                <button type="button" class="cg-btn-primary" id="dismissOrientBtn">Continue Portrait</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill score-pill" id="scorePill">
+            <span class="hud-team p1"><span class="team-dot p1"></span><span id="p1NameLabel">P1</span> <strong id="p1ScoreDisplay">0</strong></span>
+            <span class="hud-sep">:</span>
+            <span class="hud-team p2"><strong id="p2ScoreDisplay">0</strong> <span id="p2NameLabel">AI</span><span class="team-dot p2"></span></span>
+            <span class="hud-sep">·</span>
+            <span class="hud-wins">Wins <strong id="winsDisplay">0</strong></span>
+        </div>
+        <div class="cg-hud-pill compact-seg" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
+            <button type="button" class="cg-mini-seg-btn mode-btn active" data-mode="ai">1P vs AI</button>
+            <button type="button" class="cg-mini-seg-btn mode-btn" data-mode="pvp">2P Local</button>
+        </div>
+        <div class="cg-hud-pill compact-seg" id="aiDiffBox" role="group" aria-label="AI Difficulty" data-mobile-drawer="Match Settings">
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="easy">Easy</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn active" data-diff="medium">Med</button>
+            <button type="button" class="cg-mini-seg-btn diff-btn" data-diff="hard">Impossible</button>
+        </div>
+        <div class="cg-hud-pill compact-seg" data-mobile-drawer="Match Settings">
+            <select class="cg-hud-select" id="scoreLimitSelect" aria-label="Winning Score">
+                <option value="5">First to 5</option>
+                <option value="7" selected>First to 7</option>
+                <option value="11">First to 11</option>
+            </select>
+        </div>
+    </div>
+
+    <main class="cg-stage">
+        <div class="game-wrapper" id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </main>
+
+    <div class="cg-overlay active" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+        <div class="cg-card">
+            <div class="start-head">
+                <div>
+                    <div class="cg-card-title" id="startTitle">Air Hockey</div>
+                    <div class="cg-card-sub">High-speed rink duel · First to 7 wins</div>
+                </div>
+                <div class="start-wins-badge" aria-label="Career Wins">
+                    <span>Career Wins</span>
+                    <strong id="startWinsDisplay">0</strong>
+                </div>
+            </div>
+
+            <div class="start-setup">
+                <div class="start-field">
+                    <div class="start-field-label">Mode</div>
+                    <div class="start-seg-group" role="group" aria-label="Game Mode">
+                        <button type="button" class="cg-mini-seg-btn start-mode-btn active" data-mode="ai">1P vs AI</button>
+                        <button type="button" class="cg-mini-seg-btn start-mode-btn" data-mode="pvp">2P Local</button>
+                    </div>
+                </div>
+
+                <div class="start-field" id="startDiffGroup" role="group" aria-label="AI Difficulty">
+                    <div class="start-field-label">AI Difficulty</div>
+                    <div class="start-seg-group cols-3">
+                        <button type="button" class="cg-mini-seg-btn start-diff-btn" data-diff="easy">Easy</button>
+                        <button type="button" class="cg-mini-seg-btn start-diff-btn active" data-diff="medium">Medium</button>
+                        <button type="button" class="cg-mini-seg-btn start-diff-btn" data-diff="hard">Impossible</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="start-controls-hint">
+                <span><strong>Mouse</strong> / <strong>Touch</strong> / <strong>WASD</strong></span>
+                <span>·</span>
+                <span><strong>Arrows</strong> in 2P</span>
+            </div>
+
+            <div class="cg-btn-row start-actions">
+                <button type="button" class="cg-btn-primary" id="startMatchBtn">Drop the Puck</button>
+                <button type="button" class="cg-btn-ghost" id="startOnlineBtn">Online 2P</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="pauseTitle">Match Paused</div>
+            <div class="cg-card-sub" id="pauseModeLabel">1P vs AI · Medium</div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Score</span><strong id="pauseScore">0 - 0</strong></div>
+                <div class="cg-stat-box"><span>Target</span><strong id="pauseTarget">First to 7</strong></div>
+                <div class="cg-stat-box"><span>Career Wins</span><strong id="pauseWins">0</strong></div>
+                <div class="cg-stat-box"><span>Top Puck Speed</span><strong id="pauseTopSpeed">0 km/h</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="resumeBtn">Resume</button>
+                <button type="button" class="cg-btn-ghost" id="restartBtn">Restart Match</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-overlay" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="winnerTitle">Player 1 Wins!</div>
+            <div class="cg-card-sub" id="winnerSub">Victory on the ice</div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Final Score</span><strong id="finalScore">7 - 0</strong></div>
+                <div class="cg-stat-box"><span>Career Wins</span><strong id="finalWins">0</strong></div>
+                <div class="cg-stat-box"><span>Top Speed</span><strong id="finalTopSpeed">0 km/h</strong></div>
+                <div class="cg-stat-box"><span>Total Hits</span><strong id="finalHits">0</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="playAgainBtn">Play Again</button>
+                <button type="button" class="cg-btn-ghost" id="changeModeBtn">Setup</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="helpTitle">How to Play Air Hockey</div>
+            <div class="cg-help-list">
+                <div><strong>1P Controls:</strong> Glide your mallet with <strong>Mouse</strong>, <strong>Touch drag</strong>, or <strong>W A S D</strong> keys on the left half of the rink.</div>
+                <div><strong>2P Local:</strong> Left player uses <strong>W A S D</strong> (or left-side touch); Right player uses <strong>Arrow Keys</strong> (or right-side touch) with full dual-touch support.</div>
+                <div><strong>Online 2P:</strong> Click <strong>Online 2P</strong> on the start screen or the <strong>Multiplayer</strong> button in the top bar to host or join a room code.</div>
+                <div><strong>Slapshots &amp; Bank Shots:</strong> Strike forward through the puck for high-velocity slapshots, or angle off the side rails to beat the goalie.</div>
+                <div><strong>Match Rules:</strong> Stay on your side of the center line. <strong>First to 7</strong> goals wins the match (adjustable to 5, 7, or 11 in Match Settings).</div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../shared/cg-mp.js"></script>
+    <script src="airhockey.js"></script>
+    <script src="arcade-mobile.js"></script>
+</body>
+</html>

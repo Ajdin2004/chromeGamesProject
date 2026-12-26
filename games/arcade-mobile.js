@@ -128,17 +128,7 @@
         var title = document.createElement('div');
         title.className = 'am-drawer-title';
         title.textContent = (document.title || 'Game Menu').split(/[·|–-]/)[0].trim() || 'Game Menu';
-        var closeBtn = document.createElement('button');
-        closeBtn.type = 'button';
-        closeBtn.className = 'am-drawer-close';
-        closeBtn.setAttribute('aria-label', 'Close menu');
-        closeBtn.innerHTML = '&times;';
-        closeBtn.addEventListener('click', function () {
-            setDrawerOpen(false);
-            if (window.CG && window.CG.sfx) window.CG.sfx('close');
-        });
         head.appendChild(title);
-        head.appendChild(closeBtn);
         drawerEl.appendChild(head);
 
         optionsSec = document.createElement('div');

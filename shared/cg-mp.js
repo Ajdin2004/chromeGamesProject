@@ -1565,7 +1565,7 @@
         btn.type = 'button';
         btn.id = 'cgmp-open-btn';
         btn.className = 'cgmp-trigger-btn';
-        btn.title = maxP > 2 ? ('Play 2–' + maxP + 'P Online or Co-op') : 'Play 1v1 or Co-op Multiplayer';
+        btn.title = maxP > 2 ? ('Play 2–' + maxP + 'P Online or Co-op') : 'Play Co-op or Multiplayer';
         btn.setAttribute('aria-label', 'Multiplayer');
         btn.innerHTML = '<span class="cgmp-dot" aria-hidden="true"></span>' + SVG_USERS + '<span class="cgmp-btn-label">Play Online</span>';
         btn.addEventListener('click', function () {

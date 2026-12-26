@@ -1,0 +1,1165 @@
+{
+  "Ana": {
+    "name": "Ana",
+    "id": "ana",
+    "aliases": [
+      "amari",
+      "shrike"
+    ],
+    "initials": "AN",
+    "color": "#3b82f6",
+    "role": "Support",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Africa",
+    "releaseYear": 2016,
+    "ultimate": "Nano Boost",
+    "clue": "A founding sniper from Egypt who heals allies and denies enemy recovery with biotic darts and grenades.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/985b06beae46b7ba3ca87d1512d0fc62ca7f206ceca58ef16fc44d43a1cc84ed.png",
+    "voicelines": [
+      {
+        "title": "Nano Boost",
+        "text": "You're powered up, get in there!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/7/73/Ana_-_You%27re_powered_up%21_Get_in_there.ogg/revision/latest?cb=20230913121708"
+      }
+    ]
+  },
+  "Ashe": {
+    "name": "Ashe",
+    "id": "ashe",
+    "aliases": [
+      "elizabeth",
+      "caledonia",
+      "bob"
+    ],
+    "initials": "AS",
+    "color": "#b91c1c",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Deadlock Gang",
+    "region": "North America",
+    "releaseYear": 2018,
+    "ultimate": "B.O.B.",
+    "clue": "An aristocratic outlaw leader from the American Southwest who ignites dynamite midair with a lever-action rifle.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/4076bbaa2eb52a0bfe612434071e56e7702d5454473dbbea2f9e392a9d997a94.png",
+    "voicelines": [
+      {
+        "title": "B.O.B.",
+        "text": "Attaboy, Bob!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/1/15/Ashe_-_Attaboy%2C_Bob.ogg/revision/latest?cb=20230914102552"
+      }
+    ]
+  },
+  "Baptiste": {
+    "name": "Baptiste",
+    "id": "baptiste",
+    "aliases": [
+      "bap",
+      "jean-baptiste",
+      "augustin"
+    ],
+    "initials": "BP",
+    "color": "#14b8a6",
+    "role": "Support",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch, Talon",
+    "region": "North America",
+    "releaseYear": 2019,
+    "ultimate": "Amplification Matrix",
+    "clue": "A former combat medic from Haiti equipped with exo-boots and a field generator that prevents fatal damage.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/d4e6f1ca45d9f88fa89260787397f141a6f007b14e5b26698883b6a17bab9680.png",
+    "voicelines": [
+      {
+        "title": "Amplification Matrix",
+        "text": "Light them up!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/6/69/Baptiste_-_Light_them_up.ogg/revision/latest?cb=20230913124653"
+      }
+    ]
+  },
+  "Bastion": {
+    "name": "Bastion",
+    "id": "bastion",
+    "aliases": [
+      "e54",
+      "ganymede",
+      "turret"
+    ],
+    "initials": "BS",
+    "color": "#65a30d",
+    "role": "Damage",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Omnic",
+    "affiliation": "Ironclad Guild",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Configuration: Artillery",
+    "clue": "A curious combat automaton awakened in the Black Forest who transforms into a mobile gatling cannon alongside a yellow bird.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/4ede795c2a681aaccfa72d0c901cba0cb8a2c292fd6a97b2ba9faed161c2d184.png",
+    "voicelines": [
+      {
+        "title": "Configuration: Artillery",
+        "text": "Bee-woo-woo-woo-woo!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/a/a0/Bastion_-_%28acknowledging_beeps%29_%281%29.ogg/revision/latest?cb=20230913125424"
+      }
+    ]
+  },
+  "Brigitte": {
+    "name": "Brigitte",
+    "id": "brigitte",
+    "aliases": [
+      "brig",
+      "lindholm"
+    ],
+    "initials": "BR",
+    "color": "#d97706",
+    "role": "Support",
+    "weaponType": "Melee",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Europe",
+    "releaseYear": 2018,
+    "ultimate": "Rally",
+    "clue": "A Swedish engineer and squire who protects teammates with a personal barrier shield and heals nearby allies by swinging a rocket flail.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/795fba91376d87d441a7f359ae12a3175dfa95825ccc4414cc6b95b129fc4cb0.png",
+    "voicelines": [
+      {
+        "title": "Rally",
+        "text": "Rally to me!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/a/a9/Brigitte_-_Rally_to_me.ogg/revision/latest?cb=20230913131233"
+      }
+    ]
+  },
+  "Cassidy": {
+    "name": "Cassidy",
+    "id": "cassidy",
+    "aliases": [
+      "mccree",
+      "cole",
+      "cass",
+      "cowboy"
+    ],
+    "initials": "CS",
+    "color": "#dc2626",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Overwatch, Blackwatch, Deadlock Gang",
+    "region": "North America",
+    "releaseYear": 2016,
+    "ultimate": "Deadeye",
+    "clue": "A sharp-shooting gunslinger who fans the hammer of a six-shooter and locks onto exposed foes during a dramatic standoff.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/9240cd64cc8ef58df9acbf55204ab1b5d8578f743fda5931f0dbccbd75ab841b.png",
+    "voicelines": [
+      {
+        "title": "Deadeye",
+        "text": "It's high noon.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/d/d3/Cassidy_-_It%27s_high_noon.ogg/revision/latest?cb=20230913132611"
+      }
+    ]
+  },
+  "D.Va": {
+    "name": "D.Va",
+    "id": "dva",
+    "aliases": [
+      "dva",
+      "hana",
+      "song",
+      "meka"
+    ],
+    "initials": "DVA",
+    "color": "#ec4899",
+    "role": "Tank",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch, MEKA",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Self-Destruct",
+    "clue": "A former pro-gamer from Busan who pilots an agile pink mech armed with fusion cannons and a projectile-eating defense matrix.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/df5a5532862d9292634fb3dc0e51a4705aa601de65e5e815513ccc663d84de56.png",
+    "voicelines": [
+      {
+        "title": "Self-Destruct",
+        "text": "Nerf this!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/3/3e/D.Va_-_Nerf_this.ogg/revision/latest?cb=20230913152336"
+      }
+    ]
+  },
+  "Doomfist": {
+    "name": "Doomfist",
+    "id": "doomfist",
+    "aliases": [
+      "doom",
+      "akande",
+      "ogundimu",
+      "df"
+    ],
+    "initials": "DF",
+    "color": "#b45309",
+    "role": "Tank",
+    "weaponType": "Projectile, Melee",
+    "species": "Cyborg",
+    "affiliation": "Talon",
+    "region": "Africa",
+    "releaseYear": 2017,
+    "ultimate": "Meteor Strike",
+    "clue": "A ruthless Talon council leader from Nigeria who disrupts enemy formations with a kinetic cybernetic gauntlet and seismic slams.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ff5c54f43ad253c7faeda9c4ed31d42582ea6b19205d197866f3dd0c0aa14c16.png",
+    "voicelines": [
+      {
+        "title": "Meteor Strike",
+        "text": "Meteor Strike!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/5/54/Doomfist_-_Meteor_strike.ogg/revision/latest?cb=20230913153702"
+      }
+    ]
+  },
+  "Echo": {
+    "name": "Echo",
+    "id": "echo",
+    "aliases": [
+      "liao",
+      "adaptive"
+    ],
+    "initials": "EC",
+    "color": "#38bdf8",
+    "role": "Damage",
+    "weaponType": "Projectile, Beam",
+    "species": "Omnic",
+    "affiliation": "Overwatch",
+    "region": "Asia",
+    "releaseYear": 2020,
+    "ultimate": "Duplicate",
+    "clue": "An evolutionary flying robot created by Dr. Mina Liao that melts low-health targets with a focusing beam and copies enemy heroes.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/d4f2d5b0c2b7e82d61353186c5f23152ccba9d3569b50839aa580dca3e9114ba.png",
+    "voicelines": [
+      {
+        "title": "Duplicate",
+        "text": "Adaptive circuits engaged!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/0/04/Echo_-_Adaptive_circuits_engaged.ogg/revision/latest?cb=20230913154437"
+      }
+    ]
+  },
+  "Freja": {
+    "name": "Freja",
+    "id": "freja",
+    "aliases": [
+      "skov",
+      "bounty"
+    ],
+    "initials": "FR",
+    "color": "#0284c7",
+    "role": "Damage",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch, Independent",
+    "region": "Europe",
+    "releaseYear": 2025,
+    "ultimate": "Bola Shot",
+    "clue": "A Danish former search-and-rescue operative turned bounty hunter who dashes through midair firing rapid and explosive crossbow bolts.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/811963897c352d9f178bec882d94bd0281074feee7c429c5145b6b8ea8ebe862.png",
+    "voicelines": [
+      {
+        "title": "Bola Shot",
+        "text": "Bola's ready when you are.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/5/59/Freja_-_Bola%27s_ready_when_you_are.ogg/revision/latest?cb=20250324095921"
+      }
+    ]
+  },
+  "Genji": {
+    "name": "Genji",
+    "id": "genji",
+    "aliases": [
+      "shimada",
+      "ninja"
+    ],
+    "initials": "GJ",
+    "color": "#22c55e",
+    "role": "Damage",
+    "weaponType": "Projectile, Melee",
+    "species": "Cyborg",
+    "affiliation": "Overwatch, Blackwatch, Shimada Clan",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Dragonblade",
+    "clue": "A cybernetic ninja who deflects incoming projectiles back at attackers and resets his dash upon securing eliminations.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/156b12c20b1aea872c1eeb5bb37a7de1047b2ab30ecefd0663a8925badde1ea8.png",
+    "voicelines": [
+      {
+        "title": "Dragonblade",
+        "text": "The dragon becomes me!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/9/95/Genji_-_The_dragon_becomes_me.ogg/revision/latest?cb=20230913161742"
+      }
+    ]
+  },
+  "Hanzo": {
+    "name": "Hanzo",
+    "id": "hanzo",
+    "aliases": [
+      "shimada",
+      "archer"
+    ],
+    "initials": "HZ",
+    "color": "#2563eb",
+    "role": "Damage",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Shimada Clan",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Dragonstrike",
+    "clue": "A master archer and former criminal empire heir who reveals hidden enemies with sonic arrows and unleashes twin spirit dragons.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/78b61c3e806fb26b02b8980fba62189155074fc15bd865b0883268e546030be5.png",
+    "voicelines": [
+      {
+        "title": "Dragonstrike",
+        "text": "The dragon consumes!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/6/62/Hanzo_-_The_dragon_consumes.ogg/revision/latest?cb=20230913163112"
+      }
+    ]
+  },
+  "Hazard": {
+    "name": "Hazard",
+    "id": "hazard",
+    "aliases": [
+      "findlay",
+      "docherty",
+      "phreak"
+    ],
+    "initials": "HD",
+    "color": "#9333ea",
+    "role": "Tank",
+    "weaponType": "Projectile, Melee",
+    "species": "Cyborg",
+    "affiliation": "Phreaks",
+    "region": "Europe",
+    "releaseYear": 2024,
+    "ultimate": "Downpour",
+    "clue": "A rebellious Scottish punk vanguard who scales walls, erects jagged crystal barriers, and rains immobilizing spikes from above.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ca48b96dbae6ea7f58ce8a5e73513c8c62b1685bdbf258020fb78bb21a008b5f.png",
+    "voicelines": [
+      {
+        "title": "Downpour",
+        "text": "Tear it down!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/2/25/Hazard_-_Tear_it_down.ogg/revision/latest?cb=20241213215721"
+      }
+    ]
+  },
+  "Illari": {
+    "name": "Illari",
+    "id": "illari",
+    "aliases": [
+      "quispe",
+      "ruiz",
+      "sun",
+      "pylon"
+    ],
+    "initials": "IL",
+    "color": "#eab308",
+    "role": "Support",
+    "weaponType": "Hitscan, Beam",
+    "species": "Human",
+    "affiliation": "Inti Warriors",
+    "region": "South America",
+    "releaseYear": 2023,
+    "ultimate": "Captive Sun",
+    "clue": "The last of Peru's solar-powered warriors who deploys an automated healing pylon and fires charged sunbeams from a gunblade.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ce42d1455e03e79f321345fea84b27a8918b5db8bd7ab9b2ca9e569606ede9e4.png",
+    "voicelines": [
+      {
+        "title": "Captive Sun",
+        "text": "Face the sunrise!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/9/90/Illari_-_Face_the_sunrise.ogg/revision/latest?cb=20230913210642"
+      }
+    ]
+  },
+  "Junker Queen": {
+    "name": "Junker Queen",
+    "id": "junker-queen",
+    "aliases": [
+      "jq",
+      "odessa",
+      "stone",
+      "queen"
+    ],
+    "initials": "JQ",
+    "color": "#06b6d4",
+    "role": "Tank",
+    "weaponType": "Hitscan, Melee",
+    "species": "Human",
+    "affiliation": "Junkers",
+    "region": "Oceania",
+    "releaseYear": 2022,
+    "ultimate": "Rampage",
+    "clue": "The fierce Outback monarch who heals herself from bleed wounds inflicted by her serrated throwing knife and massive axe.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/06eeecb359f311f43a8f5121d4f9f3a93c565d70b30e94ef543c05596c9a39dc.png",
+    "voicelines": [
+      {
+        "title": "Rampage",
+        "text": "Time for the reckoning!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/b/bb/Junker_Queen_-_Time_for_the_Reckoning.ogg/revision/latest?cb=20230913215519"
+      }
+    ]
+  },
+  "Junkrat": {
+    "name": "Junkrat",
+    "id": "junkrat",
+    "aliases": [
+      "junk",
+      "jamison",
+      "fawkes"
+    ],
+    "initials": "JR",
+    "color": "#f59e0b",
+    "role": "Damage",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Junkers",
+    "region": "Oceania",
+    "releaseYear": 2016,
+    "ultimate": "RIP-Tire",
+    "clue": "A chaotic Australian demolitionist who bounces explosive grenades around corners and launches himself skyward with concussion mines.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/7660b9fc6f25f30858fdd8797fe0d52b2306f1e78fef99843f58a274e69af046.png",
+    "voicelines": [
+      {
+        "title": "RIP-Tire",
+        "text": "Fire in the hole!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/3/38/Junkrat_-_Fire_in_the_hole.ogg/revision/latest?cb=20230913220218"
+      }
+    ]
+  },
+  "Juno": {
+    "name": "Juno",
+    "id": "juno",
+    "aliases": [
+      "te",
+      "minh",
+      "martian"
+    ],
+    "initials": "JN",
+    "color": "#7c3aed",
+    "role": "Support",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Human",
+    "affiliation": "Project Red Promise",
+    "region": "Space / Moon",
+    "releaseYear": 2024,
+    "ultimate": "Orbital Ray",
+    "clue": "The first human born on Mars, gliding through the air with space-age boots to deploy speed rings and lock-on healing torpedoes.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/c0167d251e57b0aa2b1e16c37d87f0e7c77263db9dd0503d77b5f2589bf3e4a0.png",
+    "voicelines": [
+      {
+        "title": "Orbital Ray",
+        "text": "Welcome to orbit!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/9/90/Juno_-_Welcome_to_orbit.ogg/revision/latest?cb=20240823120318"
+      }
+    ]
+  },
+  "Kiriko": {
+    "name": "Kiriko",
+    "id": "kiriko",
+    "aliases": [
+      "kiri",
+      "kamori",
+      "fox",
+      "yokai"
+    ],
+    "initials": "KR",
+    "color": "#e11d48",
+    "role": "Support",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Independent",
+    "region": "Asia",
+    "releaseYear": 2022,
+    "ultimate": "Kitsune Rush",
+    "clue": "A wall-climbing shrine protector from Kanezaka who teleports through walls to allies and cleanses debuffs with protective bells.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/408603fe037e8576078eaac5eab2fb251489ced4003b11f5f522776d43d0b83d.png",
+    "voicelines": [
+      {
+        "title": "Kitsune Rush",
+        "text": "Let the Kitsune guide you!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/f/f1/Kiriko_-_Let_the_Kitsune_guide_you.ogg/revision/latest?cb=20230913223458"
+      }
+    ]
+  },
+  "Lifeweaver": {
+    "name": "Lifeweaver",
+    "id": "lifeweaver",
+    "aliases": [
+      "lw",
+      "niran",
+      "pruksamanee"
+    ],
+    "initials": "LW",
+    "color": "#f472b6",
+    "role": "Support",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Vishkar, Independent",
+    "region": "Asia",
+    "releaseYear": 2023,
+    "ultimate": "Tree of Life",
+    "clue": "A Thai scientist who pioneered biolight technology to elevate teammates on petal platforms and pull endangered allies to safety.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/3376515cebed0904012e67e956f6d1b9c12e03da642845eeaf787b7e4c7b339d.png",
+    "voicelines": [
+      {
+        "title": "Tree of Life",
+        "text": "Life protects life!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/f/ff/Lifeweaver_-_Life_protects_life.ogg/revision/latest?cb=20230913224428"
+      }
+    ]
+  },
+  "Lúcio": {
+    "name": "Lúcio",
+    "id": "lucio",
+    "aliases": [
+      "lucio",
+      "correia",
+      "frog"
+    ],
+    "initials": "LC",
+    "color": "#84cc16",
+    "role": "Support",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "South America",
+    "releaseYear": 2016,
+    "ultimate": "Sound Barrier",
+    "clue": "A Brazilian DJ and freedom fighter who wall-rides on skates while switching beats between healing melodies and speed boosts.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/040bb13f5123ab93faad2f95627ba184608aef4b2469a4d3003859c7087df044.png",
+    "voicelines": [
+      {
+        "title": "Sound Barrier",
+        "text": "Oh, let's break it down!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/f/f8/L%C3%BAcio_-_Oh%2C_let%27s_break_it_down.ogg/revision/latest?cb=20230914111548"
+      }
+    ]
+  },
+  "Mauga": {
+    "name": "Mauga",
+    "id": "mauga",
+    "aliases": [
+      "malosi",
+      "gunny",
+      "cha-cha"
+    ],
+    "initials": "MG",
+    "color": "#ea580c",
+    "role": "Tank",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Talon",
+    "region": "Oceania",
+    "releaseYear": 2023,
+    "ultimate": "Cage Fight",
+    "clue": "A towering Samoan heavy assault mercenary who dual-wields twin chainguns that ignite enemies and score critical hits on burning foes.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/33d39bb439c08975197fc52eff4874716839711b5356c4fdc174f9c24bac1d0e.png",
+    "voicelines": [
+      {
+        "title": "Cage Fight",
+        "text": "It's never boring around me!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/9/9f/Mauga_-_It%27s_never_boring_around_me.ogg/revision/latest?cb=20240203110612"
+      }
+    ]
+  },
+  "Mei": {
+    "name": "Mei",
+    "id": "mei",
+    "aliases": [
+      "zhou",
+      "mei-ling",
+      "snowball"
+    ],
+    "initials": "MI",
+    "color": "#06b6d4",
+    "role": "Damage",
+    "weaponType": "Beam, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Blizzard",
+    "clue": "A climatologist who survived nine years in cryostasis and uses weather-altering gear to raise ice walls and encase herself in frost.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/4a55ced3bd597fb08e0fde9dc007f8543ac616ba98ca3db9b0e4d871a8ae17f8.png",
+    "voicelines": [
+      {
+        "title": "Blizzard",
+        "text": "Freeze! Don't move!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/3/3e/Mei_-_Freeze%21_Don%27t_move.ogg/revision/latest?cb=20230914112938"
+      }
+    ]
+  },
+  "Mercy": {
+    "name": "Mercy",
+    "id": "mercy",
+    "aliases": [
+      "angela",
+      "ziegler",
+      "valkyrie"
+    ],
+    "initials": "MC",
+    "color": "#facc15",
+    "role": "Support",
+    "weaponType": "Beam, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Valkyrie",
+    "clue": "A Swiss head of medical research wearing a winged Valkyrie suit who glides between teammates and revives fallen allies.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/3bfb8bd8ec827e53d870f1238ab73d8aa1f5dbfbcfaaf7f96ffcd35b5c6102ab.png",
+    "voicelines": [
+      {
+        "title": "Valkyrie",
+        "text": "Heroes never die!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/a/ac/Mercy_-_Heroes_never_die.ogg/revision/latest?cb=20230914114913"
+      }
+    ]
+  },
+  "Moira": {
+    "name": "Moira",
+    "id": "moira",
+    "aliases": [
+      "odeorain",
+      "o'deorain"
+    ],
+    "initials": "MR",
+    "color": "#a855f7",
+    "role": "Support",
+    "weaponType": "Beam, Projectile",
+    "species": "Human",
+    "affiliation": "Talon, Blackwatch",
+    "region": "Europe",
+    "releaseYear": 2017,
+    "ultimate": "Coalescence",
+    "clue": "A brilliant but unethical Irish geneticist who phases through shadows while balancing biotic healing mist with life-draining energy.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/f48f8485056d5d00dad195859188d23e50f7126b8b08b5646f46ef1b42f5e1de.png",
+    "voicelines": [
+      {
+        "title": "Coalescence",
+        "text": "Surrender to my will!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/3/3a/Moira_-_Surrender_to_my_will.ogg/revision/latest?cb=20230914121218"
+      }
+    ]
+  },
+  "Orisa": {
+    "name": "Orisa",
+    "id": "orisa",
+    "aliases": [
+      "efi",
+      "or15",
+      "centaur"
+    ],
+    "initials": "OR",
+    "color": "#16a34a",
+    "role": "Tank",
+    "weaponType": "Projectile",
+    "species": "Omnic",
+    "affiliation": "Independent",
+    "region": "Africa",
+    "releaseYear": 2017,
+    "ultimate": "Terra Surge",
+    "clue": "A quadrupedal guardian built by an eleven-year-old genius in Numbani who spins a javelin to destroy incoming fire and fortify herself.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/a73958a28551f5254f3ab3f97c5f5f8d698a95c0b6a515d1a2b1caac169205a6.png",
+    "voicelines": [
+      {
+        "title": "Terra Surge",
+        "text": "Meet your fate!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/6/65/Orisa_-_Meet_your_fate.ogg/revision/latest?cb=20230914124125"
+      }
+    ]
+  },
+  "Pharah": {
+    "name": "Pharah",
+    "id": "pharah",
+    "aliases": [
+      "fareeha",
+      "amari",
+      "rocket"
+    ],
+    "initials": "PH",
+    "color": "#1d4ed8",
+    "role": "Damage",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch, Helix Security",
+    "region": "Africa",
+    "releaseYear": 2016,
+    "ultimate": "Barrage",
+    "clue": "An Egyptian aerial security specialist soaring in a Raptora combat suit to rain high-explosive rockets down on the battlefield.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/60ac2d5de4a6d34644d8872233da402f1436c87f804bb11a21661bb30bf4a51f.png",
+    "voicelines": [
+      {
+        "title": "Barrage",
+        "text": "Justice rains from above!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/4/47/Pharah_-_Justice_rains_from_above.ogg/revision/latest?cb=20230914125358"
+      }
+    ]
+  },
+  "Ramattra": {
+    "name": "Ramattra",
+    "id": "ramattra",
+    "aliases": [
+      "ram",
+      "nemesis",
+      "ravager"
+    ],
+    "initials": "RM",
+    "color": "#7e22ce",
+    "role": "Tank",
+    "weaponType": "Projectile, Melee",
+    "species": "Omnic",
+    "affiliation": "Null Sector, Shambali",
+    "region": "Asia",
+    "releaseYear": 2022,
+    "ultimate": "Annihilation",
+    "clue": "The militant leader of an omnic uprising who shifts between a staff-wielding tactician and a massive four-armed brawler.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ddef7c9fb8ce4256e8508196b486f81950efe7aaa6cf27fec4668beb4cd15774.png",
+    "voicelines": [
+      {
+        "title": "Annihilation",
+        "text": "Suffer, as I have!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/c/c3/Ramattra_-_Suffer_as_I_have.ogg/revision/latest?cb=20230914131533"
+      }
+    ]
+  },
+  "Reaper": {
+    "name": "Reaper",
+    "id": "reaper",
+    "aliases": [
+      "gabriel",
+      "reyes",
+      "wraith"
+    ],
+    "initials": "RP",
+    "color": "#9f1239",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Talon, Blackwatch",
+    "region": "North America",
+    "releaseYear": 2016,
+    "ultimate": "Death Blossom",
+    "clue": "A shadowy former commander who teleports behind enemy lines, becomes an invulnerable wraith, and dual-wields shotguns.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/dc6ff07ac790c00dc95a40882449617bb6e0e38906b353a630cffe0c815270a9.png",
+    "voicelines": [
+      {
+        "title": "Death Blossom",
+        "text": "Die! Die! Die!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/3/34/Reaper_-_Die..._Die..._Die.ogg/revision/latest?cb=20230914132406"
+      }
+    ]
+  },
+  "Reinhardt": {
+    "name": "Reinhardt",
+    "id": "reinhardt",
+    "aliases": [
+      "rein",
+      "wilhelm",
+      "crusader"
+    ],
+    "initials": "RN",
+    "color": "#60a5fa",
+    "role": "Tank",
+    "weaponType": "Melee",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Earthshatter",
+    "clue": "A chivalrous German crusader in colossal armor who shields allies behind a massive energy barrier and charges foes with a rocket hammer.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/551fbe070c16fdfcc17f7f1de63af22c53e7d2f1340fc2f3172441504527bc4e.png",
+    "voicelines": [
+      {
+        "title": "Earthshatter",
+        "text": "Hammer down!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/e/eb/Reinhardt_-_Hammer_down.ogg/revision/latest?cb=20230914134550"
+      }
+    ]
+  },
+  "Roadhog": {
+    "name": "Roadhog",
+    "id": "roadhog",
+    "aliases": [
+      "hog",
+      "mako",
+      "rutledge"
+    ],
+    "initials": "RH",
+    "color": "#d97706",
+    "role": "Tank",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Junkers",
+    "region": "Oceania",
+    "releaseYear": 2016,
+    "ultimate": "Whole Hog",
+    "clue": "A masked Outback enforcer who drags enemies out of position with a chain hook and heals himself by inhaling canisters.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/89ddf07e4b619ed96169042e296a1b8856d102746f35add88284b44a9a5a6a03.png",
+    "voicelines": [
+      {
+        "title": "Whole Hog",
+        "text": "Welcome to the apocalypse.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/0/05/Roadhog_-_Welcome_to_the_apocalypse.ogg/revision/latest?cb=20230914141802"
+      }
+    ]
+  },
+  "Sigma": {
+    "name": "Sigma",
+    "id": "sigma",
+    "aliases": [
+      "sig",
+      "siebren",
+      "de kuiper"
+    ],
+    "initials": "SG",
+    "color": "#0ea5e9",
+    "role": "Tank",
+    "weaponType": "Projectile",
+    "species": "Human",
+    "affiliation": "Talon",
+    "region": "Europe",
+    "releaseYear": 2019,
+    "ultimate": "Gravitic Flux",
+    "clue": "An eccentric Dutch astrophysicist manipulated by Talon who bends gravity, projects a movable barrier, and bounces twin hyperspheres.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/a4c032fa466c9a6d9c6974747635d7ef910027f91cd58892af0c899db565f92d.png",
+    "voicelines": [
+      {
+        "title": "Gravitic Flux",
+        "text": "What is that melody?!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/b/bc/Sigma_-_What_is_that_melody.ogg/revision/latest?cb=20230914233909"
+      }
+    ]
+  },
+  "Sojourn": {
+    "name": "Sojourn",
+    "id": "sojourn",
+    "aliases": [
+      "soj",
+      "vivian",
+      "chase"
+    ],
+    "initials": "SJ",
+    "color": "#e11d48",
+    "role": "Damage",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Cyborg",
+    "affiliation": "Overwatch",
+    "region": "North America",
+    "releaseYear": 2022,
+    "ultimate": "Overclock",
+    "clue": "A former Canadian Overwatch captain with cybernetic augmentations who power-slides into battle charging a lethal railgun.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/82b8c1b8765dcb9a0ba16e343c3516bf324c771ac81e9878473280216e70a889.png",
+    "voicelines": [
+      {
+        "title": "Overclock",
+        "text": "This ends now!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/e/ec/Sojourn_-_This_ends_now.ogg/revision/latest?cb=20230914235411"
+      }
+    ]
+  },
+  "Soldier: 76": {
+    "name": "Soldier: 76",
+    "id": "soldier76",
+    "aliases": [
+      "s76",
+      "76",
+      "jack",
+      "morrison",
+      "soldier"
+    ],
+    "initials": "S76",
+    "color": "#2563eb",
+    "role": "Damage",
+    "weaponType": "Hitscan, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch, Independent",
+    "region": "North America",
+    "releaseYear": 2016,
+    "ultimate": "Tactical Visor",
+    "clue": "A masked vigilante and former strike commander who sprints across the map, drops a healing field, and fires an auto-aiming pulse rifle.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/c93b5f0a528c40473188f77cc2a267aee7d5b6cf5c9e104105d634b4388674e2.png",
+    "voicelines": [
+      {
+        "title": "Tactical Visor",
+        "text": "I've got you in my sights.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/7/72/Soldier_76_-_I%27ve_got_you_in_my_sights.ogg/revision/latest?cb=20230915000349"
+      }
+    ]
+  },
+  "Sombra": {
+    "name": "Sombra",
+    "id": "sombra",
+    "aliases": [
+      "olivia",
+      "colomar",
+      "hacker"
+    ],
+    "initials": "SB",
+    "color": "#8b5cf6",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Talon",
+    "region": "North America",
+    "releaseYear": 2016,
+    "ultimate": "EMP",
+    "clue": "A notorious Mexican hacker who slips into stealth, disables enemy abilities, and escapes danger using a thrown translocator.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/47727b02a16e3bd7b2447d86ae1edf11587bc320b2aecb4f2f16a7ca4ad4e8a0.png",
+    "voicelines": [
+      {
+        "title": "EMP",
+        "text": "Boop!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/7/72/Sombra_-_Boop.ogg/revision/latest?cb=20230915001715"
+      }
+    ]
+  },
+  "Symmetra": {
+    "name": "Symmetra",
+    "id": "symmetra",
+    "aliases": [
+      "sym",
+      "satya",
+      "vaswani"
+    ],
+    "initials": "SY",
+    "color": "#38bdf8",
+    "role": "Damage",
+    "weaponType": "Beam, Projectile",
+    "species": "Human",
+    "affiliation": "Vishkar",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Photon Barrier",
+    "clue": "An Indian hard-light architech who places slowing sentry turrets, constructs team teleporters, and divides maps with a colossal barrier.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ebec57e8bd68b3d4383edfeb34f8f52dd0b94a6467d594c2fee722e8a97c32aa.png",
+    "voicelines": [
+      {
+        "title": "Photon Barrier",
+        "text": "Reality bends to my will!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/b/b1/Symmetra_-_Reality_bends_to_my_will.ogg/revision/latest?cb=20230915004044"
+      }
+    ]
+  },
+  "Torbjörn": {
+    "name": "Torbjörn",
+    "id": "torbjorn",
+    "aliases": [
+      "torbjorn",
+      "torb",
+      "lindholm"
+    ],
+    "initials": "TB",
+    "color": "#f97316",
+    "role": "Damage",
+    "weaponType": "Projectile, Melee",
+    "species": "Human",
+    "affiliation": "Overwatch, Ironclad Guild",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Molten Core",
+    "clue": "A master Swedish weaponsmith who builds an auto-targeting turret, repairs it with a hammer, and blankets objectives in molten slag.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/ce17118cedc29b0d2ac1e059666bed36b9531c85079b0b894bb402d12c917ba9.png",
+    "voicelines": [
+      {
+        "title": "Molten Core",
+        "text": "Molten Core!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/9/97/Torbj%C3%B6rn_-_Molten_core.ogg/revision/latest?cb=20230915011731"
+      }
+    ]
+  },
+  "Tracer": {
+    "name": "Tracer",
+    "id": "tracer",
+    "aliases": [
+      "lena",
+      "oxton",
+      "cavalry"
+    ],
+    "initials": "TR",
+    "color": "#f99e1a",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Pulse Bomb",
+    "clue": "A cheerful British time-jumping adventurer who blinks rapidly around foes and rewinds her own timeline to recover health.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/4504f6f15cb3feaa92ecd38e01dcf751cb5abdac2e0bb52d0555727e53277502.png",
+    "voicelines": [
+      {
+        "title": "Pulse Bomb",
+        "text": "Cheers, love! The cavalry's here!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/c/cb/Tracer_-_Cheers%2C_love%21_The_cavalry%27s_here.ogg/revision/latest?cb=20230915013000"
+      }
+    ]
+  },
+  "Venture": {
+    "name": "Venture",
+    "id": "venture",
+    "aliases": [
+      "sloan",
+      "cameron",
+      "drill"
+    ],
+    "initials": "VN",
+    "color": "#ca8a04",
+    "role": "Damage",
+    "weaponType": "Projectile, Melee",
+    "species": "Human",
+    "affiliation": "Wayfinder Society",
+    "region": "North America",
+    "releaseYear": 2024,
+    "ultimate": "Tectonic Shock",
+    "clue": "An enthusiastic Canadian archaeologist who burrows underground invulnerably and erupts upward wielding a massive smart drill.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/dcab9123f5f55df22e54d4e797de43c71b917e0149dd059a7fd6136f48464cd0.png",
+    "voicelines": [
+      {
+        "title": "Tectonic Shock",
+        "text": "Excavation initiation!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/e/e6/Venture_-_Excavation_initiation.ogg/revision/latest?cb=20240425000143"
+      }
+    ]
+  },
+  "Widowmaker": {
+    "name": "Widowmaker",
+    "id": "widowmaker",
+    "aliases": [
+      "widow",
+      "amelie",
+      "lacroix"
+    ],
+    "initials": "WM",
+    "color": "#7e22ce",
+    "role": "Damage",
+    "weaponType": "Hitscan",
+    "species": "Human",
+    "affiliation": "Talon",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Infra-Sight",
+    "clue": "A cold-blooded French sniper who grapples to high vantage points, sets venom mines, and grants her whole team thermal vision.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/6e4702b45f196aaf51555cf57327322721f45458b17f5f0643ed008a88378259.png",
+    "voicelines": [
+      {
+        "title": "Infra-Sight",
+        "text": "No one can hide from my sight.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/a/ae/Widowmaker_-_No_one_can_hide_from_my_sight.ogg/revision/latest?cb=20230915023711"
+      }
+    ]
+  },
+  "Winston": {
+    "name": "Winston",
+    "id": "winston",
+    "aliases": [
+      "winton",
+      "gorilla",
+      "monkey"
+    ],
+    "initials": "WN",
+    "color": "#6366f1",
+    "role": "Tank",
+    "weaponType": "Beam, Projectile",
+    "species": "Genetically Modified",
+    "affiliation": "Overwatch",
+    "region": "Space / Moon",
+    "releaseYear": 2016,
+    "ultimate": "Primal Rage",
+    "clue": "A brilliant scientist gorilla from a lunar colony who leaps into enemy backlines with a dome barrier and a crackling Tesla cannon.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/46a10db3aa908c590ddc4e7606376a88143d1f1306ecfbea043263040f9529a5.png",
+    "voicelines": [
+      {
+        "title": "Primal Rage",
+        "text": "Did someone say peanut butter?",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/7/74/Winston_-_Did_someone_say_peanut_butter.ogg/revision/latest?cb=20230915024729"
+      }
+    ]
+  },
+  "Wrecking Ball": {
+    "name": "Wrecking Ball",
+    "id": "wrecking-ball",
+    "aliases": [
+      "hammond",
+      "ball",
+      "hamster",
+      "wb"
+    ],
+    "initials": "WB",
+    "color": "#f59e0b",
+    "role": "Tank",
+    "weaponType": "Hitscan",
+    "species": "Genetically Modified",
+    "affiliation": "Junkers",
+    "region": "Space / Moon",
+    "releaseYear": 2018,
+    "ultimate": "Minefield",
+    "clue": "A hyper-intelligent hamster piloting a rolling mech that swings from grappling claws and scatters a ring of proximity mines.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/9ef1d58867136e0b26f928d896000b9dab216118f6e2f59e53f2e975e1e27afa.png",
+    "voicelines": [
+      {
+        "title": "Minefield",
+        "text": "Area denied.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/8/8c/Wrecking_Ball_-_Area_denied.ogg/revision/latest?cb=20230915030310"
+      }
+    ]
+  },
+  "Zarya": {
+    "name": "Zarya",
+    "id": "zarya",
+    "aliases": [
+      "zar",
+      "aleksandra",
+      "zaryanova"
+    ],
+    "initials": "ZR",
+    "color": "#db2777",
+    "role": "Tank",
+    "weaponType": "Beam, Projectile",
+    "species": "Human",
+    "affiliation": "Overwatch",
+    "region": "Europe",
+    "releaseYear": 2016,
+    "ultimate": "Graviton Surge",
+    "clue": "A champion Russian weightlifter who converts damage absorbed by her protective bubbles into an increasingly devastating particle beam.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/9b6f63cc66ddf9d5e0862173c733cc0d2e574c5c89357798d91b93b2f95a7080.png",
+    "voicelines": [
+      {
+        "title": "Graviton Surge",
+        "text": "Fire at will!",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/1/15/Zarya_-_Fire_at_will.ogg/revision/latest?cb=20230915031546"
+      }
+    ]
+  },
+  "Zenyatta": {
+    "name": "Zenyatta",
+    "id": "zenyatta",
+    "aliases": [
+      "zen",
+      "tekhartha",
+      "monk"
+    ],
+    "initials": "ZN",
+    "color": "#eab308",
+    "role": "Support",
+    "weaponType": "Projectile",
+    "species": "Omnic",
+    "affiliation": "Shambali",
+    "region": "Asia",
+    "releaseYear": 2016,
+    "ultimate": "Transcendence",
+    "clue": "A wandering omnic monk who floats silently while balancing orbs of healing harmony and damage-amplifying discord.",
+    "image": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/7d1546b1541a8afc39353f9337a408d6275a141b0432b7e560ef61579996b0fc.png",
+    "voicelines": [
+      {
+        "title": "Transcendence",
+        "text": "Experience tranquility.",
+        "audio": "https://static.wikia.nocookie.net/overwatch_gamepedia/images/e/e2/Zenyatta_-_Experience_tranquility.ogg/revision/latest?cb=20230915032945"
+      }
+    ]
+  }
+}
