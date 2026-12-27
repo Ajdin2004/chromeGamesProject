@@ -277,17 +277,350 @@
             border-color: var(--wrong-red);
         }
 
-        /* Chess Board Container */
+        /* Unified Fullscreen Stage (plain theme background in 2D, lush 3D park in 3D) */
+        .arena-stage {
+            padding: 0;
+            pointer-events: none;
+        }
+
+        .main-layout {
+            display: block;
+            max-width: none;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .board-column {
+            display: block;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Full-bleed 3D Park Canvas (hidden & idle when in 2D mode) */
+        #board-3d-wrap {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+            touch-action: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+
+        #board-3d-wrap.visible-3d {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.view-is-2d #board-3d-wrap {
+            pointer-events: none;
+        }
+
+        .chess3d-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        .chess3d-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* 2D Walnut-Framed Wooden Board (pixel-aligned over 3D top-down board) */
         .game-wrapper {
-            position: relative;
-            box-shadow: var(--shadow-1);
-            border-radius: var(--r-md);
-            overflow: hidden;
-            border: var(--b-w) solid var(--line);
-            background: var(--bg-1);
-            width: min(76dvh, 56vw);
-            max-width: 580px;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(80dvh, 78vw, 740px);
             aspect-ratio: 1 / 1;
+            z-index: 4;
+            padding: 5.55%;
+            border-radius: 5px;
+            background:
+                repeating-linear-gradient(
+                    92deg,
+                    rgba(255, 232, 200, 0.03) 0px,
+                    rgba(255, 232, 200, 0.03) 2px,
+                    rgba(0, 0, 0, 0.07) 2px,
+                    rgba(0, 0, 0, 0.07) 6px
+                ),
+                linear-gradient(145deg, #3c291f 0%, #2a1c15 52%, #1d120d 100%);
+            box-shadow:
+                0 16px 34px rgba(0, 0, 0, 0.44),
+                0 3px 8px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 235, 205, 0.22),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.55);
+            border: 2px solid rgba(22, 16, 13, 0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease;
+        }
+
+        .game-wrapper.visible-2d {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .board-frame-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.35s ease-in-out;
+        }
+
+        .game-wrapper.flipped .board-frame-inner {
+            transform: rotate(180deg);
+        }
+
+        .board-coords {
+            position: absolute;
+            display: flex;
+            pointer-events: none;
+            font-family: var(--font-mono);
+            font-size: clamp(0.56rem, 1.15dvh, 0.72rem);
+            font-weight: 700;
+            color: rgba(226, 214, 192, 0.82);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+        }
+
+        .board-coords.files-bottom {
+            left: 0; right: 0; bottom: -5.4%;
+            height: 5.2%;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.files-top {
+            left: 0; right: 0; top: -5.4%;
+            height: 5.2%;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.ranks-left {
+            top: 0; bottom: 0; left: -5.4%;
+            width: 5.2%;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.ranks-right {
+            top: 0; bottom: 0; right: -5.4%;
+            width: 5.2%;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .board-coords span {
+            display: inline-block;
+            transition: transform 0.35s ease-in-out;
+        }
+
+        .game-wrapper.flipped .board-coords span {
+            transform: rotate(180deg);
+        }
+
+        .chess3d-controls {
+            position: fixed;
+            bottom: max(14px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 0.36rem;
+            padding: 0.24rem 0.34rem;
+            border-radius: var(--r-md);
+            background: rgba(16, 18, 22, 0.64);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            z-index: 14;
+            pointer-events: auto;
+        }
+
+        body.view-is-2d .only-3d {
+            display: none;
+        }
+
+        .chess3d-cam-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: rgba(245, 245, 242, 0.88);
+            border-radius: var(--r-sm);
+            height: 30px;
+            padding: 0 0.56rem;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .chess3d-cam-btn:hover,
+        .chess3d-cam-btn.active {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .chess3d-hint {
+            position: fixed;
+            bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.18rem 0.62rem;
+            border-radius: 999px;
+            background: rgba(16, 18, 22, 0.48);
+            color: rgba(255, 255, 255, 0.84);
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            white-space: nowrap;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 12;
+            transition: opacity 0.2s ease;
+        }
+
+        /* Unified Floating Frosted HUD (stays anchored cleanly across 2D <-> 3D) */
+        .player-strip {
+            position: fixed;
+            left: max(14px, env(safe-area-inset-left));
+            width: min(260px, 42vw);
+            z-index: 12;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            color: #f4f2ec;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .player-strip .strip-label,
+        .player-strip .clock-box {
+            color: #f4f2ec;
+        }
+
+        .player-strip .captured-tray {
+            color: rgba(244, 242, 236, 0.78);
+        }
+
+        #strip-black {
+            bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
+        }
+
+        #strip-white {
+            bottom: max(14px, env(safe-area-inset-bottom));
+        }
+
+        .sidebar {
+            position: fixed;
+            top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+            right: max(14px, env(safe-area-inset-right));
+            width: 248px;
+            height: auto;
+            max-height: calc(100dvh - 80px);
+            z-index: 12;
+            pointer-events: auto;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .sidebar .panel {
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+        }
+
+        .sidebar .panel h3 {
+            color: rgba(244, 242, 236, 0.68);
+        }
+
+        .sidebar .move-history {
+            max-height: 220px;
+            color: #f4f2ec;
+        }
+
+        .sidebar .btn-action:not(.btn-primary) {
+            background: rgba(20, 22, 27, 0.76);
+            border-color: rgba(255, 255, 255, 0.18);
+            color: #f4f2ec;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Plain-background theme-matched HUD panels in 2D mode */
+        body.view-is-2d .player-strip,
+        body.view-is-2d .sidebar .panel {
+            background: var(--bg-1);
+            border-color: var(--line);
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        body.view-is-2d .player-strip .strip-label,
+        body.view-is-2d .player-strip .clock-box,
+        body.view-is-2d .sidebar .move-history {
+            color: var(--ink);
+        }
+        body.view-is-2d .player-strip .captured-tray,
+        body.view-is-2d .sidebar .panel h3 {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .sidebar .btn-action:not(.btn-primary) {
+            background: var(--bg-2);
+            border-color: var(--line);
+            color: var(--ink);
+        }
+        body.view-is-2d .chess3d-controls {
+            background: var(--bg-1);
+            border-color: var(--line);
+        }
+        body.view-is-2d .chess3d-cam-btn {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .chess3d-cam-btn:hover,
+        body.view-is-2d .chess3d-cam-btn.active {
+            color: var(--ink);
+        }
+
+        body.hud-hidden .sidebar,
+        body.hud-hidden .player-strip,
+        body.hud-hidden .chess3d-hint {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+        }
+
+        @media (max-width: 840px) {
+            .game-wrapper {
+                width: min(62dvh, 88vw, 520px);
+            }
+            .sidebar {
+                top: auto;
+                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                right: max(10px, env(safe-area-inset-right));
+                width: min(230px, 52vw);
+            }
+            .player-strip {
+                width: min(200px, 42vw);
+                left: max(10px, env(safe-area-inset-left));
+            }
+            .chess3d-hint {
+                display: none;
+            }
         }
 
         #board {
@@ -297,11 +630,10 @@
             width: 100%;
             height: 100%;
             touch-action: manipulation;
-            transition: transform 0.35s ease-in-out;
-        }
-
-        #board.flipped {
-            transform: rotate(180deg);
+            outline: 2px solid #c99a42;
+            outline: 2px solid color-mix(in srgb, var(--accent) 52%, #d4a44a);
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
         }
 
         #board .glyph {
@@ -309,7 +641,7 @@
             transition: transform 0.35s ease-in-out;
         }
 
-        #board.flipped .glyph {
+        .game-wrapper.flipped #board .glyph {
             transform: rotate(180deg);
         }
 
@@ -319,30 +651,54 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(1.3rem, 4.4dvh, 2.75rem);
+            font-size: clamp(1.6rem, 5.4dvh, 3.6rem);
             cursor: pointer;
             position: relative;
-            transition: background 0.12s ease;
+            transition: filter 0.12s ease;
         }
 
-        .square.light { background-color: var(--board-light); }
-        .square.dark { background-color: var(--board-dark); }
+        .square.light {
+            background-color: color-mix(in srgb, var(--board-light) 65%, #efe2ca);
+            background-image: repeating-linear-gradient(
+                1deg,
+                rgba(130, 92, 46, 0.05) 0px,
+                rgba(130, 92, 46, 0.05) 2px,
+                rgba(255, 250, 236, 0.04) 2px,
+                rgba(255, 250, 236, 0.04) 7px
+            );
+        }
+        .square.dark {
+            background-color: color-mix(in srgb, var(--board-dark) 65%, #523724);
+            background-image: repeating-linear-gradient(
+                1deg,
+                rgba(0, 0, 0, 0.09) 0px,
+                rgba(0, 0, 0, 0.09) 2px,
+                rgba(255, 224, 184, 0.03) 2px,
+                rgba(255, 224, 184, 0.03) 7px
+            );
+        }
 
         .square.selected {
             box-shadow: inset 0 0 0 3px var(--accent);
-            background-color: color-mix(in srgb, var(--accent) 28%, var(--board-light)) !important;
+            background-color: color-mix(in srgb, var(--accent) 34%, #efe2ca) !important;
+        }
+
+        .square.selected .piece {
+            transform: translateY(-3px) scale(1.06);
         }
 
         .square.last-move-from {
-            box-shadow: inset 0 0 0 2px var(--partial-yellow);
+            box-shadow: inset 0 0 0 2px #f4b942;
+            background-image: linear-gradient(rgba(244, 185, 66, 0.24), rgba(244, 185, 66, 0.24));
         }
 
         .square.last-move-to {
             box-shadow: inset 0 0 0 2px var(--accent);
+            background-image: linear-gradient(color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 26%, transparent));
         }
 
         .square.in-check {
-            background-color: rgba(220, 38, 38, 0.45) !important;
+            background-color: rgba(220, 38, 38, 0.5) !important;
             box-shadow: inset 0 0 0 3px #ef4444 !important;
             animation: checkPulse 1s ease-in-out infinite;
         }
@@ -368,8 +724,9 @@
             width: 24%;
             height: 24%;
             background-color: var(--accent);
-            opacity: 0.78;
+            opacity: 0.85;
             border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
             pointer-events: none;
         }
 
@@ -381,19 +738,19 @@
             display: inline-block;
             line-height: 1;
             paint-order: stroke fill;
-            transition: transform 0.15s ease-out;
+            transition: transform 0.16s ease-out;
         }
 
         .white-piece {
-            color: var(--piece-white-fill);
-            -webkit-text-stroke: 2px var(--piece-white-stroke);
-            text-shadow: 0 2px 4px var(--piece-shadow);
+            color: #f4ece0;
+            -webkit-text-stroke: 1.8px #2c2015;
+            filter: drop-shadow(2px 4px 3px rgba(18, 12, 6, 0.48));
         }
 
         .black-piece {
-            color: var(--piece-black-fill);
-            -webkit-text-stroke: 1.6px var(--piece-black-stroke);
-            text-shadow: 0 2px 4px var(--piece-shadow);
+            color: #211d1f;
+            -webkit-text-stroke: 1.4px #d6cbb6;
+            filter: drop-shadow(2px 4px 3px rgba(10, 8, 6, 0.52));
         }
 
         /* Sidebar */
@@ -588,109 +945,121 @@
             pointer-events: none;
         }
 
-        /* Mobile / Narrow Stacked Layout */
-        @media (max-width: 840px) and (min-height: 501px) {
-            .arena-stage {
-                padding-top: calc(max(10px, env(safe-area-inset-top)) + 52px);
-                padding-bottom: max(10px, env(safe-area-inset-bottom));
-                align-items: center;
-            }
-            .main-layout {
-                grid-template-columns: 1fr;
-                grid-template-rows: auto auto;
-                gap: 0.5rem;
-                height: auto;
-                max-height: 100%;
-            }
-            .player-strip,
+        /* Unified Floating Frosted HUD overrides (stay anchored across 2D <-> 3D) */
+        .sidebar {
+            position: fixed;
+            top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+            right: max(14px, env(safe-area-inset-right));
+            width: 248px;
+            height: auto;
+            max-height: calc(100dvh - 80px);
+            z-index: 12;
+            pointer-events: auto;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .sidebar .panel {
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+        }
+
+        .sidebar .panel h3 {
+            color: rgba(244, 242, 236, 0.68);
+        }
+
+        .sidebar .move-history {
+            max-height: 220px;
+            color: #f4f2ec;
+        }
+
+        .sidebar .btn-action:not(.btn-primary) {
+            background: rgba(20, 22, 27, 0.76);
+            border-color: rgba(255, 255, 255, 0.18);
+            color: #f4f2ec;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Plain-background theme-matched HUD panels in 2D mode */
+        body.view-is-2d .player-strip,
+        body.view-is-2d .sidebar .panel {
+            background: var(--bg-1);
+            border-color: var(--line);
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        body.view-is-2d .player-strip .strip-label,
+        body.view-is-2d .player-strip .clock-box,
+        body.view-is-2d .sidebar .move-history {
+            color: var(--ink);
+        }
+        body.view-is-2d .player-strip .captured-tray,
+        body.view-is-2d .sidebar .panel h3 {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .sidebar .btn-action:not(.btn-primary) {
+            background: var(--bg-2);
+            border-color: var(--line);
+            color: var(--ink);
+        }
+        body.view-is-2d .chess3d-controls {
+            background: var(--bg-1);
+            border-color: var(--line);
+        }
+        body.view-is-2d .chess3d-cam-btn {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .chess3d-cam-btn:hover,
+        body.view-is-2d .chess3d-cam-btn.active {
+            color: var(--ink);
+        }
+
+        @media (max-width: 840px) {
             .game-wrapper {
-                width: min(52dvh, 94vw);
+                width: min(68dvh, 90vw, 560px);
             }
             .sidebar {
-                height: auto;
+                top: auto;
+                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                right: max(10px, env(safe-area-inset-right));
+                width: min(230px, 52vw);
                 gap: 0.45rem;
-                width: min(52dvh, 94vw);
-                margin: 0 auto;
             }
             .log-panel {
                 display: none;
             }
-            .hud-slider-pill input[type="range"] {
-                width: 54px;
-            }
-        }
-
-        @media (max-width: 780px) and (min-height: 501px) {
-            .arena-stage {
-                padding: calc(max(8px, env(safe-area-inset-top)) + 48px)
-                         max(10px, env(safe-area-inset-right))
-                         max(10px, env(safe-area-inset-bottom))
-                         max(10px, env(safe-area-inset-left));
-            }
             .player-strip {
+                width: min(200px, 42vw);
+                left: max(10px, env(safe-area-inset-left));
                 min-height: 28px;
                 padding: 0.2rem 0.5rem;
                 font-size: 0.72rem;
             }
-            .player-strip,
-            .game-wrapper,
-            .sidebar {
-                width: min(52dvh, 94vw);
-            }
             .panel {
-                padding: 0.45rem 0.65rem;
+                padding: 0.48rem 0.65rem;
             }
-            .panel h3 {
-                margin-bottom: 0.18rem;
+            .hud-slider-pill input[type="range"] {
+                width: 54px;
             }
-            .btn-action {
-                min-height: 42px;
+            .chess3d-hint {
+                display: none;
             }
         }
 
         @media (max-height: 500px) {
-            .arena-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 44px)
-                         max(12px, env(safe-area-inset-right))
-                         max(6px, env(safe-area-inset-bottom))
-                         max(12px, env(safe-area-inset-left));
-                align-items: center;
-            }
-            .main-layout {
-                grid-template-columns: auto minmax(220px, 290px);
-                grid-template-rows: 1fr;
-                gap: 0.85rem;
-                align-items: center;
-                height: 100%;
-            }
-            .board-column {
-                gap: 0.22rem;
-            }
-            .player-strip {
-                width: min(68dvh, 46vw);
-                min-height: 24px;
-                padding: 0.14rem 0.5rem;
-                font-size: 0.7rem;
-            }
             .game-wrapper {
-                width: min(68dvh, 46vw);
-            }
-            .sidebar {
-                height: auto;
-                max-height: 100%;
-                width: 100%;
-                gap: 0.4rem;
-            }
-            .panel {
-                padding: 0.45rem 0.65rem;
+                width: min(74dvh, 48vw);
             }
             .log-panel {
                 display: none;
             }
             .btn-action {
-                min-height: 38px;
-                padding: 0.38rem 0.5rem;
-                font-size: 0.76rem;
+                min-height: 34px;
+                padding: 0.3rem 0.48rem;
+                font-size: 0.74rem;
             }
         }
     </style>
@@ -703,6 +1072,10 @@
             <button class="mode-btn active" id="btn-vs-ai">Vs AI</button>
             <button class="mode-btn" id="btn-local">1v1</button>
             <button class="mode-btn" id="btn-puzzles">Puzzles</button>
+        </div>
+        <div class="cg-seg-group" role="group" aria-label="Board View">
+            <button class="mode-btn" id="btn-view-2d" title="Classic 2D Board">2D</button>
+            <button class="mode-btn active" id="btn-view-3d" title="Interactive 3D Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
         </div>
         <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
@@ -733,9 +1106,30 @@
                     <span class="clock-box" id="clock-black">05:00</span>
                 </div>
 
-                <div class="game-wrapper">
-                    <div id="board"></div>
+                <div id="board-3d-wrap" aria-label="3D Chess Park Stage"></div>
+
+                <div class="game-wrapper" id="game-wrapper">
+                    <div class="board-frame-inner">
+                        <div class="board-coords files-top"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+                        <div class="board-coords files-bottom"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+                        <div class="board-coords ranks-left"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                        <div class="board-coords ranks-right"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                        <div id="board"></div>
+                    </div>
                 </div>
+
+                <div class="chess3d-controls">
+                    <button type="button" class="chess3d-cam-btn only-3d" id="btn-cam-topdown" title="Toggle Top-Down Camera">
+                        <i class="fa-solid fa-arrows-down-to-line"></i> Top
+                    </button>
+                    <button type="button" class="chess3d-cam-btn only-3d" id="btn-cam-reset" title="Reset 3D Camera">
+                        <i class="fa-solid fa-video"></i> Reset
+                    </button>
+                    <button type="button" class="chess3d-cam-btn" id="btn-cam-hud" title="Toggle HUD Panels">
+                        <i class="fa-regular fa-eye-slash"></i> HUD
+                    </button>
+                </div>
+                <div class="chess3d-hint only-3d">Drag to orbit · Scroll to zoom</div>
 
                 <div class="player-strip active-turn" id="strip-white">
                     <div class="strip-left">
@@ -805,8 +1199,9 @@
             <div class="cg-card-title">How to Play Chess</div>
             <div class="cg-card-sub">
                 Select a piece to view legal moves (including castling, en passant, and pawn promotion).
+                Switch between <strong>2D</strong> and <strong>3D</strong> views from the top-left HUD—in 3D mode, drag to orbit and scroll (or pinch) to zoom.
                 Use <strong>Undo</strong> to step back, <strong>Hint</strong> for an engine suggestion,
-                <strong>Flip</strong> to rotate the board in 1v1, or enable a <strong>Chess Clock</strong> from the top-left HUD.
+                <strong>Flip</strong> to rotate the board in 1v1, or enable a <strong>Chess Clock</strong>.
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
                 <button class="cg-btn-primary" id="btn-close-help">Got it</button>
@@ -816,7 +1211,9 @@
 
     <div class="cg-fx-layer" id="fx-layer" aria-hidden="true"></div>
 
+    <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
     <script src="../shared/cg-mp.js"></script>
+    <script src="chess-3d.js"></script>
     <script src="chess.js"></script>
     <script src="arcade-mobile.js"></script>
 </body>

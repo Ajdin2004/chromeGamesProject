@@ -83,8 +83,11 @@ const PUZZLES = [
 
 const STATS_KEY = 'chess_stats';
 const AUTOSAVE_KEY = 'neon_chess_autosave';
+const VIEW_MODE_KEY = 'chess_view_mode';
 
 // --- Engine State ---
+let viewMode = '3d'; // '2d' | '3d'
+let chess3D = null;
 let boardState = [];
 let turn = 'w';
 let selectedSquare = null;
@@ -117,7 +120,14 @@ let pendingPromotion = null;
 const mpChess = { mode: '1v1', localSide: 'w', coopTurn: 0 };
 
 // --- DOM References ---
+const gameWrapper = document.getElementById('game-wrapper');
 const boardEl = document.getElementById('board');
+const board3dWrap = document.getElementById('board-3d-wrap');
+const btnView2d = document.getElementById('btn-view-2d');
+const btnView3d = document.getElementById('btn-view-3d');
+const btnCamReset = document.getElementById('btn-cam-reset');
+const btnCamTopdown = document.getElementById('btn-cam-topdown');
+const btnCamHud = document.getElementById('btn-cam-hud');
 const statusEl = document.getElementById('status');
 const moveLogEl = document.getElementById('move-log');
 const diffSlider = document.getElementById('difficulty-slider');
@@ -170,8 +180,9 @@ function isMotionOn() {
 }
 
 function spawnParticlesAtElement(el, color, count = 12) {
-    if (!isMotionOn() || !el || !fxLayer) return;
+    if (!isMotionOn() || !el || !fxLayer || viewMode === '3d') return;
     const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const themeColor = color || (window.CG ? window.CG.getTheme().accent : '#e4572e');
@@ -476,6 +487,106 @@ function renderBoard() {
             }
         }
     }
+
+    sync3DBoard(whiteInCheck, blackInCheck);
+}
+
+function get2DBoardSize() {
+    if (!boardEl) return 620;
+    const rect = boardEl.getBoundingClientRect();
+    return rect.width > 80 ? rect.width : 620;
+}
+
+function sync3DBoard(whiteInCheck, blackInCheck, force = false) {
+    if ((!force && viewMode !== '3d') || !chess3D) return;
+    const wChk = typeof whiteInCheck === 'boolean' ? whiteInCheck : isInCheck(boardState, 'w');
+    const bChk = typeof blackInCheck === 'boolean' ? blackInCheck : isInCheck(boardState, 'b');
+    chess3D.syncState({
+        board: boardState,
+        selectedSquare,
+        validMoves,
+        lastMove,
+        hintMove,
+        whiteInCheck: wChk,
+        blackInCheck: bChk
+    });
+}
+
+function ensure3DInitialized() {
+    if (chess3D) return chess3D;
+    if (window.Chess3D && window.Chess3D.isSupported() && board3dWrap) {
+        chess3D = window.Chess3D.init(board3dWrap, {
+            onSquareClick: (r, c) => handleSquareClick(r, c)
+        });
+    }
+    return chess3D;
+}
+
+function setViewMode(mode, silent = false) {
+    let targetMode = mode === '3d' ? '3d' : '2d';
+    // Lazy-init 3D only when actually entering 3D mode (zero 3D assets built in 2D-only sessions)
+    if (targetMode === '3d' && !ensure3DInitialized()) {
+        targetMode = '2d';
+        if (!silent) showToast('3D view requires WebGL', 'fa-triangle-exclamation');
+    }
+
+    const prevMode = viewMode;
+    viewMode = targetMode;
+    const is3d = viewMode === '3d';
+
+    document.body.classList.toggle('view-is-2d', !is3d);
+    if (btnView2d) btnView2d.classList.toggle('active', !is3d);
+    if (btnView3d) btnView3d.classList.toggle('active', is3d);
+    if (btnCamTopdown) btnCamTopdown.classList.remove('active');
+
+    const boardPx = get2DBoardSize();
+
+    if (silent || !chess3D || !isMotionOn() || prevMode === viewMode) {
+        if (gameWrapper) gameWrapper.classList.toggle('visible-2d', !is3d);
+        if (board3dWrap) board3dWrap.classList.toggle('visible-3d', is3d);
+        if (chess3D) {
+            chess3D.setFlipped(boardFlipped);
+            if (is3d) {
+                sync3DBoard(undefined, undefined, true);
+                chess3D.interactive = true;
+                chess3D.setActive(true);
+                requestAnimationFrame(() => chess3D && chess3D.resize());
+            } else {
+                chess3D.interactive = false;
+                chess3D.setActive(false);
+            }
+        }
+    } else if (!is3d) {
+        // Seamless 3D -> 2D: swoop overhead, crossfade 2D board in & fade 3D park out to plain background
+        chess3D.setFlipped(boardFlipped);
+        sync3DBoard(undefined, undefined, true);
+        chess3D.transitionTo2D(boardPx, {
+            onReveal2D: () => {
+                if (viewMode === '2d') {
+                    if (gameWrapper) gameWrapper.classList.add('visible-2d');
+                    if (board3dWrap) board3dWrap.classList.remove('visible-3d');
+                }
+            },
+            onDone: () => {
+                if (viewMode === '2d') {
+                    if (gameWrapper) gameWrapper.classList.add('visible-2d');
+                    if (board3dWrap) board3dWrap.classList.remove('visible-3d');
+                }
+            }
+        });
+    } else {
+        // Seamless 2D -> 3D: sync 3D board at aligned top-down pose, fade 3D park in & swoop into park view
+        chess3D.setFlipped(boardFlipped);
+        sync3DBoard(undefined, undefined, true);
+        if (board3dWrap) board3dWrap.classList.add('visible-3d');
+        chess3D.transitionTo3D(boardPx, {
+            onHide2D: () => {
+                if (viewMode === '3d' && gameWrapper) gameWrapper.classList.remove('visible-2d');
+            }
+        });
+    }
+
+    try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) { /* ignore */ }
 }
 
 // --- Animated Piece Motion Handler ---
@@ -490,11 +601,27 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
         return;
     }
 
+    if (viewMode === '3d' && chess3D && isMotionOn()) {
+        isAnimating = true;
+        updateActionButtons();
+        chess3D.animateMove(fromR, fromC, toR, toC, { promoPiece }, () => {
+            makeMove(fromR, fromC, toR, toC, promoPiece);
+            isAnimating = false;
+            updateActionButtons();
+
+            const mpOn = window.CGMP && CGMP.isActive();
+            if (gameMode === 'ai' && turn === 'b' && !gameOver && (!mpOn || CGMP.isHost())) {
+                aiTimeoutId = setTimeout(triggerAiMove, 220);
+            }
+        });
+        return;
+    }
+
     const fromSq = boardEl.children[fromR * 8 + fromC];
     const toSq = boardEl.children[toR * 8 + toC];
     const pieceEl = fromSq ? fromSq.querySelector('.piece') : null;
 
-    if (!isMotionOn() || !fromSq || !toSq || !pieceEl) {
+    if (!isMotionOn() || viewMode === '3d' || !fromSq || !toSq || !pieceEl) {
         makeMove(fromR, fromC, toR, toC, promoPiece);
         const mpOn = window.CGMP && CGMP.isActive();
         if (gameMode === 'ai' && turn === 'b' && !gameOver && (!mpOn || CGMP.isHost())) {
@@ -570,6 +697,27 @@ function handleSquareClick(r, c) {
 
     const piece = boardState[r][c];
     const isWhite = piece !== '.' && piece === piece.toUpperCase();
+
+    // Allow castling by clicking the King then clicking the corner Rook directly
+    if (selectedSquare && piece !== '.' && ((turn === 'w' && isWhite) || (turn === 'b' && !isWhite))) {
+        const selPiece = boardState[selectedSquare.r][selectedSquare.c];
+        if (selPiece.toLowerCase() === 'k' && piece.toLowerCase() === 'r' && r === selectedSquare.r && (c === 7 || c === 0)) {
+            const castleCol = c === 7 ? 6 : 2;
+            const castleMove = validMoves.find(m => m.r === r && m.c === castleCol);
+            if (castleMove) {
+                const fromR = selectedSquare.r;
+                const fromC = selectedSquare.c;
+                selectedSquare = null;
+                validMoves = [];
+                hintMove = null;
+                if (mpOn) {
+                    CGMP.send('move', { fromR, fromC, toR: r, toC: castleCol, promo: null, whiteTime, blackTime });
+                }
+                animateAndMove(fromR, fromC, r, castleCol);
+                return;
+            }
+        }
+    }
 
     if (piece !== '.' && ((turn === 'w' && isWhite) || (turn === 'b' && !isWhite))) {
         selectedSquare = { r, c };
@@ -695,6 +843,7 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
             statusEl.textContent = "SOLVED! Great Job!";
             playSfx('win');
             spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 18);
+            if (viewMode === '3d' && chess3D && isMotionOn()) chess3D.spawnCaptureBurst(toR, toC, 0xf4b942);
             renderBoard();
             renderMaterialAndStrips();
             updateActionButtons();
@@ -730,6 +879,7 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
             playSfx(gameMode === 'ai' && winner === 'Black' ? 'fail' : 'win');
             if (!(window.CGMP && CGMP.isActive())) recordOutcome(winner === 'White' ? 'win' : 'loss');
             spawnParticlesAtElement(boardEl.children[toR * 8 + toC], null, 20);
+            if (viewMode === '3d' && chess3D && isMotionOn()) chess3D.spawnCaptureBurst(toR, toC, 0xf4b942);
             if (window.CGMP && CGMP.isActive()) mpShowChessEnd(winner, 'Checkmate');
         } else {
             statusEl.textContent = "Stalemate! It's a Draw!";
@@ -1294,7 +1444,47 @@ document.getElementById('btn-flip').addEventListener('click', () => {
     playSfx('click');
     boardFlipped = !boardFlipped;
     boardEl.classList.toggle('flipped', boardFlipped);
+    if (gameWrapper) gameWrapper.classList.toggle('flipped', boardFlipped);
+    if (chess3D) chess3D.setFlipped(boardFlipped);
 });
+
+if (btnView2d) {
+    btnView2d.addEventListener('click', () => {
+        if (viewMode === '2d') return;
+        playSfx('click');
+        setViewMode('2d');
+    });
+}
+if (btnView3d) {
+    btnView3d.addEventListener('click', () => {
+        if (viewMode === '3d') return;
+        playSfx('click');
+        setViewMode('3d');
+    });
+}
+if (btnCamReset) {
+    btnCamReset.addEventListener('click', () => {
+        playSfx('click');
+        if (chess3D) chess3D.resetCamera();
+        if (btnCamTopdown) btnCamTopdown.classList.remove('active');
+    });
+}
+if (btnCamTopdown) {
+    btnCamTopdown.addEventListener('click', () => {
+        playSfx('click');
+        if (chess3D) {
+            const isTop = chess3D.toggleTopDown();
+            btnCamTopdown.classList.toggle('active', isTop);
+        }
+    });
+}
+if (btnCamHud) {
+    btnCamHud.addEventListener('click', () => {
+        playSfx('click');
+        const hidden = document.body.classList.toggle('hud-hidden');
+        btnCamHud.classList.toggle('active', hidden);
+    });
+}
 
 // Modal controls
 document.getElementById('btn-close-stats').addEventListener('click', () => {
@@ -1368,6 +1558,12 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
 renderStatsModal();
 syncModeUI(gameMode);
 initBoard();
+try {
+    const savedView = localStorage.getItem(VIEW_MODE_KEY);
+    setViewMode(savedView === '2d' ? '2d' : '3d', true);
+} catch (e) {
+    setViewMode('3d', true);
+}
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---
 function mpCanChessAct() {
@@ -1471,6 +1667,8 @@ if (window.CGMP) {
             syncModeUI(gameMode);
             boardFlipped = (ctx.mode === '1v1' && !ctx.isHost);
             boardEl.classList.toggle('flipped', boardFlipped);
+            if (gameWrapper) gameWrapper.classList.toggle('flipped', boardFlipped);
+            if (chess3D) chess3D.setFlipped(boardFlipped);
             initBoard();
             mpRefreshChessHud();
         },
@@ -1485,6 +1683,8 @@ if (window.CGMP) {
         onExit() {
             boardFlipped = false;
             boardEl.classList.remove('flipped');
+            if (gameWrapper) gameWrapper.classList.remove('flipped');
+            if (chess3D) chess3D.setFlipped(false);
             gameMode = 'ai';
             syncModeUI(gameMode);
             initBoard();

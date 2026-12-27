@@ -12,6 +12,10 @@ const PIECE_VALUES = {
 const STATS_KEY = 'checkers_stats';
 const WINS_KEY = 'checkers_wins';
 const AUTOSAVE_KEY = 'neon_checkers_autosave';
+const VIEW_MODE_KEY = 'checkers_view_mode';
+
+let viewMode = '3d'; // '2d' | '3d'
+let checkers3D = null;
 
 function createInitialBoard() {
     const board = Array(8).fill(null).map(() => Array(8).fill('.'));
@@ -50,7 +54,14 @@ let aiTimeoutId = null;
 const mpCheckers = { mode: '1v1', localSide: 'b', coopTurn: 0 };
 
 // --- DOM References ---
+const gameWrapper = document.getElementById('game-wrapper');
 const boardEl = document.getElementById('board');
+const board3dWrap = document.getElementById('board-3d-wrap');
+const btnView2d = document.getElementById('btn-view-2d');
+const btnView3d = document.getElementById('btn-view-3d');
+const btnCamReset = document.getElementById('btn-cam-reset');
+const btnCamTopdown = document.getElementById('btn-cam-topdown');
+const btnCamHud = document.getElementById('btn-cam-hud');
 const statusEl = document.getElementById('status');
 const jumpBannerEl = document.getElementById('jump-banner');
 const moveLogEl = document.getElementById('move-log');
@@ -93,8 +104,9 @@ function isMotionOn() {
 }
 
 function spawnBurst(sqEl, color, count = 14) {
-    if (!isMotionOn() || !sqEl || !fxLayer) return;
+    if (!isMotionOn() || !sqEl || !fxLayer || viewMode === '3d') return;
     const rect = sqEl.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const accent = color || (window.CG ? window.CG.getTheme().accent : '#f4b942');
@@ -297,15 +309,127 @@ function renderBoard() {
     }
 
     updatePieceCountBar();
+    sync3DBoard(captureSquares);
+}
+
+function get2DBoardSize() {
+    if (!boardEl) return 620;
+    const rect = boardEl.getBoundingClientRect();
+    return rect.width > 80 ? rect.width : 620;
+}
+
+function sync3DBoard(captureSquares, force = false) {
+    if ((!force && viewMode !== '3d') || !checkers3D) return;
+    const caps = Array.isArray(captureSquares)
+        ? captureSquares
+        : (!gameOver ? getSideCaptureSquares(boardState, turn) : []);
+    checkers3D.syncState({
+        board: boardState,
+        selectedSquare,
+        validMoves,
+        lastMove,
+        hintMove,
+        captureSquares: caps,
+        multiJumpPiece
+    });
+}
+
+function ensure3DInitialized() {
+    if (checkers3D) return checkers3D;
+    if (window.Checkers3D && window.Checkers3D.isSupported() && board3dWrap) {
+        checkers3D = window.Checkers3D.init(board3dWrap, {
+            onSquareClick: (r, c) => handleSquareClick(r, c)
+        });
+    }
+    return checkers3D;
+}
+
+function setViewMode(mode, silent = false) {
+    let targetMode = mode === '3d' ? '3d' : '2d';
+    // Lazy-init 3D only when actually entering 3D mode (zero 3D assets built in 2D-only sessions)
+    if (targetMode === '3d' && !ensure3DInitialized()) {
+        targetMode = '2d';
+        if (!silent) showToast('3D view requires WebGL', 'fa-triangle-exclamation');
+    }
+
+    const prevMode = viewMode;
+    viewMode = targetMode;
+    const is3d = viewMode === '3d';
+
+    document.body.classList.toggle('view-is-2d', !is3d);
+    if (btnView2d) btnView2d.classList.toggle('active', !is3d);
+    if (btnView3d) btnView3d.classList.toggle('active', is3d);
+    if (btnCamTopdown) btnCamTopdown.classList.remove('active');
+
+    const boardPx = get2DBoardSize();
+
+    if (silent || !checkers3D || !isMotionOn() || prevMode === viewMode) {
+        if (gameWrapper) gameWrapper.classList.toggle('visible-2d', !is3d);
+        if (board3dWrap) board3dWrap.classList.toggle('visible-3d', is3d);
+        if (checkers3D) {
+            checkers3D.setFlipped(boardFlipped);
+            if (is3d) {
+                sync3DBoard(undefined, true);
+                checkers3D.interactive = true;
+                checkers3D.setActive(true);
+                requestAnimationFrame(() => checkers3D && checkers3D.resize());
+            } else {
+                checkers3D.interactive = false;
+                checkers3D.setActive(false);
+            }
+        }
+    } else if (!is3d) {
+        // Seamless 3D -> 2D: swoop overhead, crossfade 2D board in & fade 3D park out to plain background
+        checkers3D.setFlipped(boardFlipped);
+        sync3DBoard(undefined, true);
+        checkers3D.transitionTo2D(boardPx, {
+            onReveal2D: () => {
+                if (viewMode === '2d') {
+                    if (gameWrapper) gameWrapper.classList.add('visible-2d');
+                    if (board3dWrap) board3dWrap.classList.remove('visible-3d');
+                }
+            },
+            onDone: () => {
+                if (viewMode === '2d') {
+                    if (gameWrapper) gameWrapper.classList.add('visible-2d');
+                    if (board3dWrap) board3dWrap.classList.remove('visible-3d');
+                }
+            }
+        });
+    } else {
+        // Seamless 2D -> 3D: sync 3D board at aligned top-down pose, fade 3D park in & swoop into park view
+        checkers3D.setFlipped(boardFlipped);
+        sync3DBoard(undefined, true);
+        if (board3dWrap) board3dWrap.classList.add('visible-3d');
+        checkers3D.transitionTo3D(boardPx, {
+            onHide2D: () => {
+                if (viewMode === '3d' && gameWrapper) gameWrapper.classList.remove('visible-2d');
+            }
+        });
+    }
+
+    try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) { /* ignore */ }
 }
 
 // --- Animated Piece Motion Handler ---
 function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
+    if (viewMode === '3d' && checkers3D && isMotionOn()) {
+        isAnimating = true;
+        updateActionButtons();
+        checkers3D.animateMove(fromR, fromC, toR, toC, capturedR, capturedC, () => {
+            makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
+            isAnimating = false;
+            updateActionButtons();
+            afterMoveDispatch(toR, toC);
+        });
+        return;
+    }
+
     const fromSq = boardEl.children[fromR * 8 + fromC];
     const toSq = boardEl.children[toR * 8 + toC];
     const pieceEl = fromSq ? fromSq.querySelector('.piece') : null;
 
-    if (!isMotionOn() || !fromSq || !toSq || !pieceEl) {
+    if (!isMotionOn() || viewMode === '3d' || !fromSq || !toSq || !pieceEl) {
         makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
         afterMoveDispatch(toR, toC);
         return;
@@ -591,6 +715,7 @@ function makeMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     if (promoted) {
         playSfx('powerup');
         spawnBurst(boardEl.children[toR * 8 + toC], '#f4b942', 16);
+        if (viewMode === '3d' && checkers3D && isMotionOn()) checkers3D.spawnBurst(toR, toC, 0xf4b942);
     }
 
     const colNames = ['a','b','c','d','e','f','g','h'];
@@ -679,6 +804,7 @@ function handleGameEnd(winner) {
             playSfx('win');
             stats.wins++;
             spawnBurst(boardEl, null, 22);
+            if (viewMode === '3d' && checkers3D && isMotionOn()) checkers3D.spawnBurst(3, 3, 0xf4b942);
         } else {
             statusEl.textContent = "AI Wins!";
             playSfx('fail');
@@ -690,6 +816,7 @@ function handleGameEnd(winner) {
         if (winner === 'White') stats.wins++;
         else stats.losses++;
         spawnBurst(boardEl, null, 22);
+        if (viewMode === '3d' && checkers3D && isMotionOn()) checkers3D.spawnBurst(3, 3, 0xf4b942);
     }
 
     hudTurnEl.textContent = 'Done';
@@ -1061,7 +1188,47 @@ document.getElementById('btn-flip').addEventListener('click', () => {
     playSfx('click');
     boardFlipped = !boardFlipped;
     boardEl.classList.toggle('flipped', boardFlipped);
+    if (gameWrapper) gameWrapper.classList.toggle('flipped', boardFlipped);
+    if (checkers3D) checkers3D.setFlipped(boardFlipped);
 });
+
+if (btnView2d) {
+    btnView2d.addEventListener('click', () => {
+        if (viewMode === '2d') return;
+        playSfx('click');
+        setViewMode('2d');
+    });
+}
+if (btnView3d) {
+    btnView3d.addEventListener('click', () => {
+        if (viewMode === '3d') return;
+        playSfx('click');
+        setViewMode('3d');
+    });
+}
+if (btnCamReset) {
+    btnCamReset.addEventListener('click', () => {
+        playSfx('click');
+        if (checkers3D) checkers3D.resetCamera();
+        if (btnCamTopdown) btnCamTopdown.classList.remove('active');
+    });
+}
+if (btnCamTopdown) {
+    btnCamTopdown.addEventListener('click', () => {
+        playSfx('click');
+        if (checkers3D) {
+            const isTop = checkers3D.toggleTopDown();
+            btnCamTopdown.classList.toggle('active', isTop);
+        }
+    });
+}
+if (btnCamHud) {
+    btnCamHud.addEventListener('click', () => {
+        playSfx('click');
+        const hidden = document.body.classList.toggle('hud-hidden');
+        btnCamHud.classList.toggle('active', hidden);
+    });
+}
 
 document.getElementById('btn-close-stats').addEventListener('click', () => {
     playSfx('click');
@@ -1133,6 +1300,12 @@ if (window.CG && typeof window.CG.mountActions === 'function') {
 // --- Init ---
 updateScoreboard();
 initBoard();
+try {
+    const savedView = localStorage.getItem(VIEW_MODE_KEY);
+    setViewMode(savedView === '2d' ? '2d' : '3d', true);
+} catch (e) {
+    setViewMode('3d', true);
+}
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---
 function mpCanCheckersAct() {
@@ -1216,6 +1389,8 @@ if (window.CGMP) {
             document.getElementById('ai-difficulty-box').style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
             boardFlipped = (ctx.mode === '1v1' && !ctx.isHost);
             boardEl.classList.toggle('flipped', boardFlipped);
+            if (gameWrapper) gameWrapper.classList.toggle('flipped', boardFlipped);
+            if (checkers3D) checkers3D.setFlipped(boardFlipped);
             initBoard();
             mpRefreshCheckersHud();
         },
@@ -1227,6 +1402,8 @@ if (window.CGMP) {
         onExit() {
             boardFlipped = false;
             boardEl.classList.remove('flipped');
+            if (gameWrapper) gameWrapper.classList.remove('flipped');
+            if (checkers3D) checkers3D.setFlipped(false);
             gameMode = 'ai';
             initBoard();
         }

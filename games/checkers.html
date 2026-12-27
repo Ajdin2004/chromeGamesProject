@@ -209,17 +209,335 @@
             transition: width 0.2s ease;
         }
 
-        /* Checkers Board */
+        /* Unified Fullscreen Stage (plain theme background in 2D, lush 3D park in 3D) */
+        .arena-stage {
+            padding: 0;
+            pointer-events: none;
+        }
+
+        .main-layout {
+            display: block;
+            max-width: none;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .board-column {
+            display: block;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Full-bleed 3D Park Canvas (hidden & idle when in 2D mode) */
+        #board-3d-wrap {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+            touch-action: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+
+        #board-3d-wrap.visible-3d {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.view-is-2d #board-3d-wrap {
+            pointer-events: none;
+        }
+
+        .checkers3d-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        .checkers3d-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* 2D Walnut-Framed Wooden Board (pixel-aligned over 3D top-down board) */
         .game-wrapper {
-            position: relative;
-            box-shadow: var(--shadow-1);
-            border-radius: var(--r-md);
-            overflow: hidden;
-            border: var(--b-w) solid var(--line);
-            background: var(--bg-1);
-            width: min(76dvh, 56vw);
-            max-width: 580px;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(80dvh, 78vw, 740px);
             aspect-ratio: 1 / 1;
+            z-index: 4;
+            padding: 5.55%;
+            border-radius: 5px;
+            background:
+                repeating-linear-gradient(
+                    92deg,
+                    rgba(255, 232, 200, 0.03) 0px,
+                    rgba(255, 232, 200, 0.03) 2px,
+                    rgba(0, 0, 0, 0.07) 2px,
+                    rgba(0, 0, 0, 0.07) 6px
+                ),
+                linear-gradient(145deg, #3c291f 0%, #2a1c15 52%, #1d120d 100%);
+            box-shadow:
+                0 16px 34px rgba(0, 0, 0, 0.44),
+                0 3px 8px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 235, 205, 0.22),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.55);
+            border: 2px solid rgba(22, 16, 13, 0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease;
+        }
+
+        .game-wrapper.visible-2d {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .board-frame-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.35s ease-in-out;
+        }
+
+        .game-wrapper.flipped .board-frame-inner {
+            transform: rotate(180deg);
+        }
+
+        .board-coords {
+            position: absolute;
+            display: flex;
+            pointer-events: none;
+            font-family: var(--font-mono);
+            font-size: clamp(0.56rem, 1.15dvh, 0.72rem);
+            font-weight: 700;
+            color: rgba(226, 214, 192, 0.82);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+        }
+
+        .board-coords.files-bottom {
+            left: 0; right: 0; bottom: -5.4%;
+            height: 5.2%;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.files-top {
+            left: 0; right: 0; top: -5.4%;
+            height: 5.2%;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.ranks-left {
+            top: 0; bottom: 0; left: -5.4%;
+            width: 5.2%;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .board-coords.ranks-right {
+            top: 0; bottom: 0; right: -5.4%;
+            width: 5.2%;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .board-coords span {
+            display: inline-block;
+            transition: transform 0.35s ease-in-out;
+        }
+
+        .game-wrapper.flipped .board-coords span {
+            transform: rotate(180deg);
+        }
+
+        .checkers3d-controls {
+            position: fixed;
+            bottom: max(14px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 0.36rem;
+            padding: 0.24rem 0.34rem;
+            border-radius: var(--r-md);
+            background: rgba(16, 18, 22, 0.64);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            z-index: 14;
+            pointer-events: auto;
+        }
+
+        body.view-is-2d .only-3d {
+            display: none;
+        }
+
+        .checkers3d-cam-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: rgba(245, 245, 242, 0.88);
+            border-radius: var(--r-sm);
+            height: 30px;
+            padding: 0 0.56rem;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .checkers3d-cam-btn:hover,
+        .checkers3d-cam-btn.active {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .checkers3d-hint {
+            position: fixed;
+            bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.18rem 0.62rem;
+            border-radius: 999px;
+            background: rgba(16, 18, 22, 0.48);
+            color: rgba(255, 255, 255, 0.84);
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            white-space: nowrap;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 12;
+            transition: opacity 0.2s ease;
+        }
+
+        /* Unified Floating Frosted HUD (stays anchored cleanly across 2D <-> 3D) */
+        .piece-bar-wrap {
+            position: fixed;
+            left: max(14px, env(safe-area-inset-left));
+            bottom: max(14px, env(safe-area-inset-bottom));
+            width: min(260px, 42vw);
+            z-index: 12;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .piece-bar-counts {
+            color: #f4f2ec;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+            right: max(14px, env(safe-area-inset-right));
+            width: 248px;
+            height: auto;
+            max-height: calc(100dvh - 80px);
+            z-index: 12;
+            pointer-events: auto;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .sidebar .panel {
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+        }
+
+        .sidebar .panel h3 {
+            color: rgba(244, 242, 236, 0.68);
+        }
+
+        .sidebar .move-history {
+            max-height: 220px;
+            color: #f4f2ec;
+        }
+
+        .sidebar .btn-action:not(.btn-primary) {
+            background: rgba(20, 22, 27, 0.76);
+            border-color: rgba(255, 255, 255, 0.18);
+            color: #f4f2ec;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Plain-background theme-matched HUD panels in 2D mode */
+        body.view-is-2d .piece-bar-wrap,
+        body.view-is-2d .sidebar .panel {
+            background: var(--bg-1);
+            border-color: var(--line);
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        body.view-is-2d .piece-bar-counts,
+        body.view-is-2d .sidebar .move-history {
+            color: var(--ink);
+        }
+        body.view-is-2d .sidebar .panel h3 {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .sidebar .btn-action:not(.btn-primary) {
+            background: var(--bg-2);
+            border-color: var(--line);
+            color: var(--ink);
+        }
+        body.view-is-2d .checkers3d-controls {
+            background: var(--bg-1);
+            border-color: var(--line);
+        }
+        body.view-is-2d .checkers3d-cam-btn {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .checkers3d-cam-btn:hover,
+        body.view-is-2d .checkers3d-cam-btn.active {
+            color: var(--ink);
+        }
+
+        body.hud-hidden .sidebar,
+        body.hud-hidden .piece-bar-wrap,
+        body.hud-hidden .checkers3d-hint {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+        }
+
+        @media (max-width: 840px) {
+            .game-wrapper {
+                width: min(62dvh, 88vw, 520px);
+            }
+            .sidebar {
+                top: auto;
+                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                right: max(10px, env(safe-area-inset-right));
+                width: min(230px, 52vw);
+            }
+            .piece-bar-wrap {
+                width: min(200px, 42vw);
+                left: max(10px, env(safe-area-inset-left));
+            }
+            .checkers3d-hint {
+                display: none;
+            }
         }
 
         #board {
@@ -229,14 +547,13 @@
             width: 100%;
             height: 100%;
             touch-action: manipulation;
-            transition: transform 0.35s ease-in-out;
+            outline: 2px solid #c99a42;
+            outline: 2px solid color-mix(in srgb, var(--accent) 52%, #d4a44a);
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
         }
 
-        #board.flipped {
-            transform: rotate(180deg);
-        }
-
-        #board.flipped .piece {
+        .game-wrapper.flipped #board .piece {
             transform: rotate(180deg);
         }
 
@@ -246,26 +563,53 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(1.4rem, 4.4dvh, 2.5rem);
             cursor: pointer;
             position: relative;
-            transition: background 0.12s ease;
+            transition: filter 0.12s ease;
         }
 
-        .square.light { background-color: var(--board-light); }
-        .square.dark { background-color: var(--board-dark); }
+        .square.light {
+            background-color: color-mix(in srgb, var(--board-light) 65%, #efe2ca);
+            background-image: repeating-linear-gradient(
+                1deg,
+                rgba(130, 92, 46, 0.05) 0px,
+                rgba(130, 92, 46, 0.05) 2px,
+                rgba(255, 250, 236, 0.04) 2px,
+                rgba(255, 250, 236, 0.04) 7px
+            );
+        }
+        .square.dark {
+            background-color: color-mix(in srgb, var(--board-dark) 65%, #523724);
+            background-image: repeating-linear-gradient(
+                1deg,
+                rgba(0, 0, 0, 0.09) 0px,
+                rgba(0, 0, 0, 0.09) 2px,
+                rgba(255, 224, 184, 0.03) 2px,
+                rgba(255, 224, 184, 0.03) 7px
+            );
+        }
 
         .square.selected {
             box-shadow: inset 0 0 0 3px var(--accent);
-            background-color: color-mix(in srgb, var(--accent) 28%, var(--board-dark)) !important;
+            background-color: color-mix(in srgb, var(--accent) 34%, #523724) !important;
+        }
+
+        .square.selected .piece {
+            transform: scale(1.08);
+        }
+
+        .game-wrapper.flipped .square.selected .piece {
+            transform: rotate(180deg) scale(1.08);
         }
 
         .square.last-move-from {
-            box-shadow: inset 0 0 0 2px var(--partial-yellow);
+            box-shadow: inset 0 0 0 2px #f4b942;
+            background-image: linear-gradient(rgba(244, 185, 66, 0.24), rgba(244, 185, 66, 0.24));
         }
 
         .square.last-move-to {
             box-shadow: inset 0 0 0 2px var(--accent);
+            background-image: linear-gradient(color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 26%, transparent));
         }
 
         .square.valid-move::after {
@@ -273,14 +617,15 @@
             width: 26%;
             height: 26%;
             background-color: var(--accent);
-            opacity: 0.82;
+            opacity: 0.86;
             border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
             pointer-events: none;
         }
 
         .square.valid-capture {
             box-shadow: inset 0 0 0 3px var(--wrong-red);
-            background-color: rgba(239, 68, 68, 0.22) !important;
+            background-color: rgba(239, 68, 68, 0.24) !important;
         }
 
         .square.valid-capture::after {
@@ -328,34 +673,58 @@
             50% { transform: scale(1.03); opacity: 1; }
         }
 
+        /* Sculpted 2D wooden draughts discs matching the 3D pieces */
         .piece {
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            line-height: 1;
             position: relative;
-            transition: transform 0.15s ease-out;
-        }
-
-        .red-piece {
-            color: var(--piece-black-fill);
-            -webkit-text-stroke: 1.5px var(--piece-black-stroke);
-            text-shadow: 0 2px 4px var(--piece-shadow);
+            font-size: 0;
+            color: transparent;
+            transition: transform 0.16s ease-out;
         }
 
         .blue-piece {
-            color: var(--piece-white-fill);
-            -webkit-text-stroke: 1.5px var(--piece-white-stroke);
-            text-shadow: 0 2px 4px var(--piece-shadow);
+            background: radial-gradient(circle at 34% 30%, #fcf7ec 0%, #ede2cc 52%, #cbba9b 100%);
+            border: 2px solid #9e8c6e;
+            box-shadow:
+                2px 4px 6px rgba(16, 10, 4, 0.52),
+                inset 0 2px 3px rgba(255, 255, 255, 0.85),
+                inset 0 0 0 5px rgba(155, 134, 102, 0.28),
+                inset 0 0 0 8px rgba(255, 250, 238, 0.55),
+                inset 0 0 0 10px rgba(140, 118, 86, 0.24);
+        }
+
+        .red-piece {
+            background: radial-gradient(circle at 34% 30%, #4b454a 0%, #262125 52%, #120f12 100%);
+            border: 2px solid #595257;
+            box-shadow:
+                2px 4px 6px rgba(8, 5, 4, 0.62),
+                inset 0 2px 3px rgba(255, 255, 255, 0.24),
+                inset 0 0 0 5px rgba(0, 0, 0, 0.45),
+                inset 0 0 0 8px rgba(255, 245, 232, 0.12),
+                inset 0 0 0 10px rgba(0, 0, 0, 0.42);
         }
 
         .piece.king::after {
             content: '♛';
             position: absolute;
-            font-size: 0.52em;
-            color: #f4b942;
-            -webkit-text-stroke: 0.6px #3b2a06;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            width: 56%;
+            height: 56%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.8rem, 2.2dvh, 1.35rem);
+            color: #4a3106;
+            background: radial-gradient(circle at 35% 30%, #fff0a8 0%, #f4c44e 55%, #b8841c 100%);
+            border: 1.5px solid #ffe89e;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.7);
+            -webkit-text-stroke: 0;
+            text-shadow: 0 1px 0 rgba(255, 244, 196, 0.6);
         }
 
         /* Sidebar */
@@ -528,105 +897,117 @@
             pointer-events: none;
         }
 
-        @media (max-width: 840px) and (min-height: 501px) {
-            .arena-stage {
-                padding-top: calc(max(10px, env(safe-area-inset-top)) + 52px);
-                padding-bottom: max(10px, env(safe-area-inset-bottom));
-                align-items: center;
-            }
-            .main-layout {
-                grid-template-columns: 1fr;
-                grid-template-rows: auto auto;
-                gap: 0.55rem;
-                height: auto;
-                max-height: 100%;
-            }
-            .piece-bar-wrap,
+        /* Unified Floating Frosted HUD overrides (stay anchored across 2D <-> 3D) */
+        .sidebar {
+            position: fixed;
+            top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+            right: max(14px, env(safe-area-inset-right));
+            width: 248px;
+            height: auto;
+            max-height: calc(100dvh - 80px);
+            z-index: 12;
+            pointer-events: auto;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .sidebar .panel {
+            background: rgba(20, 22, 27, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+        }
+
+        .sidebar .panel h3 {
+            color: rgba(244, 242, 236, 0.68);
+        }
+
+        .sidebar .move-history {
+            max-height: 220px;
+            color: #f4f2ec;
+        }
+
+        .sidebar .btn-action:not(.btn-primary) {
+            background: rgba(20, 22, 27, 0.76);
+            border-color: rgba(255, 255, 255, 0.18);
+            color: #f4f2ec;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Plain-background theme-matched HUD panels in 2D mode */
+        body.view-is-2d .piece-bar-wrap,
+        body.view-is-2d .sidebar .panel {
+            background: var(--bg-1);
+            border-color: var(--line);
+            color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        body.view-is-2d .piece-bar-counts,
+        body.view-is-2d .sidebar .move-history {
+            color: var(--ink);
+        }
+        body.view-is-2d .sidebar .panel h3 {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .sidebar .btn-action:not(.btn-primary) {
+            background: var(--bg-2);
+            border-color: var(--line);
+            color: var(--ink);
+        }
+        body.view-is-2d .checkers3d-controls {
+            background: var(--bg-1);
+            border-color: var(--line);
+        }
+        body.view-is-2d .checkers3d-cam-btn {
+            color: var(--ink-muted);
+        }
+        body.view-is-2d .checkers3d-cam-btn:hover,
+        body.view-is-2d .checkers3d-cam-btn.active {
+            color: var(--ink);
+        }
+
+        @media (max-width: 840px) {
             .game-wrapper {
-                width: min(56dvh, 94vw);
+                width: min(68dvh, 90vw, 560px);
             }
             .sidebar {
-                height: auto;
+                top: auto;
+                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                right: max(10px, env(safe-area-inset-right));
+                width: min(230px, 52vw);
                 gap: 0.45rem;
-                width: min(56dvh, 94vw);
-                margin: 0 auto;
             }
             .log-panel {
                 display: none;
+            }
+            .piece-bar-wrap {
+                width: min(200px, 42vw);
+                left: max(10px, env(safe-area-inset-left));
+                padding: 0.26rem 0.5rem;
+            }
+            .panel {
+                padding: 0.48rem 0.65rem;
             }
             .hud-slider-pill input[type="range"] {
                 width: 54px;
             }
-        }
-
-        @media (max-width: 780px) and (min-height: 501px) {
-            .arena-stage {
-                padding: calc(max(8px, env(safe-area-inset-top)) + 50px)
-                         max(10px, env(safe-area-inset-right))
-                         max(10px, env(safe-area-inset-bottom))
-                         max(10px, env(safe-area-inset-left));
-            }
-            .piece-bar-wrap,
-            .game-wrapper,
-            .sidebar {
-                width: min(55dvh, 94vw);
-            }
-            .panel {
-                padding: 0.5rem 0.7rem;
-            }
-            .panel h3 {
-                margin-bottom: 0.2rem;
-            }
-            .btn-action {
-                min-height: 42px;
+            .checkers3d-hint {
+                display: none;
             }
         }
 
         @media (max-height: 500px) {
-            .arena-stage {
-                padding: calc(max(6px, env(safe-area-inset-top)) + 44px)
-                         max(12px, env(safe-area-inset-right))
-                         max(6px, env(safe-area-inset-bottom))
-                         max(12px, env(safe-area-inset-left));
-                align-items: center;
-            }
-            .main-layout {
-                grid-template-columns: auto minmax(220px, 290px);
-                grid-template-rows: 1fr;
-                gap: 0.85rem;
-                align-items: center;
-                height: 100%;
-            }
-            .board-column {
-                gap: 0.24rem;
-            }
-            .piece-bar-wrap {
-                width: min(68dvh, 46vw);
-                padding: 0.22rem 0.5rem;
-                gap: 0.18rem;
-            }
-            .piece-bar-counts {
-                font-size: 0.66rem;
-            }
             .game-wrapper {
-                width: min(68dvh, 46vw);
-            }
-            .sidebar {
-                height: auto;
-                max-height: 100%;
-                width: 100%;
-                gap: 0.4rem;
-            }
-            .panel {
-                padding: 0.45rem 0.65rem;
+                width: min(74dvh, 48vw);
             }
             .log-panel {
                 display: none;
             }
             .btn-action {
-                min-height: 38px;
-                padding: 0.38rem 0.5rem;
-                font-size: 0.76rem;
+                min-height: 34px;
+                padding: 0.3rem 0.48rem;
+                font-size: 0.74rem;
             }
         }
     </style>
@@ -639,6 +1020,10 @@
         <div class="cg-seg-group" role="group" aria-label="Game Mode" data-mobile-drawer="Match Settings">
             <button class="mode-btn active" id="btn-vs-ai">Vs AI</button>
             <button class="mode-btn" id="btn-2p">2P</button>
+        </div>
+        <div class="cg-seg-group" role="group" aria-label="Board View">
+            <button class="mode-btn" id="btn-view-2d" title="Classic 2D Board">2D</button>
+            <button class="mode-btn active" id="btn-view-3d" title="Interactive 3D Park Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
         </div>
         <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
@@ -664,9 +1049,30 @@
                     </div>
                 </div>
 
-                <div class="game-wrapper">
-                    <div id="board"></div>
+                <div id="board-3d-wrap" aria-label="3D Checkers Park Stage"></div>
+
+                <div class="game-wrapper" id="game-wrapper">
+                    <div class="board-frame-inner">
+                        <div class="board-coords files-top"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+                        <div class="board-coords files-bottom"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+                        <div class="board-coords ranks-left"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                        <div class="board-coords ranks-right"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                        <div id="board"></div>
+                    </div>
                 </div>
+
+                <div class="checkers3d-controls">
+                    <button type="button" class="checkers3d-cam-btn only-3d" id="btn-cam-topdown" title="Toggle Top-Down Camera">
+                        <i class="fa-solid fa-arrows-down-to-line"></i> Top
+                    </button>
+                    <button type="button" class="checkers3d-cam-btn only-3d" id="btn-cam-reset" title="Reset 3D Camera">
+                        <i class="fa-solid fa-video"></i> Reset
+                    </button>
+                    <button type="button" class="checkers3d-cam-btn" id="btn-cam-hud" title="Toggle HUD Panels">
+                        <i class="fa-regular fa-eye-slash"></i> HUD
+                    </button>
+                </div>
+                <div class="checkers3d-hint only-3d">Drag to orbit · Scroll to zoom</div>
             </div>
 
             <aside class="sidebar">
@@ -712,8 +1118,9 @@
         <div class="cg-card">
             <div class="cg-card-title">How to Play Checkers</div>
             <div class="cg-card-sub">
-                Move diagonally forward on dark squares. Jump over opponent pieces to capture them — pieces with available captures glow with a dashed ring, and consecutive multi-jumps continue with the same piece.
-                Reach the far back rank to crown a <strong>King</strong> (moves forward &amp; backward). Use <strong>Undo</strong>, <strong>Hint</strong>, and <strong>Flip</strong> anytime!
+                Move diagonally forward on dark squares. Jump over opponent pieces to capture them — pieces with available captures glow with a ring, and consecutive multi-jumps continue with the same piece.
+                Reach the far back rank to crown a <strong>King</strong> (double-stacked with a gold crown, moves forward &amp; backward).
+                Switch between <strong>2D</strong> and <strong>3D</strong> views from the top-left HUD—in 3D mode, drag to orbit and scroll (or pinch) to zoom.
             </div>
             <div class="cg-btn-row" style="justify-content: flex-end;">
                 <button class="cg-btn-primary" id="btn-close-help">Got it</button>
@@ -723,7 +1130,9 @@
 
     <div class="cg-fx-layer" id="fx-layer" aria-hidden="true"></div>
 
+    <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
     <script src="../shared/cg-mp.js"></script>
+    <script src="checkers-3d.js"></script>
     <script src="checkers.js"></script>
     <script src="arcade-mobile.js"></script>
 </body>
