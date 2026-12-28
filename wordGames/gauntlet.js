@@ -108,6 +108,10 @@ let sessionToken = null;
 let timerInterval = null;
 let timeLeft = 0;
 let timeTotal = 1;
+let displayedScore = 0;
+let scoreAnimId = null;
+let lastRenderedLives = MAX_LIVES;
+let lastStreakMult = 1;
 
 let stats = loadStats();
 syncHubBestScore(stats.bestScore);
@@ -202,6 +206,7 @@ function renderStagePreview() {
     STAGES.forEach((st, idx) => {
         const card = document.createElement('div');
         card.className = 'stage-preview-card';
+        card.style.setProperty('--i', String(idx));
         card.innerHTML = `
             <div class="sp-head">
                 <span>Stage ${idx + 1} · ${st.required}Q</span>
@@ -211,6 +216,64 @@ function renderStagePreview() {
         `;
         stagePreviewGrid.appendChild(card);
     });
+}
+
+function replayAnimClass(el, cls) {
+    if (!el || !isMotionOn()) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+}
+
+function setFeedback(text, tone = '') {
+    feedbackEl.textContent = text;
+    feedbackEl.className = 'toast' + (tone ? ' ' + tone : '');
+    if (text) replayAnimClass(feedbackEl, 'toast-pop');
+}
+
+function spawnFloatingScore(anchorEl, text) {
+    if (!isMotionOn() || !anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'float-score';
+    el.textContent = text;
+    el.style.left = `${rect.left + rect.width / 2}px`;
+    el.style.top = `${rect.top + rect.height * 0.35}px`;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 1100);
+}
+
+function animateScoreDisplay(target) {
+    if (scoreAnimId) {
+        cancelAnimationFrame(scoreAnimId);
+        scoreAnimId = null;
+    }
+    if (!isMotionOn() || target <= displayedScore || target === 0) {
+        displayedScore = target;
+        scoreVal.textContent = String(target);
+        return;
+    }
+    const startVal = displayedScore;
+    const diff = target - startVal;
+    const duration = Math.min(420, Math.max(200, diff * 0.9));
+    const startTime = performance.now();
+    replayAnimClass(scoreVal, 'score-pop');
+
+    function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        displayedScore = Math.round(startVal + diff * eased);
+        scoreVal.textContent = String(displayedScore);
+        if (t < 1) {
+            scoreAnimId = requestAnimationFrame(step);
+        } else {
+            displayedScore = target;
+            scoreVal.textContent = String(target);
+            scoreAnimId = null;
+        }
+    }
+    scoreAnimId = requestAnimationFrame(step);
 }
 
 // ---------------- Open Trivia DB API ----------------
@@ -354,8 +417,11 @@ function startRun() {
     Sound.click();
 
     lives = MAX_LIVES;
+    lastRenderedLives = lives;
     score = 0;
+    displayedScore = 0;
     streak = 0;
+    lastStreakMult = 1;
     bestRunStreak = 0;
     stageIdx = 0;
     stageCorrect = 0;
@@ -369,6 +435,7 @@ function startRun() {
     isPaused = false;
     awaitingBonus = false;
     runUI.classList.remove('is-paused');
+    qCard.classList.remove('q-correct', 'q-wrong', 'q-enter', 'q-skip-out', 'shake');
 
     if (!mpState.active) {
         stats.played++;
@@ -469,15 +536,16 @@ function nextQuestion() {
 
     currentQuestion = questionQueue.shift();
     answeredThisQuestion = false;
-    feedbackEl.textContent = '';
-    feedbackEl.className = 'toast';
+    setFeedback('');
 
+    qCard.classList.remove('q-correct', 'q-wrong', 'q-skip-out', 'shake');
     qCategory.textContent = currentQuestion.category;
     const diff = currentQuestion.difficulty;
     qDifficulty.textContent = diff.toUpperCase();
     qDifficulty.className = `diff-${diff}`;
 
     questionText.textContent = currentQuestion.question;
+    replayAnimClass(qCard, 'q-enter');
 
     answersGrid.innerHTML = '';
     const answers = Array.isArray(currentQuestion.choices) && currentQuestion.choices.length
@@ -485,7 +553,8 @@ function nextQuestion() {
         : shuffleArray([currentQuestion.correct, ...currentQuestion.incorrect]);
     answers.forEach((answerText, idx) => {
         const btn = document.createElement('button');
-        btn.className = 'answer-btn';
+        btn.className = 'answer-btn' + (isMotionOn() ? ' ans-enter' : '');
+        btn.style.setProperty('--i', String(idx));
         btn.dataset.answer = answerText;
 
         const keycap = document.createElement('span');
@@ -533,6 +602,7 @@ function stopTimer() {
 function updateTimerBar() {
     const pct = Math.max(0, (timeLeft / timeTotal) * 100);
     timerFill.style.width = pct + '%';
+    timerFill.classList.toggle('warning', pct < 50 && pct >= 30);
     timerFill.classList.toggle('danger', pct < 30);
 }
 
@@ -585,6 +655,7 @@ function handleAnswer(btn, isCorrect) {
 
     if (isCorrect) {
         btn.classList.add('correct');
+        qCard.classList.add('q-correct');
         Sound.correct();
         totalCorrectThisRun++;
         stageCorrect++;
@@ -596,9 +667,10 @@ function handleAnswer(btn, isCorrect) {
         const streakMult = getStreakMultiplier(streak);
         const basePoints = 100 * diffMult * streakMult;
         const timeBonus = Math.round(Math.max(0, timeLeft)) * diffMult;
-        score += basePoints + timeBonus;
-        feedbackEl.textContent = `✅ Correct! +${basePoints} pts (${streakMult}×)${timeBonus > 0 ? ` · +${timeBonus} speed` : ''}`;
-        feedbackEl.className = 'toast good';
+        const totalGained = basePoints + timeBonus;
+        score += totalGained;
+        spawnFloatingScore(btn, `+${totalGained}${streakMult > 1 ? ` · ${streakMult}×` : ''}`);
+        setFeedback(`✅ Correct! +${basePoints} pts (${streakMult}×)${timeBonus > 0 ? ` · +${timeBonus} speed` : ''}`, 'good');
 
         updateHud();
         if (mpState.active) mpReportLocalState(false);
@@ -609,6 +681,7 @@ function handleAnswer(btn, isCorrect) {
         }, 1250);
     } else {
         btn.classList.add('wrong');
+        qCard.classList.add('q-wrong');
         revealCorrectAnswer();
         Sound.wrong();
         streak = 0;
@@ -622,6 +695,7 @@ function handleTimeout() {
     answeredThisQuestion = true;
     lockAnswers();
     revealCorrectAnswer();
+    qCard.classList.add('q-wrong');
     Sound.wrong();
     totalAnsweredThisRun++;
     streak = 0;
@@ -633,8 +707,7 @@ function loseLife(message) {
     lives = Math.max(0, lives - 1);
     renderLives();
     triggerShake(qCard);
-    feedbackEl.textContent = message;
-    feedbackEl.className = 'toast bad';
+    setFeedback(message, 'bad');
 
     if (mpState.active) {
         if (mpState.mode === 'coop') {
@@ -716,6 +789,7 @@ function openStageBonusModal() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'bonus-choice-btn';
+        btn.style.setProperty('--i', String(i));
         btn.innerHTML = `<span><i class="fa-solid ${opt.icon}"></i>${opt.text}</span><span class="bonus-key">${i + 1}</span>`;
         btn.onclick = () => {
             if (!awaitingBonus) return;
@@ -753,9 +827,16 @@ function useSkip() {
     skipUsed = true;
     btnSkip.disabled = true;
     Sound.click();
-    feedbackEl.textContent = '⏭ Question skipped — no penalty.';
-    feedbackEl.className = 'toast';
-    nextQuestion();
+    setFeedback('⏭ Question skipped — no penalty.');
+    if (isMotionOn()) {
+        stopTimer();
+        replayAnimClass(qCard, 'q-skip-out');
+        setTimeout(() => {
+            if (runActive && !isPaused && !awaitingBonus) nextQuestion();
+        }, 180);
+    } else {
+        nextQuestion();
+    }
 }
 
 // ---------------- End of Run ----------------
@@ -822,29 +903,83 @@ function backToStart() {
 
 // ---------------- Rendering Helpers ----------------
 function renderLives() {
-    livesRow.innerHTML = '';
     const maxL = getMaxLives();
-    for (let i = 0; i < maxL; i++) {
-        const heart = document.createElement('i');
-        heart.className = 'fa-solid fa-heart heart' + (i < lives ? '' : ' lost');
-        livesRow.appendChild(heart);
+    const existing = livesRow.querySelectorAll('.heart');
+    if (existing.length !== maxL) {
+        livesRow.innerHTML = '';
+        for (let i = 0; i < maxL; i++) {
+            const heart = document.createElement('i');
+            heart.className = 'fa-solid fa-heart heart' + (i < lives ? '' : ' lost');
+            livesRow.appendChild(heart);
+        }
+        lastRenderedLives = lives;
+        return;
     }
+
+    existing.forEach((heart, i) => {
+        const shouldBeAlive = i < lives;
+        const wasLost = heart.classList.contains('lost');
+        heart.classList.remove('heart-break', 'heart-gain');
+        if (shouldBeAlive && wasLost) {
+            heart.classList.remove('lost');
+            if (lives > lastRenderedLives) replayAnimClass(heart, 'heart-gain');
+        } else if (!shouldBeAlive && !wasLost) {
+            heart.classList.add('lost');
+            if (lives < lastRenderedLives) replayAnimClass(heart, 'heart-break');
+        }
+    });
+    lastRenderedLives = lives;
 }
 
 function renderStageDots() {
-    stageDots.innerHTML = '';
-    STAGES.forEach((_, i) => {
-        const dot = document.createElement('div');
-        dot.className = 'stage-dot' + (i < stageIdx ? ' done' : (i === stageIdx ? ' current' : ''));
-        stageDots.appendChild(dot);
-    });
+    const existing = stageDots.querySelectorAll('.stage-dot');
+    if (existing.length !== STAGES.length) {
+        stageDots.innerHTML = '';
+        STAGES.forEach((_, i) => {
+            const dot = document.createElement('div');
+            dot.className = 'stage-dot' + (i < stageIdx ? ' done' : (i === stageIdx ? ' current' : ''));
+            stageDots.appendChild(dot);
+        });
+    } else {
+        existing.forEach((dot, i) => {
+            const wasDone = dot.classList.contains('done');
+            const isDone = i < stageIdx;
+            const isCurrent = i === stageIdx;
+            dot.classList.toggle('done', isDone);
+            dot.classList.toggle('current', isCurrent);
+            if (isDone && !wasDone) {
+                dot.style.removeProperty('--stage-fill');
+                replayAnimClass(dot, 'just-cleared');
+            } else if (!isCurrent) {
+                dot.style.removeProperty('--stage-fill');
+            }
+        });
+    }
+    updateCurrentStageDotFill();
+}
+
+function updateCurrentStageDotFill() {
+    const currentDot = stageDots.querySelectorAll('.stage-dot')[stageIdx];
+    if (!currentDot) return;
+    const required = STAGES[stageIdx] ? STAGES[stageIdx].required : 3;
+    const ratio = Math.min(1, Math.max(0, stageCorrect / required));
+    currentDot.style.setProperty('--stage-fill', String(ratio));
 }
 
 function updateHud() {
-    scoreVal.textContent = String(score);
-    streakMultEl.textContent = `${getStreakMultiplier(streak)}×`;
+    animateScoreDisplay(score);
+    const mult = getStreakMultiplier(streak);
+    streakMultEl.textContent = `${mult}×`;
+    streakMultEl.classList.toggle('mult-2', mult === 2);
+    streakMultEl.classList.toggle('mult-3', mult >= 3);
+    if (mult > lastStreakMult) {
+        replayAnimClass(streakMultEl, 'mult-pop');
+    }
+    lastStreakMult = mult;
+
     const required = STAGES[stageIdx] ? STAGES[stageIdx].required : 3;
     stageProgressText.textContent = `${stageCorrect}/${required}`;
+    updateCurrentStageDotFill();
 }
 
 function updateStatsBar() {
@@ -1412,8 +1547,11 @@ function mpStartMatch(ctx) {
     });
 
     lives = startLives;
+    lastRenderedLives = lives;
     score = 0;
+    displayedScore = 0;
     streak = 0;
+    lastStreakMult = 1;
     bestRunStreak = 0;
     stageIdx = 0;
     stageCorrect = 0;
@@ -1427,6 +1565,7 @@ function mpStartMatch(ctx) {
     isPaused = false;
     awaitingBonus = false;
     runUI.classList.remove('is-paused');
+    qCard.classList.remove('q-correct', 'q-wrong', 'q-enter', 'q-skip-out', 'shake');
 
     startScreen.style.display = 'none';
     runUI.style.display = 'flex';

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101012">
+    <title>Linkage · 4×4 Trivia Connections | Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/linkage.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="atelier-shared.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        /* ============================================================
+           Linkage — 4x4 Trivia Connections (Atelier No.5)
+           ============================================================ */
+        :root {
+            --accent: #7c3aed;
+            --accent-fg: #ffffff;
+            --accent-soft: rgba(124, 58, 237, 0.18);
+            --wallpaper: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="100%" height="100%" fill="%23101012"/><g stroke="%237c3aed" stroke-opacity="0.16" stroke-width="1.5" fill="none"><rect x="16" y="16" width="44" height="44" rx="6"/><rect x="76" y="16" width="44" height="44" rx="6"/><rect x="136" y="16" width="44" height="44" rx="6"/><rect x="196" y="16" width="44" height="44" rx="6"/><rect x="16" y="76" width="44" height="44" rx="6"/><rect x="76" y="76" width="44" height="44" rx="6"/><rect x="136" y="76" width="44" height="44" rx="6"/><rect x="196" y="76" width="44" height="44" rx="6"/></g></svg>');
+
+            /* 4 Difficulty Tier Colors */
+            --tier-0-bg: #eab308;
+            --tier-0-fg: #181409;
+            --tier-1-bg: #2e9e4f;
+            --tier-1-fg: #ffffff;
+            --tier-2-bg: #2563eb;
+            --tier-2-fg: #ffffff;
+            --tier-3-bg: #7c3aed;
+            --tier-3-fg: #ffffff;
+        }
+
+        body[data-cg-fullscreen="1"] {
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        body[data-theme-mode="light"].wallpaper-on::before {
+            background-image: linear-gradient(rgba(242, 240, 234, 0.88), rgba(242, 240, 234, 0.95)), var(--wallpaper, none);
+        }
+
+        .lk-workspace {
+            max-width: min(760px, 100%) !important;
+            height: 100%;
+            max-height: 100%;
+            justify-content: center;
+            overflow-y: auto;
+            gap: clamp(0.5rem, 1.3dvh, 0.8rem) !important;
+        }
+
+        /* Header / Mode Switcher */
+        .lk-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .lk-title-block {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .lk-title-block h1 {
+            font-family: var(--font-display);
+            font-size: clamp(1.15rem, 2.6vh, 1.45rem);
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+
+        .lk-title-block h1 em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        .lk-puzzle-badge {
+            font: 700 0.66rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 0.22rem 0.55rem;
+            border-radius: var(--r-sm);
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            color: var(--ink-muted);
+        }
+
+        .lk-subtitle {
+            font-size: 0.84rem;
+            color: var(--ink-muted);
+            text-align: center;
+        }
+
+        /* Solved Groups Stack */
+        .solved-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            width: 100%;
+        }
+        .solved-stack:empty { display: none; }
+
+        .solved-group {
+            border-radius: var(--r-sm);
+            padding: 0.72rem 0.9rem;
+            text-align: center;
+            border: var(--b-w) solid var(--accent-contrast);
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+        }
+        body[data-theme-mode="light"] .solved-group {
+            border-color: var(--line);
+            box-shadow: 3px 3px 0 var(--line);
+        }
+        .solved-group.tier-0 { background: var(--tier-0-bg); color: var(--tier-0-fg); }
+        .solved-group.tier-1 { background: var(--tier-1-bg); color: var(--tier-1-fg); }
+        .solved-group.tier-2 { background: var(--tier-2-bg); color: var(--tier-2-fg); }
+        .solved-group.tier-3 { background: var(--tier-3-bg); color: var(--tier-3-fg); }
+
+        body[data-anim="on"] .solved-group.just-solved {
+            animation: groupPopIn 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+        }
+        @keyframes groupPopIn {
+            0%   { opacity: 0; transform: scale(0.88) translateY(8px); }
+            60%  { opacity: 1; transform: scale(1.03) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .sg-title {
+            font: 800 0.82rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            margin-bottom: 0.2rem;
+        }
+        .sg-items {
+            font-size: 0.82rem;
+            font-weight: 700;
+            opacity: 0.92;
+        }
+
+        /* 4x4 Tile Grid */
+        .lk-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: clamp(0.4rem, 1vw, 0.55rem);
+            width: 100%;
+        }
+
+        .lk-tile {
+            min-height: clamp(58px, 9.2dvh, 78px);
+            padding: 0.45rem 0.4rem;
+            background: var(--bg-2);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font: 800 clamp(0.72rem, 1.65vw, 0.86rem) var(--font-body);
+            line-height: 1.22;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-wrap: anywhere;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.15s ease,
+                        border-color 0.15s ease,
+                        color 0.15s ease,
+                        box-shadow 0.14s ease;
+        }
+
+        body[data-anim="on"] .lk-tile.tile-enter {
+            animation: tileEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-delay: calc(var(--i, 0) * 20ms);
+        }
+        @keyframes tileEnter {
+            from { opacity: 0; transform: scale(0.9) translateY(8px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .lk-tile:hover:not(:disabled):not(.selected) {
+            transform: translate(-2px, -2px);
+            border-color: var(--accent);
+            box-shadow: 3px 3px 0 var(--accent);
+        }
+
+        .lk-tile.selected {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+            transform: translate(-2px, -2px);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+        }
+        body[data-theme-mode="light"] .lk-tile.selected {
+            box-shadow: 3px 3px 0 var(--line);
+        }
+
+        .lk-tile:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .lk-tile.hinted {
+            border-color: var(--partial-yellow);
+            box-shadow: 0 0 0 2px var(--partial-dim);
+        }
+
+        body[data-anim="on"] .lk-tile.wave-hop {
+            animation: tileWaveHop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+            animation-delay: calc(var(--hop, 0) * 75ms);
+        }
+        @keyframes tileWaveHop {
+            0%   { transform: translate(-2px, -2px); }
+            45%  { transform: translate(-2px, -11px) scale(1.04); }
+            100% { transform: translate(-2px, -2px); }
+        }
+
+        body[data-anim="on"] .lk-tile.wrong-shake {
+            animation: tileWrongShake 0.4s ease-in-out both;
+        }
+        @keyframes tileWrongShake {
+            0%, 100% { transform: translate(-2px, -2px); }
+            20%, 60% { transform: translate(-8px, -2px); }
+            40%, 80% { transform: translate(4px, -2px); }
+        }
+
+        body[data-anim="on"] .lk-tile.shuffle-pop {
+            animation: shufflePop 0.28s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+            animation-delay: calc(var(--i, 0) * 14ms);
+        }
+        @keyframes shufflePop {
+            0%   { transform: scale(0.88); opacity: 0.65; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Mistakes & Hint Bar */
+        .lk-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .mistakes-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font: 700 0.78rem var(--font-mono);
+            color: var(--ink-muted);
+        }
+
+        .mistake-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .mistake-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--accent);
+            transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease;
+        }
+        .mistake-dot.used {
+            background: transparent;
+            border-color: var(--line);
+            opacity: 0.45;
+            transform: scale(0.75);
+        }
+        body[data-anim="on"] .mistake-dot.just-lost {
+            animation: dotCrack 0.42s ease-out both;
+        }
+        @keyframes dotCrack {
+            0%   { transform: scale(1); background: var(--wrong-red); border-color: var(--wrong-red); opacity: 1; }
+            40%  { transform: scale(1.45); background: var(--wrong-red); border-color: var(--wrong-red); opacity: 1; }
+            100% { transform: scale(0.75); background: transparent; border-color: var(--line); opacity: 0.45; }
+        }
+
+        /* Controls */
+        .lk-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .lk-btn {
+            height: 42px;
+            padding: 0 1rem;
+            border-radius: var(--r-sm);
+            border: var(--b-w) solid var(--line);
+            background: var(--bg-2);
+            color: var(--ink);
+            font: 700 0.82rem var(--font-body);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.42rem;
+            transition: transform 0.14s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.14s ease, opacity 0.15s ease;
+        }
+        .lk-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+        }
+        .lk-btn:active:not(:disabled) { transform: translate(0, 0); box-shadow: none; }
+        .lk-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+        .lk-btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+            box-shadow: 3px 3px 0 var(--accent-contrast);
+            padding: 0 1.35rem;
+        }
+        .lk-btn.primary:hover:not(:disabled) {
+            color: var(--accent-fg);
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+        }
+        body[data-theme-mode="light"] .lk-btn.primary {
+            box-shadow: 3px 3px 0 var(--line);
+        }
+
+        .lk-hint-banner {
+            display: none;
+            background: var(--partial-dim);
+            border: var(--b-w) solid var(--partial-yellow);
+            border-radius: var(--r-sm);
+            padding: 0.5rem 0.85rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--partial-ink);
+            text-align: center;
+        }
+        .lk-hint-banner.visible { display: block; }
+        body[data-theme-mode="light"] .lk-hint-banner { color: var(--ink); }
+
+        .toast {
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.84rem;
+            min-height: 20px;
+            color: var(--accent);
+        }
+        .toast.good { color: var(--correct-green); }
+        .toast.warn { color: var(--partial-yellow); }
+        .toast.bad  { color: var(--wrong-red); }
+        body[data-anim="on"] .toast.toast-pop {
+            animation: toastPop 0.25s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+        }
+        @keyframes toastPop {
+            from { opacity: 0; transform: translateY(4px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Share / Result emoji preview */
+        .share-grid-preview {
+            font-family: var(--font-mono);
+            font-size: 1.15rem;
+            line-height: 1.35;
+            letter-spacing: 2px;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
+            padding: 0.65rem 1rem;
+            text-align: center;
+            white-space: pre-line;
+        }
+
+        .endless-next-row {
+            display: none;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .endless-next-row.visible { display: flex; }
+
+        .reset-btn {
+            width: 100%;
+            background: var(--wrong-dim);
+            border: var(--b-w) solid var(--wrong-red);
+            color: var(--wrong-ink);
+            padding: 0.58rem;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            font-weight: 800;
+        }
+
+        @media (max-width: 680px) {
+            .lk-workspace {
+                justify-content: flex-start;
+                padding-top: calc(max(8px, env(safe-area-inset-top)) + 54px) !important;
+                padding-bottom: 0.75rem !important;
+            }
+            .lk-tile {
+                min-height: 54px;
+                padding: 0.35rem 0.25rem;
+                font-size: 0.7rem;
+            }
+            .lk-btn { height: 38px; padding: 0 0.75rem; font-size: 0.78rem; }
+        }
+    </style>
+</head>
+<body data-cg-fullscreen="1">
+
+    <!-- Top-Left Compact HUD -->
+    <div class="cg-hud-tl">
+        <div class="cg-hud-pill hud-stat-group">
+            <span><i class="fa-solid fa-fire"></i> Streak <strong id="hud-streak">0</strong></span>
+            <span><i class="fa-solid fa-trophy"></i> Solved <strong id="hud-solved">0</strong></span>
+            <span id="hud-countdown-wrap"><i class="fa-regular fa-clock"></i> <strong id="hud-countdown">--:--:--</strong></span>
+        </div>
+    </div>
+
+    <!-- Top-Right Action Cluster -->
+    <div class="cg-topbar-actions">
+        <button id="btn-wallpaper" class="cg-icon-btn" title="Toggle wallpaper" aria-label="Toggle wallpaper"><i class="fa-regular fa-image"></i></button>
+        <button id="btn-stats" class="cg-icon-btn" title="Statistics" aria-label="Statistics"><i class="fa-solid fa-chart-simple"></i></button>
+        <button id="btn-help" class="cg-icon-btn" title="How to Play" aria-label="How to play"><i class="fa-solid fa-circle-question"></i></button>
+    </div>
+
+    <main class="game-panel lk-workspace">
+        <div class="lk-top-row">
+            <div class="lk-title-block">
+                <h1>Link<em>age</em></h1>
+                <span id="puzzle-badge" class="lk-puzzle-badge">Daily #1</span>
+            </div>
+            <div class="mode-toggle" role="tablist" aria-label="Game Mode">
+                <button id="mode-daily" class="mode-btn active" type="button" role="tab" aria-selected="true">Daily</button>
+                <button id="mode-endless" class="mode-btn" type="button" role="tab" aria-selected="false">Endless</button>
+            </div>
+        </div>
+
+        <p class="lk-subtitle" id="lk-subtitle">Create 4 groups of 4 connected trivia items.</p>
+
+        <div id="solved-stack" class="solved-stack" aria-live="polite"></div>
+
+        <div id="lk-grid" class="lk-grid" role="group" aria-label="Trivia tiles"></div>
+
+        <div id="lk-hint-banner" class="lk-hint-banner" role="status"></div>
+
+        <div id="feedback" class="toast" role="status"></div>
+
+        <div class="lk-status-row">
+            <div class="mistakes-wrap">
+                <span>Mistakes left:</span>
+                <div id="mistake-dots" class="mistake-dots" aria-label="Mistakes remaining"></div>
+            </div>
+        </div>
+
+        <div class="lk-controls" id="lk-controls">
+            <button id="btn-shuffle" class="lk-btn" type="button"><i class="fa-solid fa-shuffle"></i> Shuffle</button>
+            <button id="btn-deselect" class="lk-btn" type="button" disabled><i class="fa-solid fa-xmark"></i> Deselect</button>
+            <button id="btn-hint" class="lk-btn" type="button"><i class="fa-solid fa-lightbulb"></i> Hint</button>
+            <button id="btn-submit" class="lk-btn primary" type="button" disabled><i class="fa-solid fa-check"></i> Submit</button>
+        </div>
+
+        <div id="endless-next-row" class="endless-next-row">
+            <button id="btn-view-results" class="lk-btn" type="button"><i class="fa-solid fa-square-poll-vertical"></i> Results</button>
+            <button id="btn-next-board" class="lk-btn primary" type="button"><i class="fa-solid fa-forward"></i> Next Board</button>
+        </div>
+    </main>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="modal-overlay">
+        <canvas id="confetti-canvas"></canvas>
+        <div class="modal-card">
+            <div id="res-title" class="modal-title win"><i class="fa-solid fa-link"></i> Board Linked!</div>
+            <p id="res-sub" class="modal-sub">All 4 trivia groups connected!</p>
+            <div id="share-grid-preview" class="share-grid-preview"></div>
+            <div class="win-stats">
+                <div><strong>Mistakes Used:</strong> <span id="res-mistakes">0 / 4</span></div>
+                <div><strong>Daily Streak:</strong> <span id="res-streak">0</span></div>
+            </div>
+            <button id="btn-share-result" class="btn-share"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button id="btn-modal-next" class="btn-close-win" style="display:none;"><i class="fa-solid fa-forward"></i> NEXT PUZZLE</button>
+            <button id="btn-close-result" class="btn-close-win">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-title"><i class="fa-solid fa-chart-simple"></i> Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-cell"><div class="stat-num" id="stats-played">0</div><div class="stat-label">Played</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-winrate">0%</div><div class="stat-label">Win %</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-streak">0</div><div class="stat-label">Daily Streak</div></div>
+                <div class="stat-cell"><div class="stat-num" id="stats-best-streak">0</div><div class="stat-label">Best Streak</div></div>
+            </div>
+            <div class="win-stats">
+                <div><strong>Perfect Boards:</strong> <span id="stats-perfect">0</span></div>
+                <div><strong>Endless Solved:</strong> <span id="stats-endless">0</span></div>
+            </div>
+            <button id="btn-reset-stats" class="reset-btn"><i class="fa-solid fa-rotate-left"></i> Reset Stats</button>
+            <button id="btn-close-stats" class="btn-close-win">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- How to Play Modal -->
+    <div id="help-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-title"><i class="fa-solid fa-circle-question"></i> How to Play</div>
+            <div class="help-content">
+                <h3>Objective</h3>
+                <p>Find the <strong>4 hidden trivia groups of 4</strong> on the 4×4 board. Select 4 tiles that share a connection and press <strong>Submit</strong>.</p>
+
+                <h3>Difficulty Tiers</h3>
+                <ul>
+                    <li><strong>Yellow</strong> — Straightforward</li>
+                    <li><strong>Green</strong> — Standard trivia</li>
+                    <li><strong>Blue</strong> — Tricky knowledge</li>
+                    <li><strong>Purple</strong> — Clever links &amp; wordplay</li>
+                </ul>
+
+                <h3>Rules &amp; Shortcuts</h3>
+                <p>You have <strong>4 mistakes</strong> per board and <strong>1 free Hint</strong> (reveals an unsolved group's title). If 3 of your 4 tiles match a group, you'll see <em>"One away!"</em>.</p>
+                <div class="help-shortcuts">
+                    <p><kbd>Enter</kbd> Submit &nbsp; <kbd>S</kbd> Shuffle &nbsp; <kbd>Esc</kbd> Deselect</p>
+                </div>
+            </div>
+            <button id="btn-close-help" class="btn-close-win">GOT IT</button>
+        </div>
+    </div>
+
+    <script src="atelier-shell.js"></script>
+    <script src="../shared/cg-mp.js"></script>
+    <script src="linkage.js"></script>
+</body>
+</html>

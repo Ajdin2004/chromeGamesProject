@@ -521,25 +521,6 @@
             transform: translateY(8px);
         }
 
-        @media (max-width: 840px) {
-            .game-wrapper {
-                width: min(62dvh, 88vw, 520px);
-            }
-            .sidebar {
-                top: auto;
-                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
-                right: max(10px, env(safe-area-inset-right));
-                width: min(230px, 52vw);
-            }
-            .piece-bar-wrap {
-                width: min(200px, 42vw);
-                left: max(10px, env(safe-area-inset-left));
-            }
-            .checkers3d-hint {
-                display: none;
-            }
-        }
-
         #board {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
@@ -967,27 +948,68 @@
             color: var(--ink);
         }
 
-        @media (max-width: 840px) {
+        @media (max-width: 840px) and (min-height: 501px) {
             .game-wrapper {
-                width: min(68dvh, 90vw, 560px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 48px + (100dvh - max(8px, env(safe-area-inset-top)) - 48px - max(10px, env(safe-area-inset-bottom)) - 178px) / 2);
+                width: min(92vw, calc(100dvh - 252px), 500px);
+            }
+            .piece-bar-wrap {
+                left: max(10px, env(safe-area-inset-left));
+                right: max(10px, env(safe-area-inset-right));
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px);
+                width: auto;
+                padding: 0.24rem 0.55rem;
+                gap: 0.2rem;
+            }
+            .piece-bar-counts {
+                font-size: 0.68rem;
             }
             .sidebar {
                 top: auto;
-                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                left: max(10px, env(safe-area-inset-left));
                 right: max(10px, env(safe-area-inset-right));
-                width: min(230px, 52vw);
-                gap: 0.45rem;
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px);
+                width: auto;
+                gap: 0.35rem;
             }
+            .sidebar .panel {
+                padding: 0.36rem 0.6rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            }
+            .sidebar .panel h3,
             .log-panel {
                 display: none;
             }
-            .piece-bar-wrap {
-                width: min(200px, 42vw);
-                left: max(10px, env(safe-area-inset-left));
-                padding: 0.26rem 0.5rem;
+            .status-msg {
+                font-size: 0.82rem;
             }
-            .panel {
-                padding: 0.48rem 0.65rem;
+            .jump-banner {
+                margin-top: 0;
+                padding: 0.14rem 0.42rem;
+                font-size: 0.66rem;
+            }
+            .action-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.32rem;
+            }
+            .btn-action {
+                min-height: 36px;
+                padding: 0.28rem 0.25rem;
+                font-size: 0.7rem;
+                gap: 0.24rem;
+            }
+            .checkers3d-controls {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                padding: 0.18rem 0.28rem;
+            }
+            .checkers3d-cam-btn {
+                height: 28px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
             }
             .hud-slider-pill input[type="range"] {
                 width: 54px;
@@ -999,15 +1021,48 @@
 
         @media (max-height: 500px) {
             .game-wrapper {
-                width: min(74dvh, 48vw);
+                top: 47%;
+                width: min(72dvh, 42vw, 350px);
             }
+            .piece-bar-wrap {
+                width: min(176px, 24vw);
+                left: max(8px, env(safe-area-inset-left));
+                bottom: max(8px, env(safe-area-inset-bottom));
+                padding: 0.22rem 0.45rem;
+                gap: 0.16rem;
+            }
+            .piece-bar-counts {
+                font-size: 0.64rem;
+            }
+            .sidebar {
+                top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+                right: max(8px, env(safe-area-inset-right));
+                left: auto;
+                bottom: auto;
+                width: min(204px, 27vw);
+                gap: 0.32rem;
+            }
+            .sidebar .panel {
+                padding: 0.36rem 0.55rem;
+            }
+            .sidebar .panel h3,
             .log-panel {
                 display: none;
             }
+            .status-msg {
+                font-size: 0.78rem;
+            }
             .btn-action {
-                min-height: 34px;
-                padding: 0.3rem 0.48rem;
-                font-size: 0.74rem;
+                min-height: 32px;
+                padding: 0.26rem 0.4rem;
+                font-size: 0.7rem;
+            }
+            .checkers3d-controls {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                padding: 0.16rem 0.26rem;
+            }
+            .checkers3d-hint {
+                display: none;
             }
         }
     </style>
@@ -1022,14 +1077,14 @@
             <button class="mode-btn" id="btn-2p">2P</button>
         </div>
         <div class="cg-seg-group" role="group" aria-label="Board View">
-            <button class="mode-btn" id="btn-view-2d" title="Classic 2D Board">2D</button>
-            <button class="mode-btn active" id="btn-view-3d" title="Interactive 3D Park Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
+            <button class="mode-btn active" id="btn-view-2d" title="Classic 2D Board">2D</button>
+            <button class="mode-btn" id="btn-view-3d" title="Interactive 3D Park Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
         </div>
         <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>
             <input type="range" id="difficulty-slider" min="1" max="5" value="3">
         </div>
-        <div class="cg-hud-pill" title="Wins / Losses / Draws">
+        <div class="cg-hud-pill" title="Wins / Losses / Draws" data-mobile-drawer="Match Settings">
             W/L/D <strong id="hud-wld">0/0/0</strong>
         </div>
     </div>

@@ -604,25 +604,6 @@
             transform: translateY(8px);
         }
 
-        @media (max-width: 840px) {
-            .game-wrapper {
-                width: min(62dvh, 88vw, 520px);
-            }
-            .sidebar {
-                top: auto;
-                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
-                right: max(10px, env(safe-area-inset-right));
-                width: min(230px, 52vw);
-            }
-            .player-strip {
-                width: min(200px, 42vw);
-                left: max(10px, env(safe-area-inset-left));
-            }
-            .chess3d-hint {
-                display: none;
-            }
-        }
-
         #board {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
@@ -651,7 +632,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(1.6rem, 5.4dvh, 3.6rem);
+            font-size: clamp(1.15rem, min(5.2dvh, 7.6vw), 3.4rem);
             cursor: pointer;
             position: relative;
             transition: filter 0.12s ease;
@@ -1017,29 +998,65 @@
             color: var(--ink);
         }
 
-        @media (max-width: 840px) {
+        @media (max-width: 840px) and (min-height: 501px) {
             .game-wrapper {
-                width: min(68dvh, 90vw, 560px);
+                top: calc(max(8px, env(safe-area-inset-top)) + 48px + (100dvh - max(8px, env(safe-area-inset-top)) - 48px - max(10px, env(safe-area-inset-bottom)) - 178px) / 2);
+                width: min(92vw, calc(100dvh - 252px), 500px);
+            }
+            .player-strip {
+                width: auto;
+                min-height: 28px;
+                padding: 0.2rem 0.45rem;
+                font-size: 0.7rem;
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px);
+            }
+            #strip-white {
+                left: max(10px, env(safe-area-inset-left));
+                right: calc(50% + 4px);
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px);
+            }
+            #strip-black {
+                left: calc(50% + 4px);
+                right: max(10px, env(safe-area-inset-right));
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px);
             }
             .sidebar {
                 top: auto;
-                bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+                left: max(10px, env(safe-area-inset-left));
                 right: max(10px, env(safe-area-inset-right));
-                width: min(230px, 52vw);
-                gap: 0.45rem;
+                bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px);
+                width: auto;
+                gap: 0.35rem;
             }
+            .sidebar .panel {
+                padding: 0.36rem 0.6rem;
+            }
+            .sidebar .panel h3,
             .log-panel {
                 display: none;
             }
-            .player-strip {
-                width: min(200px, 42vw);
-                left: max(10px, env(safe-area-inset-left));
-                min-height: 28px;
-                padding: 0.2rem 0.5rem;
-                font-size: 0.72rem;
+            .status-msg {
+                font-size: 0.82rem;
+                text-align: center;
             }
-            .panel {
-                padding: 0.48rem 0.65rem;
+            .action-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.32rem;
+            }
+            .btn-action {
+                min-height: 36px;
+                padding: 0.28rem 0.25rem;
+                font-size: 0.7rem;
+                gap: 0.24rem;
+            }
+            .chess3d-controls {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                padding: 0.18rem 0.28rem;
+            }
+            .chess3d-cam-btn {
+                height: 28px;
+                padding: 0 0.48rem;
+                font-size: 0.66rem;
             }
             .hud-slider-pill input[type="range"] {
                 width: 54px;
@@ -1051,15 +1068,51 @@
 
         @media (max-height: 500px) {
             .game-wrapper {
-                width: min(74dvh, 48vw);
+                top: 47%;
+                width: min(72dvh, 42vw, 350px);
             }
+            .player-strip {
+                width: min(176px, 24vw);
+                left: max(8px, env(safe-area-inset-left));
+                min-height: 26px;
+                padding: 0.16rem 0.45rem;
+                font-size: 0.68rem;
+            }
+            #strip-white {
+                bottom: max(8px, env(safe-area-inset-bottom));
+            }
+            #strip-black {
+                bottom: calc(max(8px, env(safe-area-inset-bottom)) + 34px);
+            }
+            .sidebar {
+                top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+                right: max(8px, env(safe-area-inset-right));
+                left: auto;
+                bottom: auto;
+                width: min(204px, 27vw);
+                gap: 0.32rem;
+            }
+            .sidebar .panel {
+                padding: 0.36rem 0.55rem;
+            }
+            .sidebar .panel h3,
             .log-panel {
                 display: none;
             }
+            .status-msg {
+                font-size: 0.78rem;
+            }
             .btn-action {
-                min-height: 34px;
-                padding: 0.3rem 0.48rem;
-                font-size: 0.74rem;
+                min-height: 32px;
+                padding: 0.26rem 0.4rem;
+                font-size: 0.7rem;
+            }
+            .chess3d-controls {
+                bottom: max(6px, env(safe-area-inset-bottom));
+                padding: 0.16rem 0.26rem;
+            }
+            .chess3d-hint {
+                display: none;
             }
         }
     </style>
@@ -1074,8 +1127,8 @@
             <button class="mode-btn" id="btn-puzzles">Puzzles</button>
         </div>
         <div class="cg-seg-group" role="group" aria-label="Board View">
-            <button class="mode-btn" id="btn-view-2d" title="Classic 2D Board">2D</button>
-            <button class="mode-btn active" id="btn-view-3d" title="Interactive 3D Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
+            <button class="mode-btn active" id="btn-view-2d" title="Classic 2D Board">2D</button>
+            <button class="mode-btn" id="btn-view-3d" title="Interactive 3D Board"><i class="fa-solid fa-cube" style="margin-right: 0.28rem;"></i>3D</button>
         </div>
         <div class="cg-hud-pill hud-slider-pill" id="ai-difficulty-box" data-mobile-drawer="Match Settings">
             <label for="difficulty-slider">AI <strong id="diff-val">3</strong></label>

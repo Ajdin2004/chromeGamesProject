@@ -14,7 +14,7 @@ const WINS_KEY = 'checkers_wins';
 const AUTOSAVE_KEY = 'neon_checkers_autosave';
 const VIEW_MODE_KEY = 'checkers_view_mode';
 
-let viewMode = '3d'; // '2d' | '3d'
+let viewMode = '2d'; // '2d' | '3d'
 let checkers3D = null;
 
 function createInitialBoard() {
@@ -318,6 +318,14 @@ function get2DBoardSize() {
     return rect.width > 80 ? rect.width : 620;
 }
 
+function get3DViewOffsetY() {
+    if (!gameWrapper) return 0;
+    const rect = gameWrapper.getBoundingClientRect();
+    if (rect.height <= 0) return 0;
+    const centerY = rect.top + rect.height * 0.5;
+    return (window.innerHeight * 0.5) - centerY;
+}
+
 function sync3DBoard(captureSquares, force = false) {
     if ((!force && viewMode !== '3d') || !checkers3D) return;
     const caps = Array.isArray(captureSquares)
@@ -362,6 +370,7 @@ function setViewMode(mode, silent = false) {
     if (btnCamTopdown) btnCamTopdown.classList.remove('active');
 
     const boardPx = get2DBoardSize();
+    const offsetY = get3DViewOffsetY();
 
     if (silent || !checkers3D || !isMotionOn() || prevMode === viewMode) {
         if (gameWrapper) gameWrapper.classList.toggle('visible-2d', !is3d);
@@ -372,7 +381,7 @@ function setViewMode(mode, silent = false) {
                 sync3DBoard(undefined, true);
                 checkers3D.interactive = true;
                 checkers3D.setActive(true);
-                requestAnimationFrame(() => checkers3D && checkers3D.resize());
+                requestAnimationFrame(() => checkers3D && checkers3D.resize(get3DViewOffsetY()));
             } else {
                 checkers3D.interactive = false;
                 checkers3D.setActive(false);
@@ -381,6 +390,7 @@ function setViewMode(mode, silent = false) {
     } else if (!is3d) {
         // Seamless 3D -> 2D: swoop overhead, crossfade 2D board in & fade 3D park out to plain background
         checkers3D.setFlipped(boardFlipped);
+        checkers3D.setViewOffsetY(offsetY);
         sync3DBoard(undefined, true);
         checkers3D.transitionTo2D(boardPx, {
             onReveal2D: () => {
@@ -399,6 +409,7 @@ function setViewMode(mode, silent = false) {
     } else {
         // Seamless 2D -> 3D: sync 3D board at aligned top-down pose, fade 3D park in & swoop into park view
         checkers3D.setFlipped(boardFlipped);
+        checkers3D.setViewOffsetY(offsetY);
         sync3DBoard(undefined, true);
         if (board3dWrap) board3dWrap.classList.add('visible-3d');
         checkers3D.transitionTo3D(boardPx, {
@@ -410,6 +421,12 @@ function setViewMode(mode, silent = false) {
 
     try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) { /* ignore */ }
 }
+
+window.addEventListener('resize', () => {
+    if (viewMode === '3d' && checkers3D) {
+        checkers3D.resize(get3DViewOffsetY());
+    }
+});
 
 // --- Animated Piece Motion Handler ---
 function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
@@ -1302,9 +1319,9 @@ updateScoreboard();
 initBoard();
 try {
     const savedView = localStorage.getItem(VIEW_MODE_KEY);
-    setViewMode(savedView === '2d' ? '2d' : '3d', true);
+    setViewMode(savedView === '3d' ? '3d' : '2d', true);
 } catch (e) {
-    setViewMode('3d', true);
+    setViewMode('2d', true);
 }
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---

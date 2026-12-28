@@ -86,7 +86,7 @@ const AUTOSAVE_KEY = 'neon_chess_autosave';
 const VIEW_MODE_KEY = 'chess_view_mode';
 
 // --- Engine State ---
-let viewMode = '3d'; // '2d' | '3d'
+let viewMode = '2d'; // '2d' | '3d'
 let chess3D = null;
 let boardState = [];
 let turn = 'w';
@@ -497,6 +497,14 @@ function get2DBoardSize() {
     return rect.width > 80 ? rect.width : 620;
 }
 
+function get3DViewOffsetY() {
+    if (!gameWrapper) return 0;
+    const rect = gameWrapper.getBoundingClientRect();
+    if (rect.height <= 0) return 0;
+    const centerY = rect.top + rect.height * 0.5;
+    return (window.innerHeight * 0.5) - centerY;
+}
+
 function sync3DBoard(whiteInCheck, blackInCheck, force = false) {
     if ((!force && viewMode !== '3d') || !chess3D) return;
     const wChk = typeof whiteInCheck === 'boolean' ? whiteInCheck : isInCheck(boardState, 'w');
@@ -540,6 +548,7 @@ function setViewMode(mode, silent = false) {
     if (btnCamTopdown) btnCamTopdown.classList.remove('active');
 
     const boardPx = get2DBoardSize();
+    const offsetY = get3DViewOffsetY();
 
     if (silent || !chess3D || !isMotionOn() || prevMode === viewMode) {
         if (gameWrapper) gameWrapper.classList.toggle('visible-2d', !is3d);
@@ -550,7 +559,7 @@ function setViewMode(mode, silent = false) {
                 sync3DBoard(undefined, undefined, true);
                 chess3D.interactive = true;
                 chess3D.setActive(true);
-                requestAnimationFrame(() => chess3D && chess3D.resize());
+                requestAnimationFrame(() => chess3D && chess3D.resize(get3DViewOffsetY()));
             } else {
                 chess3D.interactive = false;
                 chess3D.setActive(false);
@@ -559,6 +568,7 @@ function setViewMode(mode, silent = false) {
     } else if (!is3d) {
         // Seamless 3D -> 2D: swoop overhead, crossfade 2D board in & fade 3D park out to plain background
         chess3D.setFlipped(boardFlipped);
+        chess3D.setViewOffsetY(offsetY);
         sync3DBoard(undefined, undefined, true);
         chess3D.transitionTo2D(boardPx, {
             onReveal2D: () => {
@@ -577,6 +587,7 @@ function setViewMode(mode, silent = false) {
     } else {
         // Seamless 2D -> 3D: sync 3D board at aligned top-down pose, fade 3D park in & swoop into park view
         chess3D.setFlipped(boardFlipped);
+        chess3D.setViewOffsetY(offsetY);
         sync3DBoard(undefined, undefined, true);
         if (board3dWrap) board3dWrap.classList.add('visible-3d');
         chess3D.transitionTo3D(boardPx, {
@@ -588,6 +599,12 @@ function setViewMode(mode, silent = false) {
 
     try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) { /* ignore */ }
 }
+
+window.addEventListener('resize', () => {
+    if (viewMode === '3d' && chess3D) {
+        chess3D.resize(get3DViewOffsetY());
+    }
+});
 
 // --- Animated Piece Motion Handler ---
 function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
@@ -1560,9 +1577,9 @@ syncModeUI(gameMode);
 initBoard();
 try {
     const savedView = localStorage.getItem(VIEW_MODE_KEY);
-    setViewMode(savedView === '2d' ? '2d' : '3d', true);
+    setViewMode(savedView === '3d' ? '3d' : '2d', true);
 } catch (e) {
-    setViewMode('3d', true);
+    setViewMode('2d', true);
 }
 
 // --- Multiplayer Adapter (1v1 + Co-op) ---

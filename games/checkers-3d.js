@@ -923,6 +923,8 @@
             this.targetTheta = 0;
             this.targetPhi = 0.90;
             this.targetRadius = 7.4;
+            this.viewOffsetY = 0;
+            this._lastAspect = 1;
 
             this.dofEnabled = true;
             this.dofSupported = false;
@@ -964,6 +966,7 @@
 
             this._initScene();
             this._initDoF();
+            this._applyInitialFraming();
             this._buildEnvironmentMap();
             this._buildParkEnvironment();
             this._buildBoard();
@@ -2118,9 +2121,10 @@
             while (dTheta > Math.PI) dTheta -= Math.PI * 2;
             while (dTheta < -Math.PI) dTheta += Math.PI * 2;
 
+            const targetR = this.getDefaultRadius(false);
             this.targetTheta = baseTheta;
             this.targetPhi = 0.90;
-            this.targetRadius = 7.4;
+            this.targetRadius = targetR;
 
             this.camTransition = {
                 fromTheta: this.theta,
@@ -2128,7 +2132,7 @@
                 fromPhi: this.phi,
                 toPhi: 0.90,
                 fromRadius: this.radius,
-                toRadius: 7.4,
+                toRadius: targetR,
                 elapsed: 0,
                 duration: 0.52,
                 midAt: 1.0,
@@ -2142,27 +2146,85 @@
             this.targetTheta = this.flipped ? Math.PI : 0;
         }
 
+        _applyInitialFraming() {
+            const r = this.getDefaultRadius(false);
+            this.radius = this.targetRadius = r;
+            this._lastAspect = this.camera ? this.camera.aspect : 1;
+            this._updateCameraImmediate();
+        }
+
+        getDefaultRadius(isTopDown) {
+            const aspect = (this.camera && this.camera.aspect > 0) ? this.camera.aspect : 1;
+            const halfTanV = Math.tan(THREE.MathUtils.degToRad((this.camera ? this.camera.fov : 42) * 0.5));
+            const halfTanH = Math.max(0.08, halfTanV * aspect);
+            const fitWidth = isTopDown ? 6.2 : 6.7;
+            const rForWidth = fitWidth / (2 * halfTanH);
+            const baseR = isTopDown ? 8.1 : 7.4;
+            return Math.max(baseR, rForWidth);
+        }
+
+        getZoomBounds() {
+            const defR = this.getDefaultRadius(false);
+            return {
+                min: Math.max(4.2, defR * 0.52),
+                max: Math.max(16.5, defR * 1.55)
+            };
+        }
+
+        setViewOffsetY(offsetPx) {
+            this.viewOffsetY = Number.isFinite(offsetPx) ? offsetPx : 0;
+            this._applyCameraProjection();
+        }
+
+        _applyCameraProjection() {
+            if (!this.container || !this.camera) return;
+            const w = Math.max(1, this.container.clientWidth);
+            const h = Math.max(1, this.container.clientHeight);
+            this.camera.aspect = w / h;
+            if (Math.abs(this.viewOffsetY) > 1) {
+                this.camera.setViewOffset(w, h, 0, this.viewOffsetY, w, h);
+            } else {
+                this.camera.clearViewOffset();
+                this.camera.updateProjectionMatrix();
+            }
+        }
+
         resetCamera() {
             this.topDown = false;
             this.targetTheta = this.flipped ? Math.PI : 0;
             this.targetPhi = 0.90;
-            this.targetRadius = 7.4;
+            this.targetRadius = this.getDefaultRadius(false);
         }
 
         toggleTopDown() {
             this.topDown = !this.topDown;
             this.targetPhi = this.topDown ? 0.08 : 0.90;
-            this.targetRadius = this.topDown ? 8.1 : 7.4;
+            this.targetRadius = this.getDefaultRadius(this.topDown);
             return this.topDown;
         }
 
-        resize() {
+        resize(viewOffsetY) {
             if (!this.container || !this.renderer) return;
+            if (typeof viewOffsetY === 'number' && Number.isFinite(viewOffsetY)) {
+                this.viewOffsetY = viewOffsetY;
+            }
             const w = Math.max(1, this.container.clientWidth);
             const h = Math.max(1, this.container.clientHeight);
-            this.camera.aspect = w / h;
-            this.camera.updateProjectionMatrix();
+            const prevAspect = this._lastAspect || (w / h);
+            const newAspect = w / h;
+            this._applyCameraProjection();
             this.renderer.setSize(w, h);
+
+            if (Math.abs(newAspect - prevAspect) > 0.08 && !this.camTransition) {
+                const bounds = this.getZoomBounds();
+                const ideal = this.getDefaultRadius(this.topDown);
+                if (this.targetRadius < bounds.min || this.targetRadius > bounds.max ||
+                    (prevAspect >= 1 && newAspect < 1) || (prevAspect < 1 && newAspect >= 1)) {
+                    this.targetRadius = ideal;
+                }
+            }
+            this._lastAspect = newAspect;
+
             if (this.dofTarget && this.dofMat) {
                 const dpr = this.renderer.getPixelRatio();
                 const rtW = Math.max(1, Math.floor(w * dpr));
@@ -2465,7 +2527,8 @@
                 if (!this.active || !this.interactive) return;
                 e.preventDefault();
                 this.camTransition = null;
-                this.targetRadius = Math.max(4.2, Math.min(16.5, this.targetRadius + e.deltaY * 0.007));
+                const bounds = this.getZoomBounds();
+                this.targetRadius = Math.max(bounds.min, Math.min(bounds.max, this.targetRadius + e.deltaY * 0.008));
             };
 
             this._onContextMenu = (e) => e.preventDefault();
@@ -2489,7 +2552,8 @@
                         e.touches[0].clientY - e.touches[1].clientY
                     );
                     if (this.pinchDist > 0) {
-                        this.targetRadius = Math.max(4.2, Math.min(16.5, this.targetRadius + (this.pinchDist - d) * 0.02));
+                        const bounds = this.getZoomBounds();
+                        this.targetRadius = Math.max(bounds.min, Math.min(bounds.max, this.targetRadius + (this.pinchDist - d) * 0.025));
                     }
                     this.pinchDist = d;
                 }
