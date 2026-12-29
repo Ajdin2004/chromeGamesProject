@@ -58,6 +58,7 @@
     let hoveredBody = null;
 
     let currentMode = 'daily';
+    let currentDailyDate = getLocalDateStr();
     let currentCategory = 'all';
     let dailyClues = [];
     let dailyIndex = 0;
@@ -206,7 +207,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function getLocalDateStr(d = new Date()) {
@@ -724,23 +726,36 @@
     }
 
     // ---- Stats & Persistence ----
+    function nonNegInt(val) {
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    }
+
     function loadStats() {
         try {
             const raw = JSON.parse(localStorage.getItem(STATS_KEY));
             if (raw && typeof raw === 'object') {
+                const rawDaily = (raw.daily && typeof raw.daily === 'object') ? {
+                    date: typeof raw.daily.date === 'string' ? raw.daily.date : '',
+                    index: nonNegInt(raw.daily.index),
+                    results: Array.isArray(raw.daily.results) ? raw.daily.results : [],
+                    currentGuesses: Array.isArray(raw.daily.currentGuesses) ? raw.daily.currentGuesses : [],
+                    hintUsed: Boolean(raw.daily.hintUsed),
+                    completed: Boolean(raw.daily.completed)
+                } : null;
                 stats = {
-                    played: Number(raw.played) || 0,
-                    solved: Number(raw.solved) || 0,
-                    currentStreak: Number(raw.currentStreak) || 0,
-                    bestStreak: Number(raw.bestStreak) || 0,
+                    played: nonNegInt(raw.played),
+                    solved: nonNegInt(raw.solved),
+                    currentStreak: nonNegInt(raw.currentStreak),
+                    bestStreak: nonNegInt(raw.bestStreak),
                     distribution: Array.isArray(raw.distribution) && raw.distribution.length === 4
-                        ? raw.distribution.map(n => Number(n) || 0)
+                        ? raw.distribution.map(nonNegInt)
                         : [0, 0, 0, 0],
-                    daily: raw.daily || null
+                    daily: rawDaily
                 };
             }
             const storedBest = parseInt(localStorage.getItem(STREAK_KEY) || '0', 10);
-            if (!isNaN(storedBest)) {
+            if (Number.isFinite(storedBest) && storedBest >= 0) {
                 stats.bestStreak = Math.max(stats.bestStreak, storedBest);
             }
         } catch (e) {}
@@ -801,8 +816,9 @@
 
     function ensureDailyState() {
         const today = getLocalDateStr();
+        currentDailyDate = today;
         dailyClues = buildDailyClues(today);
-        if (!stats.daily || stats.daily.date !== today) {
+        if (!stats.daily || stats.daily.date !== today || !Array.isArray(stats.daily.results) || !Array.isArray(stats.daily.currentGuesses)) {
             stats.daily = {
                 date: today,
                 index: 0,
@@ -813,7 +829,7 @@
             };
             saveStats();
         }
-        dailyIndex = Math.min(stats.daily.index || 0, Math.max(0, dailyClues.length - 1));
+        dailyIndex = Math.min(nonNegInt(stats.daily.index), Math.max(0, dailyClues.length - 1));
     }
 
     function syncDailyProgressState() {
@@ -1498,6 +1514,7 @@
             btnSound.classList.toggle('active', soundOn);
             const icon = btnSound.querySelector('i');
             if (icon) icon.className = soundOn ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            syncMasterGain();
         });
 
         // Simulation toolbar controls
@@ -1577,6 +1594,7 @@
 
         // Global Escape to close open modals or restore hidden clue drawer
         document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.key === 'Escape') {
                 const anyModal = summaryModal.classList.contains('active')
                     || statsModal.classList.contains('active')
@@ -2059,7 +2077,20 @@
         updateHud();
         bindEvents();
         updateDailyCountdown();
-        setInterval(updateDailyCountdown, 1000);
+        setInterval(() => {
+            updateDailyCountdown();
+            const today = getLocalDateStr();
+            if (today !== currentDailyDate) {
+                currentDailyDate = today;
+                if (!isMpActive() && currentMode === 'daily' && assetsReady && CLUES.length > 0) {
+                    ensureDailyState();
+                    if (dailyClues.length > 0) {
+                        dailyIndex = 0;
+                        loadClue(dailyClues[0], [], false);
+                    }
+                }
+            }
+        }, 1000);
 
         try {
             const res = await fetch(DATA_URL);
@@ -2093,9 +2124,15 @@
                     loadClue(dailyClues[dailyIndex], d.currentGuesses || [], d.hintUsed);
                 }
             } else {
+                bodyInput.disabled = true;
+                btnGuess.disabled = true;
+                btnHint.disabled = true;
                 clueTextEl.textContent = 'Solar Trivia clue bank is empty.';
             }
         } catch (err) {
+            bodyInput.disabled = true;
+            btnGuess.disabled = true;
+            btnHint.disabled = true;
             simOfflineFallback.classList.add('visible');
             clueTextEl.textContent = 'Could not load Solar Trivia dataset. Please reload the page.';
         }

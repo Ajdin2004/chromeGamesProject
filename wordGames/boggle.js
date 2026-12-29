@@ -393,6 +393,8 @@ function findPathForPrefix(prefix) {
 
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     if (statsModal.classList.contains('active') || helpModal.classList.contains('active')) return;
     if (roundEnded || timer <= 0) return;
 
@@ -555,7 +557,10 @@ function flashToast(msg) {
 function addFound(w, pts) {
     const tag = document.createElement('div');
     tag.className = 'found-tag';
-    tag.innerHTML = `${w} <span>+${pts}</span>`;
+    tag.appendChild(document.createTextNode(`${w} `));
+    const span = document.createElement('span');
+    span.textContent = `+${pts}`;
+    tag.appendChild(span);
     foundEl.prepend(tag);
     foundCountEl.textContent = String(found.size);
 }

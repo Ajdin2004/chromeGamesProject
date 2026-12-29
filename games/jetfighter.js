@@ -173,9 +173,9 @@ function updateBadges() {
 }
 
 let state = 'select', paused = false, selected = 'f16', player = null;
-let wave = 1, score = 0, kills = 0, damageFlash = 0, combo = 0, comboTimer = 0, bestCombo = parseInt(safeGetStorage('jetfighter_bestcombo', '0') || '0', 10);
+let wave = 1, score = 0, kills = 0, damageFlash = 0, combo = 0, comboTimer = 0, bestCombo = parseInt(safeGetStorage('jetfighter_bestcombo', '0') || '0', 10) || 0;
 let distanceTravelled = 0, shotsFired = 0, shotsHit = 0, missionTime = 0;
-let highScore = parseInt(safeGetStorage('jetfighter_highscore', '0') || '0', 10);
+let highScore = parseInt(safeGetStorage('jetfighter_highscore', '0') || '0', 10) || 0;
 let enemies = [], bases = [], bullets = [], missiles = [], flares = [], particles = [], crates = [], terrain = [], clouds = [], floatTexts = [];
 let explosions = [], decals = [];
 let mapCoast = [], mapRiver = [], mapRoads = [], mapIslands = [];
@@ -194,7 +194,7 @@ const effects = { stars: [], streaks: [] };
 const ui = { radarSweep: 0, flash: 0, hitPulse: 0, afterburner: false, rtbActive: false };
 const fixedStep = 1000 / 60;
 let friendlyAirfield = { x: WORLD / 2, y: WORLD - 650, angle: -Math.PI / 2 };
-const touch = { stick: null, dx: 0, dy: 0, cannon: false };
+const touch = { stick: null, dx: 0, dy: 0, cannon: false, cannonId: null, abId: null };
 
 function coastXAt(y) {
     const t = clamp(y / WORLD, 0, 1);
@@ -217,14 +217,14 @@ function makeTerrain() {
 
     // Coastal islands offshore
     for (let i = 0; i < 4; i++) {
-        const iy = rnd(550, WORLD - 550);
-        const ix = rnd(140, Math.max(200, coastXAt(iy) - 180));
-        mapIslands.push({ x: ix, y: iy, rx: rnd(65, 130), ry: rnd(45, 95), rot: rnd(0, TAU) });
+        const iy = mpRnd(550, WORLD - 550);
+        const ix = mpRnd(140, Math.max(200, coastXAt(iy) - 180));
+        mapIslands.push({ x: ix, y: iy, rx: mpRnd(65, 130), ry: mpRnd(45, 95), rot: mpRnd(0, TAU) });
     }
 
     // 2. Winding river flowing from eastern mountains down to the western coast
-    const riverStartY = rnd(800, WORLD - 800);
-    const riverEndY = rnd(1000, WORLD - 1000);
+    const riverStartY = mpRnd(800, WORLD - 800);
+    const riverEndY = mpRnd(1000, WORLD - 1000);
     const rSteps = 28;
     for (let i = 0; i <= rSteps; i++) {
         const t = i / rSteps;
@@ -236,40 +236,40 @@ function makeTerrain() {
     // 3. Patchwork farmlands (with crop stripes)
     const fieldColors = ['#668443', '#7a924a', '#998f4d', '#587842', '#829552'];
     for (let i = 0; i < 36; i++) {
-        const x = rnd(850, WORLD - 350), y = rnd(300, WORLD - 300);
+        const x = mpRnd(850, WORLD - 350), y = mpRnd(300, WORLD - 300);
         if (isWater(x - 160, y)) continue;
-        terrain.push({ type: 'field', x, y, w: rnd(320, 760), h: rnd(220, 560), rot: rnd(-.45, .45), c: fieldColors[i % fieldColors.length], stripes: i % 2 === 0 });
+        terrain.push({ type: 'field', x, y, w: mpRnd(320, 760), h: mpRnd(220, 560), rot: mpRnd(-.45, .45), c: fieldColors[i % fieldColors.length], stripes: i % 2 === 0 });
     }
 
     // 4. Pine forest clusters
     for (let i = 0; i < 28; i++) {
-        const x = rnd(850, WORLD - 280), y = rnd(260, WORLD - 260);
+        const x = mpRnd(850, WORLD - 280), y = mpRnd(260, WORLD - 260);
         if (isWater(x - 100, y)) continue;
         const trees = [];
-        const n = Math.floor(rnd(10, 20));
+        const n = Math.floor(mpRnd(10, 20));
         for (let k = 0; k < n; k++) {
-            const a = rnd(0, TAU), d = rnd(10, 145);
-            trees.push({ ox: Math.cos(a) * d, oy: Math.sin(a) * d, r: rnd(18, 36), shade: k % 3 });
+            const a = mpRnd(0, TAU), d = mpRnd(10, 145);
+            trees.push({ ox: Math.cos(a) * d, oy: Math.sin(a) * d, r: mpRnd(18, 36), shade: k % 3 });
         }
         terrain.push({ type: 'forest', x, y, r: 170, trees });
     }
 
     // 5. Inland lakes
     for (let i = 0; i < 7; i++) {
-        const x = rnd(1150, WORLD - 550), y = rnd(450, WORLD - 450);
+        const x = mpRnd(1150, WORLD - 550), y = mpRnd(450, WORLD - 450);
         if (dist({ x, y }, friendlyAirfield) < 420) continue;
-        terrain.push({ type: 'lake', x, y, w: rnd(200, 440), h: rnd(130, 280), rot: rnd(0, TAU) });
+        terrain.push({ type: 'lake', x, y, w: mpRnd(200, 440), h: mpRnd(130, 280), rot: mpRnd(0, TAU) });
     }
 
     // 6. Alpine mountain ranges (clustered in eastern/northern highlands)
     for (let i = 0; i < 16; i++) {
-        const x = i < 10 ? rnd(WORLD * .55, WORLD - 250) : rnd(1200, WORLD - 400);
-        const y = rnd(300, WORLD - 300);
+        const x = i < 10 ? mpRnd(WORLD * .55, WORLD - 250) : mpRnd(1200, WORLD - 400);
+        const y = mpRnd(300, WORLD - 300);
         if (dist({ x, y }, friendlyAirfield) < 460 || isWater(x - 120, y)) continue;
         const peaks = [];
-        const pn = Math.floor(rnd(5, 9));
+        const pn = Math.floor(mpRnd(5, 9));
         for (let k = 0; k < pn; k++) {
-            peaks.push({ ox: rnd(-170, 170), oy: rnd(-120, 120), r: rnd(38, 76) });
+            peaks.push({ ox: mpRnd(-170, 170), oy: mpRnd(-120, 120), r: mpRnd(38, 76) });
         }
         peaks.sort((a, b) => a.oy - b.oy);
         terrain.push({ type: 'mountain', x, y, w: 420, h: 320, rot: 0, peaks });
@@ -278,9 +278,9 @@ function makeTerrain() {
     // 7. Towns & Cities + connected road network
     const hubs = [{ x: friendlyAirfield.x, y: friendlyAirfield.y }];
     for (let i = 0; i < 11; i++) {
-        const x = rnd(980, WORLD - 420), y = rnd(420, WORLD - 420);
+        const x = mpRnd(980, WORLD - 420), y = mpRnd(420, WORLD - 420);
         if (isWater(x - 140, y) || dist({ x, y }, friendlyAirfield) < 420) continue;
-        const city = { type: i % 3 === 0 ? 'city' : 'town', x, y, w: i % 3 === 0 ? rnd(250, 380) : rnd(150, 230), h: i % 3 === 0 ? rnd(200, 310) : rnd(120, 190), rot: rnd(-.35, .35) };
+        const city = { type: i % 3 === 0 ? 'city' : 'town', x, y, w: i % 3 === 0 ? mpRnd(250, 380) : mpRnd(150, 230), h: i % 3 === 0 ? mpRnd(200, 310) : mpRnd(120, 190), rot: mpRnd(-.35, .35) };
         terrain.push(city);
         hubs.push({ x, y });
     }
@@ -289,8 +289,8 @@ function makeTerrain() {
         const others = hubs.map((h, idx) => ({ h, idx, d: dist(hubs[i], h) })).filter(o => o.idx !== i).sort((a, b) => a.d - b.d);
         others.slice(0, 2).forEach(o => {
             if (o.idx > i && o.d < 2200) {
-                const mx = (hubs[i].x + o.h.x) / 2 + rnd(-110, 110);
-                const my = (hubs[i].y + o.h.y) / 2 + rnd(-110, 110);
+                const mx = (hubs[i].x + o.h.x) / 2 + mpRnd(-110, 110);
+                const my = (hubs[i].y + o.h.y) / 2 + mpRnd(-110, 110);
                 mapRoads.push({ x1: hubs[i].x, y1: hubs[i].y, cx: mx, cy: my, x2: o.h.x, y2: o.h.y });
             }
         });
@@ -299,12 +299,12 @@ function makeTerrain() {
     // 8. Multi-puff volumetric clouds
     for (let i = 0; i < 42; i++) {
         const puffs = [];
-        const baseR = rnd(55, 120);
-        const pn = Math.floor(rnd(4, 7));
+        const baseR = mpRnd(55, 120);
+        const pn = Math.floor(mpRnd(4, 7));
         for (let k = 0; k < pn; k++) {
-            puffs.push({ ox: rnd(-baseR * 1.1, baseR * 1.1), oy: rnd(-baseR * .6, baseR * .6), r: rnd(baseR * .55, baseR * 1.15) });
+            puffs.push({ ox: mpRnd(-baseR * 1.1, baseR * 1.1), oy: mpRnd(-baseR * .6, baseR * .6), r: mpRnd(baseR * .55, baseR * 1.15) });
         }
-        clouds.push({ x: rnd(-400, WORLD + 400), y: rnd(-400, WORLD + 400), r: baseR * 2.4, op: rnd(0.14, 0.28), puffs });
+        clouds.push({ x: mpRnd(-400, WORLD + 400), y: mpRnd(-400, WORLD + 400), r: baseR * 2.4, op: mpRnd(0.14, 0.28), puffs });
     }
 
     buildMinimapCache();
@@ -2061,6 +2061,7 @@ function loop(timestamp) {
 requestAnimationFrame(loop);
 
 function setPaused(v) {
+    if (mpIsActive() && v) return;
     if (state !== 'playing' && v) return;
     paused = v;
     document.getElementById('pauseOverlay')?.classList.toggle('open', v);
@@ -2070,6 +2071,9 @@ function setPaused(v) {
 function choose(n) { selected = ['f16', 'mig29', 'su27'][n] || selected; }
 
 addEventListener('keydown', e => {
+    if (document.querySelector('.cgmp-overlay.open')) return;
+    const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
     const helpOv = document.getElementById('helpOverlay');
     if (helpOv && helpOv.classList.contains('open')) {
         if (e.key === 'Escape') helpOv.classList.remove('open');
@@ -2082,7 +2086,11 @@ addEventListener('keydown', e => {
         if (e.key === ' ' || e.key === 'Enter') startGame(); return;
     }
     if (state === 'gameover' && (e.key === ' ' || e.key === 'Enter')) { if (!mpIsActive()) state = 'select'; return; }
-    if (e.key.toLowerCase() === 'p' || e.key === 'Escape') setPaused(!paused);
+    if (e.key.toLowerCase() === 'p' || e.key === 'Escape') {
+        const pop = document.getElementById('cg-theme-popover');
+        if (e.key === 'Escape' && pop && pop.classList.contains('open')) return;
+        if (!mpIsActive()) setPaused(!paused);
+    }
     if (state !== 'playing' || paused) return;
     if (e.key.toLowerCase() === 'e') launch(player, lastLock);
     if (e.key.toLowerCase() === 'q') deployFlares(player);
@@ -2114,10 +2122,10 @@ canvas.addEventListener('pointerdown', e => {
     if (p.x < W * 0.4 && p.y > H * 0.5) {
         touch.stick = { id: e.pointerId, x: tLay.stickX, y: tLay.stickY };
         touch.dx = p.x - touch.stick.x; touch.dy = p.y - touch.stick.y;
-    } else if (Math.hypot(p.x - gun.x, p.y - gun.y) < gun.r + 14) touch.cannon = true;
+    } else if (Math.hypot(p.x - gun.x, p.y - gun.y) < gun.r + 14) { touch.cannon = true; touch.cannonId = e.pointerId; }
     else if (Math.hypot(p.x - msl.x, p.y - msl.y) < msl.r + 12) launch(player, lastLock);
     else if (Math.hypot(p.x - flr.x, p.y - flr.y) < flr.r + 12) deployFlares(player);
-    else if (Math.hypot(p.x - ab.x, p.y - ab.y) < ab.r + 12) keys.Shift = true;
+    else if (Math.hypot(p.x - ab.x, p.y - ab.y) < ab.r + 12) { keys.Shift = true; touch.abId = e.pointerId; }
 });
 
 canvas.addEventListener('pointermove', e => {
@@ -2126,15 +2134,23 @@ canvas.addEventListener('pointermove', e => {
     }
 });
 
-function pointerUp(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick = null; touch.dx = touch.dy = 0; } touch.cannon = false; keys.Shift = false; }
+function pointerUp(e) {
+    if (touch.stick && touch.stick.id === e.pointerId) { touch.stick = null; touch.dx = touch.dy = 0; }
+    if (touch.cannonId === e.pointerId) { touch.cannon = false; touch.cannonId = null; }
+    if (touch.abId === e.pointerId) { keys.Shift = false; touch.abId = null; }
+}
 canvas.addEventListener('pointerup', pointerUp); canvas.addEventListener('pointercancel', pointerUp);
 
 document.getElementById('resumeBtn')?.addEventListener('click', () => setPaused(false));
-document.getElementById('restartBtn')?.addEventListener('click', () => { setPaused(false); state = 'select'; });
+document.getElementById('restartBtn')?.addEventListener('click', () => { if (mpIsActive()) return; setPaused(false); state = 'select'; });
 document.getElementById('closeHelpBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
 document.getElementById('helpDoneBtn')?.addEventListener('click', () => document.getElementById('helpOverlay')?.classList.remove('open'));
 document.addEventListener('visibilitychange', () => { if (!mpIsActive() && document.hidden && state === 'playing' && !paused) setPaused(true); });
-addEventListener('blur', () => { if (!mpIsActive() && state === 'playing' && !paused) setPaused(true); });
+addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+    touch.stick = null; touch.dx = touch.dy = 0; touch.cannon = false; touch.cannonId = null; touch.abId = null;
+    if (!mpIsActive() && state === 'playing' && !paused) setPaused(true);
+});
 
 if (window.CG) {
     CG.mountActions({
@@ -2154,7 +2170,7 @@ if (window.CG) {
                     const ov = document.getElementById('helpOverlay');
                     const opening = !ov.classList.contains('open');
                     ov.classList.toggle('open', opening);
-                    if (opening && state === 'playing' && !paused) setPaused(true);
+                    if (!mpIsActive() && opening && state === 'playing' && !paused) setPaused(true);
                     playSfx(opening ? 'open' : 'close');
                 }
             }

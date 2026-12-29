@@ -51,6 +51,8 @@ let multiJumpFrom = null;
 let multiJumpCount = 0;
 let boardFlipped = false;
 let aiTimeoutId = null;
+let animTimeoutId = null;
+let boardSessionId = 0;
 const mpCheckers = { mode: '1v1', localSide: 'b', coopTurn: 0 };
 
 // --- DOM References ---
@@ -431,9 +433,11 @@ window.addEventListener('resize', () => {
 // --- Animated Piece Motion Handler ---
 function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = null) {
     if (viewMode === '3d' && checkers3D && isMotionOn()) {
+        const sid = boardSessionId;
         isAnimating = true;
         updateActionButtons();
         checkers3D.animateMove(fromR, fromC, toR, toC, capturedR, capturedC, () => {
+            if (sid !== boardSessionId) return;
             makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
             isAnimating = false;
             updateActionButtons();
@@ -452,6 +456,7 @@ function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = nu
         return;
     }
 
+    const sid = boardSessionId;
     isAnimating = true;
     updateActionButtons();
 
@@ -466,7 +471,9 @@ function animateAndMove(fromR, fromC, toR, toC, capturedR = null, capturedC = nu
         ? `translate(${-deltaX}px, ${-deltaY}px) rotate(180deg)`
         : `translate(${deltaX}px, ${deltaY}px)`;
 
-    setTimeout(() => {
+    animTimeoutId = setTimeout(() => {
+        animTimeoutId = null;
+        if (sid !== boardSessionId) return;
         makeMove(fromR, fromC, toR, toC, capturedR, capturedC);
         isAnimating = false;
         updateActionButtons();
@@ -594,9 +601,14 @@ function hasCaptureMoves(r, c, board) {
 
 // --- Game Flow ---
 function initBoard() {
+    boardSessionId++;
     if (aiTimeoutId) {
         clearTimeout(aiTimeoutId);
         aiTimeoutId = null;
+    }
+    if (animTimeoutId) {
+        clearTimeout(animTimeoutId);
+        animTimeoutId = null;
     }
     boardState = createInitialBoard();
     turn = 'b';
@@ -886,7 +898,14 @@ function evaluateBoard(board) {
     return score;
 }
 
-function minimax(board, depth, isMaximizing, alpha, beta) {
+function cloneBoardFast(board) {
+    return [
+        board[0].slice(), board[1].slice(), board[2].slice(), board[3].slice(),
+        board[4].slice(), board[5].slice(), board[6].slice(), board[7].slice()
+    ];
+}
+
+function minimax(board, depth, isMaximizing, alpha, beta, deadline = 0) {
     if (depth === 0) return { score: evaluateBoard(board) };
 
     const side = isMaximizing ? 'r' : 'b';
@@ -896,18 +915,23 @@ function minimax(board, depth, isMaximizing, alpha, beta) {
         return { score: isMaximizing ? -10000 - depth : 10000 + depth };
     }
 
-    let bestMove = null;
-    let bestScore = isMaximizing ? -Infinity : Infinity;
-
     if (depth <= 2) {
         for (let i = moves.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [moves[i], moves[j]] = [moves[j], moves[i]];
         }
+    } else {
+        // Order captures first for strong alpha-beta pruning
+        moves.sort((a, b) => (b.capture ? 1 : 0) - (a.capture ? 1 : 0));
     }
 
-    for (const move of moves) {
-        const boardCopy = JSON.parse(JSON.stringify(board));
+    let bestMove = moves[0];
+    let bestScore = isMaximizing ? -Infinity : Infinity;
+
+    for (let i = 0; i < moves.length; i++) {
+        if (deadline > 0 && i > 0 && performance.now() > deadline) break;
+        const move = moves[i];
+        const boardCopy = cloneBoardFast(board);
         const piece = boardCopy[move.fromR][move.fromC];
 
         if (move.capture) {
@@ -929,9 +953,9 @@ function minimax(board, depth, isMaximizing, alpha, beta) {
 
         let result;
         if (move.capture && !promoted && hasCaptureMoves(move.toR, move.toC, boardCopy)) {
-            result = minimaxMultiJump(boardCopy, move.toR, move.toC, depth, isMaximizing, alpha, beta);
+            result = minimaxMultiJump(boardCopy, move.toR, move.toC, depth, isMaximizing, alpha, beta, deadline);
         } else {
-            result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta);
+            result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta, deadline);
         }
 
         if (isMaximizing) {
@@ -953,7 +977,7 @@ function minimax(board, depth, isMaximizing, alpha, beta) {
     return { score: bestScore, move: bestMove };
 }
 
-function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta) {
+function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta, deadline = 0) {
     const captures = getCaptureMovesForPiece(r, c, board);
     if (captures.length === 0 || depth === 0) {
         return { score: evaluateBoard(board) };
@@ -961,9 +985,12 @@ function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta) {
 
     const piece = board[r][c];
     let bestScore = isMaximizing ? -Infinity : Infinity;
+    let bestCap = captures[0];
 
-    for (const cap of captures) {
-        const boardCopy = JSON.parse(JSON.stringify(board));
+    for (let i = 0; i < captures.length; i++) {
+        if (deadline > 0 && i > 0 && performance.now() > deadline) break;
+        const cap = captures[i];
+        const boardCopy = cloneBoardFast(board);
         boardCopy[cap.capturedR][cap.capturedC] = '.';
         boardCopy[cap.r][cap.c] = piece;
         boardCopy[r][c] = '.';
@@ -980,22 +1007,28 @@ function minimaxMultiJump(board, r, c, depth, isMaximizing, alpha, beta) {
 
         let result;
         if (!promoted && hasCaptureMoves(cap.r, cap.c, boardCopy)) {
-            result = minimaxMultiJump(boardCopy, cap.r, cap.c, depth - 1, isMaximizing, alpha, beta);
+            result = minimaxMultiJump(boardCopy, cap.r, cap.c, depth - 1, isMaximizing, alpha, beta, deadline);
         } else {
-            result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta);
+            result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta, deadline);
         }
 
         if (isMaximizing) {
-            bestScore = Math.max(bestScore, result.score);
+            if (result.score > bestScore) {
+                bestScore = result.score;
+                bestCap = cap;
+            }
             alpha = Math.max(alpha, bestScore);
         } else {
-            bestScore = Math.min(bestScore, result.score);
+            if (result.score < bestScore) {
+                bestScore = result.score;
+                bestCap = cap;
+            }
             beta = Math.min(beta, bestScore);
         }
         if (beta <= alpha) break;
     }
 
-    return { score: bestScore };
+    return { score: bestScore, cap: bestCap };
 }
 
 function triggerAiMove() {
@@ -1005,27 +1038,31 @@ function triggerAiMove() {
         case 1: depth = 2; break;
         case 2: depth = 3; break;
         case 3: depth = 4; break;
-        case 4: depth = 6; break;
-        case 5: depth = 8; break;
+        case 4: depth = 5; break;
+        case 5: depth = 6; break;
         default: depth = 4;
     }
 
+    const deadline = performance.now() + 700;
     let finalMove = null;
     if (multiJumpPiece) {
         const captures = getCaptureMovesForPiece(multiJumpPiece.r, multiJumpPiece.c, boardState);
         if (captures.length > 0) {
+            const pick = captures.length === 1
+                ? captures[0]
+                : (minimaxMultiJump(boardState, multiJumpPiece.r, multiJumpPiece.c, Math.min(depth, 4), true, -Infinity, Infinity, deadline).cap || captures[0]);
             finalMove = {
                 fromR: multiJumpPiece.r,
                 fromC: multiJumpPiece.c,
-                toR: captures[0].r,
-                toC: captures[0].c,
+                toR: pick.r,
+                toC: pick.c,
                 capture: true,
-                capturedR: captures[0].capturedR,
-                capturedC: captures[0].capturedC
+                capturedR: pick.capturedR,
+                capturedC: pick.capturedC
             };
         }
     } else {
-        const result = minimax(boardState, depth, true, -Infinity, Infinity);
+        const result = minimax(boardState, depth, true, -Infinity, Infinity, deadline);
         finalMove = result.move;
     }
 
@@ -1127,6 +1164,10 @@ function manualSaveGame() {
 }
 
 function loadSavedGame() {
+    if (window.CGMP && CGMP.isActive()) {
+        showToast("Unavailable during multiplayer", 'fa-circle-info');
+        return;
+    }
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.boardState) {
@@ -1134,9 +1175,14 @@ function loadSavedGame() {
         return;
     }
 
+    boardSessionId++;
     if (aiTimeoutId) {
         clearTimeout(aiTimeoutId);
         aiTimeoutId = null;
+    }
+    if (animTimeoutId) {
+        clearTimeout(animTimeoutId);
+        animTimeoutId = null;
     }
 
     boardState = saved.boardState;
@@ -1146,13 +1192,14 @@ function loadSavedGame() {
     aiDifficulty = saved.aiDifficulty || 3;
     gameMode = saved.gameMode || 'ai';
     gameOver = Boolean(saved.gameOver);
+    isAnimating = false;
     noCaptureCount = saved.noCaptureCount || 0;
     multiJumpPiece = saved.multiJumpPiece || null;
     multiJumpFrom = saved.multiJumpFrom || null;
     undoStack = [];
     hintMove = null;
-    selectedSquare = null;
-    validMoves = [];
+    selectedSquare = multiJumpPiece ? { r: multiJumpPiece.r, c: multiJumpPiece.c } : null;
+    validMoves = multiJumpPiece ? getCaptureMovesForPiece(multiJumpPiece.r, multiJumpPiece.c, boardState) : [];
 
     diffSlider.value = aiDifficulty;
     diffVal.textContent = aiDifficulty;
@@ -1167,6 +1214,10 @@ function loadSavedGame() {
     updateActionButtons();
     playSfx('click');
     showToast("Saved game loaded!", 'fa-folder-open');
+
+    if (gameMode === 'ai' && turn === 'r' && !gameOver) {
+        aiTimeoutId = setTimeout(triggerAiMove, 300);
+    }
 }
 
 // --- Event Listeners ---
@@ -1176,6 +1227,7 @@ diffSlider.addEventListener('input', (e) => {
 });
 
 btnVsAi.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'ai';
     btnVsAi.classList.add('active');
@@ -1185,6 +1237,7 @@ btnVsAi.addEventListener('click', () => {
 });
 
 btn2p.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = '2p';
     btn2p.classList.add('active');
@@ -1194,6 +1247,7 @@ btn2p.addEventListener('click', () => {
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Use multiplayer menu for rematch", 'fa-circle-info'); return; }
     playSfx('click');
     initBoard();
 });
@@ -1413,7 +1467,13 @@ if (window.CGMP) {
         },
         onMessage(type, payload) {
             if ((type === 'move' || type === 'ai_move') && payload && !gameOver) {
-                animateAndMove(payload.fromR, payload.fromC, payload.toR, payload.toC, payload.capturedR ?? null, payload.capturedC ?? null);
+                const { fromR, fromC, toR, toC, capturedR, capturedC } = payload;
+                const validCoord = (n) => Number.isInteger(n) && n >= 0 && n < 8;
+                if (!validCoord(fromR) || !validCoord(fromC) || !validCoord(toR) || !validCoord(toC)) return;
+                if (boardState[fromR][fromC] === '.') return;
+                const capR = validCoord(capturedR) ? capturedR : null;
+                const capC = validCoord(capturedC) ? capturedC : null;
+                animateAndMove(fromR, fromC, toR, toC, capR, capC);
             }
         },
         onExit() {
@@ -1422,6 +1482,9 @@ if (window.CGMP) {
             if (gameWrapper) gameWrapper.classList.remove('flipped');
             if (checkers3D) checkers3D.setFlipped(false);
             gameMode = 'ai';
+            btnVsAi.classList.add('active');
+            btn2p.classList.remove('active');
+            document.getElementById('ai-difficulty-box').style.display = 'inline-flex';
             initBoard();
         }
     });

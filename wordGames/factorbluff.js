@@ -230,6 +230,12 @@ function todayKey() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function getDailyNumber() {
     const epoch = Date.UTC(2026, 0, 1);
     const now = new Date();
@@ -964,7 +970,7 @@ function endRun(titleText) {
     if (isDaily) {
         const today = todayKey();
         if (stats.lastDailyDate !== today) {
-            stats.dailyStreak = (stats.dailyStreak || 0) + 1;
+            stats.dailyStreak = stats.lastDailyDate === yesterdayKey() ? ((stats.dailyStreak || 0) + 1) : 1;
             stats.lastDailyDate = today;
         }
         saveDailyState(true);
@@ -1190,6 +1196,9 @@ document.getElementById('btn-close-help').addEventListener('click', () => hideMo
 helpModal.addEventListener('click', (e) => { if (e.target === helpModal) hideModal(helpModal); });
 
 document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     if (statsModal.classList.contains('active') || helpModal.classList.contains('active') || gameoverModal.classList.contains('active')) {
         if (e.key === 'Escape') {
             hideModal(statsModal); hideModal(helpModal); hideModal(gameoverModal);

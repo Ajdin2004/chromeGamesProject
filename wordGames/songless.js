@@ -235,7 +235,11 @@ function defaultStats() {
 
 function getStats() {
     try {
-        return Object.assign(defaultStats(), JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
+        const parsed = Object.assign(defaultStats(), JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
+        if (!Array.isArray(parsed.distribution) || parsed.distribution.length < MAX_ATTEMPTS) {
+            parsed.distribution = [0, 0, 0, 0, 0, 0];
+        }
+        return parsed;
     } catch (e) {
         return defaultStats();
     }
@@ -345,22 +349,26 @@ function syncVisualizerLoop() {
 }
 
 function initVisualizer() {
-    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-        const sharedCtx = window.CG && window.CG.audio && typeof window.CG.audio.getContext === 'function'
-            ? window.CG.audio.getContext()
-            : null;
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = sharedCtx || new AudioContext();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
+    try {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+            const sharedCtx = window.CG && window.CG.audio && typeof window.CG.audio.getContext === 'function'
+                ? window.CG.audio.getContext()
+                : null;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = sharedCtx || new AudioContext();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
 
-        audioSource = audioCtx.createMediaElementSource(audio);
-        audioSource.connect(analyser);
-        analyser.connect(audioCtx.destination);
-    }
-    syncVisualizerLoop();
-    if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+            audioSource = audioCtx.createMediaElementSource(audio);
+            audioSource.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        }
+        syncVisualizerLoop();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+    } catch (e) {
+        /* WebAudio visualizer optional — never block audio playback */
     }
 }
 
@@ -1002,7 +1010,7 @@ function fallbackCopy(text, btn) {
         document.body.appendChild(ta); ta.select(); document.execCommand('copy');
         document.body.removeChild(ta);
         btn.textContent = '✓ Copied!';
-        setTimeout(() => { btn.textContent = 'Copy Emoji Grid'; }, 1500);
+        setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share'; }, 1500);
     } catch (e) {}
 }
 
@@ -1717,7 +1725,7 @@ async function init() {
         audio.addEventListener(ev, updateSongProgress)
     );
 
-    if (guessBtn) guessBtn.addEventListener('click', handleGuess);
+    // Note: guessBtn is type="submit" inside #guessForm, so #guessForm's submit listener handles clicks
     if (skipBtn) skipBtn.addEventListener('click', handleSkip);
     if (guessInput) {
         guessInput.addEventListener('keydown', (e) => {
@@ -1758,8 +1766,12 @@ async function init() {
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.target === guessInput || (e.target && e.target.tagName === 'INPUT')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target;
+        if (target === guessInput || (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable))) return;
+        if ((statsModal && statsModal.classList.contains('active')) || (helpModal && helpModal.classList.contains('active'))) return;
         if (e.code === 'Space') {
+            if (target && (target.tagName === 'BUTTON' || target.tagName === 'A')) return;
             e.preventDefault();
             togglePlayPause();
         } else if (e.key === '?') {
@@ -2008,6 +2020,7 @@ function mpApplyRoundTrack(data) {
     mpState.roundStartMs = Date.now();
 
     if (!data.track) {
+        setTrackLoading(false);
         setMessage(`Round ${mpState.roundIndex + 1}/${MP_TOTAL_ROUNDS}: track unavailable — skipping to next round.`, 'warning');
         mpHandleRoundMissed();
         return;

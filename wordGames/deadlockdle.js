@@ -6,7 +6,8 @@ function initAudio() {
 }
 
 const SFX_PREF_KEY = 'deadlockdle_sfx_enabled';
-let sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false';
+let sfxEnabled = true;
+try { sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false'; } catch (e) { /* ignore */ }
 
 if (window.CG) {
     try {
@@ -15,11 +16,37 @@ if (window.CG) {
         }
     } catch (e) { /* ignore */ }
     sfxEnabled = !window.CG.isMuted();
-    localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled));
+    try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
     window.CG.onMuteChange((muted) => {
         sfxEnabled = !muted;
         try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
     });
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function getYesterdayDateStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateStr(d);
 }
 
 function isMotionOn() {
@@ -197,21 +224,37 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        return Object.assign(defaultStats, saved || {});
+        if (saved && typeof saved === 'object') {
+            defaultStats.played = sanitizeNonNegInt(saved.played);
+            defaultStats.won = sanitizeNonNegInt(saved.won);
+            defaultStats.currentStreak = sanitizeNonNegInt(saved.currentStreak);
+            defaultStats.maxStreak = sanitizeNonNegInt(saved.maxStreak);
+            if (Array.isArray(saved.distribution) && saved.distribution.length === 8) {
+                defaultStats.distribution = saved.distribution.map(sanitizeNonNegInt);
+            }
+            if (typeof saved.lastPlayedDate === 'string') {
+                defaultStats.lastPlayedDate = saved.lastPlayedDate;
+            }
+        }
+        return defaultStats;
     } catch (e) {
         return defaultStats;
     }
 }
 
 function saveStats(stats) {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
 }
 
 function getEndlessStats() {
     const def = { streak: 0, best: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
-        return Object.assign(def, saved || {});
+        if (saved && typeof saved === 'object') {
+            def.streak = sanitizeNonNegInt(saved.streak);
+            def.best = sanitizeNonNegInt(saved.best);
+        }
+        return def;
     } catch (e) {
         return def;
     }
@@ -258,7 +301,7 @@ function recordGameResult(won, guessesUsed) {
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        stats.currentStreak = (stats.lastPlayedDate === getYesterdayDateStr()) ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= 8) {
             stats.distribution[guessesUsed - 1]++;
@@ -845,7 +888,7 @@ function updateConvoStage() {
                 badge.className = `speaker-badge badge-${s.code.toLowerCase()}`;
                 const iconImg = document.createElement('img');
                 iconImg.src = SPEAKER_ICONS[s.code];
-                iconImg.alt = s.code === 'A' ? 'Archmother' : 'Hidden King';
+                iconImg.alt = s.code === 'A' ? 'Hidden King' : 'Archmother';
                 badge.appendChild(iconImg);
                 slot.appendChild(badge);
             }
@@ -889,7 +932,7 @@ function updateConvoStage() {
             sp.className = 'convo-line-speaker';
             const ownerSuffix = isMyLine && !revealed ? ' · YOU' : '';
             const replayHint = canReplay ? ' <i class="fa-solid fa-play convo-line-replay"></i>' : '';
-            sp.innerHTML = `${solved ? (isA ? nameA : nameB) : `Speaker ${line.speaker}`}${ownerSuffix}${replayHint} <span class="eq-bars" style="margin-left:4px;height:11px;"><span></span><span></span><span></span></span>`;
+            sp.innerHTML = `${escapeHtml(solved ? (isA ? nameA : nameB) : `Speaker ${line.speaker}`)}${ownerSuffix}${replayHint} <span class="eq-bars" style="margin-left:4px;height:11px;"><span></span><span></span><span></span></span>`;
             const tx = document.createElement('div');
             tx.textContent = line.text;
             div.appendChild(sp);
@@ -899,7 +942,8 @@ function updateConvoStage() {
     }
 
     if (btnPlayConvoAudio) {
-        if (!CURRENT_CONVO.audio) {
+        const hasConvoAudio = Boolean(CURRENT_CONVO.audio) || (Array.isArray(CURRENT_CONVO.lines) && CURRENT_CONVO.lines.some(l => Boolean(l && l.audio)));
+        if (!hasConvoAudio) {
             btnPlayConvoAudio.disabled = true;
             btnPlayConvoAudio.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> No audio clip';
         } else {
@@ -923,13 +967,13 @@ function updateConvoStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 3 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 3 || revealed) && heroA
-            ? `<i class="fa-solid fa-user"></i> <strong>A:</strong> ${heroA.heroType} &middot; ${heroA.gunTag}`
+            ? `<i class="fa-solid fa-user"></i> <strong>A:</strong> ${escapeHtml(heroA.heroType)} &middot; ${escapeHtml(heroA.gunTag)}`
             : `<i class="fa-solid fa-lock"></i> Speaker A Hint (${Math.max(0, 3 - wrongCount)} wrong left)`;
         convoHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 5 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 5 || revealed) && heroB
-            ? `<i class="fa-solid fa-user"></i> <strong>B:</strong> ${heroB.heroType} &middot; ${heroB.gunTag}`
+            ? `<i class="fa-solid fa-user"></i> <strong>B:</strong> ${escapeHtml(heroB.heroType)} &middot; ${escapeHtml(heroB.gunTag)}`
             : `<i class="fa-solid fa-lock"></i> Speaker B Hint (${Math.max(0, 5 - wrongCount)} wrong left)`;
         convoHintsEl.appendChild(h2);
     }
@@ -979,6 +1023,17 @@ function updateAbilityStage() {
                 abilityImageObj = img;
                 drawPixelatedAbilityIcon(img, getAbilityPixelSize(getWrongCount(), gameOver));
             };
+            img.onerror = () => {
+                if (abilityImageSrc !== targetSrc || !abilityIconCanvas) return;
+                const ctx = abilityIconCanvas.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, abilityIconCanvas.width, abilityIconCanvas.height);
+                ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                ctx.font = '700 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Icon unavailable', abilityIconCanvas.width / 2, abilityIconCanvas.height / 2);
+            };
             img.src = targetSrc;
             abilityImageObj = img;
             const ctx = abilityIconCanvas.getContext('2d');
@@ -1003,13 +1058,13 @@ function updateAbilityStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 2 || revealed)
-            ? `<i class="fa-solid fa-mask"></i> <strong>${TARGET_HERO.heroType}</strong> &middot; ${TARGET_HERO.gunTag}`
+            ? `<i class="fa-solid fa-mask"></i> <strong>${escapeHtml(TARGET_HERO.heroType)}</strong> &middot; ${escapeHtml(TARGET_HERO.gunTag)}`
             : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         abilityHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 4 || revealed)
-            ? `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>"${TARGET_HERO.abilityName || 'Ability'}"</strong> &middot; Diff ${TARGET_HERO.complexity}`
+            ? `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>"${escapeHtml(TARGET_HERO.abilityName || 'Ability')}"</strong> &middot; Diff ${escapeHtml(TARGET_HERO.complexity)}`
             : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         abilityHintsEl.appendChild(h2);
     }
@@ -1151,7 +1206,8 @@ btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
 
     if (e.key === '?') {
         e.preventDefault();
@@ -1174,6 +1230,7 @@ function normalizeName(name) {
 async function fetchHeroesData() {
     try {
         const res = await fetch(HEROES_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         HEROES = Object.keys(data).map(key => {
@@ -1406,7 +1463,7 @@ function updateTraitHelper() {
     confirmed.forEach((text) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip confirmed';
-        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${text}`;
+        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(text)}`;
         traitHelperEl.appendChild(chip);
     });
     if (!confirmed.has('complexity') && (minDifficulty !== null || maxDifficulty !== null)) {
@@ -1440,7 +1497,7 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
-        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${TARGET_HERO.heroType}</strong> · ${TARGET_HERO.gunTag}`;
+        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${escapeHtml(TARGET_HERO.heroType)}</strong> · ${escapeHtml(TARGET_HERO.gunTag)}`;
     } else {
         c1.innerHTML = `<i class="fa-solid fa-lock"></i> Hero Type &amp; Gun Style (${3 - n} left)`;
     }
@@ -1450,7 +1507,7 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
     if (n >= 5) {
         const firstLetter = TARGET_HERO.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Difficulty ${TARGET_HERO.complexity}/4</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_HERO.name.length} chars)`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Difficulty ${escapeHtml(TARGET_HERO.complexity)}/4</strong> · Starts '<strong>${escapeHtml(firstLetter)}</strong>' (${TARGET_HERO.name.length} chars)`;
     } else {
         c2.innerHTML = `<i class="fa-solid fa-lock"></i> Difficulty &amp; Initial (${5 - n} left)`;
     }
@@ -1468,7 +1525,7 @@ function checkHintState() {
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Tag:</strong> ${TARGET_HERO.tags.split(', ')[0] || 'Unknown'}`;
+        span.innerHTML = `<strong>Tag:</strong> ${escapeHtml(TARGET_HERO.tags.split(', ')[0] || 'Unknown')}`;
         c3.appendChild(span);
     } else {
         c3.innerHTML = `<i class="fa-solid fa-lock"></i> Tag &amp; Silhouette (${7 - n} left)`;
@@ -1506,6 +1563,11 @@ function submitGuess() {
     if (guessesHistory.includes(guessedHero.name)) {
         toastEl.textContent = "Already Guessed!";
         triggerShake();
+        return;
+    }
+
+    if (gameType === 'convo' && !CURRENT_CONVO) {
+        toastEl.textContent = 'Conversation data unavailable right now.';
         return;
     }
 
@@ -1823,13 +1885,15 @@ function restoreProgress() {
 
 function saveProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(getSaveKey(), JSON.stringify({
-        date: TODAY_DATE_STR,
-        history: guessesHistory,
-        convoFound: convoFound,
-        gameOver: gameOver,
-        passed: passed
-    }));
+    try {
+        localStorage.setItem(getSaveKey(), JSON.stringify({
+            date: TODAY_DATE_STR,
+            history: guessesHistory,
+            convoFound: convoFound,
+            gameOver: gameOver,
+            passed: passed
+        }));
+    } catch (e) { /* ignore */ }
 }
 
 // Start Game
@@ -1986,11 +2050,11 @@ if (window.AtelierDleMP) {
             };
             TARGET_HERO = HEROES.find(h => h.name === mpConvoSplit.myTarget) || HEROES[0];
             if (inputEl) {
-                inputEl.placeholder = `Guess Speaker ${mySpeaker} (${mySpeaker === 'A' ? 'Archmother' : 'Hidden King'})...`;
+                inputEl.placeholder = `Guess Speaker ${mySpeaker} (${mySpeaker === 'A' ? 'Hidden King' : 'Archmother'})...`;
             }
             updateConvoStage();
             updateConvoSplitHud();
-            if (toastEl) toastEl.textContent = `You are guessing Speaker ${mySpeaker}! (${mySpeaker === 'A' ? 'Archmother' : 'Hidden King'})`;
+            if (toastEl) toastEl.textContent = `You are guessing Speaker ${mySpeaker}! (${mySpeaker === 'A' ? 'Hidden King' : 'Archmother'})`;
         },
         onSharedMessage(type, payload) {
             if (type === 'switch_mode' && payload && payload.gameType) {

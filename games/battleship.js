@@ -178,7 +178,7 @@
     }
 
     function inBounds(r, c) {
-        return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+        return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
     }
 
     function isMotionOn() {
@@ -2714,6 +2714,7 @@
         }
 
         function drawFrame(now) {
+            rafId = 0;
             const t = (now || 0) * 0.001;
             const light = isLightTheme();
 
@@ -2881,10 +2882,10 @@
         }
 
         resize();
-        window.addEventListener('resize', () => { resize(); if (!isMotionOn()) drawFrame(0); }, { passive: true });
+        window.addEventListener('resize', () => { resize(); if (!rafId) drawFrame(0); }, { passive: true });
         document.addEventListener('visibilitychange', sync);
         if (window.CG && typeof window.CG.onThemeChange === 'function') {
-            window.CG.onThemeChange(() => drawFrame(performance.now()));
+            window.CG.onThemeChange(() => { if (!rafId) drawFrame(performance.now()); });
         }
         sync();
     }

@@ -450,8 +450,23 @@ function starsHTML(rating) {
     return html;
 }
 
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function getTodayStr() {
     const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getYesterdayStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
@@ -764,7 +779,12 @@ function init() {
     guessInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleGuessSubmit(); });
 
     document.addEventListener('keydown', (e) => {
-        if (e.target === guessInput || statsModal.classList.contains('active') || helpModal.classList.contains('active')) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target;
+        if (target === guessInput || (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable))) {
+            return;
+        }
+        if (statsModal.classList.contains('active') || helpModal.classList.contains('active')) {
             return;
         }
         if (e.key === '?') {
@@ -916,9 +936,9 @@ function pickNewGuessMovie() {
     const info = document.createElement('div');
     info.className = 'guess-movie-info';
     info.innerHTML = `
-        <div class="guess-movie-title">${guessMovie.title}</div>
-        <div class="guess-movie-meta">${guessMovie.releaseVersion} · ${guessMovie.genre}</div>
-        <div class="guess-movie-meta">Directed by ${guessMovie.director}</div>
+        <div class="guess-movie-title">${escapeHtml(guessMovie.title)}</div>
+        <div class="guess-movie-meta">${escapeHtml(guessMovie.releaseVersion)} · ${escapeHtml(guessMovie.genre)}</div>
+        <div class="guess-movie-meta">Directed by ${escapeHtml(guessMovie.director)}</div>
         <div class="rating-reveal-wrap" id="guess-reveal-wrap">
             <div class="rating-badge" id="guess-rating-badge"><i class="fa-solid fa-star"></i> 0.0</div>
             <div class="reveal-bar"><div class="reveal-bar-fill" id="guess-reveal-bar"></div></div>
@@ -991,7 +1011,7 @@ function triggerShake(el) {
 }
 
 function handleGuessSubmit() {
-    if (!guessMovie) return;
+    if (!guessMovie || isRevealing || guessSubmit.disabled) return;
     const val = parseFloat(guessInput.value);
     if (isNaN(val) || val < 0 || val > 10) {
         guessFeedback.textContent = 'Enter a number between 0.0 and 10.0';
@@ -1079,7 +1099,7 @@ function getRoundPair(roundNumber, category = currentCategory) {
 
 function preloadNextRound() {
     if (round >= ROUNDS_PER_GAME || currentBatch.length < 2) return;
-    const nextPair = getRoundPair(round + 1);
+    const nextPair = getRoundPair(round + 1, pickCategoryForRound(round + 1));
     preloadMoviePoster(nextPair.a);
     preloadMoviePoster(nextPair.b);
 }
@@ -1116,8 +1136,8 @@ function createStyledFallbackCard(title, year) {
     cardContainer.className = 'poster fallback-poster';
     cardContainer.innerHTML = `
         <i class="fa-solid fa-film fallback-icon"></i>
-        <div class="fallback-title">${title}</div>
-        <div class="fallback-year">(${year || '—'})</div>
+        <div class="fallback-title">${escapeHtml(title)}</div>
+        <div class="fallback-year">(${escapeHtml(year || '—')})</div>
     `;
     return cardContainer;
 }
@@ -1327,8 +1347,8 @@ function handleGuess(side) {
             resultTitle.style.color = '';
             resultTitle.className = 'result-title correct-text';
             resultDetail.innerHTML = `
-                <div><strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}) vs <strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}).</div>
-                ${!isMpActive() ? `<div class="xp-row"><span>${newRank.name}</span><div class="xp-bar"><div class="xp-bar-fill" style="width:${newRank.progress}%"></div></div><span>+${xpGain} XP</span>${leveledUp ? `<span class="levelup-pill"><i class="fa-solid fa-arrow-up"></i> Level Up!</span>` : ''}</div>` : ''}
+                <div><strong>${escapeHtml(picked.title)}</strong> (${formatMetricValue(pickedVal, cat)}) vs <strong>${escapeHtml(other.title)}</strong> (${formatMetricValue(otherVal, cat)}).</div>
+                ${!isMpActive() ? `<div class="xp-row"><span>${escapeHtml(newRank.name)}</span><div class="xp-bar"><div class="xp-bar-fill" style="width:${newRank.progress}%"></div></div><span>+${xpGain} XP</span>${leveledUp ? `<span class="levelup-pill"><i class="fa-solid fa-arrow-up"></i> Level Up!</span>` : ''}</div>` : ''}
             `;
             Sound.correct();
         } else {
@@ -1341,7 +1361,7 @@ function handleGuess(side) {
             resultTitle.innerHTML = `WRONG! Streak reset${razor ? '<span class="razor-pill">SO CLOSE!</span>' : ''}`;
             resultTitle.className = 'result-title';
             resultTitle.style.color = 'var(--secondary-red)';
-            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}) wins over <strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}).`;
+            resultDetail.innerHTML = `<strong>${escapeHtml(other.title)}</strong> (${formatMetricValue(otherVal, cat)}) wins over <strong>${escapeHtml(picked.title)}</strong> (${formatMetricValue(pickedVal, cat)}).`;
             Sound.wrong();
         }
 
@@ -1479,8 +1499,9 @@ function endGame() {
     stats.bestStreak = Math.max(stats.bestStreak, bestStreak);
     if (currentMode === 'daily') {
         if (stats.lastDaily !== dailyDate) {
+            const wasYesterday = stats.lastDaily === getYesterdayStr();
             stats.lastDaily = dailyDate;
-            if (score >= 8) stats.dailyStreak++;
+            if (score >= 8) stats.dailyStreak = wasYesterday ? (stats.dailyStreak + 1) : 1;
             else stats.dailyStreak = 0;
         }
     }

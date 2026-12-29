@@ -735,8 +735,8 @@ function drawUI(palette) {
 
 // ----- FULLSCREEN DPR-AWARE SCALING ENGINE -----
 function resizeCanvas() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const prevGroundY = GROUND_Y;
@@ -827,6 +827,7 @@ function gameOver() {
 }
 
 function setPaused(val) {
+    if (mpIsActive() && val) return;
     if (gameState !== STATE_PLAYING && val) return;
     paused = Boolean(val);
     pauseOverlay.classList.toggle('open', paused);
@@ -840,7 +841,7 @@ function setPaused(val) {
 
 function openHelp(open) {
     helpOverlay.classList.toggle('open', open);
-    if (open && gameState === STATE_PLAYING && !paused) {
+    if (!mpIsActive() && open && gameState === STATE_PLAYING && !paused) {
         setPaused(true);
     }
 }
@@ -999,6 +1000,9 @@ function anyModalOpen() {
 }
 
 window.addEventListener('keydown', (e) => {
+    if (document.querySelector('.cgmp-overlay.open')) return;
+    const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
     if (editorOverlay.classList.contains('open')) {
         if (e.key === 'Escape') closeEditor();
         return;
@@ -1009,7 +1013,9 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-        if (gameState === STATE_PLAYING) {
+        const pop = document.getElementById('cg-theme-popover');
+        if (e.key === 'Escape' && pop && pop.classList.contains('open')) return;
+        if (!mpIsActive() && gameState === STATE_PLAYING) {
             e.preventDefault();
             setPaused(!paused);
         }
@@ -1035,6 +1041,11 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         dino.duck(false);
     }
+});
+
+window.addEventListener('blur', () => {
+    dino.endJump();
+    dino.duck(false);
 });
 
 // ----- TOUCH & POINTER CONTROLS (Left-half Duck / Right-half Jump + Swipe) -----
@@ -1223,10 +1234,10 @@ function buildGrid() {
     for (let i = 0; i < 1024; i++) {
         const div = document.createElement('div');
         div.className = 'pixel' + (frameData[i] ? ' active' : '');
+        div.dataset.idx = String(i);
         div.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             isDrawing = true;
-            try { div.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
             togglePixel(div, i, currentTool === 'brush');
         });
         div.addEventListener('pointerenter', () => {
@@ -1235,6 +1246,14 @@ function buildGrid() {
         pixelGrid.appendChild(div);
     }
 }
+
+pixelGrid.addEventListener('pointermove', (e) => {
+    if (!isDrawing) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (el && el.classList && el.classList.contains('pixel') && el.dataset.idx !== undefined) {
+        togglePixel(el, parseInt(el.dataset.idx, 10), currentTool === 'brush');
+    }
+});
 
 function togglePixel(div, index, forceState) {
     window.customDinoFrames[currentFrame][index] = forceState;
@@ -1302,6 +1321,10 @@ document.getElementById('presetGhostBtn').addEventListener('click', () => {
 });
 
 function openEditor() {
+    if (mpIsActive()) {
+        if (window.CG) window.CG.toast('Finish multiplayer match before editing skin');
+        return;
+    }
     buildGrid();
     editorOverlay.classList.add('open');
     paused = true;
@@ -1312,7 +1335,7 @@ function closeEditor() {
     editorOverlay.classList.remove('open');
     lastTime = performance.now();
     accumulator = 0;
-    paused = false;
+    paused = pauseOverlay.classList.contains('open');
     playSfx('close');
 }
 
@@ -1333,6 +1356,7 @@ document.getElementById('saveDinoBtn').addEventListener('click', () => {
 // Pause & Help Modal Listeners
 document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
 document.getElementById('restartPauseBtn').addEventListener('click', () => {
+    if (mpIsActive()) return;
     setPaused(false);
     resetGame();
     gameState = STATE_PLAYING;

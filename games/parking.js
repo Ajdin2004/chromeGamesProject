@@ -372,18 +372,21 @@ const CAR_COLORS = [
     { id: 'sky',    name: 'Sky Blue',     color: '#38bdf8', price: 700 }
 ];
 
-let currency = parseInt(safeGetStorage('parking_currency'), 10) || 0;
+let currency = Math.max(0, parseInt(safeGetStorage('parking_currency'), 10) || 0);
 let ownedVehicles = safeGetJson('parking_owned', ['sedan']);
+if (!Array.isArray(ownedVehicles)) ownedVehicles = ['sedan'];
 if (!ownedVehicles.includes('sedan')) ownedVehicles.push('sedan');
 const savedEquippedVehicle = safeGetStorage('parking_equipped');
 let equippedVehicle = ownedVehicles.includes(savedEquippedVehicle) ? savedEquippedVehicle : 'sedan';
 let ownedColors = safeGetJson('parking_colors', ['cyan']);
+if (!Array.isArray(ownedColors)) ownedColors = ['cyan'];
 if (!ownedColors.includes('cyan')) ownedColors.push('cyan');
 const savedEquippedColor = safeGetStorage('parking_paint');
 let equippedColor = ownedColors.includes(savedEquippedColor) ? savedEquippedColor : 'cyan';
-let maxUnlocked = parseInt(safeGetStorage('parking_level'), 10) || 1;
-let highScore = parseInt(safeGetStorage('parking_highscore'), 10) || 0;
+let maxUnlocked = Math.max(1, parseInt(safeGetStorage('parking_level'), 10) || 1);
+let highScore = Math.max(0, parseInt(safeGetStorage('parking_highscore'), 10) || 0);
 let levelStars = safeGetJson('parking_stars', {});
+if (!levelStars || typeof levelStars !== 'object' || Array.isArray(levelStars)) levelStars = {};
 
 function playerPaint() {
     return (CAR_COLORS.find(c => c.id === equippedColor) || CAR_COLORS[0]).color;
@@ -446,6 +449,7 @@ const ACHIEVEMENTS = {
     rich:      { name: 'Valet Tycoon', desc: 'Earn 1000 coins', unlocked: false, check: () => currency >= 1000 }
 };
 let unlockedAchievements = safeGetJson('parking_achievements', []);
+if (!Array.isArray(unlockedAchievements)) unlockedAchievements = [];
 unlockedAchievements.forEach(key => { if (ACHIEVEMENTS[key]) ACHIEVEMENTS[key].unlocked = true; });
 
 function checkAchievements() {
@@ -471,6 +475,7 @@ let VIEW_H = LOT_H;
 let LOT_X = 0;
 let LOT_Y = 0;
 let CANVAS_SCALE = 1;
+let CANVAS_DPR = 1;
 
 function isTouchLayout() {
     return document.body.classList.contains('touch-active') ||
@@ -480,7 +485,9 @@ function isTouchLayout() {
 function resizeCanvas() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    if (vw <= 0 || vh <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    CANVAS_DPR = dpr;
 
     const touch = isTouchLayout();
     const compact = vw <= 780;
@@ -606,6 +613,16 @@ let sensorTimer = 0;
 let sensorStatus = { front: 999, rear: 999, min: 999, frontAngle: 0, rearAngle: 0 };
 
 const input = { up: false, down: false, left: false, right: false, hand: false };
+const touchState = { gas: false, brake: false };
+
+function clearInputs() {
+    input.up = input.down = input.left = input.right = input.hand = false;
+    touchState.gas = touchState.brake = false;
+    ['tGas', 'tBrake', 'tLeft', 'tRight', 'tHand'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('pressed');
+    });
+}
 
 // ----- LEVEL BUILD HELPERS -----
 const PARKED_PALETTE = ['#dc2626', '#d97706', '#7c3aed', '#16a34a', '#cbd5e1', '#ea580c', '#0284c7', '#475569', '#0d9488'];
@@ -1155,7 +1172,7 @@ function buildLevel(idx) {
     shakeMag = 0;
     sensorTimer = 0;
     sensorStatus = { front: 999, rear: 999, min: 999, frontAngle: 0, rearAngle: 0 };
-    input.up = input.down = input.left = input.right = input.hand = false;
+    clearInputs();
     updateHUD();
 }
 
@@ -1173,6 +1190,7 @@ function startLevel(idx) {
 function setPaused(val) {
     if (gameState !== STATE_PLAYING && val) return;
     paused = Boolean(val);
+    if (paused) clearInputs();
     pauseOverlay.classList.toggle('open', paused && !mobileMenuOverlay.classList.contains('open') && !garageOverlay.classList.contains('open') && !levelOverlay.classList.contains('open') && !helpOverlay.classList.contains('open'));
     const pBtn = document.getElementById('pauseBtn');
     if (pBtn) pBtn.classList.toggle('active', paused);
@@ -1787,6 +1805,7 @@ function checkParking(dt) {
 
 function completeLevel(st) {
     if (gameState !== STATE_PLAYING) return;
+    clearInputs();
     const avgAccuracy = bayAccuracies.length
         ? Math.round(bayAccuracies.reduce((a, b) => a + b, 0) / bayAccuracies.length)
         : st.accuracyPct;
@@ -1833,6 +1852,7 @@ function completeLevel(st) {
 
 function failLevel() {
     if (gameState !== STATE_PLAYING) return;
+    clearInputs();
     if (damage >= 100) explodeCar();
     if (motionOn()) shakeMag = 12;
     Sound.crash();
@@ -2768,6 +2788,7 @@ function update(dt) {
 }
 
 function draw() {
+    ctx.setTransform(CANVAS_SCALE * CANVAS_DPR, 0, 0, CANVAS_SCALE * CANVAS_DPR, 0, 0);
     ctx.save();
     if (shakeMag > 0 && motionOn()) {
         ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
@@ -3278,9 +3299,13 @@ window.addEventListener('keydown', e => {
     else if (key === 'q' || key === 'Q' || key === 'Shift') {
         if (!e.repeat) toggleGear();
     } else if (key === 'r' || key === 'R') {
-        startLevel(levelIndex);
+        if (!mpIsActive() || (!mpParking.ended && !mpParking.localFinished)) {
+            startLevel(levelIndex);
+        }
     }
 });
+
+window.addEventListener('blur', clearInputs);
 
 window.addEventListener('keyup', e => {
     const key = e.key;
@@ -3329,7 +3354,6 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 // ----- TOUCH CONTROLS -----
-const touchState = { gas: false, brake: false };
 
 function enableTouchDock() {
     if (!document.body.classList.contains('touch-active')) {
@@ -3350,8 +3374,20 @@ function bindTouchBtn(id, prop, touchFlag = null) {
         if (anyModalOpen() || paused) return;
         initAudio();
         if (gameState === STATE_START) { startLevel(selectLevel - 1); return; }
-        if (gameState === STATE_COMPLETE) { selectLevel = levelIndex + 2; startLevel(levelIndex + 1); return; }
-        if (gameState === STATE_FAILED) { startLevel(levelIndex); return; }
+        if (gameState === STATE_COMPLETE) {
+            if (mpIsActive()) {
+                if (!mpParking.localFinished) mpParkingAdvanceLot();
+                return;
+            }
+            selectLevel = levelIndex + 2;
+            startLevel(levelIndex + 1);
+            return;
+        }
+        if (gameState === STATE_FAILED) {
+            if (mpIsActive() && mpParking.ended) return;
+            startLevel(levelIndex);
+            return;
+        }
         input[prop] = true;
         if (touchFlag) touchState[touchFlag] = true;
         btn.classList.add('pressed');
@@ -3732,10 +3768,19 @@ if (window.CGMP) {
                 mpParkingShowCoopResult(Boolean(payload.won), payload.total || mpParking.teamScore);
             }
         },
-        onPeerLeave(ctx) {
+        onPeerLeave(ctx, leftId) {
+            if (!leftId && (!ctx || !Array.isArray(ctx.players) || ctx.players.length === 0)) {
+                if (mpParking.nextLotTimer) { clearTimeout(mpParking.nextLotTimer); mpParking.nextLotTimer = null; }
+                mpParking.ended = true;
+                clearInputs();
+                stopEngineSound();
+                buildLevel(selectLevel - 1);
+                gameState = STATE_START;
+                return;
+            }
             const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
             Object.keys(mpParking.players).forEach((id) => {
-                if (id !== mpParking.localId && activeIds.size && !activeIds.has(id)) {
+                if (id !== mpParking.localId && (id === leftId || !activeIds.has(id))) {
                     mpParking.players[id].finished = true;
                     mpParking.players[id].hasGhost = false;
                 }

@@ -34,8 +34,8 @@ const PUZZLES = [
     },
     {
         name: "Win in 1 - Bottom Row",
-        board: [EMPTY, O, EMPTY, O, X, EMPTY, X, EMPTY, EMPTY],
-        solution: 5,
+        board: [EMPTY, O, EMPTY, O, EMPTY, EMPTY, X, X, EMPTY],
+        solution: 8,
         player: X
     },
     {
@@ -391,6 +391,14 @@ function makeMove(i, player) {
         return;
     }
 
+    if (gameMode === 'puzzle') {
+        gameOver = true;
+        statusEl.textContent = "Incorrect! Try Again (Undo or Retry).";
+        playSfx('fail');
+        updateActionButtons();
+        return;
+    }
+
     currentPlayer = currentPlayer === X ? O : X;
     updateStatus();
     updateActionButtons();
@@ -740,6 +748,10 @@ function syncModeUI() {
 }
 
 function loadSavedGame() {
+    if (window.CGMP && CGMP.isActive()) {
+        showToast("Unavailable during multiplayer", 'fa-circle-info');
+        return;
+    }
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.board) {
@@ -776,6 +788,13 @@ function loadSavedGame() {
     updateActionButtons();
     playSfx('click');
     showToast("Saved game loaded!", 'fa-folder-open');
+
+    if (gameMode === 'ai' && currentPlayer === O && !gameOver) {
+        isAiThinking = true;
+        updateActionButtons();
+        statusEl.textContent = "AI Thinking...";
+        aiTimeoutId = setTimeout(triggerAiMove, 320);
+    }
 }
 
 // --- Puzzle Mode ---
@@ -794,6 +813,7 @@ diffSlider.addEventListener('input', (e) => {
 });
 
 btnVsAi.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'ai';
     syncModeUI();
@@ -801,6 +821,7 @@ btnVsAi.addEventListener('click', () => {
 });
 
 btn2p.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = '2p';
     syncModeUI();
@@ -808,6 +829,7 @@ btn2p.addEventListener('click', () => {
 });
 
 btnPuzzles.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'puzzle';
     syncModeUI();
@@ -816,6 +838,7 @@ btnPuzzles.addEventListener('click', () => {
 });
 
 btnVarClassic.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Variant locked in multiplayer", 'fa-circle-info'); return; }
     playSfx('click');
     variant = 'classic';
     syncModeUI();
@@ -823,6 +846,7 @@ btnVarClassic.addEventListener('click', () => {
 });
 
 btnVarInfinite.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Variant locked in multiplayer", 'fa-circle-info'); return; }
     playSfx('click');
     variant = 'infinite';
     syncModeUI();
@@ -830,12 +854,14 @@ btnVarInfinite.addEventListener('click', () => {
 });
 
 document.getElementById('btn-next-puzzle').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) return;
     playSfx('click');
     currentPuzzleIdx = (currentPuzzleIdx + 1) % PUZZLES.length;
     loadPuzzle(currentPuzzleIdx);
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Use multiplayer menu for rematch", 'fa-circle-info'); return; }
     playSfx('click');
     if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
     else initBoard();
@@ -1080,11 +1106,20 @@ if (window.CGMP) {
             mpStartRound(X);
         },
         onMessage(type, payload) {
-            if (type === 'move' && payload && typeof payload.cell === 'number') {
+            if (!payload || !Number.isInteger(payload.cell) || payload.cell < 0 || payload.cell > 8) return;
+            if (mpState.roundTimer && gameOver) {
+                // Flush pending round transition if peer started next round slightly earlier
+                mpClearRoundTimer();
+                mpState.round++;
+                const nextStarter = mpState.mode === '1v1' ? ((mpState.round % 2 === 1) ? X : O) : X;
+                mpStartRound(nextStarter);
+            }
+            if (type === 'move') {
                 if (!gameOver && board[payload.cell] === EMPTY) {
+                    if (payload.player && payload.player !== currentPlayer) return;
                     makeMove(payload.cell, currentPlayer);
                 }
-            } else if (type === 'ai_move' && payload && typeof payload.cell === 'number') {
+            } else if (type === 'ai_move') {
                 if (!gameOver && board[payload.cell] === EMPTY && currentPlayer === O) {
                     makeMove(payload.cell, O);
                 }

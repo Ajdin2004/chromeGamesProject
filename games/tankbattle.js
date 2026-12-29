@@ -710,7 +710,7 @@
     let helpOpen = false;
     let nextEntityId = 1;
 
-    let highScore = parseInt(safeGetStorage(HIGH_SCORE_KEY, '0'), 10) || 0;
+    let highScore = Math.max(0, parseInt(safeGetStorage(HIGH_SCORE_KEY, '0'), 10) || 0);
     let score = 0;
     let lives = 3;
     let wave = 1;
@@ -1794,6 +1794,7 @@
         const toRemove = new Set();
 
         for (let i = 0; i < shells.length; i++) {
+            if (gameState !== STATE_PLAYING) break;
             const b = shells[i];
             if (toRemove.has(b.id)) continue;
 
@@ -1919,6 +1920,7 @@
                         break;
                     }
                 }
+                if (gameState !== STATE_PLAYING) break;
                 if (dead) break;
 
                 // Shell-to-enemy collision
@@ -1941,6 +1943,7 @@
             }
 
             if (dead) toRemove.add(b.id);
+            if (gameState !== STATE_PLAYING) break;
         }
 
         if (toRemove.size > 0) {
@@ -3587,6 +3590,7 @@
         touchInput.aim.dx = 0;
         touchInput.aim.dy = 0;
         touchInput.aim.mag = 0;
+        touchInput.aim.hasAim = false;
         touchInput.fireHeld = false;
         if (moveStickKnob) moveStickKnob.style.transform = 'translate(0px, 0px)';
         if (aimStickKnob) aimStickKnob.style.transform = 'translate(0px, 0px)';
@@ -3715,9 +3719,12 @@
         }
 
         if (e.code === 'KeyP' || e.code === 'Escape') {
-            e.preventDefault();
-            if (helpOpen) setHelpOpen(false);
-            else if (gameState === STATE_PLAYING && !mp.active) togglePause();
+            if (e.code === 'Escape') {
+                const pop = document.getElementById('cg-theme-popover');
+                if (pop && pop.classList.contains('open')) return;
+            }
+            if (helpOpen) { e.preventDefault(); setHelpOpen(false); }
+            else if (gameState === STATE_PLAYING && !mp.active) { e.preventDefault(); togglePause(); }
             return;
         }
         if (e.code === 'KeyH') {

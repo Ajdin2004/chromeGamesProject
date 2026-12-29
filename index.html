@@ -1688,11 +1688,11 @@
         </div>
 
         <!-- Leaderboard Modal -->
-        <div id="leaderboard-modal" class="modal-overlay hidden">
+        <div id="leaderboard-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="leaderboard-modal-title">
             <div class="modal-card">
                 <div class="modal-header">
-                    <h2><i class="fa-solid fa-trophy trophy-icon"></i> Hall of Fame</h2>
-                    <button id="close-modal-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <h2 id="leaderboard-modal-title"><i class="fa-solid fa-trophy trophy-icon"></i> Hall of Fame</h2>
+                    <button id="close-modal-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body">
                     <div class="lb-tabs" role="tablist" aria-label="Leaderboard view">
@@ -1719,11 +1719,11 @@
         </div>
 
         <!-- Feedback Modal -->
-        <div id="feedback-modal" class="modal-overlay hidden">
+        <div id="feedback-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
             <div class="modal-card">
                 <div class="modal-header">
                     <h2 id="feedback-modal-title"><i class="fa-solid fa-bug"></i> Report a Bug</h2>
-                    <button id="close-feedback-btn" class="close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <button id="close-feedback-btn" class="close-btn" type="button" title="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body">
                     <form class="feedback-form" id="feedback-form">
@@ -1863,7 +1863,7 @@
                 </p>
                 <div style="display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;">
                     <button id="btn-choose-new" class="studio-btn primary" style="flex: 1; min-width: 140px;">
-                        <i class="fa-solid fa-check"></i> Give the a  New Version
+                        <i class="fa-solid fa-check"></i> Explore the New Hub
                     </button>
                 </div>
             </div>
@@ -2022,7 +2022,7 @@
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
-                    <p><strong>Orbitallion</strong> — A Krillion-inspired trivia game where you launch a rocket into space and explore the cosmos.</p>
+                    <p><strong>Orbitalion</strong> — A Krillion-inspired trivia game where you launch a rocket into space and explore the cosmos.</p>
                 </li>
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
@@ -2297,6 +2297,20 @@ if (bgCtx) {
         function getCardHref(card) {
             return card.querySelector('.fav-star')?.dataset.href || card.getAttribute('href');
         }
+        function escapeHtml(val) {
+            return String(val === null || val === undefined ? '' : val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function sanitizeFaIcon(icon, fallback = 'fa-circle-info') {
+            return (typeof icon === 'string' && /^fa-[a-z0-9-]+$/i.test(icon.trim())) ? icon.trim() : fallback;
+        }
+        function sanitizeClassName(cls, fallback = '') {
+            return (typeof cls === 'string' && /^[a-z0-9 _-]+$/i.test(cls.trim())) ? cls.trim() : fallback;
+        }
 
         /* ============================================================
            3. PERSONALIZATION STUDIO
@@ -2335,11 +2349,13 @@ if (bgCtx) {
             } catch (e) { return { ...DEFAULT_PERSONAL }; }
         })();
 
-        // Legacy theme-key migration: honor previously saved theme pills
+        // Legacy theme-key migration: only apply when no cg_personal theme is saved yet
         try {
-            const legacyTheme = localStorage.getItem(THEME_KEY);
-            if (legacyTheme === 'cyberpunk') personal.bg = 'charcoal';
-            else if (legacyTheme === 'matrix') personal.bg = 'oled';
+            if (!localStorage.getItem(PERSONAL_KEY)) {
+                const legacyTheme = localStorage.getItem(THEME_KEY);
+                if (legacyTheme === 'cyberpunk') personal.bg = 'charcoal';
+                else if (legacyTheme === 'matrix') personal.bg = 'oled';
+            }
         } catch (e) { /* ignore */ }
 
         const studioModal = document.getElementById('studio-modal');
@@ -2421,6 +2437,7 @@ function syncSegBtns() {
             sw.addEventListener('click', () => {
                 personal.accent = acc.hex;
                 applyPersonal(personal);
+                markUnsaved();
                 sfx('click');
             });
             accentRow.appendChild(sw);
@@ -2430,6 +2447,7 @@ function syncSegBtns() {
             personal.accent = accentColorPicker.value;
             accentHexInput.value = personal.accent.toUpperCase();
             applyPersonal(personal);
+            markUnsaved();
         });
         accentHexInput.addEventListener('keydown', (e) => {
             if (e.key !== 'Enter') return;
@@ -2437,6 +2455,7 @@ function syncSegBtns() {
             if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
                 personal.accent = (v.startsWith('#') ? v : '#' + v).toLowerCase();
                 applyPersonal(personal);
+                markUnsaved();
             } else {
                 accentHexInput.value = personal.accent.toUpperCase();
             }
@@ -2444,19 +2463,19 @@ function syncSegBtns() {
         accentHexInput.addEventListener('blur', () => { accentHexInput.value = personal.accent.toUpperCase(); });
 
         document.querySelectorAll('#bg-grid .bg-option').forEach(btn => {
-            btn.addEventListener('click', () => { personal.bg = btn.dataset.bg; applyPersonal(personal); sfx('click'); });
+            btn.addEventListener('click', () => { personal.bg = btn.dataset.bg; applyPersonal(personal); markUnsaved(); sfx('click'); });
         });
         document.querySelectorAll('#radius-seg .studio-seg-btn').forEach(btn => {
-            btn.addEventListener('click', () => { personal.radius = btn.dataset.radius; applyPersonal(personal); sfx('click'); });
+            btn.addEventListener('click', () => { personal.radius = btn.dataset.radius; applyPersonal(personal); markUnsaved(); sfx('click'); });
         });
         document.querySelectorAll('#density-seg .studio-seg-btn').forEach(btn => {
-            btn.addEventListener('click', () => { personal.density = btn.dataset.density; applyPersonal(personal); sfx('click'); });
+            btn.addEventListener('click', () => { personal.density = btn.dataset.density; applyPersonal(personal); markUnsaved(); sfx('click'); });
         });
         document.querySelectorAll('#scale-seg .studio-seg-btn').forEach(btn => {
-            btn.addEventListener('click', () => { personal.scale = btn.dataset.scale; applyPersonal(personal); sfx('click'); });
+            btn.addEventListener('click', () => { personal.scale = btn.dataset.scale; applyPersonal(personal); markUnsaved(); sfx('click'); });
         });
         document.querySelectorAll('#motion-seg .studio-seg-btn').forEach(btn => {
-            btn.addEventListener('click', () => { personal.motion = btn.dataset.motion; applyPersonal(personal); sfx('click'); });
+            btn.addEventListener('click', () => { personal.motion = btn.dataset.motion; applyPersonal(personal); markUnsaved(); sfx('click'); });
         });
 
         // Save / Reset / Open
@@ -2476,19 +2495,25 @@ function syncSegBtns() {
         });
         personalizeBtn.addEventListener('click', () => {
             syncSegBtns();
+            try {
+                if (localStorage.getItem(PERSONAL_KEY)) markSaved();
+                else markUnsaved();
+            } catch (e) { /* ignore */ }
             studioModal.classList.remove('hidden');
             sfx('open');
         });
         studioCloseBtn.addEventListener('click', () => { studioModal.classList.add('hidden'); sfx('close'); });
-        studioModal.addEventListener('click', (e) => { if (e.target === studioModal) studioModal.classList.add('hidden'); });
+        studioModal.addEventListener('click', (e) => { if (e.target === studioModal) { studioModal.classList.add('hidden'); sfx('close'); } });
 
-        // Legacy header pills -> same engine
+        // Header quick theme pills -> same engine & persist locally
         document.querySelectorAll('.seg-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const bg = btn.dataset.theme;
                 if (!BG_GROUPS.includes(bg)) return;
                 personal.bg = bg;
                 applyPersonal(personal);
+                try { localStorage.setItem(PERSONAL_KEY, JSON.stringify(personal)); } catch (e) { /* ignore */ }
+                markSaved();
                 sfx('click');
             });
         });
@@ -2627,8 +2652,23 @@ function syncSegBtns() {
         window.addEventListener('storage', (e) => {
             if (e.key === VOLUME_KEY) syncMasterGain();
             if (e.key === SFX_KEY) syncAudioPrefs();
+            if (e.key === PERSONAL_KEY) {
+                try {
+                    const saved = e.newValue ? JSON.parse(e.newValue) : null;
+                    personal = saved ? {
+                        bg: (saved.bg && BG_GROUPS.includes(saved.bg)) ? saved.bg : DEFAULT_PERSONAL.bg,
+                        accent: /^#[0-9a-f]{6}$/i.test(saved.accent || '') ? saved.accent : DEFAULT_PERSONAL.accent,
+                        radius: ['sharp', 'soft', 'round'].includes(saved.radius) ? saved.radius : DEFAULT_PERSONAL.radius,
+                        density: ['compact', 'cozy', 'spacious'].includes(saved.density) ? saved.density : DEFAULT_PERSONAL.density,
+                        scale: ['small', 'regular', 'large'].includes(saved.scale) ? saved.scale : DEFAULT_PERSONAL.scale,
+                        motion: ['on', 'off'].includes(saved.motion) ? saved.motion : DEFAULT_PERSONAL.motion
+                    } : { ...DEFAULT_PERSONAL };
+                    applyPersonal(personal);
+                } catch (_) { /* ignore */ }
+            }
         });
-        window.addEventListener('cg-audio-change', () => {
+        window.addEventListener('cg-audio-change', (e) => {
+            if (e && e.detail && e.detail.source === 'hub') return;
             syncAudioPrefs();
         });
         updateSfxBtn();
@@ -2641,9 +2681,9 @@ function syncSegBtns() {
         const xpRingFg = document.getElementById('xp-ring-fg');
         const xpRingEl = document.getElementById('xp-ring');
         const SCORE_KEYS = [
-            'wordle_streak', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak', 'solartrivia_best_streak',
-            'orbitallion_best_alt', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
-            'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips',
+            'wordle_streak', 'boggle_best_score', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak', 'solartrivia_best_streak',
+            'orbitalion_best_alt', 'panoguessr_highscore', 'vg_best_streak', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
+            'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips', 'blackjack_wins',
             'blockudoku_highscore', 'pacman_highscore', 'asteroids_highscore', 'invaders_highscore',
             'jetfighter_highscore', 'typingrush_highscore', 'gauntlet_best_score', 'linkage_streak', 'factorbluff_highscore',
             'tictactoe_wins', 'checkers_wins', 'minesweeper_wins',
@@ -2815,19 +2855,18 @@ function syncSegBtns() {
            ============================================================ */
         const EXTERNAL_FAVICONS = {
             loldle: 'https://explore-feed.github.com/topics/league-of-legends/league-of-legends.png',
-            deadlockdle: '../assets/favicons/deadlockdle.png',
+            deadlockdle: 'assets/favicons/deadlockdle.png',
             genshindle: 'https://cdn2.steamgriddb.com/icon/b035d6563a2adac9f822940c145263ce.png',
             starraildle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0rYCTGzYXBvRvPwL__av89s9sWVwjtXsuO9LkMbNkpXNlHo7nEADsrcJOs0hnO67L&s=10&ec=121924562',
             wuthering: 'https://cdn2.steamgriddb.com/icon_thumb/9d435d2e017f7a7384f4e1c6a6f2d169.png',
             zenlessdle: 'https://cdn2.steamgriddb.com/icon_thumb/7029a498c4f596f73b35504df9bab02a.png',
             endfieldle: 'https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE',
             silverpalacedle: 'https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=s0-br30',
-            overwatchdle: '../assets/favicons/overwatchdle.png',
-            warframedle: '../assets/favicons/warframedle.png'
-        
+            overwatchdle: 'assets/favicons/overwatchdle.png',
+            warframedle: 'assets/favicons/warframedle.png'
         };
         const MULTIPLAYER_SLUGS = new Set([
-            // 23 Word & Daily Games (all up to 4P)
+            // 26 Word & Daily Games (all up to 4P)
             'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
             'overwatchdle', 'warframedle', 'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet', 'linkage', 'factorbluff',
@@ -2837,7 +2876,7 @@ function syncSegBtns() {
             'chess', 'checkers', 'tictactoe', 'battleship', 'airhockey', 'solitaire', 'poker', 'blackjack', 'uno', 'pool'
         ]);
         const MAX_4P_SLUGS = new Set([
-            // All 23 Word & Daily Games
+            // All 26 Word & Daily Games
             'wordle', 'riddler', 'boggle', 'flagguessr', 'earthdle', 'earthtrivia', 'solartrivia', 'panoguessr',
             'loldle', 'deadlockdle', 'wuthering', 'zenlessdle', 'genshindle', 'starraildle', 'endfieldle', 'silverpalacedle',
             'overwatchdle', 'warframedle', 'orbitalion', 'songless', 'typingrush', 'videogames', 'boxoffice', 'gauntlet', 'linkage', 'factorbluff',
@@ -2911,7 +2950,7 @@ function syncSegBtns() {
             // 2. Character & Game -dles
             ['Loldle', 'wordGames/loldle.html', 'fa-gamepad', 'dle', 'Character -dle', 'League of Legends daily champion guessing'],
             ['Deadlockdle', 'wordGames/deadlockdle.html', 'fa-crosshairs', 'dle', 'Character -dle', 'Guess the Deadlock hero'],
-            ['Overwatchdle', 'wordGames/overwatchdle.html', 'fa-bullseye', 'dle', 'Character -dle', 'Guess the Overwatch 2 hero '],
+            ['Overwatchdle', 'wordGames/overwatchdle.html', 'fa-bullseye', 'dle', 'Character -dle', 'Guess the Overwatch 2 hero'],
             ['Warframedle', 'wordGames/warframedle.html', 'fa-robot', 'dle', 'Character -dle', 'Guess the Warframe frame'],
             ['Wuthering Waves', 'wordGames/wuthering.html', 'fa-wind', 'dle', 'Character -dle', 'Guess the Wuthering Waves resonator'],
             ['Genshindle', 'wordGames/genshindle.html', 'fa-star', 'dle', 'Character -dle', 'Guess the Genshin Impact character'],
@@ -2995,12 +3034,13 @@ function syncSegBtns() {
         const emptyState = document.getElementById('empty-state');
         let activeCategory = 'all';
         function renderGameFavicon(game, cls, { lazy = true } = {}) {
-            const icon = game?.icon || 'fa-gamepad';
+            const icon = sanitizeFaIcon(game?.icon, 'fa-gamepad');
+            const safeCls = sanitizeClassName(cls, 'tile-favicon');
             const fav = game?.favicon || '';
             if (!fav) return `<i class="fa-solid ${icon}"></i>`;
-            const safeSrc = fav.replace(/&/g, '&amp;');
+            const safeSrc = escapeHtml(fav);
             const loadingAttrs = lazy ? ' loading="lazy" decoding="async"' : '';
-            return `<img class="${cls}" src="${safeSrc}" alt="" draggable="false"${loadingAttrs} onerror="const i=document.createElement('i');i.className='fa-solid ${icon}';this.replaceWith(i)">`;
+            return `<img class="${safeCls}" src="${safeSrc}" alt="" draggable="false"${loadingAttrs} onerror="const i=document.createElement('i');i.className='fa-solid ${icon}';this.replaceWith(i)">`;
         }
         function buildTile(game, { draggable = false } = {}) {
             const tile = document.createElement('a');
@@ -3011,10 +3051,18 @@ function syncSegBtns() {
             tile.dataset.added = game.added;
             tile._game = game;
             if (draggable) tile.draggable = true;
+            const safeName = escapeHtml(game.name);
+            const safeDesc = escapeHtml(game.desc);
+            const safeTag = escapeHtml(game.tag);
+            const safeHref = escapeHtml(game.href);
+            const safePreview = escapeHtml(game.preview);
+            const safeC1 = escapeHtml(game.c1 || '#444');
+            const safeC2 = escapeHtml(game.c2 || '#888');
             const dragGrip = draggable ? '<span class="tile-drag-grip" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>' : '';
-            const video = game.previewVideo ? `<video muted loop playsinline preload="none" data-preview-video="${game.previewVideo}"><source src="${game.previewVideo}" type="video/webm"></video>` : '';
-            const previewBadge = game.previewVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
-            tile.innerHTML = `${dragGrip}<button class="fav-star" data-href="${game.href}" title="Favorite" aria-label="Favorite ${game.name}"><i class="fa-solid fa-star"></i></button><div class="tile-preview is-loading" style="--t1:${game.c1};--t2:${game.c2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${game.preview}" alt="${game.name} game preview" loading="lazy" decoding="async" draggable="false"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-body"><div class="tile-head"><div class="tile-icon" style="--t1:${game.c1};--t2:${game.c2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${game.name}</h3></div><p class="tile-desc">${game.desc}</p><div class="tile-foot"><span class="genre-tag">${game.tag}</span><span class="last-played" data-href="${game.href}"></span></div></div>`;
+            const safeVideo = game.previewVideo ? escapeHtml(game.previewVideo) : '';
+            const video = safeVideo ? `<video muted loop playsinline preload="none" data-preview-video="${safeVideo}"><source src="${safeVideo}" type="video/webm"></video>` : '';
+            const previewBadge = safeVideo ? '<span class="tile-preview-badge"><i class="fa-solid fa-play"></i> Live preview</span>' : '<span class="tile-preview-badge"><i class="fa-solid fa-image"></i> Preview</span>';
+            tile.innerHTML = `${dragGrip}<button class="fav-star" data-href="${safeHref}" title="Favorite" aria-label="Favorite ${safeName}"><i class="fa-solid fa-star"></i></button><div class="tile-preview is-loading" style="--t1:${safeC1};--t2:${safeC2}"><div class="tile-preview-fallback">${renderGameFavicon(game, 'tile-favicon')}</div><img class="tile-preview-img" src="${safePreview}" alt="${safeName} game preview" loading="lazy" decoding="async" draggable="false"><div class="tile-preview-media">${video}</div>${previewBadge}</div><div class="tile-body"><div class="tile-head"><div class="tile-icon" style="--t1:${safeC1};--t2:${safeC2}">${renderGameFavicon(game, 'tile-favicon')}</div><h3>${safeName}</h3></div><p class="tile-desc">${safeDesc}</p><div class="tile-foot"><span class="genre-tag">${safeTag}</span><span class="last-played" data-href="${safeHref}"></span></div></div>`;
             const previewBox = tile.querySelector('.tile-preview');
             const previewImg = tile.querySelector('img.tile-preview-img');
             if (previewBox && previewImg) {
@@ -3134,27 +3182,33 @@ function syncSegBtns() {
             if (countEl) countEl.textContent = CREATOR_SITES.length;
 
             CREATOR_SITES.forEach(site => {
-                const isLive = Boolean(site.url && !site.placeholder);
+                const safeUrl = (typeof site.url === 'string' && /^https?:\/\//i.test(site.url)) ? site.url : '';
+                const isLive = Boolean(safeUrl && !site.placeholder);
                 const card = document.createElement(isLive ? 'a' : 'div');
                 card.className = `creator-card${isLive ? '' : ' is-placeholder'}`;
                 card.style.setProperty('--c1', site.accent || 'var(--accent)');
                 if (isLive) {
-                    card.href = site.url;
+                    card.href = safeUrl;
                     card.target = '_blank';
                     card.rel = 'noopener noreferrer';
                 }
 
                 let domain = '';
                 if (isLive) {
-                    try { domain = new URL(site.url).hostname.replace(/^www\./, ''); } catch (_) { domain = site.url; }
+                    try { domain = new URL(safeUrl).hostname.replace(/^www\./, ''); } catch (_) { domain = safeUrl; }
                 }
 
+                const safeName = escapeHtml(site.name);
+                const safeCreator = escapeHtml(site.creator);
+                const safeDesc = escapeHtml(site.desc);
+                const safeTag = escapeHtml(site.tag || 'Creator');
+                const safeIcon = sanitizeFaIcon(site.icon, 'fa-globe');
                 const previewHtml = site.preview
-                    ? `<div class="creator-card-preview"><img src="${site.preview}" alt="${site.name} preview" loading="lazy" decoding="async" onerror="this.parentElement.remove()"></div>`
+                    ? `<div class="creator-card-preview"><img src="${escapeHtml(site.preview)}" alt="${safeName} preview" loading="lazy" decoding="async" onerror="this.parentElement.remove()"></div>`
                     : '';
 
                 const footRight = isLive
-                    ? `<span class="creator-domain">${domain}</span>`
+                    ? `<span class="creator-domain">${escapeHtml(domain)}</span>`
                     : `<span class="creator-status">Placeholder</span>`;
 
                 const topIcon = isLive
@@ -3164,18 +3218,18 @@ function syncSegBtns() {
                 card.innerHTML = `
                     ${previewHtml}
                     <div class="creator-card-top">
-                        <div class="creator-icon"><i class="fa-solid ${site.icon || 'fa-globe'}"></i></div>
+                        <div class="creator-icon"><i class="fa-solid ${safeIcon}"></i></div>
                         <div class="creator-meta">
                             <div class="creator-title-row">
-                                <h3 class="creator-title">${site.name}</h3>
+                                <h3 class="creator-title">${safeName}</h3>
                                 ${topIcon}
                             </div>
-                            <span class="creator-by">by ${site.creator}</span>
+                            <span class="creator-by">by ${safeCreator}</span>
                         </div>
                     </div>
-                    <p class="creator-desc">${site.desc}</p>
+                    <p class="creator-desc">${safeDesc}</p>
                     <div class="creator-foot">
-                        <span class="genre-tag">${site.tag || 'Creator'}</span>
+                        <span class="genre-tag">${safeTag}</span>
                         ${footRight}
                     </div>
                 `;
@@ -3315,9 +3369,13 @@ function syncSegBtns() {
             if (!touchDraggedTile || !e.touches.length) return;
             e.preventDefault();
             const touch = e.touches[0];
-            touchDraggedTile.style.pointerEvents = 'none';
-            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-            touchDraggedTile.style.pointerEvents = '';
+            let elUnder = null;
+            try {
+                touchDraggedTile.style.pointerEvents = 'none';
+                elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            } finally {
+                touchDraggedTile.style.pointerEvents = '';
+            }
             const target = elUnder && elUnder.closest ? elUnder.closest('.game-card.tile') : null;
             if (target && target !== touchDraggedTile && target.parentElement === gridTrackEl) {
                 reorderTileRelativeTo(touchDraggedTile, target, touch.clientX);
@@ -3385,11 +3443,19 @@ function syncSegBtns() {
         const findGame = href => GAMES.find(game => normalizePath(game.href) === normalizePath(href));
         
         function showToast(message, icon = 'fa-circle-info') {
-            const toast = document.createElement('div'); 
-            toast.className = 'toast'; toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`; 
-            document.getElementById('toast-container').appendChild(toast); 
-            setTimeout(() => { toast.classList.add('fade-out'); 
-            setTimeout(() => toast.remove(), 300); }, 2800); 
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            const iconEl = document.createElement('i');
+            iconEl.className = `fa-solid ${sanitizeFaIcon(icon, 'fa-circle-info')}`;
+            const textEl = document.createElement('span');
+            textEl.textContent = String(message === null || message === undefined ? '' : message);
+            toast.appendChild(iconEl);
+            toast.appendChild(textEl);
+            document.getElementById('toast-container').appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
         }
         function updateCardMeta() { 
             const favs = getFavorites(); 
@@ -3501,13 +3567,14 @@ function syncSegBtns() {
         
         searchInput.addEventListener('input', filterGames); sortSelect.addEventListener('change', sortGames);
 
-        document.getElementById('clear-filters-btn').addEventListener('click', () => { 
-            searchInput.value = ''; activeCategory = 'all'; 
-            sortSelect.value = 'default'; 
-            document.querySelectorAll('.category-btn').forEach(item => item.classList.toggle('active', item.dataset.category === 'all')); 
-            filterGames(); 
-            }
-        );
+        document.getElementById('clear-filters-btn').addEventListener('click', () => {
+            searchInput.value = '';
+            activeCategory = 'all';
+            sortSelect.value = 'default';
+            document.querySelectorAll('.category-btn').forEach(item => item.classList.toggle('active', item.dataset.category === 'all'));
+            sortGames();
+            sfx('click');
+        });
         
         /* ============================================================
            PREVIEW ZOOM PAGE TRANSITION (shelves + bento)
@@ -3645,46 +3712,58 @@ function syncSegBtns() {
             const preview = document.getElementById(`bento-${kind}-preview`);
             if (!preview) return;
             if (kind === 'featured') preview.setAttribute('fetchpriority', 'high');
+            preview.hidden = false;
+            preview.onerror = () => { preview.hidden = true; };
             preview.src = game.preview;
             preview.alt = `${game.name} game preview`;
-            preview.onerror = () => { preview.hidden = true; };
         }
         function setBentoArt(kind, game) {
             const art = document.getElementById(`bento-${kind}-art`);
             if (art) art.innerHTML = renderGameFavicon(game, 'bento-favicon', { lazy: false });
         }
-        function updateContinue() { 
-            const recent = getRecent(); 
-            const button = document.getElementById('continue-btn'); 
-            const bento = document.getElementById('bento-continue'); 
-            if (!recent.length) 
-            { 
-                button.classList.add('hidden'); 
-                bento.classList.add('hidden'); 
-                return; 
-            } 
-            
-            const game = findGame(recent[0]); 
-            if (!game) return; 
-            
-            button.classList.remove('hidden'); 
-            button.innerHTML = `<i class="fa-solid fa-play"></i> ${game.name}`; 
-            button.onclick = () => { recordPlay(game.href); window.location.href = game.href; }; 
-            bento.classList.remove('hidden'); 
-            bento.href = game.href; 
-            document.getElementById('bento-continue-title').textContent = game.name; 
+        function updateContinue() {
+            const recent = getRecent();
+            const button = document.getElementById('continue-btn');
+            const bento = document.getElementById('bento-continue');
+            if (!recent.length) {
+                button.classList.add('hidden');
+                bento.classList.add('hidden');
+                return;
+            }
+
+            const game = findGame(recent[0]);
+            if (!game) {
+                button.classList.add('hidden');
+                bento.classList.add('hidden');
+                return;
+            }
+
+            button.classList.remove('hidden');
+            button.textContent = '';
+            const playIcon = document.createElement('i');
+            playIcon.className = 'fa-solid fa-play';
+            button.appendChild(playIcon);
+            button.appendChild(document.createTextNode(' ' + game.name));
+            button.onclick = () => { recordPlay(game.href); window.location.href = game.href; };
+            bento.classList.remove('hidden');
+            bento.href = game.href;
+            document.getElementById('bento-continue-title').textContent = game.name;
             setBentoPreview('continue', game);
             setBentoArt('continue', game);
-         }
+        }
 
         function buildBento() {
-            const featured = GAMES.reduce((best, game) => getPlayCount(game.href) > getPlayCount(best.href) ? game : best, GAMES[0]); 
-            const daily = GAMES[Math.floor(Date.now() / 86400000) % GAMES.length]; [['featured', featured], ['daily', daily]].forEach(([kind, game]) => { 
+            const featured = GAMES.reduce((best, game) => getPlayCount(game.href) > getPlayCount(best.href) ? game : best, GAMES[0]);
+            const now = new Date();
+            const localDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+            const daily = GAMES[((localDay % GAMES.length) + GAMES.length) % GAMES.length];
+            [['featured', featured], ['daily', daily]].forEach(([kind, game]) => {
                 document.getElementById(`bento-${kind}-title`).textContent = game.name;
-                document.getElementById(`bento-${kind}-desc`).textContent = game.desc; 
+                document.getElementById(`bento-${kind}-desc`).textContent = game.desc;
                 setBentoArt(kind, game);
-                document.getElementById(`bento-${kind}`).href = game.href; setBentoPreview(kind, game); 
-            }); 
+                document.getElementById(`bento-${kind}`).href = game.href;
+                setBentoPreview(kind, game);
+            });
         }
 
         document.querySelectorAll('.bento-tile').forEach(tile => tile.addEventListener('click', event => {
@@ -3719,7 +3798,21 @@ function syncSegBtns() {
                 }
             }
             if (event.key === 'Escape') {
-                document.querySelectorAll('.modal-overlay').forEach(modal => modal.classList.add('hidden'));
+                const openModals = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => !m.classList.contains('hidden'));
+                if (openModals.length > 0) {
+                    openModals.forEach(modal => {
+                        if (modal.id === 'version-prompt-modal') {
+                            try { localStorage.setItem(VERSION_KEY, 'new'); } catch (_) { /* ignore */ }
+                        }
+                        if (modal.id === 'join-room-modal' && hubRoomSubmit) {
+                            hubRoomSubmit.disabled = false;
+                        }
+                        modal.classList.add('hidden');
+                    });
+                    sfx('close');
+                } else if (document.activeElement === searchInput) {
+                    searchInput.blur();
+                }
             }
         });
         /* ============================================================
@@ -3731,11 +3824,13 @@ function syncSegBtns() {
            ============================================================ */
         const LEADERBOARD_CONFIG = [
             { name: 'Wordle', key: 'wordle_streak', icon: 'fa-font', href: 'wordGames/wordle.html' },
+            { name: 'Boggle', key: 'boggle_best_score', icon: 'fa-table-cells', href: 'wordGames/boggle.html' },
             { name: 'Flagguessr', key: 'flagguessr_streak', icon: 'fa-flag', href: 'wordGames/flagguessr.html' },
             { name: 'Box Office', key: 'boxoffice_best_streak', icon: 'fa-film', href: 'wordGames/boxoffice.html' },
+            { name: 'Gamesdle', key: 'vg_best_streak', icon: 'fa-gamepad', href: 'wordGames/videogames.html' },
             { name: 'Earth Trivia', key: 'earthtrivia_best_streak', icon: 'fa-earth-europe', href: 'wordGames/earthtrivia.html' },
             { name: 'Solar Trivia', key: 'solartrivia_best_streak', icon: 'fa-sun', href: 'wordGames/solartrivia.html' },
-            { name: 'Orbitallion', key: 'orbitallion_best_alt', icon: 'fa-rocket', href: 'wordGames/orbitallion.html' },
+            { name: 'Orbitalion', key: 'orbitalion_best_alt', icon: 'fa-rocket', href: 'wordGames/orbitalion.html' },
             { name: 'Gauntlet', key: 'gauntlet_best_score', icon: 'fa-shield-halved', href: 'wordGames/gauntlet.html' },
             { name: 'Linkage', key: 'linkage_streak', icon: 'fa-link', href: 'wordGames/linkage.html' },
             { name: 'Fact or Bluff', key: 'factorbluff_highscore', icon: 'fa-scale-balanced', href: 'wordGames/factorbluff.html' },
@@ -3749,6 +3844,7 @@ function syncSegBtns() {
             { name: 'Highway Racer', key: 'highway_highscore', icon: 'fa-car-side', href: 'games/highway.html' },
             { name: 'Parking Mania', key: 'parking_highscore', icon: 'fa-square-parking', href: 'games/parking.html' },
             { name: 'Poker', key: 'poker_best_chips', icon: 'fa-club', href: 'games/poker.html' },
+            { name: 'Blackjack', key: 'blackjack_wins', icon: 'fa-spade', href: 'games/blackjack.html' },
             { name: 'Blockudoku', key: 'blockudoku_highscore', icon: 'fa-table-cells-large', href: 'games/blockudoku.html' },
             { name: 'Pac-Man', key: 'pacman_highscore', icon: 'fa-ghost', href: 'games/pacman.html' },
             { name: 'Asteroids', key: 'asteroids_highscore', icon: 'fa-rocket', href: 'games/asteroids.html' },
@@ -3781,7 +3877,7 @@ function syncSegBtns() {
                 const iconHtml = renderGameFavicon({ icon: game.icon, favicon: fav }, 'leaderboard-favicon');
                 row.innerHTML = `
                     <td><span class="rank-badge ${rankClass}">${i + 1}</span></td>
-                    <td><strong>${game.name}</strong></td>
+                    <td><strong>${escapeHtml(game.name)}</strong></td>
                     <td>${iconHtml}</td>
                     <td class="text-right score-val">${game.score}</td>
                     <td class="text-right">${game.plays}</td>
@@ -3809,12 +3905,18 @@ function syncSegBtns() {
         document.getElementById('open-leaderboard-btn').addEventListener('click', () => {
             populateLeaderboard();
             leaderboardModal.classList.remove('hidden');
+            sfx('open');
         });
-        document.getElementById('close-modal-btn').addEventListener('click', () => leaderboardModal.classList.add('hidden')); 
-        leaderboardModal.addEventListener('click', event => { 
-            if (event.target === leaderboardModal) leaderboardModal.classList.add('hidden'); 
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            leaderboardModal.classList.add('hidden');
+            sfx('close');
+        });
+        leaderboardModal.addEventListener('click', event => {
+            if (event.target === leaderboardModal) {
+                leaderboardModal.classList.add('hidden');
+                sfx('close');
             }
-        );
+        });
 
         document.querySelectorAll('.faq-question').forEach(button => button.addEventListener('click', () => { 
             const item = button.closest('.faq-item'); 
@@ -3899,6 +4001,7 @@ function syncSegBtns() {
                     const keys = [];
                     for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
                     keys.forEach(k => localStorage.removeItem(k));
+                    try { sessionStorage.clear(); } catch (_) { /* ignore */ }
                     showToast('All local data has been deleted.', 'fa-trash-can');
                     setTimeout(() => window.location.reload(), 1200);
                 } catch (err) {
@@ -3954,9 +4057,14 @@ function syncSegBtns() {
         const hubRoomStatus = document.getElementById('hub-room-status');
 
         if (openJoinRoomBtn && joinRoomModal) {
-            const closeJoinModal = () => { joinRoomModal.classList.add('hidden'); sfx('close'); };
+            const closeJoinModal = () => {
+                joinRoomModal.classList.add('hidden');
+                if (hubRoomSubmit) hubRoomSubmit.disabled = false;
+                sfx('close');
+            };
             openJoinRoomBtn.addEventListener('click', () => {
                 hubRoomStatus.textContent = '';
+                if (hubRoomSubmit) hubRoomSubmit.disabled = false;
                 joinRoomModal.classList.remove('hidden');
                 sfx('open');
                 setTimeout(() => hubRoomInput && hubRoomInput.focus(), 50);
@@ -3979,9 +4087,13 @@ function syncSegBtns() {
                 hubRoomSubmit.disabled = true;
                 hubRoomStatus.textContent = `Looking up room ${code}…`;
                 CGMP.probeRoom(code).then(info => {
+                    const matchedGame = findGame(info && info.href);
+                    if (!matchedGame) {
+                        throw new Error('Room advertised an unrecognized game.');
+                    }
                     const slotNote = (info.playerCount && info.maxPlayers) ? ` (${info.playerCount}/${info.maxPlayers} players)` : '';
-                    hubRoomStatus.textContent = `Found ${info.name || info.game}${slotNote} hosted by ${info.hostName || 'Host'}! Joining…`;
-                    window.location.href = `${info.href}?room=${encodeURIComponent(code)}`;
+                    hubRoomStatus.textContent = `Found ${matchedGame.name}${slotNote} hosted by ${info.hostName || 'Host'}! Joining…`;
+                    window.location.href = `${matchedGame.href}?room=${encodeURIComponent(code)}`;
                 }).catch(err => {
                     hubRoomSubmit.disabled = false;
                     hubRoomStatus.textContent = err && err.message ? err.message : `Room ${code} was not found.`;

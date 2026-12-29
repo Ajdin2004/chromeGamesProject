@@ -548,12 +548,13 @@
         shotsHitWave = 0;
         const count = 4 + wave;
         for (let i = 0; i < count; i++) {
-            let x, y, dist;
+            let x, y, dist, tries = 0;
             do {
                 x = mpRand() * LOGICAL_W;
                 y = mpRand() * LOGICAL_H;
                 dist = Math.hypot(x - ship.x, y - ship.y);
-            } while (dist < 140);
+                tries++;
+            } while (dist < 140 && tries < 60);
             spawnAsteroid(x, y, 36, 3);
         }
     }
@@ -1160,6 +1161,9 @@
 
     // ----- INPUTS -----
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
@@ -1182,13 +1186,23 @@
                 return;
             }
         }
-        if ((e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState === STATE_PLAYING && !paused) {
+        if (!e.repeat && (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState === STATE_PLAYING && !paused) {
             hyperspaceTeleport();
         }
     });
 
     window.addEventListener('keyup', (e) => {
         keys[e.key] = false;
+    });
+
+    window.addEventListener('blur', () => {
+        for (const k in keys) keys[k] = false;
+        touchState.joystick.active = false;
+        touchState.joystick.pointerId = null;
+        touchState.joystick.dx = 0;
+        touchState.joystick.dy = 0;
+        touchState.fire.active = false;
+        touchState.fire.pointerId = null;
     });
 
     function toLogical(clientX, clientY) {
@@ -1273,6 +1287,7 @@
     });
     touchFireBtn.addEventListener('pointerup', () => { touchState.fire.active = false; });
     touchFireBtn.addEventListener('pointercancel', () => { touchState.fire.active = false; });
+    touchFireBtn.addEventListener('pointerleave', () => { touchState.fire.active = false; });
 
     touchWarpBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();

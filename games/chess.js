@@ -30,7 +30,7 @@ const PUZZLES = [
             ['p','p','p','p','.','p','p','p'],
             ['.','.','.','.','p','.','.','.'],
             ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','B','.','.','.','.'],
+            ['.','.','B','.','.','.','.','.'],
             ['.','.','.','.','.','Q','.','.'],
             ['P','P','P','P','.','P','P','P'],
             ['R','N','B','.','K','.','N','R']
@@ -72,12 +72,12 @@ const PUZZLES = [
             ['.','.','.','.','N','.','p','k'],
             ['.','.','.','.','.','.','.','.'],
             ['.','.','.','.','.','.','.','.'],
-            ['.','.','.','.','.','.','.','R'],
+            ['.','.','.','.','R','.','.','.'],
             ['.','.','.','.','.','.','.','.'],
             ['.','.','.','.','.','.','.','.'],
             ['.','.','.','.','.','.','K','.']
         ],
-        solution: { fromR: 4, fromC: 7, toR: 3, toC: 7 }
+        solution: { fromR: 4, fromC: 4, toR: 4, toC: 7 }
     }
 ];
 
@@ -114,6 +114,8 @@ let whiteTime = 0;
 let blackTime = 0;
 let clockInterval = null;
 let aiTimeoutId = null;
+let animTimeoutId = null;
+let boardSessionId = 0;
 
 // Pending promotion state
 let pendingPromotion = null;
@@ -385,9 +387,14 @@ function updateActionButtons() {
 
 // --- Board Initialization ---
 function initBoard(customBoard = null) {
+    boardSessionId++;
     if (aiTimeoutId) {
         clearTimeout(aiTimeoutId);
         aiTimeoutId = null;
+    }
+    if (animTimeoutId) {
+        clearTimeout(animTimeoutId);
+        animTimeoutId = null;
     }
     boardState = customBoard
         ? JSON.parse(JSON.stringify(customBoard))
@@ -619,9 +626,11 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
     }
 
     if (viewMode === '3d' && chess3D && isMotionOn()) {
+        const sid = boardSessionId;
         isAnimating = true;
         updateActionButtons();
         chess3D.animateMove(fromR, fromC, toR, toC, { promoPiece }, () => {
+            if (sid !== boardSessionId) return;
             makeMove(fromR, fromC, toR, toC, promoPiece);
             isAnimating = false;
             updateActionButtons();
@@ -647,6 +656,7 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
         return;
     }
 
+    const sid = boardSessionId;
     isAnimating = true;
     updateActionButtons();
 
@@ -660,7 +670,9 @@ function animateAndMove(fromR, fromC, toR, toC, promoPiece = null) {
     pieceEl.style.transition = 'transform 0.18s ease-in-out';
     pieceEl.style.transform = `translate(${deltaX * sign}px, ${deltaY * sign}px)`;
 
-    setTimeout(() => {
+    animTimeoutId = setTimeout(() => {
+        animTimeoutId = null;
+        if (sid !== boardSessionId) return;
         makeMove(fromR, fromC, toR, toC, promoPiece);
         isAnimating = false;
         updateActionButtons();
@@ -950,18 +962,78 @@ function makeMove(fromR, fromC, toR, toC, promoPiece = null) {
     if (window.CGMP && CGMP.isActive()) mpRefreshChessHud();
 }
 
-// --- Attack / Check Detection ---
+// --- Attack / Check Detection (Direct, Fast, Accurate Pawn Diagonals) ---
+function cloneBoardFast(board) {
+    return [
+        board[0].slice(), board[1].slice(), board[2].slice(), board[3].slice(),
+        board[4].slice(), board[5].slice(), board[6].slice(), board[7].slice()
+    ];
+}
+
 function isSquareAttacked(board, r, c, byWhite) {
-    for (let sr = 0; sr < 8; sr++) {
-        for (let sc = 0; sc < 8; sc++) {
-            const piece = board[sr][sc];
-            if (piece === '.') continue;
-            const isAttackerWhite = piece === piece.toUpperCase();
-            if (isAttackerWhite !== byWhite) continue;
-            const rawMoves = getValidMovesForPiece(sr, sc, board);
-            if (rawMoves.some(m => m.r === r && m.c === c)) return true;
+    // 1. Pawn attacks (diagonal only, works even on empty squares)
+    const pawnChar = byWhite ? 'P' : 'p';
+    const pawnRow = byWhite ? r + 1 : r - 1;
+    if (pawnRow >= 0 && pawnRow < 8) {
+        if (c > 0 && board[pawnRow][c - 1] === pawnChar) return true;
+        if (c < 7 && board[pawnRow][c + 1] === pawnChar) return true;
+    }
+
+    // 2. Knight attacks
+    const knightChar = byWhite ? 'N' : 'n';
+    const knOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for (let i = 0; i < 8; i++) {
+        const nr = r + knOffsets[i][0];
+        const nc = c + knOffsets[i][1];
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === knightChar) return true;
+    }
+
+    // 3. King attacks
+    const kingChar = byWhite ? 'K' : 'k';
+    for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === kingChar) return true;
         }
     }
+
+    // 4. Orthogonal rays (Rook / Queen)
+    const rookChar = byWhite ? 'R' : 'r';
+    const queenChar = byWhite ? 'Q' : 'q';
+    const orthoDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (let i = 0; i < 4; i++) {
+        let nr = r + orthoDirs[i][0];
+        let nc = c + orthoDirs[i][1];
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const p = board[nr][nc];
+            if (p !== '.') {
+                if (p === rookChar || p === queenChar) return true;
+                break;
+            }
+            nr += orthoDirs[i][0];
+            nc += orthoDirs[i][1];
+        }
+    }
+
+    // 5. Diagonal rays (Bishop / Queen)
+    const bishopChar = byWhite ? 'B' : 'b';
+    const diagDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+    for (let i = 0; i < 4; i++) {
+        let nr = r + diagDirs[i][0];
+        let nc = c + diagDirs[i][1];
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const p = board[nr][nc];
+            if (p !== '.') {
+                if (p === bishopChar || p === queenChar) return true;
+                break;
+            }
+            nr += diagDirs[i][0];
+            nc += diagDirs[i][1];
+        }
+    }
+
     return false;
 }
 
@@ -982,14 +1054,14 @@ function isInCheck(board, side) {
     return isSquareAttacked(board, kingR, kingC, side !== 'w');
 }
 
-function getLegalMovesForPiece(r, c, board) {
+function getLegalMovesForPiece(r, c, board, allowSpecial = true) {
     const piece = board[r][c];
     if (piece === '.') return [];
     const side = piece === piece.toUpperCase() ? 'w' : 'b';
-    const rawMoves = getValidMovesForPiece(r, c, board);
+    const rawMoves = getValidMovesForPiece(r, c, board, allowSpecial);
 
     const type = piece.toLowerCase();
-    if (type === 'k') {
+    if (type === 'k' && allowSpecial) {
         const homeRow = side === 'w' ? 7 : 0;
         if (r === homeRow && c === 4) {
             const enemyIsWhite = side !== 'w';
@@ -1017,7 +1089,7 @@ function getLegalMovesForPiece(r, c, board) {
     }
 
     return rawMoves.filter(move => {
-        const boardCopy = JSON.parse(JSON.stringify(board));
+        const boardCopy = cloneBoardFast(board);
         boardCopy[move.r][move.c] = piece;
         boardCopy[r][c] = '.';
         if (type === 'p' && move.c !== c && board[move.r][move.c] === '.') {
@@ -1055,7 +1127,7 @@ function isInsufficientMaterial(board) {
     return minors.length <= 1;
 }
 
-function getValidMovesForPiece(r, c, board) {
+function getValidMovesForPiece(r, c, board, allowEnPassant = true) {
     const piece = board[r][c];
     if (piece === '.') return [];
 
@@ -1094,7 +1166,7 @@ function getValidMovesForPiece(r, c, board) {
                 const target = board[r + dir][c + dc];
                 if (target !== '.' && isEnemy(target)) {
                     moves.push({ r: r + dir, c: c + dc });
-                } else if (target === '.' && enPassantTarget &&
+                } else if (allowEnPassant && target === '.' && enPassantTarget &&
                          enPassantTarget.r === r + dir && enPassantTarget.c === c + dc) {
                     moves.push({ r: r + dir, c: c + dc });
                 }
@@ -1138,60 +1210,81 @@ function evaluateBoard(board) {
     return score;
 }
 
-function minimax(board, depth, isMaximizing, alpha, beta, ply = 0) {
+function minimax(board, depth, isMaximizing, alpha, beta, ply = 0, deadline = 0) {
     const side = isMaximizing ? 'b' : 'w';
-    let bestMove = null;
-    let bestScore = isMaximizing ? -Infinity : Infinity;
-    let anyMove = false;
+    const allowSpecial = ply === 0;
+    const allMoves = [];
 
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
             const piece = board[r][c];
             if (piece !== '.' && ((side === 'w' && piece === piece.toUpperCase()) || (side === 'b' && piece === piece.toLowerCase()))) {
-                const moves = getLegalMovesForPiece(r, c, board);
-                for (const move of moves) {
-                    anyMove = true;
-                    const boardCopy = JSON.parse(JSON.stringify(board));
-                    boardCopy[move.r][move.c] = piece;
-                    boardCopy[r][c] = '.';
-                    if (piece.toLowerCase() === 'p' && move.c !== c && board[move.r][move.c] === '.') {
-                        boardCopy[r][move.c] = '.';
-                    }
-                    if (piece === 'P' && move.r === 0) boardCopy[move.r][move.c] = 'Q';
-                    if (piece === 'p' && move.r === 7) boardCopy[move.r][move.c] = 'q';
-
-                    let result;
-                    if (depth <= 1) {
-                        result = { score: evaluateBoard(boardCopy) };
-                    } else {
-                        result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta, ply + 1);
-                    }
-
-                    if (isMaximizing) {
-                        if (result.score > bestScore) {
-                            bestScore = result.score;
-                            bestMove = { fromR: r, fromC: c, toR: move.r, toC: move.c };
-                        }
-                        alpha = Math.max(alpha, bestScore);
-                    } else {
-                        if (result.score < bestScore) {
-                            bestScore = result.score;
-                            bestMove = { fromR: r, fromC: c, toR: move.r, toC: move.c };
-                        }
-                        beta = Math.min(beta, bestScore);
-                    }
-                    if (beta <= alpha) break;
+                const moves = getLegalMovesForPiece(r, c, board, allowSpecial);
+                for (let i = 0; i < moves.length; i++) {
+                    const m = moves[i];
+                    const capVal = board[m.r][m.c] !== '.' ? Math.abs(PIECE_VALUES[board[m.r][m.c]] || 0) : 0;
+                    allMoves.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, piece, capVal });
                 }
             }
         }
     }
 
-    if (!anyMove) {
+    if (allMoves.length === 0) {
         const inCheck = isInCheck(board, side);
         if (inCheck) {
             return { score: isMaximizing ? -(100000 - ply) : (100000 - ply), move: null };
         }
         return { score: 0, move: null };
+    }
+
+    // Order captures first for much stronger alpha-beta cutoffs
+    allMoves.sort((a, b) => b.capVal - a.capVal);
+
+    let bestMove = allMoves[0];
+    let bestScore = isMaximizing ? -Infinity : Infinity;
+
+    for (let i = 0; i < allMoves.length; i++) {
+        if (deadline > 0 && i > 0 && performance.now() > deadline) break;
+        const mv = allMoves[i];
+        const boardCopy = cloneBoardFast(board);
+        boardCopy[mv.toR][mv.toC] = mv.piece;
+        boardCopy[mv.fromR][mv.fromC] = '.';
+        if (mv.piece.toLowerCase() === 'p' && mv.toC !== mv.fromC && board[mv.toR][mv.toC] === '.') {
+            boardCopy[mv.fromR][mv.toC] = '.';
+        }
+        if (mv.piece.toLowerCase() === 'k' && Math.abs(mv.toC - mv.fromC) === 2) {
+            if (mv.toC === 6) {
+                boardCopy[mv.fromR][5] = boardCopy[mv.fromR][7];
+                boardCopy[mv.fromR][7] = '.';
+            } else {
+                boardCopy[mv.fromR][3] = boardCopy[mv.fromR][0];
+                boardCopy[mv.fromR][0] = '.';
+            }
+        }
+        if (mv.piece === 'P' && mv.toR === 0) boardCopy[mv.toR][mv.toC] = 'Q';
+        if (mv.piece === 'p' && mv.toR === 7) boardCopy[mv.toR][mv.toC] = 'q';
+
+        let result;
+        if (depth <= 1) {
+            result = { score: evaluateBoard(boardCopy) };
+        } else {
+            result = minimax(boardCopy, depth - 1, !isMaximizing, alpha, beta, ply + 1, deadline);
+        }
+
+        if (isMaximizing) {
+            if (result.score > bestScore) {
+                bestScore = result.score;
+                bestMove = { fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC };
+            }
+            alpha = Math.max(alpha, bestScore);
+        } else {
+            if (result.score < bestScore) {
+                bestScore = result.score;
+                bestMove = { fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC };
+            }
+            beta = Math.min(beta, bestScore);
+        }
+        if (beta <= alpha) break;
     }
 
     return { score: bestScore, move: bestMove };
@@ -1230,7 +1323,8 @@ function triggerAiMove() {
         return;
     }
 
-    const result = minimax(boardState, config.depth, true, -Infinity, Infinity);
+    const deadline = performance.now() + 900;
+    const result = minimax(boardState, config.depth, true, -Infinity, Infinity, 0, deadline);
     if (result.move) {
         if (window.CGMP && CGMP.isActive() && CGMP.isHost()) {
             CGMP.send('ai_move', { fromR: result.move.fromR, fromC: result.move.fromC, toR: result.move.toR, toC: result.move.toC, promo: 'q' });
@@ -1323,6 +1417,10 @@ function syncModeUI(mode) {
 }
 
 function loadSavedGame() {
+    if (window.CGMP && CGMP.isActive()) {
+        showToast("Unavailable during multiplayer", 'fa-circle-info');
+        return;
+    }
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY)); } catch (e) { saved = null; }
     if (!saved || !saved.boardState) {
@@ -1330,9 +1428,14 @@ function loadSavedGame() {
         return;
     }
 
+    boardSessionId++;
     if (aiTimeoutId) {
         clearTimeout(aiTimeoutId);
         aiTimeoutId = null;
+    }
+    if (animTimeoutId) {
+        clearTimeout(animTimeoutId);
+        animTimeoutId = null;
     }
 
     gameMode = saved.gameMode || 'ai';
@@ -1350,6 +1453,7 @@ function loadSavedGame() {
     whiteTime = saved.whiteTime || clockBaseSeconds;
     blackTime = saved.blackTime || clockBaseSeconds;
     gameOver = Boolean(saved.gameOver);
+    isAnimating = false;
     undoStack = [];
     hintMove = null;
     selectedSquare = null;
@@ -1369,6 +1473,10 @@ function loadSavedGame() {
     startClockIfEnabled();
     playSfx('click');
     showToast("Saved game loaded!", 'fa-folder-open');
+
+    if (gameMode === 'ai' && turn === 'b' && !gameOver) {
+        aiTimeoutId = setTimeout(triggerAiMove, 300);
+    }
 }
 
 function updateStatus() {
@@ -1407,6 +1515,11 @@ diffSlider.addEventListener('input', (e) => {
 });
 
 clockSelect.addEventListener('change', (e) => {
+    if (window.CGMP && CGMP.isActive()) {
+        clockSelect.value = String(clockBaseSeconds);
+        showToast("Clock locked during multiplayer", 'fa-circle-info');
+        return;
+    }
     clockBaseSeconds = parseInt(e.target.value, 10) || 0;
     playSfx('click');
     if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
@@ -1414,6 +1527,7 @@ clockSelect.addEventListener('change', (e) => {
 });
 
 btnVsAi.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'ai';
     syncModeUI(gameMode);
@@ -1421,6 +1535,7 @@ btnVsAi.addEventListener('click', () => {
 });
 
 btnLocal.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'local';
     syncModeUI(gameMode);
@@ -1428,6 +1543,7 @@ btnLocal.addEventListener('click', () => {
 });
 
 btnPuzzles.addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Leave multiplayer to change mode", 'fa-circle-info'); return; }
     playSfx('click');
     gameMode = 'puzzle';
     syncModeUI(gameMode);
@@ -1436,6 +1552,7 @@ btnPuzzles.addEventListener('click', () => {
 });
 
 document.getElementById('btn-next-puzzle').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) return;
     playSfx('click');
     currentPuzzleIdx = (currentPuzzleIdx + 1) % PUZZLES.length;
     loadPuzzle(currentPuzzleIdx);
@@ -1449,6 +1566,7 @@ function loadPuzzle(idx) {
 }
 
 document.getElementById('btn-reset').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) { showToast("Use multiplayer menu for rematch", 'fa-circle-info'); return; }
     playSfx('click');
     if (gameMode === 'puzzle') loadPuzzle(currentPuzzleIdx);
     else initBoard();
@@ -1691,10 +1809,14 @@ if (window.CGMP) {
         },
         onMessage(type, payload) {
             if ((type === 'move' || type === 'ai_move') && payload && !gameOver) {
+                const { fromR, fromC, toR, toC } = payload;
+                const validCoord = (n) => Number.isInteger(n) && n >= 0 && n < 8;
+                if (!validCoord(fromR) || !validCoord(fromC) || !validCoord(toR) || !validCoord(toC)) return;
+                if (boardState[fromR][fromC] === '.') return;
                 if (typeof payload.whiteTime === 'number') whiteTime = payload.whiteTime;
                 if (typeof payload.blackTime === 'number') blackTime = payload.blackTime;
                 renderClocks();
-                animateAndMove(payload.fromR, payload.fromC, payload.toR, payload.toC, payload.promo || null);
+                animateAndMove(fromR, fromC, toR, toC, payload.promo || null);
             }
         },
         onExit() {

@@ -231,6 +231,7 @@
     }
 
     function setPaused(next) {
+        if (window.CGMP && CGMP.isActive()) return;
         if (gameState !== STATE_PLAYING) return;
         paused = Boolean(next);
         syncPauseUI();
@@ -239,6 +240,7 @@
 
     function togglePause() {
         if (helpOpen) { setHelpOpen(false); return; }
+        if (window.CGMP && CGMP.isActive()) return;
         if (gameState === STATE_PLAYING) setPaused(!paused);
     }
 
@@ -246,7 +248,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && gameState === STATE_PLAYING && !paused) {
+        if (!(window.CGMP && CGMP.isActive()) && helpOpen && gameState === STATE_PLAYING && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -278,6 +280,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         paused = false;
         syncPauseUI();
         resetGame();
@@ -620,6 +623,10 @@
                 damagePlayer();
                 return false;
             }
+            if (mpOn && mpInv.mode === 'coop' && eb.x > mpInv.p2.x && eb.x < mpInv.p2.x + player.w && eb.y > player.y && eb.y < player.y + player.h) {
+                damagePlayer();
+                return false;
+            }
             return eb.y < LOGICAL_H + 20;
         });
 
@@ -671,7 +678,7 @@
             if (Math.random() < 0.0011 + wave * 0.00045) {
                 enemyBullets.push({ x: inv.x + inv.w / 2, y: inv.y + inv.h, vx: 0, vy: 4.5 });
             }
-            if (inv.y + inv.h >= player.y) {
+            if (gameState === STATE_PLAYING && inv.y + inv.h >= player.y) {
                 lives = 0;
                 gameState = STATE_GAMEOVER;
                 if (window.CG) window.CG.sfx('fail');
@@ -765,7 +772,9 @@
         // Powerups
         powerups = powerups.filter((p) => {
             p.y += p.vy;
-            if (p.x > player.x - 10 && p.x < player.x + player.w + 10 && p.y > player.y && p.y < player.y + player.h) {
+            const hitP1 = p.x > player.x - 10 && p.x < player.x + player.w + 10 && p.y > player.y && p.y < player.y + player.h;
+            const hitP2 = mpOn && mpInv.mode === 'coop' && p.x > mpInv.p2.x - 10 && p.x < mpInv.p2.x + player.w + 10 && p.y > player.y && p.y < player.y + player.h;
+            if (hitP1 || hitP2) {
                 if (window.CG) window.CG.sfx('powerup');
                 if (p.type === 'TRIPLE') player.tripleShotTimer = 340;
                 if (p.type === 'SHIELD') player.shieldActive = true;
@@ -1102,7 +1111,8 @@
             ctx.fillText(`Reached Wave ${wave}`, LOGICAL_W / 2, 324);
             ctx.fillStyle = theme.accent;
             ctx.font = '700 15px Inter, sans-serif';
-            ctx.fillText('Press Space or Tap to Restart', LOGICAL_W / 2, 366);
+            const inMp = window.CGMP && CGMP.isActive();
+            ctx.fillText(inMp ? 'Waiting for match results…' : 'Press Space or Tap to Restart', LOGICAL_W / 2, 366);
         }
 
         ctx.restore();
@@ -1110,6 +1120,9 @@
 
     // ----- INPUTS -----
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
@@ -1136,6 +1149,14 @@
 
     window.addEventListener('keyup', (e) => {
         keys[e.key] = false;
+    });
+
+    window.addEventListener('blur', () => {
+        for (const k in keys) keys[k] = false;
+        touchState.active = false;
+        touchState.pointerId = null;
+        touchState.targetX = null;
+        touchState.firing = false;
     });
 
     function toLogical(clientX, clientY) {
@@ -1188,7 +1209,13 @@
             if (!(window.CGMP && CGMP.isActive())) resetGame();
             return;
         }
-        if (!paused && !helpOpen) fireBullet();
+        if (!paused && !helpOpen) {
+            if (window.CGMP && CGMP.isActive() && mpInv.mode === 'coop' && !CGMP.isHost()) {
+                CGMP.send('p2', { x: Math.round(mpInv.p2.x), fire: true });
+            } else {
+                fireBullet();
+            }
+        }
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -1355,6 +1382,13 @@
                 } else if (type === 'race_dead' && payload) {
                     mpInv.peerScore = payload.score || mpInv.peerScore;
                     mpInv.peerWave = payload.wave || mpInv.peerWave;
+                    mpInv.peerAlive = false;
+                    mpInvRefreshHud();
+                    if (!mpInv.localAlive) mpInvShowRaceResult();
+                }
+            },
+            onPeerLeave() {
+                if (mpInv.mode === '1v1') {
                     mpInv.peerAlive = false;
                     mpInvRefreshHud();
                     if (!mpInv.localAlive) mpInvShowRaceResult();

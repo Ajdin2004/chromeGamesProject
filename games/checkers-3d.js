@@ -2023,9 +2023,17 @@
                     this.clock.getDelta();
                     this._loop();
                 }
-            } else if (this.rafId) {
-                cancelAnimationFrame(this.rafId);
-                this.rafId = null;
+            } else {
+                if (this.rafId) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+                if (this.animations.length > 0) {
+                    const pending = this.animations.splice(0, this.animations.length);
+                    for (let i = 0; i < pending.length; i++) {
+                        if (pending[i].onComplete) pending[i].onComplete();
+                    }
+                }
             }
         }
 
@@ -2559,9 +2567,14 @@
                 }
             };
 
+            this._onPointerCancel = () => {
+                this.isDragging = false;
+            };
+
             el.addEventListener('pointerdown', this._onPointerDown);
             window.addEventListener('pointermove', this._onPointerMove);
             window.addEventListener('pointerup', this._onPointerUp);
+            window.addEventListener('pointercancel', this._onPointerCancel);
             el.addEventListener('wheel', this._onWheel, { passive: false });
             el.addEventListener('contextmenu', this._onContextMenu);
             el.addEventListener('touchstart', this._onTouchStart, { passive: true });

@@ -813,7 +813,7 @@
     let gameMode = 'ai';           // 'ai' | 'pvp'
     let aiDifficulty = 'medium';   // 'easy' | 'medium' | 'hard'
     let WINNING_SCORE = parseInt(scoreLimitSelect ? scoreLimitSelect.value : '7', 10) || 7;
-    let totalWins = parseInt(safeGetStorage('airhockey_wins', '0'), 10) || 0;
+    let totalWins = Math.max(0, parseInt(safeGetStorage('airhockey_wins', '0'), 10) || 0);
 
     // Match states: 'menu' | 'countdown' | 'playing' | 'goal' | 'gameover'
     let matchState = 'menu';
@@ -1334,6 +1334,7 @@
     }
 
     function finishLocalMatch(winnerSide) {
+        if (matchState === 'gameover') return;
         matchState = 'gameover';
         paused = false;
 
@@ -1359,6 +1360,7 @@
     }
 
     function finishOnlineMatch(hostWon, s1, s2, topSpdKmh, hits) {
+        if (matchState === 'gameover') return;
         matchState = 'gameover';
         paused = false;
         p1.score = s1;
@@ -2578,8 +2580,11 @@
         mouseActive = true;
     }
 
-    canvas.addEventListener('pointermove', handleMouseMove);
-    canvas.addEventListener('mousemove', handleMouseMove);
+    if (window.PointerEvent) {
+        canvas.addEventListener('pointermove', handleMouseMove);
+    } else {
+        canvas.addEventListener('mousemove', handleMouseMove);
+    }
 
     function handleTouchStart(e) {
         e.preventDefault();
@@ -2975,6 +2980,13 @@
                         payload.topSpd || speedToKmh(maxPuckSpeed),
                         payload.hits || totalHits
                     );
+                }
+            },
+            onPeerLeave() {
+                mp.hasSnap = false;
+                touchBindings.clear();
+                if (matchState !== 'menu') {
+                    returnToMenu();
                 }
             },
             onExit() {

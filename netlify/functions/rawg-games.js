@@ -3,10 +3,10 @@
 // Cached in-memory to keep responses fast and stay well within RAWG rate limits.
 // Usage: /.netlify/functions/rawg-games?pages=4
 
-const JSON_HEADERS = {
-    'Content-Type': 'application/json',
+const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'public, max-age=3600'
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
 };
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -16,7 +16,11 @@ let cachedAt = 0;
 function respond(statusCode, payload) {
     return {
         statusCode,
-        headers: JSON_HEADERS,
+        headers: {
+            ...CORS_HEADERS,
+            'Content-Type': 'application/json',
+            'Cache-Control': statusCode === 200 ? 'public, max-age=3600' : 'no-store'
+        },
         body: JSON.stringify(payload)
     };
 }
@@ -63,6 +67,10 @@ function normalizeRawgGame(g) {
 }
 
 exports.handler = async (event) => {
+    if (event && event.httpMethod === 'OPTIONS') {
+        return { statusCode: 204, headers: CORS_HEADERS, body: '' };
+    }
+
     const apiKey = process.env.RAWG_API_KEY;
     if (!apiKey) {
         return respond(503, { error: 'RAWG_API_KEY is not configured', games: [] });

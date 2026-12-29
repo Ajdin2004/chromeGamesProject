@@ -293,6 +293,23 @@ function getSaveKey() {
     return `warframedle_save_${TODAY_DATE_STR}`;
 }
 
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function getYesterdayDateStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateStr(d);
+}
+
 function getStats() {
     const defaultStats = {
         played: 0,
@@ -304,11 +321,19 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        const merged = Object.assign(defaultStats, saved || {});
-        if (!Array.isArray(merged.distribution) || merged.distribution.length !== MAX_GUESSES) {
-            merged.distribution = [0, 0, 0, 0, 0, 0, 0, 0];
+        if (saved && typeof saved === 'object') {
+            defaultStats.played = sanitizeNonNegInt(saved.played);
+            defaultStats.won = sanitizeNonNegInt(saved.won);
+            defaultStats.currentStreak = sanitizeNonNegInt(saved.currentStreak);
+            defaultStats.maxStreak = sanitizeNonNegInt(saved.maxStreak);
+            if (Array.isArray(saved.distribution) && saved.distribution.length === MAX_GUESSES) {
+                defaultStats.distribution = saved.distribution.map(sanitizeNonNegInt);
+            }
+            if (typeof saved.lastPlayedDate === 'string') {
+                defaultStats.lastPlayedDate = saved.lastPlayedDate;
+            }
         }
-        return merged;
+        return defaultStats;
     } catch (e) {
         return defaultStats;
     }
@@ -325,7 +350,11 @@ function getEndlessStats() {
     const def = { streak: 0, best: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
-        return Object.assign(def, saved || {});
+        if (saved && typeof saved === 'object') {
+            def.streak = sanitizeNonNegInt(saved.streak);
+            def.best = sanitizeNonNegInt(saved.best);
+        }
+        return def;
     } catch (e) {
         return def;
     }
@@ -374,7 +403,7 @@ function recordGameResult(won, guessesUsed) {
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        stats.currentStreak = (stats.lastPlayedDate === getYesterdayDateStr()) ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= MAX_GUESSES) {
             stats.distribution[guessesUsed - 1]++;
@@ -1802,7 +1831,8 @@ inputEl.addEventListener('keydown', (e) => {
 btnGuess.addEventListener('click', submitGuess);
 
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
     if (e.key === '?') {
         e.preventDefault();
         playSfx('click');

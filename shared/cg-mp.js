@@ -122,13 +122,76 @@
     /* ---------- Player Identity (shared with index.html localStorage) ---------- */
     var tabId = 'p-' + Math.random().toString(36).slice(2, 10) + '-' + (Date.now() % 10000).toString(36);
 
+    function sanitizeIcon(icon) {
+        var s = typeof icon === 'string' ? icon.trim() : '';
+        return /^fa-[a-z0-9-]+$/i.test(s) ? s : 'fa-gamepad';
+    }
+
+    function isSafeGameHref(href) {
+        return typeof href === 'string' && /^(games|wordGames)\/[a-z0-9_-]+\.html$/i.test(href);
+    }
+
+    function sanitizeColor(color, fallback) {
+        if (typeof color !== 'string') return fallback;
+        var c = color.trim();
+        if (/^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s+-]+\)|var\(--[a-z0-9-]+\)|[a-z]{3,20})$/i.test(c)) {
+            return c;
+        }
+        return fallback;
+    }
+
+    function sanitizeExtraHtml(rawHtml) {
+        if (rawHtml == null || rawHtml === '') return '';
+        var str = String(rawHtml);
+        if (!document || !document.createElement) return escHtml(str);
+        try {
+            var tpl = document.createElement('template');
+            tpl.innerHTML = str;
+            var ALLOWED_TAGS = { DIV: 1, SPAN: 1, STRONG: 1, EM: 1, SMALL: 1, B: 1, I: 1, BR: 1 };
+            var walk = function (node) {
+                var children = Array.prototype.slice.call(node.childNodes || []);
+                for (var i = 0; i < children.length; i++) {
+                    var child = children[i];
+                    if (child.nodeType === 3) continue; // text node
+                    if (child.nodeType !== 1 || !ALLOWED_TAGS[child.tagName]) {
+                        if (child.parentNode) child.parentNode.removeChild(child);
+                        continue;
+                    }
+                    var attrs = Array.prototype.slice.call(child.attributes || []);
+                    for (var a = 0; a < attrs.length; a++) {
+                        var name = attrs[a].name.toLowerCase();
+                        var val = attrs[a].value;
+                        if (name === 'class') {
+                            var cleanCls = val.split(/\s+/).filter(function (tok) {
+                                return /^[a-z0-9_-]+$/i.test(tok);
+                            }).join(' ');
+                            if (cleanCls) child.setAttribute('class', cleanCls);
+                            else child.removeAttribute('class');
+                        } else if (name === 'title' || name === 'aria-label' || name === 'aria-hidden') {
+                            child.setAttribute(name, val.slice(0, 120));
+                        } else {
+                            child.removeAttribute(attrs[a].name);
+                        }
+                    }
+                    walk(child);
+                }
+            };
+            walk(tpl.content);
+            var wrap = document.createElement('div');
+            wrap.appendChild(tpl.content.cloneNode(true));
+            return wrap.innerHTML;
+        } catch (e) {
+            return escHtml(str);
+        }
+    }
+
     function getLocalPlayer() {
         var name = 'Player';
         var icon = 'fa-gamepad';
         try {
             name = (localStorage.getItem('cg_player_name') || '').trim() || ('Player_' + Math.floor(100 + Math.random() * 900));
             localStorage.setItem('cg_player_name', name);
-            icon = localStorage.getItem('cg_player_icon') || 'fa-gamepad';
+            icon = sanitizeIcon(localStorage.getItem('cg_player_icon'));
         } catch (e) {
             name = 'Player_' + Math.floor(100 + Math.random() * 900);
         }
@@ -162,7 +225,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     /* ---------- Lazy PeerJS Loader ---------- */
@@ -247,7 +311,9 @@
     var hostJoinSeq = 0;
     var pingTimer = null;
     var joinTimeout = null;
+    var localProbeTimer = null;
     var assetWaitTimer = null;
+    var joinGen = 0;
 
     /* DOM references */
     var triggerBtn = null;
@@ -298,13 +364,14 @@
 
     /* ---------- Player Roster Management ---------- */
     function clonePlayer(p) {
-        if (!p) return null;
+        if (!p || typeof p !== 'object') return null;
+        var idx = (typeof p.index === 'number' && isFinite(p.index) && p.index >= 0) ? Math.floor(p.index) : 0;
         return {
-            id: p.id,
-            name: p.name,
-            icon: p.icon || 'fa-gamepad',
+            id: String(p.id || '').slice(0, 64),
+            name: String(p.name || 'Player').slice(0, 20),
+            icon: sanitizeIcon(p.icon),
             isHost: Boolean(p.isHost),
-            index: typeof p.index === 'number' ? p.index : 0,
+            index: idx,
             ready: Boolean(p.ready)
         };
     }
@@ -312,7 +379,11 @@
     function clonePlayersList(list) {
         var out = [];
         if (!Array.isArray(list)) return out;
-        for (var i = 0; i < list.length; i++) out.push(clonePlayer(list[i]));
+        var cap = Math.min(list.length, 4);
+        for (var i = 0; i < cap; i++) {
+            var cp = clonePlayer(list[i]);
+            if (cp) out.push(cp);
+        }
         return out;
     }
 
@@ -463,10 +534,12 @@
     function stopTimers() {
         if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
         if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+        if (localProbeTimer) { clearTimeout(localProbeTimer); localProbeTimer = null; }
         if (assetWaitTimer) { clearInterval(assetWaitTimer); assetWaitTimer = null; }
     }
 
     function teardownTransport(notifyPeer) {
+        joinGen++;
         if (notifyPeer) {
             if (state.role === 'host' && getHostPeerCount() > 0) {
                 broadcastFromHost({ _sys: 'leave', reason: 'Host closed the room' }, null);
@@ -598,8 +671,13 @@
             switch (packet._sys) {
                 case 'hello':
                     if (state.role === 'host') {
+                        // Ignore duplicate hello on an already-authenticated WebRTC connection
+                        if (meta.transport === 'webrtc' && meta.peerId && hostPeers[meta.peerId] && hostPeers[meta.peerId].conn === meta.conn) {
+                            return;
+                        }
                         var maxP = getMaxPlayers();
-                        var senderId = packet.id || meta.bcTabId || (meta.conn && meta.conn.peer) || ('g-' + Math.random().toString(36).slice(2, 8));
+                        var requestedId = (typeof packet.id === 'string' && packet.id.trim()) ? packet.id.trim().slice(0, 64) : '';
+                        var senderId = meta.bcTabId || requestedId || (meta.conn && meta.conn.peer) || ('g-' + Math.random().toString(36).slice(2, 8));
 
                         if (packet.game && adapter && packet.game !== adapter.id) {
                             var wrongPkt = { _sys: 'wrong_game', expectedGame: adapter.id, expectedName: adapter.name, expectedHref: adapter.href };
@@ -611,7 +689,12 @@
                             return;
                         }
 
-                        if (!hostPeers[senderId] && (state.phase === 'playing' || getHostPeerCount() >= maxP - 1)) {
+                        // Prevent spoofing host's own ID or overwriting another live peer's slot
+                        if (senderId === tabId || (hostPeers[senderId] && hostPeers[senderId].conn !== meta.conn && hostPeers[senderId].bcTabId !== meta.bcTabId)) {
+                            senderId = 'g-' + Math.random().toString(36).slice(2, 10) + '-' + (++hostJoinSeq);
+                        }
+
+                        if (state.phase === 'playing' || (!hostPeers[senderId] && getHostPeerCount() >= maxP - 1)) {
                             var fullPkt = { _sys: 'room_full', maxPlayers: maxP };
                             if (meta.transport === 'local' && localBc && meta.bcTabId) {
                                 localBc.postMessage({ _cgmp: 1, from: tabId, to: meta.bcTabId, code: state.code, packet: fullPkt });
@@ -623,8 +706,12 @@
                         }
 
                         var incoming = packet.player || { name: 'Friend', icon: 'fa-gamepad' };
-                        var pName = String(incoming.name || 'Friend').slice(0, 20);
-                        var pIcon = incoming.icon || 'fa-gamepad';
+                        var pName = String(incoming.name || 'Friend').trim().slice(0, 20) || 'Friend';
+                        var pIcon = sanitizeIcon(incoming.icon);
+
+                        if (typeof meta.onAssignPeerId === 'function') {
+                            meta.onAssignPeerId(senderId);
+                        }
 
                         hostPeers[senderId] = {
                             id: senderId,
@@ -705,15 +792,23 @@
                     break;
 
                 case 'wrong_game':
-                    setStatus('Room ' + state.code + ' is playing ' + (packet.expectedName || packet.expectedGame) + '. Redirecting…', 'info');
-                    renderModal();
-                    if (packet.expectedHref && window.location) {
+                    var safeExpectedName = String(packet.expectedName || packet.expectedGame || 'another game').slice(0, 40);
+                    if (isSafeGameHref(packet.expectedHref) && window.location) {
+                        setStatus('Room ' + state.code + ' is playing ' + safeExpectedName + '. Redirecting…', 'info');
+                        renderModal();
                         var rel = packet.expectedHref;
                         var pth = window.location.pathname || '';
                         var target = pth.indexOf('/games/') !== -1 || pth.indexOf('/wordGames/') !== -1
                             ? '../' + rel + '?room=' + encodeURIComponent(state.code)
                             : rel + '?room=' + encodeURIComponent(state.code);
                         setTimeout(function () { window.location.href = target; }, 550);
+                    } else {
+                        teardownTransport(false);
+                        state.phase = 'idle';
+                        state.role = null;
+                        setStatus('Room ' + state.code + ' is for ' + safeExpectedName + '.', 'error');
+                        renderModal();
+                        syncTriggerBtn();
                     }
                     break;
 
@@ -743,11 +838,14 @@
 
                 case 'ready':
                     if (state.role === 'host') {
-                        var rPeerId = packet.id || meta.peerId || meta.bcTabId;
+                        var rPeerId = meta.peerId || meta.bcTabId || packet.id;
                         var rp = hostPeers[rPeerId];
                         if (rp) {
                             rp.player.ready = Boolean(packet.ready);
-                            if (packet.player && packet.player.name) rp.player.name = String(packet.player.name).slice(0, 20);
+                            if (packet.player && packet.player.name) {
+                                var nextName = String(packet.player.name).trim().slice(0, 20);
+                                if (nextName) rp.player.name = nextName;
+                            }
                             playSfx('click');
                             syncLobbyStateToGuests();
                             renderModal();
@@ -771,7 +869,7 @@
 
                 case 'rematch_vote':
                     if (state.role === 'host') {
-                        var vPeerId = packet.id || meta.peerId || meta.bcTabId;
+                        var vPeerId = meta.peerId || meta.bcTabId || packet.id;
                         var vp = hostPeers[vPeerId];
                         if (vp) {
                             vp.rematch = Boolean(packet.vote);
@@ -789,6 +887,7 @@
                     break;
 
                 case 'back_to_lobby':
+                    if (state.phase !== 'playing' && state.phase !== 'lobby') break;
                     if (state.role === 'host') {
                         state.localReady = false;
                         var hIds = Object.keys(hostPeers);
@@ -797,7 +896,7 @@
                             hostPeers[hIds[hi]].rematch = false;
                         }
                         rebuildHostPlayers(true);
-                        broadcastFromHost({ _sys: 'back_to_lobby', players: state.players }, meta.peerId || null);
+                        broadcastFromHost({ _sys: 'back_to_lobby', players: state.players }, meta.peerId || meta.bcTabId || null);
                     } else if (Array.isArray(packet.players)) {
                         applyGuestPlayers(packet.players);
                     }
@@ -811,7 +910,7 @@
 
                 case 'peer_left':
                     if (state.role === 'guest') {
-                        var leftName = packet.leftName || 'A player';
+                        var leftName = String(packet.leftName || 'A player').slice(0, 20);
                         var leftId = packet.leftId || null;
                         if (Array.isArray(packet.players)) applyGuestPlayers(packet.players);
                         showToast(leftName + ' left the room', 'fa-plug-circle-xmark');
@@ -828,26 +927,34 @@
                     break;
 
                 case 'emote':
-                    var senderEmoteName = packet.fromName;
-                    if (!senderEmoteName) {
-                        var ep = findPlayerById(packet.id || meta.peerId);
-                        senderEmoteName = ep ? ep.name : (state.peerPlayer ? state.peerPlayer.name : 'Peer');
+                    var emotePeerId = state.role === 'host'
+                        ? (meta.peerId || meta.bcTabId)
+                        : (packet.id || meta.peerId);
+                    var safeEmote = String(packet.emote || '👋').slice(0, 16);
+                    var senderEmoteName;
+                    if (state.role === 'host') {
+                        var hostEp = emotePeerId ? hostPeers[emotePeerId] : null;
+                        if (!hostEp) break;
+                        senderEmoteName = hostEp.player ? hostEp.player.name : 'Peer';
+                    } else {
+                        var ep = emotePeerId ? findPlayerById(emotePeerId) : null;
+                        senderEmoteName = ep ? ep.name : String(packet.fromName || (state.peerPlayer ? state.peerPlayer.name : 'Peer')).slice(0, 20);
                     }
-                    showFloatingEmote(senderEmoteName + ': ' + String(packet.emote || '👋'));
+                    showFloatingEmote(senderEmoteName + ': ' + safeEmote);
                     playSfx('pop');
                     if (state.role === 'host') {
                         broadcastFromHost({
                             _sys: 'emote',
-                            emote: packet.emote,
+                            emote: safeEmote,
                             fromName: senderEmoteName,
-                            id: packet.id || meta.peerId
-                        }, packet.id || meta.peerId);
+                            id: emotePeerId
+                        }, emotePeerId);
                     }
                     break;
 
                 case 'ping':
                     if (state.role === 'host') {
-                        var pFrom = packet.id || meta.peerId || meta.bcTabId;
+                        var pFrom = meta.peerId || meta.bcTabId || packet.id;
                         if (pFrom && hostPeers[pFrom]) {
                             hostPeers[pFrom].lastPongAt = Date.now();
                             sendToPeer(pFrom, { _sys: 'pong', t: packet.t });
@@ -859,14 +966,14 @@
 
                 case 'pong':
                     if (state.role === 'host') {
-                        var pongFrom = packet.id || meta.peerId || meta.bcTabId;
+                        var pongFrom = meta.peerId || meta.bcTabId || packet.id;
                         if (pongFrom && hostPeers[pongFrom]) {
                             hostPeers[pongFrom].lastPongAt = Date.now();
                         }
                     } else {
                         state.lastPongAt = Date.now();
                     }
-                    if (typeof packet.t === 'number') {
+                    if (typeof packet.t === 'number' && isFinite(packet.t)) {
                         state.pingMs = Math.max(1, Math.round((Date.now() - packet.t) / 2));
                         updateHudPing();
                     }
@@ -874,13 +981,13 @@
 
                 case 'leave':
                     if (state.role === 'host') {
-                        var leaveId = packet.id || meta.peerId || meta.bcTabId;
+                        var leaveId = meta.peerId || meta.bcTabId || packet.id;
                         if (leaveId && hostPeers[leaveId]) {
                             var lname = hostPeers[leaveId].player ? hostPeers[leaveId].player.name : 'Player';
                             handleGuestDisconnectedOnHost(leaveId, lname + ' left the room');
                         }
                     } else {
-                        handleHostDisconnectedOnGuest(packet.reason || 'Host left the room');
+                        handleHostDisconnectedOnGuest(String(packet.reason || 'Host left the room').slice(0, 80));
                     }
                     break;
             }
@@ -888,9 +995,12 @@
         }
 
         if (packet._game && state.phase === 'playing') {
-            var fromId = packet.fromId || meta.peerId || (state.role === 'guest' ? state.hostId : null);
+            var fromId = state.role === 'host'
+                ? (meta.peerId || meta.bcTabId || null)
+                : (packet.fromId || meta.peerId || state.hostId);
 
             if (state.role === 'host') {
+                if (!fromId || !hostPeers[fromId]) return;
                 // Star topology relay: Host delivers locally & relays to other guests unless toHostOnly or targeted elsewhere
                 if (packet.to && packet.to !== tabId) {
                     if (hostPeers[packet.to]) {
@@ -979,6 +1089,7 @@
             try { return Boolean(adapter.isAssetsReady()); } catch (e) { return true; }
         };
         var begin = function () {
+            if (state.phase === 'idle') return;
             state.phase = 'playing';
             hideResultOverlay();
             closeModal();
@@ -1215,7 +1326,20 @@
 
             p.on('connection', function (conn) {
                 if (peerObj !== p) { conn.close(); return; }
-                conn.on('open', function () {
+                var connPeerId = null;
+                var wired = false;
+                var onDrop = function (msg) {
+                    if (connPeerId && hostPeers[connPeerId] && hostPeers[connPeerId].conn === conn) {
+                        var nm = hostPeers[connPeerId].player ? hostPeers[connPeerId].player.name : 'Player';
+                        handleGuestDisconnectedOnHost(connPeerId, nm + ' ' + msg);
+                    }
+                };
+                conn.on('close', function () { onDrop('disconnected'); });
+                conn.on('error', function () { onDrop('lost connection'); });
+
+                var wireOpen = function () {
+                    if (wired) return;
+                    wired = true;
                     // Check if this is a lightweight homepage probe vs real game join
                     if (conn.metadata && conn.metadata.probe) {
                         conn.send({
@@ -1238,22 +1362,19 @@
                         setTimeout(function () { try { conn.close(); } catch (e) {} }, 250);
                         return;
                     }
-                    var connPeerId = null;
                     conn.on('data', function (pkt) {
-                        if (pkt && pkt._sys === 'hello' && pkt.id) {
-                            connPeerId = pkt.id;
-                        }
-                        handleIncomingPacket(pkt, { transport: 'webrtc', conn: conn, peerId: connPeerId });
+                        handleIncomingPacket(pkt, {
+                            transport: 'webrtc',
+                            conn: conn,
+                            peerId: connPeerId,
+                            onAssignPeerId: function (assigned) {
+                                if (!connPeerId) connPeerId = assigned;
+                            }
+                        });
                     });
-                    var onDrop = function (msg) {
-                        if (connPeerId && hostPeers[connPeerId] && hostPeers[connPeerId].conn === conn) {
-                            var nm = hostPeers[connPeerId].player ? hostPeers[connPeerId].player.name : 'Player';
-                            handleGuestDisconnectedOnHost(connPeerId, nm + ' ' + msg);
-                        }
-                    };
-                    conn.on('close', function () { onDrop('disconnected'); });
-                    conn.on('error', function () { onDrop('lost connection'); });
-                });
+                };
+                if (conn.open) wireOpen();
+                else conn.on('open', wireOpen);
             });
 
             p.on('error', function (err) {
@@ -1297,16 +1418,22 @@
         syncTriggerBtn();
 
         // Step 1: Try instant same-browser BroadcastChannel (240ms probe)
+        var myGen = joinGen;
         var bc = createBroadcastChannelSafe();
         var connectedLocally = false;
         var abortedLocally = false;
 
         function startWebRtcJoin() {
-            if (connectedLocally || abortedLocally || state.phase !== 'joining' || state.code !== code) return;
-            if (bc) { try { bc.close(); } catch (e) {} bc = null; }
+            localProbeTimer = null;
+            if (myGen !== joinGen || connectedLocally || abortedLocally || state.phase !== 'joining' || state.code !== code) return;
+            if (bc) {
+                try { bc.close(); } catch (e) {}
+                if (localBc === bc) localBc = null;
+                bc = null;
+            }
 
             loadPeerJs().then(function (PeerCtor) {
-                if (state.phase !== 'joining' || state.code !== code) return;
+                if (myGen !== joinGen || state.phase !== 'joining' || state.code !== code) return;
                 var p = new PeerCtor(undefined, {
                     debug: 0,
                     config: { iceServers: ICE_SERVERS }
@@ -1314,7 +1441,7 @@
                 peerObj = p;
 
                 joinTimeout = setTimeout(function () {
-                    if (state.phase === 'joining') {
+                    if (myGen === joinGen && state.phase === 'joining') {
                         teardownTransport(false);
                         state.phase = 'idle';
                         state.role = null;
@@ -1325,10 +1452,13 @@
                 }, 12000);
 
                 p.on('open', function () {
-                    if (peerObj !== p) return;
+                    if (peerObj !== p || myGen !== joinGen) return;
                     var conn = p.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
                     dataConn = conn;
-                    conn.on('open', function () {
+                    var sentHello = false;
+                    var onGuestOpen = function () {
+                        if (sentHello || dataConn !== conn || myGen !== joinGen) return;
+                        sentHello = true;
                         if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                         state.transport = 'webrtc';
                         conn.send({
@@ -1337,7 +1467,9 @@
                             game: adapter ? adapter.id : '',
                             player: state.localPlayer
                         });
-                    });
+                    };
+                    if (conn.open) onGuestOpen();
+                    else conn.on('open', onGuestOpen);
                     conn.on('data', function (pkt) {
                         handleIncomingPacket(pkt, { transport: 'webrtc', conn: conn });
                     });
@@ -1367,6 +1499,7 @@
                     syncTriggerBtn();
                 });
             }).catch(function (err) {
+                if (myGen !== joinGen) return;
                 state.phase = 'idle';
                 state.role = null;
                 setStatus((err && err.message) || 'Unable to connect online.', 'error');
@@ -1379,7 +1512,7 @@
             localBc = bc;
             bc.onmessage = function (ev) {
                 var msg = ev.data;
-                if (!msg || !msg._cgmp || msg.to !== tabId || msg.code !== code) return;
+                if (myGen !== joinGen || !msg || !msg._cgmp || msg.to !== tabId || msg.code !== code) return;
                 if (msg.roomFull && !connectedLocally) {
                     abortedLocally = true;
                     teardownTransport(false);
@@ -1393,6 +1526,7 @@
                 }
                 if (msg.joinAccepted && !connectedLocally) {
                     connectedLocally = true;
+                    if (localProbeTimer) { clearTimeout(localProbeTimer); localProbeTimer = null; }
                     guestHostTabId = msg.from;
                     state.transport = 'local';
                     state.pingMs = 1;
@@ -1409,7 +1543,7 @@
                 }
             };
             bc.postMessage({ _cgmp: 1, from: tabId, code: code, joinRequest: true });
-            setTimeout(startWebRtcJoin, 240);
+            localProbeTimer = setTimeout(startWebRtcJoin, 240);
         } else {
             startWebRtcJoin();
         }
@@ -1446,6 +1580,19 @@
     }
 
     /* ---------- Homepage Room Probe (for index.html Join Room) ---------- */
+    function sanitizeProbeReply(raw) {
+        if (!raw || typeof raw !== 'object' || !isSafeGameHref(raw.href)) return null;
+        return {
+            game: String(raw.game || '').slice(0, 40),
+            name: String(raw.name || '').slice(0, 40),
+            href: raw.href,
+            hostName: String(raw.hostName || 'Host').slice(0, 20),
+            mode: String(raw.mode || '1v1').slice(0, 24),
+            playerCount: Math.max(1, Math.min(4, parseInt(raw.playerCount, 10) || 1)),
+            maxPlayers: Math.max(2, Math.min(4, parseInt(raw.maxPlayers, 10) || 2))
+        };
+    }
+
     function probeRoom(rawCode) {
         var code = sanitizeCode(rawCode);
         if (code.length !== 4) return Promise.reject(new Error('Enter a 4-character room code.'));
@@ -1465,8 +1612,10 @@
                 bc.onmessage = function (ev) {
                     var msg = ev.data;
                     if (msg && msg._cgmp && msg.to === tabId && msg.code === code && msg.probeReply) {
+                        var safeLocal = sanitizeProbeReply(msg.probeReply);
                         try { bc.close(); } catch (e) {}
-                        done(true, msg.probeReply);
+                        if (safeLocal) done(true, safeLocal);
+                        else done(false, new Error('Room ' + code + ' returned an invalid game target.'));
                     }
                 };
                 bc.postMessage({ _cgmp: 1, from: tabId, code: code, probe: true });
@@ -1485,12 +1634,22 @@
                     }, 9000);
 
                     p.on('open', function () {
+                        if (settled) { try { p.destroy(); } catch (e) {} return; }
                         var conn = p.connect(PEER_PREFIX + code, { reliable: true, metadata: { probe: true } });
                         conn.on('data', function (pkt) {
                             if (pkt && pkt._probeReply) {
                                 clearTimeout(timer);
+                                var safeRemote = sanitizeProbeReply(pkt._probeReply);
                                 try { conn.close(); p.destroy(); } catch (e) {}
-                                done(true, pkt._probeReply);
+                                if (safeRemote) done(true, safeRemote);
+                                else done(false, new Error('Room ' + code + ' returned an invalid game target.'));
+                            }
+                        });
+                        conn.on('close', function () {
+                            if (!settled) {
+                                clearTimeout(timer);
+                                try { p.destroy(); } catch (e) {}
+                                done(false, new Error('Room ' + code + ' closed before responding.'));
                             }
                         });
                         conn.on('error', function () {
@@ -1635,11 +1794,21 @@
                 playSfx('close');
             }
         });
+        ov.addEventListener('keydown', function (e) {
+            if (ov.classList.contains('open')) {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    playSfx('close');
+                }
+                e.stopPropagation();
+            }
+        });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modalOverlay && modalOverlay.classList.contains('open')) {
                 closeModal();
+                e.stopPropagation();
             }
-        });
+        }, true);
     }
 
     function openModal() {
@@ -1795,11 +1964,12 @@
                 '</div>';
             } else {
                 var isYou = p.id === tabId;
-                var roleLbl = (p.isHost ? 'Host' : ('P' + (p.index + 1))) + (isYou ? ' · You' : '');
-                slotsHtml += '<div class="cgmp-player-slot' + (p.ready ? ' ready' : '') + '" data-pidx="' + p.index + '">' +
-                    '<div class="cgmp-avatar"><i class="fa-solid ' + escHtml(p.icon || 'fa-gamepad') + '"></i></div>' +
+                var safeIdx = (typeof p.index === 'number' && isFinite(p.index) && p.index >= 0) ? Math.floor(p.index) : s;
+                var roleLbl = (p.isHost ? 'Host' : ('P' + (safeIdx + 1))) + (isYou ? ' · You' : '');
+                slotsHtml += '<div class="cgmp-player-slot' + (p.ready ? ' ready' : '') + '" data-pidx="' + safeIdx + '">' +
+                    '<div class="cgmp-avatar"><i class="fa-solid ' + escHtml(sanitizeIcon(p.icon)) + '"></i></div>' +
                     '<div class="cgmp-player-meta"><div class="cgmp-player-name">' + escHtml(p.name) + '</div>' +
-                    '<div class="cgmp-player-role">' + roleLbl + (p.ready ? ' · READY' : '') + '</div></div>' +
+                    '<div class="cgmp-player-role">' + escHtml(roleLbl) + (p.ready ? ' · READY' : '') + '</div></div>' +
                 '</div>';
             }
         }
@@ -2001,7 +2171,7 @@
         if (opts.peerLabel !== undefined) hudEl.querySelector('#cgmp-hud-peer-lbl').textContent = opts.peerLabel;
         if (opts.peerValue !== undefined) hudEl.querySelector('#cgmp-hud-peer-val').textContent = String(opts.peerValue);
         if (opts.status !== undefined) hudEl.querySelector('#cgmp-hud-status').textContent = opts.status;
-        if (opts.extraHtml !== undefined) hudEl.querySelector('#cgmp-hud-extra').innerHTML = opts.extraHtml;
+        if (opts.extraHtml !== undefined) hudEl.querySelector('#cgmp-hud-extra').innerHTML = sanitizeExtraHtml(opts.extraHtml);
         if (opts.turn !== undefined) {
             localStat.classList.toggle('active-turn', opts.turn === 'local');
             peerStat.classList.toggle('active-turn', opts.turn === 'peer');
@@ -2024,7 +2194,8 @@
             for (var i = 0; i < rows.length; i++) {
                 var r = rows[i];
                 var pObj = r.id ? findPlayerById(r.id) : null;
-                var color = r.color || PLAYER_COLORS[(pObj ? pObj.index : i) % PLAYER_COLORS.length];
+                var fallbackColor = PLAYER_COLORS[(pObj ? pObj.index : i) % PLAYER_COLORS.length];
+                var color = sanitizeColor(r.color, fallbackColor);
                 var cls = 'cgmp-standing-chip'
                     + (r.active ? ' is-active' : '')
                     + (r.dead ? ' is-dead' : '')
@@ -2133,7 +2304,8 @@
         ensureResultOverlay();
         if (!resultOverlay) return;
 
-        var outcome = opts.outcome || 'draw';
+        var VALID_OUTCOMES = { win: 1, loss: 1, draw: 1, 'coop-win': 1, 'coop-loss': 1 };
+        var outcome = VALID_OUTCOMES[opts.outcome] ? opts.outcome : 'draw';
         var badge = resultOverlay.querySelector('#cgmp-res-badge');
         badge.className = 'cgmp-result-badge ' + outcome;
         badge.textContent = outcome === 'win' ? 'VICTORY'

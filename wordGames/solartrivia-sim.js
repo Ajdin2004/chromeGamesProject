@@ -2799,6 +2799,7 @@
 
     let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0, maxMove = 0;
     function onDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
       dragging = true;
       downX = lastX = e.clientX;
       downY = lastY = e.clientY;

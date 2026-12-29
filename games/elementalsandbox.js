@@ -474,9 +474,10 @@
     }
 
     function selectMaterial(id) {
+        const material = id === 'eraser' ? null : MATERIALS.find(item => item.id === id);
+        if (id !== 'eraser' && (!material || !unlocked.has(id))) return;
         selectedMaterial = id;
         renderPalette();
-        const material = MATERIALS.find(item => item.id === id);
         setStatus(id === 'eraser'
             ? 'Eraser selected. Draw over anything to remove it.'
             : `${material.name} selected. Drag across the world to draw.`);
@@ -1196,9 +1197,11 @@
 
     function canvasPoint(event) {
         const bounds = canvas.getBoundingClientRect();
+        const bw = Math.max(1, bounds.width);
+        const bh = Math.max(1, bounds.height);
         return {
-            x: Math.max(0, Math.min(WIDTH - 1, Math.floor((event.clientX - bounds.left) * WIDTH / bounds.width))),
-            y: Math.max(0, Math.min(HEIGHT - 1, Math.floor((event.clientY - bounds.top) * HEIGHT / bounds.height)))
+            x: Math.max(0, Math.min(WIDTH - 1, Math.floor((event.clientX - bounds.left) * WIDTH / bw))),
+            y: Math.max(0, Math.min(HEIGHT - 1, Math.floor((event.clientY - bounds.top) * HEIGHT / bh)))
         };
     }
 
@@ -1244,8 +1247,8 @@
     function resizeCursorCanvas() {
         if (!cursorCanvas || !cursorContext) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        cursorCanvas.width = Math.round(window.innerWidth * dpr);
-        cursorCanvas.height = Math.round(window.innerHeight * dpr);
+        cursorCanvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+        cursorCanvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
         cursorContext.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -1392,8 +1395,9 @@
         if (!Array.isArray(rle)) return;
         let idx = 0;
         for (let i = 0; i < rle.length - 1 && idx < SIZE; i += 2) {
-            const val = rle[i];
-            const run = rle[i + 1];
+            const rawVal = rle[i];
+            const val = (Number.isInteger(rawVal) && rawVal >= 0 && rawVal <= MATERIALS.length) ? rawVal : AIR;
+            const run = Math.max(0, Math.floor(Number(rle[i + 1]) || 0));
             const end = Math.min(SIZE, idx + run);
             for (let k = idx; k < end; k++) {
                 if (grid[k] !== val) {
@@ -1476,7 +1480,7 @@
         if (mp.active && mp.matchOver) return;
         painting = true;
         lastPoint = canvasPoint(event);
-        canvas.setPointerCapture(event.pointerId);
+        try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
         paintPoint(lastPoint);
         if (mp.active && window.CGMP) {
             CGMP.send('stroke', {
@@ -1521,6 +1525,7 @@
     }
     canvas.addEventListener('pointerup', stopPainting);
     canvas.addEventListener('pointercancel', stopPainting);
+    window.addEventListener('blur', stopPainting);
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
     function setPausedState(nextPaused, broadcast = false) {
@@ -1795,6 +1800,9 @@
             document.body.dataset.background = mp.savedBg;
             mp.savedBg = null;
         }
+        if (selectedMaterial !== 'eraser' && !unlocked.has(selectedMaterial)) {
+            selectedMaterial = 'sand';
+        }
         renderPalette();
         renderDiscoveries();
         renderAchievements();
@@ -1931,9 +1939,12 @@
                 }
 
                 if (type === 'world_speed' && payload.speed) {
-                    speedSelect.value = String(payload.speed);
-                    accumulator = 0;
-                    setStatus(`Simulation speed set to ${speedSelect.value}×.`);
+                    const spd = String(payload.speed);
+                    if (['0.25', '0.5', '1', '2', '4'].includes(spd)) {
+                        speedSelect.value = spd;
+                        accumulator = 0;
+                        setStatus(`Simulation speed set to ${speedSelect.value}×.`);
+                    }
                     return;
                 }
 
@@ -1949,7 +1960,9 @@
                     if (typeof payload.paused === 'boolean' && payload.paused !== paused) {
                         setPausedState(payload.paused, false);
                     }
-                    if (payload.speed) speedSelect.value = String(payload.speed);
+                    if (payload.speed && ['0.25', '0.5', '1', '2', '4'].includes(String(payload.speed))) {
+                        speedSelect.value = String(payload.speed);
+                    }
                     if (typeof payload.jamRemainingMs === 'number') mp.jamRemainingMs = payload.jamRemainingMs;
                     if (Array.isArray(payload.scores)) {
                         payload.scores.forEach(s => {

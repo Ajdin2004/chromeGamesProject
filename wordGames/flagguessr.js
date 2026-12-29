@@ -162,8 +162,18 @@ let quizTotal = 10;
 let quizAnswered = false;
 let quizBlitzEnabled = false;
 let quizTimerId = null;
+let quizNextTimeoutId = null;
 let quizTimeLeft = 10;
 const QUIZ_BLITZ_SECONDS = 10;
+
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 // --- Multiplayer State (declared before boot fetchFlagsData to avoid TDZ) ---
 const mpFlag = {
@@ -278,7 +288,22 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        return Object.assign(defaultStats, saved || {});
+        if (!saved || typeof saved !== 'object') return defaultStats;
+        const toNonNegInt = (v) => {
+            const n = Number(v);
+            return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+        };
+        const dist = Array.isArray(saved.distribution) && saved.distribution.length === 6
+            ? saved.distribution.map(toNonNegInt)
+            : [0, 0, 0, 0, 0, 0];
+        return {
+            played: toNonNegInt(saved.played),
+            won: toNonNegInt(saved.won),
+            currentStreak: toNonNegInt(saved.currentStreak),
+            maxStreak: toNonNegInt(saved.maxStreak),
+            distribution: dist,
+            lastPlayedDate: typeof saved.lastPlayedDate === 'string' ? saved.lastPlayedDate : null
+        };
     } catch (e) {
         return defaultStats;
     }
@@ -294,7 +319,7 @@ function updateStatsDisplay() {
     statMaxStreakEl.textContent = stats.maxStreak;
     const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
     statWinrateEl.textContent = winRate + '%';
-    try { localStorage.setItem('flagguessr_streak', stats.currentStreak); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('flagguessr_streak', String(stats.currentStreak)); } catch (e) { /* ignore */ }
 }
 
 function recordGameResult(won, guessesUsed) {
@@ -304,10 +329,14 @@ function recordGameResult(won, guessesUsed) {
 
     if (stats.lastPlayedDate === today) return;
 
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayStr = getLocalDateStr(yesterdayDate);
+
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        stats.currentStreak = stats.lastPlayedDate === yesterdayStr ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= 6) {
             stats.distribution[guessesUsed - 1]++;
@@ -526,6 +555,7 @@ btnShare.addEventListener('click', () => shareResults(btnShare, true));
 // --- Mode Switching ---
 function setGameMode(mode) {
     stopQuizTimer();
+    if (!COUNTRIES.length) return;
     gameMode = mode;
     btnDailyMode.classList.toggle('active', mode === 'daily');
     btnEndlessMode.classList.toggle('active', mode === 'endless');
@@ -580,6 +610,8 @@ function resetBoard() {
     suggestionActiveIndex = -1;
     flagImage.classList.remove('revealed', 'reveal-pop');
     flagImage.classList.add('loading');
+    btnNextRound.onclick = null;
+    btnNextRoundLose.onclick = null;
     btnNextRound.style.display = 'none';
     btnNextRoundLose.style.display = 'none';
 }
@@ -607,6 +639,7 @@ function revealFlagVisual() {
 }
 
 function startEndlessRound() {
+    if (!COUNTRIES.length) return;
     resetBoard();
     const available = COUNTRIES.filter(c => !endlessUsedCountries.has(c.name));
     if (available.length === 0) {
@@ -624,6 +657,7 @@ function startEndlessRound() {
 }
 
 function resetToDaily() {
+    if (!COUNTRIES.length) return;
     resetBoard();
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
@@ -658,6 +692,10 @@ function stopQuizTimer() {
     if (quizTimerId) {
         clearInterval(quizTimerId);
         quizTimerId = null;
+    }
+    if (quizNextTimeoutId) {
+        clearTimeout(quizNextTimeoutId);
+        quizNextTimeoutId = null;
     }
 }
 
@@ -720,6 +758,7 @@ function startQuizGame() {
 }
 
 function loadQuizRound() {
+    if (!COUNTRIES.length) return;
     quizAnswered = false;
     mcRoundEl.textContent = quizRound;
     mcGrid.innerHTML = '';
@@ -783,7 +822,8 @@ function handleQuizTimeout() {
         mpFlagRefreshHud();
     }
 
-    setTimeout(() => {
+    quizNextTimeoutId = setTimeout(() => {
+        quizNextTimeoutId = null;
         if (gameMode !== 'quiz') return;
         quizRound++;
         if (quizRound > quizTotal) endQuizGame();
@@ -837,7 +877,8 @@ function handleQuizAnswer(country, btn) {
         mpFlagRefreshHud();
     }
 
-    setTimeout(() => {
+    quizNextTimeoutId = setTimeout(() => {
+        quizNextTimeoutId = null;
         if (gameMode !== 'quiz') return;
         quizRound++;
         if (quizRound > quizTotal) {
@@ -896,18 +937,18 @@ function renderHintContent(level) {
     const coords = getCoords(TARGET_COUNTRY);
     const hemi = coords
         ? `${coords[0] >= 0 ? 'Northern' : 'Southern'} & ${coords[1] >= 0 ? 'Eastern' : 'Western'} Hemisphere`
-        : TARGET_COUNTRY.continent;
+        : escapeHtml(TARGET_COUNTRY.continent);
     const nearest = findNearestCountry(TARGET_COUNTRY);
     const parts = [];
     if (level >= 1) {
-        parts.push(`<strong>1.</strong> Continent: <strong>${TARGET_COUNTRY.continent}</strong> (${hemi})`);
+        parts.push(`<strong>1.</strong> Continent: <strong>${escapeHtml(TARGET_COUNTRY.continent)}</strong> (${hemi})`);
     }
     if (level >= 2) {
-        parts.push(`<strong>2.</strong> Capital: <strong>${TARGET_COUNTRY.capital}</strong> · Pop: <strong>${TARGET_COUNTRY.population}</strong>`);
+        parts.push(`<strong>2.</strong> Capital: <strong>${escapeHtml(TARGET_COUNTRY.capital)}</strong> · Pop: <strong>${escapeHtml(TARGET_COUNTRY.population)}</strong>`);
     }
     if (level >= 3) {
-        const nearText = nearest ? `Nearest: <strong>${nearest.name}</strong>` : '';
-        parts.push(`<strong>3.</strong> Starts with '<strong>${TARGET_COUNTRY.name.charAt(0)}</strong>' (${TARGET_COUNTRY.name.length} chars)${nearText ? ' · ' + nearText : ''}`);
+        const nearText = nearest ? `Nearest: <strong>${escapeHtml(nearest.name)}</strong>` : '';
+        parts.push(`<strong>3.</strong> Starts with '<strong>${escapeHtml(TARGET_COUNTRY.name.charAt(0))}</strong>' (${TARGET_COUNTRY.name.length} chars)${nearText ? ' · ' + nearText : ''}`);
     }
     return parts.join('<br>');
 }
@@ -1301,16 +1342,16 @@ function restoreProgress() {
     if (gameMode !== 'daily') return;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(`flagguessr_save_${TODAY_DATE_STR}`)); } catch (e) { /* ignore */ }
-    if (!saved) return;
-    guessesHistory = saved.history || [];
-    gameOver = saved.gameOver;
-    lastGameWon = !!saved.passed;
-    hintsUsed = Math.min(MAX_HINTS, saved.hintsUsed || 0);
+    if (!saved || typeof saved !== 'object') return;
+    guessesHistory = Array.isArray(saved.history) ? saved.history : [];
+    gameOver = Boolean(saved.gameOver);
+    lastGameWon = Boolean(saved.passed);
+    hintsUsed = Math.max(0, Math.min(MAX_HINTS, Number(saved.hintsUsed) || 0));
     hintCountEl.textContent = String(MAX_HINTS - hintsUsed);
     btnHint.disabled = hintsUsed >= MAX_HINTS;
-    if (saved.hintText) {
+    if (hintsUsed > 0) {
         hintBox.style.display = 'block';
-        hintBox.innerHTML = saved.hintText;
+        hintBox.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${renderHintContent(hintsUsed)}`;
     }
 
     guessesHistory.forEach(guess => {
@@ -1343,17 +1384,22 @@ function saveProgress(passed) {
             history: guessesHistory,
             gameOver: gameOver,
             passed: passed,
-            hintsUsed: hintsUsed,
-            hintText: hintBox.innerHTML
+            hintsUsed: hintsUsed
         }));
     } catch (e) { /* ignore */ }
 }
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+    }
+    const anyModalOpen = Boolean(document.querySelector('.modal-overlay.active, #atelier-mobile-drawer.open, .cgmp-modal:not(.hidden)'));
 
-    if (gameMode === 'quiz' && !quizAnswered && ['1', '2', '3', '4'].includes(e.key)) {
+    if (gameMode === 'quiz' && !quizAnswered && !anyModalOpen && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
         const btns = mcGrid.querySelectorAll('.mc-btn');
         if (btns[idx] && !btns[idx].disabled) {
@@ -1363,7 +1409,7 @@ document.addEventListener('keydown', (e) => {
         return;
     }
 
-    if (e.key === '?') {
+    if (e.key === '?' && !anyModalOpen) {
         e.preventDefault();
         showModal(helpModal);
     } else if (e.key.toLowerCase() === 's' && gameOver) {
@@ -1414,6 +1460,7 @@ async function fetchFlagsData() {
         resetToDaily();
     } catch (err) {
         console.error('Failed to load flags data:', err);
+        flagImage.classList.remove('loading');
         toastEl.textContent = "Error loading flag data. Check console for details.";
         inputEl.disabled = true;
         btnGuess.disabled = true;
@@ -1595,6 +1642,8 @@ if (window.CGMP) {
             if (ctx.mode === '1v1') {
                 quizBlitzEnabled = ctx.options.blitz !== '0';
                 btnBlitzToggle.classList.toggle('active', quizBlitzEnabled);
+                btnBlitzToggle.setAttribute('aria-pressed', String(quizBlitzEnabled));
+                btnBlitzToggle.innerHTML = `<i class="fa-solid fa-stopwatch"></i> Blitz 10s: ${quizBlitzEnabled ? 'ON' : 'OFF'}`;
                 const pool = ctx.rng.shuffle(COUNTRIES);
                 mpFlag.quizRounds = [];
                 for (let i = 0; i < quizTotal; i++) {

@@ -172,9 +172,12 @@
     let COUNTRIES = [];
     let COUNTRY_BY_NORM = new Map();
     let worldGlobe = null;
+    let globeDrag = null;
     let hoveredFeature = null;
 
     let currentMode = 'daily';
+    let currentDailyDate = getLocalDateStr();
+    let endlessReqSeq = 0;
     let currentCategory = 'all';
     let dailyClues = [];
     let dailyIndex = 0;
@@ -422,7 +425,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function decodeBase64Utf8(b64) {
@@ -769,7 +773,8 @@
         refreshGlobeAppearance();
     }
 
-    function handlePolygonClick(d) {
+    function handlePolygonClick(d, event) {
+        if (globeDrag && globeDrag.wasDrag(event)) return;
         if (!d || roundOver || !targetCountry) return;
         if (mpState.active && mpState.mode === 'coop' && !mpIsMyCoopTurn()) {
             const cur = mpGetCoopTurnPlayer();
@@ -961,6 +966,9 @@
                 }
             });
             if (!worldGlobe) throw new Error('globe unavailable');
+            if (typeof window.CGGlobe.dragGuard === 'function') {
+                globeDrag = window.CGGlobe.dragGuard(globeContainer, 6);
+            }
 
             const resizeGlobe = () => {
                 if (!worldGlobe || !globeContainer) return;
@@ -983,21 +991,36 @@
     }
 
     // ---- Stats & Persistence ----
+    function nonNegInt(val) {
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    }
+
     function loadStats() {
         try {
             const raw = JSON.parse(localStorage.getItem(STATS_KEY));
             if (raw && typeof raw === 'object') {
+                const rawDaily = (raw.daily && typeof raw.daily === 'object') ? {
+                    date: typeof raw.daily.date === 'string' ? raw.daily.date : '',
+                    index: nonNegInt(raw.daily.index),
+                    results: Array.isArray(raw.daily.results) ? raw.daily.results : [],
+                    currentGuesses: Array.isArray(raw.daily.currentGuesses) ? raw.daily.currentGuesses : [],
+                    hintUsed: Boolean(raw.daily.hintUsed),
+                    completed: Boolean(raw.daily.completed)
+                } : null;
                 stats = {
-                    played: Number(raw.played) || 0,
-                    solved: Number(raw.solved) || 0,
-                    currentStreak: Number(raw.currentStreak) || 0,
-                    bestStreak: Number(raw.bestStreak) || 0,
-                    distribution: Array.isArray(raw.distribution) && raw.distribution.length === 4 ? raw.distribution.map(n => Number(n) || 0) : [0, 0, 0, 0],
-                    daily: raw.daily || null
+                    played: nonNegInt(raw.played),
+                    solved: nonNegInt(raw.solved),
+                    currentStreak: nonNegInt(raw.currentStreak),
+                    bestStreak: nonNegInt(raw.bestStreak),
+                    distribution: Array.isArray(raw.distribution) && raw.distribution.length === 4
+                        ? raw.distribution.map(nonNegInt)
+                        : [0, 0, 0, 0],
+                    daily: rawDaily
                 };
             }
             const storedBest = parseInt(localStorage.getItem(STREAK_KEY) || '0', 10);
-            if (!isNaN(storedBest)) {
+            if (Number.isFinite(storedBest) && storedBest >= 0) {
                 stats.bestStreak = Math.max(stats.bestStreak, storedBest);
             }
         } catch (e) {}
@@ -1059,8 +1082,9 @@
 
     function ensureDailyState() {
         const today = getLocalDateStr();
+        currentDailyDate = today;
         dailyClues = buildDailyClues(today);
-        if (!stats.daily || stats.daily.date !== today) {
+        if (!stats.daily || stats.daily.date !== today || !Array.isArray(stats.daily.results) || !Array.isArray(stats.daily.currentGuesses)) {
             stats.daily = {
                 date: today,
                 index: 0,
@@ -1071,7 +1095,7 @@
             };
             saveStats();
         }
-        dailyIndex = Math.min(stats.daily.index || 0, Math.max(0, dailyClues.length - 1));
+        dailyIndex = Math.min(nonNegInt(stats.daily.index), Math.max(0, dailyClues.length - 1));
     }
 
     function syncDailyProgressState() {
@@ -1743,6 +1767,7 @@
             return;
         }
         if (mode === currentMode) return;
+        const reqId = ++endlessReqSeq;
         currentMode = mode;
         btnModeDaily.classList.toggle('active', mode === 'daily');
         btnModeEndless.classList.toggle('active', mode === 'endless');
@@ -1772,6 +1797,7 @@
             dailyProgressBar.style.display = 'none';
             categoryBar.classList.add('visible');
             const next = await getNextEndlessClue();
+            if (reqId !== endlessReqSeq || currentMode !== 'endless' || mpState.active) return;
             loadClue(next);
         }
     }
@@ -1790,7 +1816,9 @@
         if (currentMode !== 'endless') {
             await switchMode('endless');
         } else {
+            const reqId = ++endlessReqSeq;
             const next = await getNextEndlessClue();
+            if (reqId !== endlessReqSeq || currentMode !== 'endless' || mpState.active) return;
             loadClue(next);
         }
     }
@@ -1822,6 +1850,7 @@
             btnSound.classList.toggle('active', soundOn);
             const icon = btnSound.querySelector('i');
             if (icon) icon.className = soundOn ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            syncMasterGain();
         });
 
         btnGlobeRotate.addEventListener('click', () => {
@@ -1840,6 +1869,7 @@
         }
 
         document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.key === 'Escape') {
                 const anyModal = summaryModal.classList.contains('active')
                     || statsModal.classList.contains('active')
@@ -1923,8 +1953,17 @@
                     openDailySummary();
                 }
             } else {
-                const next = await getNextEndlessClue();
-                loadClue(next);
+                const reqId = ++endlessReqSeq;
+                btnNextClue.disabled = true;
+                try {
+                    const next = await getNextEndlessClue();
+                    if (reqId !== endlessReqSeq || currentMode !== 'endless' || mpState.active) return;
+                    loadClue(next);
+                } finally {
+                    if (reqId === endlessReqSeq && !mpState.active) {
+                        btnNextClue.disabled = false;
+                    }
+                }
             }
         });
 
@@ -1975,7 +2014,20 @@
         initSpaceBackdrop();
         initGlobe();
         updateDailyCountdown();
-        setInterval(updateDailyCountdown, 1000);
+        setInterval(() => {
+            updateDailyCountdown();
+            const today = getLocalDateStr();
+            if (today !== currentDailyDate) {
+                currentDailyDate = today;
+                if (!isMpActive() && currentMode === 'daily' && assetsReady && TRIVIA_DATA.length > 0) {
+                    ensureDailyState();
+                    if (dailyClues.length > 0) {
+                        dailyIndex = 0;
+                        loadClue(dailyClues[0], [], false);
+                    }
+                }
+            }
+        }, 1000);
 
         const [triviaRes, geoRes] = await Promise.allSettled([
             fetch(DATA_URL).then(r => {
@@ -2040,6 +2092,9 @@
                 loadClue(dailyClues[dailyIndex], d.currentGuesses || [], d.hintUsed);
             }
         } else {
+            countryInput.disabled = true;
+            btnGuess.disabled = true;
+            btnHint.disabled = true;
             clueTextEl.textContent = 'Could not load Earth Trivia dataset. Please reload the page.';
         }
     }
@@ -2273,7 +2328,11 @@
                 } else {
                     dailyProgressBar.style.display = 'none';
                     categoryBar.classList.add('visible');
-                    getNextEndlessClue().then(next => loadClue(next));
+                    const reqId = ++endlessReqSeq;
+                    getNextEndlessClue().then(next => {
+                        if (reqId !== endlessReqSeq || currentMode !== 'endless' || mpState.active) return;
+                        loadClue(next);
+                    });
                 }
             }
         });

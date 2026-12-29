@@ -1379,6 +1379,8 @@
         solo.sfxCue = null;
         selectedCardIndex = -1;
         localSortMode = 'none';
+        unoAnimState = null;
+        pileHistory = [];
 
         solo.players = [{
             id: 'human',
@@ -2000,6 +2002,8 @@
         const h = mp.host;
         if (!h) return;
         clearMpTimers();
+        unoAnimState = null;
+        pileHistory = [];
         h.deck = buildDeck(mp.rng);
         h.discardPile = [];
         h.direction = 1;
@@ -2470,6 +2474,7 @@
        PLAYER INTERACTION DISPATCH (Unified Solo + MP)
        ============================================================ */
     function handlePlayCardById(cardId) {
+        if (pendingWildCardId) return;
         const view = getCurrentView();
         if (!view || !view.active || view.turnIndex !== view.localIndex || view.pendingAutoPass) return;
         const card = (view.myHand || []).find(c => c.id === cardId);
@@ -2911,6 +2916,8 @@
                 localSortMode = 'none';
                 lastRenderedCalloutId = 0;
                 lastRenderedSfxId = 0;
+                unoAnimState = null;
+                pileHistory = [];
 
                 if (mp.isHost) {
                     mp.host = {
@@ -3036,6 +3043,8 @@
         selectedCardIndex = -1;
         lastRenderedCalloutId = 0;
         lastRenderedSfxId = 0;
+        unoAnimState = null;
+        pileHistory = [];
         solo.callout = null;
         solo.sfxCue = null;
 

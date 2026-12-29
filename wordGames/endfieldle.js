@@ -174,6 +174,36 @@ function createElementDot(element) {
 const STATS_KEY = 'endfieldle_stats';
 const ENDLESS_KEY = 'endfieldle_endless_stats';
 
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function getYesterdayDateStr(todayStr) {
+    const parts = String(todayStr || '').split('-').map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+        return getLocalDateStr(new Date(parts[0], parts[1] - 1, parts[2] - 1));
+    }
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateStr(d);
+}
+
 function getStats() {
     const defaultStats = {
         played: 0,
@@ -185,7 +215,19 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        return Object.assign(defaultStats, saved || {});
+        if (saved && typeof saved === 'object') {
+            defaultStats.played = sanitizeNonNegInt(saved.played);
+            defaultStats.won = sanitizeNonNegInt(saved.won);
+            defaultStats.currentStreak = sanitizeNonNegInt(saved.currentStreak);
+            defaultStats.maxStreak = Math.max(defaultStats.currentStreak, sanitizeNonNegInt(saved.maxStreak));
+            if (Array.isArray(saved.distribution) && saved.distribution.length === MAX_GUESSES) {
+                defaultStats.distribution = saved.distribution.map(sanitizeNonNegInt);
+            }
+            if (typeof saved.lastPlayedDate === 'string') {
+                defaultStats.lastPlayedDate = saved.lastPlayedDate;
+            }
+        }
+        return defaultStats;
     } catch (e) {
         return defaultStats;
     }
@@ -199,7 +241,11 @@ function getEndlessStats() {
     const def = { streak: 0, best: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
-        return Object.assign(def, saved || {});
+        if (saved && typeof saved === 'object') {
+            def.streak = sanitizeNonNegInt(saved.streak);
+            def.best = Math.max(def.streak, sanitizeNonNegInt(saved.best));
+        }
+        return def;
     } catch (e) {
         return def;
     }
@@ -239,6 +285,7 @@ function updateStatsDisplay() {
 }
 
 function recordGameResult(won, guessesUsed) {
+    if (window.CGMP && CGMP.isActive()) return;
     const stats = getStats();
     const today = TODAY_DATE_STR;
     if (stats.lastPlayedDate === today) return;
@@ -246,7 +293,8 @@ function recordGameResult(won, guessesUsed) {
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        const yesterday = getYesterdayDateStr(today);
+        stats.currentStreak = (stats.lastPlayedDate === yesterday) ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= MAX_GUESSES) {
             stats.distribution[guessesUsed - 1]++;
@@ -577,6 +625,10 @@ function stopQuoteAudio() {
     if (btnPlayQuoteAudio) btnPlayQuoteAudio.classList.remove('playing');
 }
 
+if (window.onVoVolumeChange) {
+    window.onVoVolumeChange(v => { if (quoteAudioPlayer) quoteAudioPlayer.volume = v; });
+}
+
 function toggleQuoteAudio() {
     if (!TARGET_CHARACTER) return;
     const wrongCount = getWrongCount();
@@ -592,7 +644,6 @@ function toggleQuoteAudio() {
         stopQuoteAudio();
         quoteAudioPlayer = new Audio(audioUrl);
         quoteAudioPlayer.volume = getVoVolume();
-        if (window.onVoVolumeChange) window.onVoVolumeChange(v => { if (quoteAudioPlayer) quoteAudioPlayer.volume = v; });
         quoteAudioPlayer.addEventListener('ended', () => { quoteAudioPlaying = false; restoreBgMusic(); updateQuoteStage(); });
         quoteAudioPlayer.addEventListener('error', () => { quoteAudioPlaying = false; restoreBgMusic(); if (toastEl) toastEl.textContent = 'Voiceline audio failed to load.'; updateQuoteStage(); });
     }
@@ -662,6 +713,17 @@ function updateSkillStage() {
                 skillImageObj = img;
                 drawPixelatedSkillIcon(img, getSkillPixelSize(getWrongCount(), gameOver));
             };
+            img.onerror = () => {
+                if (skillImageSrc !== targetSrc || !skillIconCanvas) return;
+                const ctx = skillIconCanvas.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, skillIconCanvas.width, skillIconCanvas.height);
+                ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                ctx.font = 'bold 28px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('?', skillIconCanvas.width / 2, skillIconCanvas.height / 2);
+            };
             img.src = targetSrc;
             skillImageObj = img;
             const ctx = skillIconCanvas.getContext('2d');
@@ -686,13 +748,13 @@ function updateSkillStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 2 || revealed)
-            ? `<i class="fa-solid fa-chess-knight"></i> <strong>${TARGET_CHARACTER.class}</strong> &middot; ${TARGET_CHARACTER.element}`
+            ? `<i class="fa-solid fa-chess-knight"></i> <strong>${escapeHtml(TARGET_CHARACTER.class)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.element)}`
             : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         skillHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 4 || revealed)
-            ? `<i class="fa-solid fa-khanda"></i> <strong>${TARGET_CHARACTER.weapon}</strong> &middot; ${TARGET_CHARACTER.faction}`
+            ? `<i class="fa-solid fa-khanda"></i> <strong>${escapeHtml(TARGET_CHARACTER.weapon)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.faction)}`
             : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         skillHintsEl.appendChild(h2);
     }
@@ -777,13 +839,13 @@ function updateQuoteStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 2 || revealed)
-            ? `<i class="fa-solid fa-chess-knight"></i> <strong>${TARGET_CHARACTER.class}</strong> &middot; ${TARGET_CHARACTER.element}`
+            ? `<i class="fa-solid fa-chess-knight"></i> <strong>${escapeHtml(TARGET_CHARACTER.class)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.element)}`
             : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         quoteHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 4 || revealed)
-            ? `<i class="fa-solid fa-flag"></i> <strong>${TARGET_CHARACTER.faction}</strong> &middot; v${TARGET_CHARACTER.releaseVersion}`
+            ? `<i class="fa-solid fa-flag"></i> <strong>${escapeHtml(TARGET_CHARACTER.faction)}</strong> &middot; v${escapeHtml(TARGET_CHARACTER.releaseVersion)}`
             : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         quoteHintsEl.appendChild(h2);
     }
@@ -927,7 +989,8 @@ btnNextRoundLose.addEventListener('click', () => {
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
 
     if (e.key === '?') {
         e.preventDefault();
@@ -1007,6 +1070,7 @@ function buildFilterChips() {
 async function fetchCharactersData() {
     try {
         const res = await fetch(CHARACTERS_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         CHARACTERS = Object.keys(data).map(key => {
@@ -1360,7 +1424,7 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
-        c1.innerHTML = `<i class="fa-solid fa-chess-knight"></i> <strong>${TARGET_CHARACTER.class}</strong> · ${TARGET_CHARACTER.rarity}`;
+        c1.innerHTML = `<i class="fa-solid fa-chess-knight"></i> <strong>${escapeHtml(TARGET_CHARACTER.class)}</strong> · ${escapeHtml(TARGET_CHARACTER.rarity)}`;
     } else {
         c1.innerHTML = `<i class="fa-solid fa-lock"></i> Class &amp; Rarity (${3 - n} left)`;
     }
@@ -1371,7 +1435,7 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= 5 ? ' unlocked' : '');
     if (n >= 5) {
         const firstLetter = TARGET_CHARACTER.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-khanda"></i> <strong>${TARGET_CHARACTER.weapon}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
+        c2.innerHTML = `<i class="fa-solid fa-khanda"></i> <strong>${escapeHtml(TARGET_CHARACTER.weapon)}</strong> · Starts '<strong>${escapeHtml(firstLetter)}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
     } else {
         c2.innerHTML = `<i class="fa-solid fa-lock"></i> Weapon &amp; Initial (${5 - n} left)`;
     }
@@ -1390,7 +1454,7 @@ function checkHintState() {
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>${TARGET_CHARACTER.faction}</strong> · "${TARGET_CHARACTER.title}"`;
+        span.innerHTML = `<strong>${escapeHtml(TARGET_CHARACTER.faction)}</strong> · "${escapeHtml(TARGET_CHARACTER.title)}"`;
         c3.appendChild(span);
     } else {
         c3.innerHTML = `<i class="fa-solid fa-lock"></i> Faction &amp; Title (${7 - n} left)`;

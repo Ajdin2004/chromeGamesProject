@@ -75,11 +75,14 @@
 
     function stopTouchBleed(el) {
         if (!el) return;
-        ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+        ['pointerdown', 'mousedown'].forEach(function (ev) {
             el.addEventListener(ev, function (e) {
                 e.stopPropagation();
             });
         });
+        el.addEventListener('touchstart', function (e) {
+            e.stopPropagation();
+        }, { passive: true });
     }
 
     function setDrawerOpen(open) {
@@ -127,7 +130,7 @@
         head.className = 'am-drawer-head';
         var title = document.createElement('div');
         title.className = 'am-drawer-title';
-        title.textContent = (document.title || 'Game Menu').split(/[·|–-]/)[0].trim() || 'Game Menu';
+        title.textContent = (document.title || 'Game Menu').split(/\s*[·|–—]\s*|\s+-\s+/)[0].trim() || 'Game Menu';
         head.appendChild(title);
         drawerEl.appendChild(head);
 

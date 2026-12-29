@@ -443,16 +443,21 @@ const NITRO_UPGRADES = [
     { level: 3, name: 'Plasma Overdrive Core', drainRate: 17, rechargeRate: 8.5, boostBonus: 98, price: 700 }
 ];
 
-let currency = parseInt(safeGetStorage('highway_currency'), 10) || 0;
+let currency = Math.max(0, parseInt(safeGetStorage('highway_currency'), 10) || 0);
 let ownedVehicles = safeGetJson('highway_owned', ['default']);
+if (!Array.isArray(ownedVehicles) || !ownedVehicles.length) ownedVehicles = ['default'];
+if (!ownedVehicles.includes('default')) ownedVehicles.push('default');
 let equippedVehicle = safeGetStorage('highway_equipped') || 'default';
+if (!ownedVehicles.includes(equippedVehicle)) equippedVehicle = 'default';
 let engineLevel = clamp(parseInt(safeGetStorage('highway_engine_level'), 10) || 1, 1, ENGINE_UPGRADES.length);
 let gearboxLevel = clamp(parseInt(safeGetStorage('highway_gearbox_level'), 10) || 1, 1, GEARBOX_UPGRADES.length);
 let revLimitLevel = clamp(parseInt(safeGetStorage('highway_rev_level'), 10) || 1, 1, REV_UPGRADES.length);
 let nitroUpgradeLevel = clamp(parseInt(safeGetStorage('highway_nitro_level'), 10) || 1, 1, NITRO_UPGRADES.length);
 
-let highScore = parseInt(safeGetStorage('highway_highscore'), 10) || 0;
+let highScore = Math.max(0, parseInt(safeGetStorage('highway_highscore'), 10) || 0);
+let highScoreDirty = false;
 let unlockedAchievements = safeGetJson('highway_achievements', []);
+if (!Array.isArray(unlockedAchievements)) unlockedAchievements = [];
 
 const ACHIEVEMENTS = {
     firstDrive: { name: 'First Drive', desc: 'Score 500 in one run', unlocked: false, check: () => score >= 500 },
@@ -465,6 +470,13 @@ const ACHIEVEMENTS = {
     rich: { name: 'High Roller', desc: 'Hold 1,000 coins', unlocked: false, check: () => currency >= 1000 }
 };
 
+function flushHighScore() {
+    if (!mpIsActive() && highScoreDirty) {
+        safeSetStorage('highway_highscore', String(Math.max(0, Math.floor(highScore))));
+        highScoreDirty = false;
+    }
+}
+
 function saveData() {
     if (!mpIsActive()) {
         safeSetStorage('highway_currency', currency);
@@ -474,6 +486,7 @@ function saveData() {
         safeSetStorage('highway_gearbox_level', gearboxLevel);
         safeSetStorage('highway_rev_level', revLimitLevel);
         safeSetStorage('highway_nitro_level', nitroUpgradeLevel);
+        flushHighScore();
     }
     if (currencySpan) currencySpan.textContent = String(currency);
     if (shopCurrencySpan) shopCurrencySpan.textContent = String(currency);
@@ -583,6 +596,7 @@ let isTouchLayout = false;
 function resizeCanvas() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    if (vw <= 0 || vh <= 0) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     isTouchLayout = window.matchMedia('(pointer: coarse)').matches || vw <= 780;
 
@@ -840,6 +854,7 @@ function closeAllModals() {
 function setPaused(val, showDesktopModal = true) {
     if (gameState !== STATE_PLAYING && val) return;
     paused = Boolean(val);
+    if (paused) clearInputs();
     if (paused && showDesktopModal && !mobileMenuOverlay.classList.contains('open') && !shopOverlay.classList.contains('open') && !helpOverlay.classList.contains('open')) {
         pauseOverlay.classList.add('open');
     } else if (!paused) {
@@ -923,8 +938,7 @@ function resetGame() {
     nitroKick = 0;
     shakeMag = 0;
     honkFlashTimer = 0;
-    touchDragActive = false;
-    touchTargetRoadX = null;
+    clearInputs();
 
     runNearMisses = 0;
     runBestCombo = 0;
@@ -1130,6 +1144,7 @@ function triggerCrash() {
 
     gameState = STATE_GAMEOVER;
     nitroActive = false;
+    clearInputs();
     if (mpIsActive()) {
         const me = mpHighway.players[mpHighway.localId];
         if (me) {
@@ -1442,7 +1457,7 @@ function update(dt) {
     if (!mpIsActive() && Math.floor(score) > highScore) {
         highScore = Math.floor(score);
         runBeatHighScore = true;
-        safeSetStorage('highway_highscore', String(highScore));
+        highScoreDirty = true;
     }
 
     // ----- SPAWNERS -----
@@ -1728,6 +1743,7 @@ function update(dt) {
     if (achCheckTimer >= 0.6) {
         achCheckTimer = 0;
         checkAchievements();
+        flushHighScore();
     }
 
     if (mpIsActive()) {
@@ -2797,6 +2813,17 @@ bindHoldButton('tNitro', () => { keys.nitro = true; }, () => { keys.nitro = fals
 // Smooth direct touch-drag steering on canvas (works alongside thumb buttons!)
 let activeDragPointerId = null;
 
+function clearInputs() {
+    keys.left = keys.right = keys.gas = keys.brake = keys.nitro = false;
+    touchDragActive = false;
+    touchTargetRoadX = null;
+    activeDragPointerId = null;
+    ['tLeft', 'tRight', 'tBrake', 'tNitro'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('pressed');
+    });
+}
+
 function clientXToRoadX(clientX) {
     const rect = canvas.getBoundingClientRect();
     const worldX = (clientX - rect.left) / baseScale;
@@ -2829,6 +2856,8 @@ function endCanvasDrag(e) {
 }
 canvas.addEventListener('pointerup', endCanvasDrag);
 canvas.addEventListener('pointercancel', endCanvasDrag);
+window.addEventListener('pointerup', endCanvasDrag);
+window.addEventListener('pointercancel', endCanvasDrag);
 
 // Keyboard
 window.addEventListener('keydown', (e) => {
@@ -2854,7 +2883,7 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (gameState === STATE_START || gameState === STATE_GAMEOVER) {
-        if (e.code === 'Space' || e.code === 'Enter') {
+        if (!mpIsActive() && (e.code === 'Space' || e.code === 'Enter')) {
             e.preventDefault();
             resetGame();
         }
@@ -2886,16 +2915,15 @@ window.addEventListener('keyup', (e) => {
     else if (k === 'Shift' || k === ' ') keys.nitro = false;
 });
 
-window.addEventListener('blur', () => {
-    keys.left = keys.right = keys.gas = keys.brake = keys.nitro = false;
-    touchDragActive = false;
-});
+window.addEventListener('blur', clearInputs);
+window.addEventListener('pagehide', flushHighScore);
 
 // ============================================================
 //  UI WIRING: START, GAMEOVER, MOBILE BURGER MENU, GARAGE
 // ============================================================
 
 function setTrafficMode(isTwoWay) {
+    if (mpIsActive()) return;
     twoWayMode = Boolean(isTwoWay);
     playSfx('click');
     syncModeUI();
@@ -2923,7 +2951,14 @@ document.getElementById('menuResumeBtn')?.addEventListener('click', () => {
     if (gameState === STATE_PLAYING) openMobileMenu(false);
     else resetGame();
 });
-document.getElementById('menuRestartBtn')?.addEventListener('click', () => resetGame());
+document.getElementById('menuRestartBtn')?.addEventListener('click', () => {
+    if (mpIsActive()) {
+        openMobileMenu(false);
+        if (window.CGMP) CGMP.openModal();
+        return;
+    }
+    resetGame();
+});
 document.getElementById('menuSoundBtn')?.addEventListener('click', () => {
     if (window.CG) {
         window.CG.setMuted(!window.CG.isMuted());
@@ -3101,7 +3136,14 @@ document.getElementById('closeShop')?.addEventListener('click', () => openGarage
 shopOverlay?.addEventListener('click', (e) => { if (e.target === shopOverlay) openGarage(false); });
 
 document.getElementById('resumeBtn')?.addEventListener('click', () => setPaused(false, true));
-document.getElementById('restartPauseBtn')?.addEventListener('click', () => resetGame());
+document.getElementById('restartPauseBtn')?.addEventListener('click', () => {
+    if (mpIsActive()) {
+        setPaused(false, true);
+        if (window.CGMP) CGMP.openModal();
+        return;
+    }
+    resetGame();
+});
 document.getElementById('pauseGarageBtn')?.addEventListener('click', () => {
     pauseOverlay.classList.remove('open');
     openGarage(true);
@@ -3160,6 +3202,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushHighScore();
     if (mpIsActive()) return;
     if (document.hidden && gameState === STATE_PLAYING && !paused) setPaused(true, !isTouchLayout);
 });
@@ -3379,10 +3422,19 @@ if (window.CGMP) {
                 mpHighwayShowCoopResult(true, (payload && payload.totalM) || mpHighwayTeamDistance());
             }
         },
-        onPeerLeave(ctx) {
+        onPeerLeave(ctx, leftId) {
+            if (!leftId && (!ctx || !Array.isArray(ctx.players) || ctx.players.length === 0)) {
+                mpHighway.ended = true;
+                stopEngineSound();
+                clearInputs();
+                gameState = STATE_START;
+                startOverlay.classList.add('open');
+                updateHUD();
+                return;
+            }
             const activeIds = new Set((ctx && Array.isArray(ctx.players) ? ctx.players : []).map(p => p.id));
             Object.keys(mpHighway.players).forEach((id) => {
-                if (id !== mpHighway.localId && activeIds.size && !activeIds.has(id)) {
+                if (id !== mpHighway.localId && (id === leftId || !activeIds.has(id))) {
                     mpHighway.players[id].alive = false;
                 }
             });

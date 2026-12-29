@@ -3,24 +3,32 @@
 // Fallback: lyrics.ovh (free, no key, plain lyrics only)
 // Usage: /api/lyrics?artist=Coldplay&title=Yellow
 //
-// Both lyrics are cached in-memory per request so repeated lookups for the
-// same song never hit the upstream rate limits, and a small day-scoped cache
-// protects against bursts.
+// Lyrics are cached in-memory (bounded Map) so repeated lookups for the
+// same song never hit upstream rate limits, while misses use a short TTL
+// and transient network outages are not cached.
 
 const LRC_BASE = 'https://lrclib.net/api/get';
 const OVH_CORE = 'https://api.lyrics.ovh/v1';
 
-/** Simple in-memory cache: key -> { payload, expiresAt } */
-const cache = new Map();
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
 
-function json(status, payload) {
+/** Bounded in-memory cache: key -> { payload, expiresAt } */
+const cache = new Map();
+const MAX_CACHE_ENTRIES = 500;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h for confirmed hits
+const MISS_TTL_MS = 5 * 60 * 1000;       // 5m for confirmed misses
+
+function json(status, payload, cacheControl = 'no-store') {
   return {
     statusCode: status,
     headers: {
+      ...CORS_HEADERS,
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'public, max-age=7200'
+      'Cache-Control': cacheControl
     },
     body: JSON.stringify(payload)
   };
@@ -36,8 +44,12 @@ function cacheGet(key) {
   return hit.payload;
 }
 
-function cacheSet(key, payload) {
-  cache.set(key, { payload, expiresAt: Date.now() + CACHE_TTL_MS });
+function cacheSet(key, payload, ttlMs) {
+  if (cache.size >= MAX_CACHE_ENTRIES && !cache.has(key)) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, { payload, expiresAt: Date.now() + ttlMs });
 }
 
 async function safeFetch(url, timeoutMs = 8000) {
@@ -61,10 +73,11 @@ async function fromLrclib(artist, title) {
   const url = `${LRC_BASE}?artist_name=${encodeURIComponent(artist)}&track_name=${encodeURIComponent(title)}`;
   const { ok, status, data } = await safeFetch(url);
   if (!ok || !data || !data.plainLyrics) {
-    return { found: false, source: 'lrclib' };
+    return { found: false, status, source: 'lrclib' };
   }
   return {
     found: true,
+    status,
     source: 'lrclib',
     plainLyrics: data.plainLyrics,
     syncedLyrics: data.syncedLyrics || null,
@@ -77,10 +90,11 @@ async function fromLyricsOvh(artist, title) {
   const url = `${OVH_CORE}/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`;
   const { ok, status, data } = await safeFetch(url);
   if (!ok || !data || !data.lyrics) {
-    return { found: false, source: 'lyrics.ovh' };
+    return { found: false, status, source: 'lyrics.ovh' };
   }
   return {
     found: true,
+    status,
     source: 'lyrics.ovh',
     plainLyrics: data.lyrics,
     syncedLyrics: null,
@@ -89,27 +103,41 @@ async function fromLyricsOvh(artist, title) {
 }
 
 exports.handler = async function (event) {
+  if (event && event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: CORS_HEADERS, body: '' };
+  }
+
   const params = (event && event.queryStringParameters) || {};
-  const artist = (params.artist || '').trim();
-  const title = (params.title || '').trim();
+  const artist = String(params.artist || '').trim();
+  const title = String(params.title || '').trim();
 
   if (!artist || !title) {
-    return json(400, { error: 'Query parameters "artist" and "title" are required.' });
+    return json(400, { error: 'Query parameters "artist" and "title" are required.' }, 'no-store');
   }
 
   // Cache keyed on normalized artist+title so case/spacing differences don't explode the map.
   const key = `${artist.toUpperCase()}|${title.toUpperCase()}`;
   const cached = cacheGet(key);
-  if (cached) return json(200, cached);
+  if (cached) {
+    return json(200, cached, cached.found ? 'public, max-age=7200' : 'public, max-age=300');
+  }
 
-  let result = await fromLrclib(artist, title);
-  if (!result.found) result = await fromLyricsOvh(artist, title);
+  const lrc = await fromLrclib(artist, title);
+  let result = lrc;
+  let ovh = null;
+  if (!result.found) {
+    ovh = await fromLyricsOvh(artist, title);
+    result = ovh;
+  }
 
   if (!result.found) {
-    // Cache negative results briefly to avoid hammering upstream on a known-missing track.
     const miss = { found: false, plainLyrics: null, syncedLyrics: null, source: 'none' };
-    cacheSet(key, miss);
-    return json(200, miss);
+    // Only cache confirmed misses (at least one upstream responded cleanly); never cache transient network outages
+    if (lrc.status > 0 || (ovh && ovh.status > 0)) {
+      cacheSet(key, miss, MISS_TTL_MS);
+      return json(200, miss, 'public, max-age=300');
+    }
+    return json(200, miss, 'no-store');
   }
 
   const payload = {
@@ -119,6 +147,6 @@ exports.handler = async function (event) {
     syncedLyrics: result.syncedLyrics,
     instrumental: result.instrumental
   };
-  cacheSet(key, payload);
-  return json(200, payload);
+  cacheSet(key, payload, CACHE_TTL_MS);
+  return json(200, payload, 'public, max-age=7200');
 };

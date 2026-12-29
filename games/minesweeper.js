@@ -16,6 +16,7 @@ let gameOver = false;
 let gameWon = false;
 let firstClick = true;
 let timerInterval = null;
+let summaryTimer = null;
 let elapsedTime = 0;
 let flagsPlaced = 0;
 let touchMode = 'reveal'; // 'reveal' | 'flag'
@@ -173,6 +174,11 @@ function initBoard() {
     clickActions = 0;
     clearInterval(timerInterval);
     timerInterval = null;
+    clearTimeout(summaryTimer);
+    summaryTimer = null;
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+    longPressTriggered = false;
     summaryOverlay.classList.remove('open');
     gameWrapper.classList.remove('board-shake');
 
@@ -294,6 +300,8 @@ function compute3BV() {
 
 // --- Board Rendering ---
 function renderBoard() {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
     const config = DIFFICULTIES[difficulty];
     const { rows, cols } = config;
 
@@ -338,6 +346,7 @@ function renderBoard() {
             });
 
             cell.addEventListener('touchstart', () => {
+                clearTimeout(longPressTimer);
                 longPressTriggered = false;
                 if (gameOver || gameWon || board[r][c].revealed) return;
                 longPressTimer = setTimeout(() => {
@@ -348,6 +357,11 @@ function renderBoard() {
 
             cell.addEventListener('touchend', () => {
                 clearTimeout(longPressTimer);
+            }, { passive: true });
+
+            cell.addEventListener('touchcancel', () => {
+                clearTimeout(longPressTimer);
+                longPressTriggered = false;
             }, { passive: true });
 
             cell.addEventListener('touchmove', () => {
@@ -486,7 +500,11 @@ function triggerLose(hitR, hitC) {
     stats.losses++;
     saveStats(stats);
     updateScoreboard();
-    setTimeout(() => openSummaryModal(false), 380);
+    clearTimeout(summaryTimer);
+    summaryTimer = setTimeout(() => {
+        summaryTimer = null;
+        if (gameOver) openSummaryModal(false);
+    }, 380);
 }
 
 function triggerWin() {
@@ -512,7 +530,11 @@ function triggerWin() {
     }
     saveStats(stats);
     updateScoreboard();
-    setTimeout(() => openSummaryModal(true), 320);
+    clearTimeout(summaryTimer);
+    summaryTimer = setTimeout(() => {
+        summaryTimer = null;
+        if (gameWon) openSummaryModal(true);
+    }, 320);
 }
 
 // --- Game Logic ---
@@ -680,6 +702,7 @@ function useSafeHint() {
         firstClick = false;
         placeMines(midR, midC);
         startTimer();
+        statusEl.textContent = 'Sweep in progress...';
     }
 
     const zeroCells = [];
@@ -726,7 +749,7 @@ function checkWin() {
 
     for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-            if (board[r][c].revealed) revealedCount++;
+            if (board[r][c].revealed && !board[r][c].mine) revealedCount++;
         }
     }
 
@@ -1075,18 +1098,33 @@ if (window.CGMP) {
                     ]
                 });
             } else if (type === 'op' && payload && mpMine.mode === 'coop' && !gameOver && !gameWon) {
+                const r = payload.r;
+                const c = payload.c;
+                if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= board.length || c < 0 || c >= board[0].length) return;
                 mpMine.receivingRemote = true;
                 try {
-                    if (payload.op === 'reveal') handleCellClick(payload.r, payload.c);
-                    else if (payload.op === 'chord') chordCell(payload.r, payload.c);
-                    else if (payload.op === 'flag') {
-                        const cell = board[payload.r][payload.c];
+                    if (payload.op === 'reveal') {
+                        const cell = board[r][c];
+                        if (!cell.revealed && !cell.mine && (cell.flagged || cell.question)) {
+                            if (cell.flagged) {
+                                cell.flagged = false;
+                                flagsPlaced--;
+                                mineCounterEl.textContent = DIFFICULTIES[difficulty].mines - flagsPlaced;
+                            }
+                            cell.question = false;
+                            updateCellDisplay(r, c, 0, false);
+                        }
+                        handleCellClick(r, c);
+                    } else if (payload.op === 'chord') {
+                        chordCell(r, c);
+                    } else if (payload.op === 'flag') {
+                        const cell = board[r][c];
                         if (!cell.revealed && cell.flagged !== Boolean(payload.flagged)) {
                             cell.flagged = Boolean(payload.flagged);
                             cell.question = false;
                             flagsPlaced += cell.flagged ? 1 : -1;
                             mineCounterEl.textContent = DIFFICULTIES[difficulty].mines - flagsPlaced;
-                            updateCellDisplay(payload.r, payload.c, 0, false);
+                            updateCellDisplay(r, c, 0, false);
                         }
                     }
                 } finally {
@@ -1094,9 +1132,32 @@ if (window.CGMP) {
                     mpMineRefreshHud();
                 }
             } else if (type === 'coop_mine' && payload && mpMine.mode === 'coop' && !gameOver) {
+                const r = payload.r;
+                const c = payload.c;
+                if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= board.length || c < 0 || c >= board[0].length) return;
                 mpMine.receivingRemote = true;
-                try { mpMineHandleHit(payload.r, payload.c); } finally { mpMine.receivingRemote = false; }
+                try { mpMineHandleHit(r, c); } finally { mpMine.receivingRemote = false; }
             }
+        },
+        onPeerLeave(ctx, leftId) {
+            if (leftId && mpMine.peers[leftId]) {
+                delete mpMine.peers[leftId];
+            }
+            const roster = ctx && Array.isArray(ctx.players) ? ctx.players : [];
+            if (roster.length < 2) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                if (!mpMine.ended) {
+                    mpMine.ended = true;
+                    gameOver = true;
+                }
+                return;
+            }
+            const activeIds = new Set(roster.map(p => p.id));
+            Object.keys(mpMine.peers).forEach(pid => {
+                if (!activeIds.has(pid)) delete mpMine.peers[pid];
+            });
+            mpMineRefreshHud();
         },
         onExit() {
             mpMine.peers = {};

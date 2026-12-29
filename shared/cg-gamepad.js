@@ -27,6 +27,7 @@
 
     var connectedIndices = {};
     var rafId = null;
+    var loopRunning = false;
     var focusedEl = null;
     var modeOverride = null;
 
@@ -147,20 +148,61 @@
         }
     }
 
+    function releaseGameplayKeysExceptEsc() {
+        var names = ['up', 'down', 'left', 'right', 'space', 'shift', 'pause'];
+        for (var i = 0; i < names.length; i++) {
+            var k = names[i];
+            if (prevGameKeys[k]) {
+                prevGameKeys[k] = false;
+                dispatchKey('keyup', KEY_DEFS[k]);
+            }
+        }
+    }
+
+    function resetHubButtons() {
+        prevHubBtns = { a: false, b: false, y: false, lb: false, rb: false, start: false };
+    }
+
+    function isEditableFocused() {
+        var el = document.activeElement;
+        if (!el || el === document.body || el === document.documentElement) return false;
+        var tag = el.tagName ? el.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+        if (el.isContentEditable) return true;
+        return false;
+    }
+
+    function hasSystemOverlayOpen() {
+        return Boolean(document.querySelector(
+            '.cg-jb-modal:not(.hidden), .cgmp-overlay.open, .cgmp-result-overlay.open, .cg-theme-popover.open'
+        ));
+    }
+
     /* ---------- Button / Axis Helpers ---------- */
     function btnPressed(pad, idx) {
         var b = pad && pad.buttons && pad.buttons[idx];
         return Boolean(b && (b.pressed || b.value > 0.5));
     }
 
+    function safeAxis(pad, idx) {
+        var v = (pad && pad.axes && pad.axes.length > idx) ? pad.axes[idx] : 0;
+        return (typeof v === 'number' && isFinite(v)) ? v : 0;
+    }
+
     function getDirection(pad) {
-        var axX = (pad && pad.axes && pad.axes.length > 0) ? pad.axes[0] : 0;
-        var axY = (pad && pad.axes && pad.axes.length > 1) ? pad.axes[1] : 0;
-        if (btnPressed(pad, 12) || axY < -DEADZONE) return 'up';
-        if (btnPressed(pad, 13) || axY > DEADZONE) return 'down';
-        if (btnPressed(pad, 14) || axX < -DEADZONE) return 'left';
-        if (btnPressed(pad, 15) || axX > DEADZONE) return 'right';
-        return null;
+        // D-pad takes direct priority
+        if (btnPressed(pad, 12)) return 'up';
+        if (btnPressed(pad, 13)) return 'down';
+        if (btnPressed(pad, 14)) return 'left';
+        if (btnPressed(pad, 15)) return 'right';
+        // Analog stick: resolve dominant axis to prevent diagonal vertical bias
+        var axX = safeAxis(pad, 0);
+        var axY = safeAxis(pad, 1);
+        var absX = Math.abs(axX);
+        var absY = Math.abs(axY);
+        if (absX < DEADZONE && absY < DEADZONE) return null;
+        if (absX >= absY) return axX < 0 ? 'left' : 'right';
+        return axY < 0 ? 'up' : 'down';
     }
 
     /* ---------- Mode A: Hub Navigation ---------- */
@@ -257,7 +299,9 @@
     }
 
     function hasOpenModal() {
-        return Boolean(document.querySelector('.modal-overlay:not(.hidden)'));
+        return Boolean(document.querySelector(
+            '.modal-overlay:not(.hidden), .cg-jb-modal:not(.hidden), .cgmp-overlay.open, .cgmp-result-overlay.open, .cg-theme-popover.open, .cg-overlay.open, .cg-overlay.active, .cg-overlay[data-open="true"]'
+        ));
     }
 
     function closeOpenModal() {
@@ -290,8 +334,9 @@
     function pollHub(pad, now) {
         var dir = getDirection(pad);
         var modalOpen = hasOpenModal();
+        var typing = isEditableFocused();
 
-        if (!modalOpen) {
+        if (!modalOpen && !typing) {
             if (dir) {
                 if (dir !== navDirHeld) {
                     navDirHeld = dir;
@@ -318,8 +363,10 @@
         };
 
         if (btns.a && !prevHubBtns.a) {
-            if (modalOpen) {
-                if (document.activeElement && typeof document.activeElement.click === 'function') {
+            if (typing) {
+                // Do not steal A button while typing in an input
+            } else if (modalOpen) {
+                if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.click === 'function') {
                     document.activeElement.click();
                 }
             } else if (focusedEl && typeof focusedEl.click === 'function') {
@@ -330,20 +377,25 @@
             }
         }
         if (btns.b && !prevHubBtns.b) {
-            if (modalOpen) closeOpenModal();
-            else if (focusedEl) setFocusedCard(null);
+            if (typing && document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            } else if (modalOpen) {
+                closeOpenModal();
+            } else if (focusedEl) {
+                setFocusedCard(null);
+            }
         }
-        if (btns.lb && !prevHubBtns.lb && !modalOpen) {
+        if (btns.lb && !prevHubBtns.lb && !modalOpen && !typing) {
             switchCategory(-1);
         }
-        if (btns.rb && !prevHubBtns.rb && !modalOpen) {
+        if (btns.rb && !prevHubBtns.rb && !modalOpen && !typing) {
             switchCategory(1);
         }
-        if (btns.y && !prevHubBtns.y && !modalOpen) {
+        if (btns.y && !prevHubBtns.y && !modalOpen && !typing) {
             var rnd = document.getElementById('random-btn');
             if (rnd && typeof rnd.click === 'function') rnd.click();
         }
-        if (btns.start && !prevHubBtns.start) {
+        if (btns.start && !prevHubBtns.start && !typing) {
             if (modalOpen) {
                 closeOpenModal();
             } else {
@@ -357,8 +409,27 @@
 
     /* ---------- Mode B: In-Game Controls ---------- */
     function pollGame(pad) {
-        var axX = (pad && pad.axes && pad.axes.length > 0) ? pad.axes[0] : 0;
-        var axY = (pad && pad.axes && pad.axes.length > 1) ? pad.axes[1] : 0;
+        var typing = isEditableFocused();
+        var sysOverlay = hasSystemOverlayOpen();
+
+        if (typing || sysOverlay) {
+            releaseGameplayKeysExceptEsc();
+            var escNow = btnPressed(pad, 1);
+            if (sysOverlay && !typing) {
+                if (escNow && !prevGameKeys.esc) {
+                    closeOpenModal();
+                }
+            } else if (typing && escNow && !prevGameKeys.esc) {
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+            }
+            prevGameKeys.esc = escNow;
+            return;
+        }
+
+        var axX = safeAxis(pad, 0);
+        var axY = safeAxis(pad, 1);
 
         var curr = {
             up: btnPressed(pad, 12) || axY < -DEADZONE,
@@ -393,40 +464,52 @@
             return null;
         }
         if (!pads) return null;
+        var fallback = null;
         for (var i = 0; i < pads.length; i++) {
-            if (pads[i] && pads[i].connected) return pads[i];
+            if (pads[i] && pads[i].connected) {
+                if (pads[i].mapping === 'standard') return pads[i];
+                if (!fallback) fallback = pads[i];
+            }
         }
-        return null;
+        return fallback;
     }
 
     function stopLoop() {
+        loopRunning = false;
         if (rafId !== null) {
             cancelAnimationFrame(rafId);
             rafId = null;
         }
         releaseAllGameKeys();
+        resetHubButtons();
         navDirHeld = null;
     }
 
     function tick(now) {
+        rafId = null;
+        if (!loopRunning || document.hidden) {
+            loopRunning = false;
+            return;
+        }
         var pad = getActivePad();
         if (!pad) {
             stopLoop();
             return;
         }
-        if (!document.hidden) {
-            if (detectMode() === 'hub') {
-                pollHub(pad, now);
-            } else {
-                pollGame(pad);
-            }
+        if (detectMode() === 'hub') {
+            pollHub(pad, now);
+        } else {
+            pollGame(pad);
         }
-        rafId = requestAnimationFrame(tick);
+        if (loopRunning) {
+            rafId = requestAnimationFrame(tick);
+        }
     }
 
     function startLoop() {
-        if (rafId !== null) return;
+        if (loopRunning || rafId !== null || document.hidden) return;
         if (!Object.keys(connectedIndices).length && !getActivePad()) return;
+        loopRunning = true;
         rafId = requestAnimationFrame(tick);
     }
 
@@ -451,13 +534,15 @@
 
         window.addEventListener('blur', function () {
             releaseAllGameKeys();
+            resetHubButtons();
             navDirHeld = null;
         });
 
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) {
-                releaseAllGameKeys();
-                navDirHeld = null;
+                stopLoop();
+            } else if (Object.keys(connectedIndices).length || getActivePad()) {
+                startLoop();
             }
         });
 

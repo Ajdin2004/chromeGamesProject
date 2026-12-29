@@ -214,7 +214,12 @@
     function isSavePayloadCompleted(raw) {
         if (raw === null || raw === undefined || raw === '') return false;
         var parsed = null;
-        try { parsed = JSON.parse(raw); } catch (_) { return true; }
+        try {
+            parsed = JSON.parse(raw);
+        } catch (_) {
+            var s = String(raw).trim().toLowerCase();
+            return s === 'true' || s === '1' || s === 'won' || s === 'done' || s === 'completed';
+        }
         if (parsed === null || parsed === undefined) return false;
         if (typeof parsed !== 'object') return Boolean(parsed);
 
@@ -506,10 +511,13 @@
         if (!hub || !Array.isArray(hub.GAMES) || hub.GAMES.length === 0) return [];
 
         var favs = typeof hub.getFavorites === 'function' ? hub.getFavorites() : [];
+        if (!Array.isArray(favs)) favs = [];
         var recent = typeof hub.getRecent === 'function' ? hub.getRecent() : [];
+        if (!Array.isArray(recent)) recent = [];
         var playsMap = (typeof hub.getJSON === 'function' && hub.KEYS && hub.KEYS.PLAYS)
             ? hub.getJSON(hub.KEYS.PLAYS, {})
             : {};
+        if (!playsMap || typeof playsMap !== 'object' || Array.isArray(playsMap)) playsMap = {};
 
         var totalPlaySessions = 0;
         var playKeys = Object.keys(playsMap || {});
@@ -746,10 +754,18 @@
 
     function readAchState() {
         var raw = readJSON(ACH_KEY, null);
-        if (!raw || typeof raw !== 'object' || !raw.unlocked || typeof raw.unlocked !== 'object') {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.unlocked || typeof raw.unlocked !== 'object' || Array.isArray(raw.unlocked)) {
             return { unlocked: {} };
         }
-        return { unlocked: Object.assign({}, raw.unlocked) };
+        var clean = {};
+        var keys = Object.keys(raw.unlocked);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (!isDangerousKey(k) && raw.unlocked[k]) {
+                clean[k] = raw.unlocked[k];
+            }
+        }
+        return { unlocked: clean };
     }
 
     function saveAchState(state) {
@@ -758,10 +774,10 @@
 
     function getPlaysMap() {
         var hub = getHub();
-        if (hub && typeof hub.getJSON === 'function' && hub.KEYS && hub.KEYS.PLAYS) {
-            return hub.getJSON(hub.KEYS.PLAYS, {}) || {};
-        }
-        return readJSON('cg_plays', {}) || {};
+        var map = (hub && typeof hub.getJSON === 'function' && hub.KEYS && hub.KEYS.PLAYS)
+            ? hub.getJSON(hub.KEYS.PLAYS, {})
+            : readJSON('play_counts', {});
+        return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
     }
 
     function getTotalSessions() {
@@ -1023,7 +1039,8 @@
             xp: 50,
             progress: function () {
                 var v = readJSON('cg_music_vault_v1', null);
-                var c = (v && v.unlocked && typeof v.unlocked === 'object') ? Object.keys(v.unlocked).length : 0;
+                var unlockedObj = (v && v.unlocked && typeof v.unlocked === 'object' && !Array.isArray(v.unlocked)) ? v.unlocked : null;
+                var c = unlockedObj ? Object.keys(unlockedObj).filter(function (k) { return Boolean(unlockedObj[k]); }).length : 0;
                 return { current: Math.min(c, 3), target: 3, done: c >= 3, label: Math.min(c, 3) + ' / 3 tracks' };
             }
         },
@@ -1035,7 +1052,8 @@
             xp: 150,
             progress: function () {
                 var v = readJSON('cg_music_vault_v1', null);
-                var c = (v && v.unlocked && typeof v.unlocked === 'object') ? Object.keys(v.unlocked).length : 0;
+                var unlockedObj = (v && v.unlocked && typeof v.unlocked === 'object' && !Array.isArray(v.unlocked)) ? v.unlocked : null;
+                var c = unlockedObj ? Object.keys(unlockedObj).filter(function (k) { return Boolean(unlockedObj[k]); }).length : 0;
                 return { current: Math.min(c, 10), target: 10, done: c >= 10, label: Math.min(c, 10) + ' / 10 tracks' };
             }
         }
@@ -1046,7 +1064,9 @@
         var bonus = 0;
         for (var i = 0; i < ACHIEVEMENTS.length; i++) {
             var ach = ACHIEVEMENTS[i];
-            if (state.unlocked[ach.id]) bonus += ach.xp;
+            if (Object.prototype.hasOwnProperty.call(state.unlocked, ach.id) && state.unlocked[ach.id]) {
+                bonus += ach.xp;
+            }
         }
         return bonus;
     }
@@ -1187,19 +1207,24 @@
         dev_banner_dismissed: true,
         cookie_consent: true,
         cg_volume: true,
-        cg_personal: true
+        cg_personal: true,
+        recently_played: true,
+        favorite_games: true,
+        play_counts: true
     };
 
     var SYNC_PREFIXES = [
-        'cg_', 'game_', 'wordle_', 'riddler_', 'flagguessr_', 'earthdle_',
+        'cg_', 'game_', 'atelier_', 'wordle_', 'riddler_', 'flagguessr_', 'earthdle_',
         'earthtrivia_', 'solartrivia_', 'panoguessr_', 'loldle_', 'deadlockdle_',
+        'overwatchdle_', 'warframedle_', 'linkage_', 'factorbluff_',
         'wuthering_', 'wutherdle_', 'zenlessdle_', 'genshindle_', 'starraildle_',
         'endfieldle_', 'silverpalacedle_', 'songless_', 'boxoffice_', 'imdb_rumble_',
-        'orbital_', 'orbitalion_', 'orbitallaunch_', 'typingrush_', 'gauntlet_', 'videogames_',
+        'orbital_', 'orbitalion_', 'orbitallion_', 'orbitallaunch_', 'typingrush_', 'gauntlet_', 'videogames_',
         'boggle_', 'flappy_', 'dino_', 'snake_', 'blockpuzzler_', 'blockudoku_',
         'pong_', 'highway_', 'parking_', 'poker_', 'blackjack_', 'chess_',
         'checkers_', 'tictactoe_', 'solitaire_', 'minesweeper_', 'darts_',
         'pacman_', 'asteroids_', 'invaders_', 'spaceinvaders_', 'jetfighter_',
+        'tankbattle_', 'battleship_', 'airhockey_', 'uno_',
         'pool_', 'elementalsandbox_'
     ];
 
@@ -1291,27 +1316,30 @@
         var clean = {};
         var names = Object.keys(source);
         var count = 0;
-        for (var i = 0; i < names.length; i++) {
+        var MAX_IMPORT_KEYS = 500;
+        var MAX_VALUE_LEN = 204800;
+        for (var i = 0; i < names.length && count < MAX_IMPORT_KEYS; i++) {
             var k = names[i];
             if (!k || isDangerousKey(k)) continue;
             if (!Object.prototype.hasOwnProperty.call(source, k)) continue;
-            if (rawObj.keys && !isSyncKey(k, getDynamicExactKeys()) && !/^[a-z0-9_.:-]{1,120}$/i.test(k)) {
-                continue;
-            }
+            if (!/^[a-z0-9_.:-]{1,120}$/i.test(k)) continue;
             var v = source[k];
             if (v === null || v === undefined) continue;
+            var serialized = '';
             if (typeof v === 'string') {
-                clean[k] = v;
-                count++;
+                serialized = v;
             } else if (typeof v === 'number' || typeof v === 'boolean') {
-                clean[k] = String(v);
-                count++;
+                serialized = String(v);
             } else {
                 try {
-                    clean[k] = JSON.stringify(v);
-                    count++;
-                } catch (_) { /* skip unserializable */ }
+                    serialized = JSON.stringify(v);
+                } catch (_) {
+                    continue;
+                }
             }
+            if (serialized.length > MAX_VALUE_LEN) continue;
+            clean[k] = serialized;
+            count++;
         }
         if (count === 0) throw new Error('No valid save keys found in backup.');
         return { clean: clean, count: count };
@@ -1522,9 +1550,10 @@
         var hub = getHub();
         if (!hub || !Array.isArray(hub.LEADERBOARD_CONFIG)) return null;
         var target = String(slug || '').toLowerCase();
+        var aliases = target === 'orbitalion' ? ['orbitalion', 'orbitallion'] : [target];
         for (var i = 0; i < hub.LEADERBOARD_CONFIG.length; i++) {
             var entry = hub.LEADERBOARD_CONFIG[i];
-            if (safeSlugFromHref(entry.href) === target) return entry;
+            if (entry && aliases.indexOf(safeSlugFromHref(entry.href)) !== -1) return entry;
         }
         return null;
     }
@@ -1538,7 +1567,7 @@
             var lb = findLeaderboardEntryBySlug(pickedSlug);
             var game = findGameBySlug(pickedSlug);
             stages.push({
-                href: (lb && lb.href) || (game && game.href) || ('games/' + pickedSlug + '.html'),
+                href: (game && game.href) || (lb && lb.href) || ('games/' + pickedSlug + '.html'),
                 slug: pickedSlug,
                 name: (lb && lb.name) || (game && game.name) || pickedSlug,
                 key: (lb && lb.key) || (pickedSlug + '_highscore'),
@@ -1557,18 +1586,22 @@
         var weekId = getISOWeekId();
         var raw = readJSON(GAUNTLET_KEY, null);
         var state = (raw && typeof raw === 'object') ? raw : null;
-        var history = (state && Array.isArray(state.history)) ? state.history.slice(0, 16) : [];
+        var history = (state && Array.isArray(state.history))
+            ? state.history.filter(function (h) { return h && typeof h === 'object'; }).slice(0, 16)
+            : [];
         var dirty = false;
+        var stagesInvalid = !state || state.weekId !== weekId || !Array.isArray(state.stages) || state.stages.length !== 3 ||
+            state.stages.some(function (s) { return !s || typeof s !== 'object' || typeof s.slug !== 'string' || typeof s.href !== 'string'; });
 
-        if (!state || state.weekId !== weekId || !Array.isArray(state.stages) || state.stages.length !== 3) {
+        if (stagesInvalid) {
             // Archive prior week if it had any progress
             if (state && state.weekId && Array.isArray(state.stages) && state.stages.some(function (s) { return s && s.completed; })) {
                 history = history.filter(function (h) { return h && h.weekId !== state.weekId; });
                 history.unshift({
-                    weekId: state.weekId,
+                    weekId: String(state.weekId),
                     totalScore: safeInt(state.totalScore),
-                    stages: state.stages.map(function (s) {
-                        return { slug: s.slug, name: s.name, score: safeInt(s.score), bestDelta: safeInt(s.bestDelta), completed: Boolean(s.completed) };
+                    stages: state.stages.filter(function (s) { return s && typeof s === 'object'; }).map(function (s) {
+                        return { slug: String(s.slug || ''), name: String(s.name || ''), score: safeInt(s.score), bestDelta: safeInt(s.bestDelta), completed: Boolean(s.completed) };
                     }),
                     completedAt: state.completedAt || null
                 });

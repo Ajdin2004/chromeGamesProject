@@ -82,13 +82,17 @@
     applyHtmlLang(currentLang);
 
     /* ---------- Locale Dictionary Registry ---------- */
+    function isUnsafeKey(k) {
+        return k === '__proto__' || k === 'constructor' || k === 'prototype';
+    }
+
     function mergeDict(lang, obj) {
         var code = normalizeLang(lang) || (typeof lang === 'string' ? lang.trim().toLowerCase() : '');
-        if (!code || !obj || typeof obj !== 'object') return;
-        if (!dicts[code]) dicts[code] = {};
+        if (!code || isUnsafeKey(code) || !obj || typeof obj !== 'object') return;
+        if (!dicts[code]) dicts[code] = Object.create(null);
         var target = dicts[code];
         for (var key in obj) {
-            if (hasOwn.call(obj, key) && obj[key] !== undefined) {
+            if (hasOwn.call(obj, key) && !isUnsafeKey(key) && obj[key] !== undefined) {
                 target[key] = obj[key];
             }
         }
@@ -221,7 +225,7 @@
         var merged = { n: n };
         if (params && typeof params === 'object') {
             for (var k in params) {
-                if (hasOwn.call(params, k)) merged[k] = params[k];
+                if (hasOwn.call(params, k) && !isUnsafeKey(k)) merged[k] = params[k];
             }
         }
         return interpolate(template == null ? '' : template, merged);

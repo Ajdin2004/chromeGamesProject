@@ -19,6 +19,7 @@ const mp = {
     lastAimSentAt: 0,
     lastPlaceSentAt: 0,
     lastStreamAt: 0,
+    guestShotInFlight: false,
     matchOver: false,
     savedIsPvE: true,
     savedBotDiff: 'pro'
@@ -31,6 +32,7 @@ function isMpActive() {
 function canLocalControl() {
     if (!mp.active) return !(isPvE && currentTurn === 2);
     if (mp.matchOver) return false;
+    if (!mp.isHost && mp.guestShotInFlight) return false;
     if (mp.mode === '1v1') return mp.isHost ? currentTurn === 1 : currentTurn === 2;
     return currentTurn === 1 && (mp.isHost ? mp.coopShooter === 'host' : mp.coopShooter === 'guest');
 }
@@ -221,7 +223,7 @@ const POOL_STATS = { wins: 'pool_wins', games: 'pool_games' };
 function readInt(key) {
     try {
         const v = parseInt(localStorage.getItem(key), 10);
-        return Number.isFinite(v) ? v : 0;
+        return Number.isFinite(v) && v >= 0 ? v : 0;
     } catch (e) {
         return 0;
     }
@@ -736,6 +738,17 @@ let eightBallPocketed = false;
 let eightBallWasLegal = false;
 let turnEnding = false;
 let turnPocketStreak = 0;
+let shotStartOpen = true;
+let shotStartBreak = true;
+let shotStartEightEligible = false;
+let shotPocketed = [];
+
+function beginShotTracking() {
+    shotStartOpen = isTableOpen;
+    shotStartBreak = isBreakShot;
+    shotStartEightEligible = !isTableOpen && getRemainingCount(currentTurn) === 0;
+    shotPocketed = [];
+}
 
 const COLOR_MAP = [
     '#ffffff',
@@ -745,6 +758,7 @@ const COLOR_MAP = [
 ];
 
 function setupTableDimensions() {
+    if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
     applyViewportOrientation();
 
     const w = stageW;
@@ -881,6 +895,10 @@ function initGame() {
     eightBallWasLegal = false;
     turnEnding = false;
     turnPocketStreak = 0;
+    shotStartOpen = true;
+    shotStartBreak = true;
+    shotStartEightEligible = false;
+    shotPocketed = [];
     isAiming = false;
     isDraggingCueBall = false;
     cueBallInHand = true;
@@ -992,7 +1010,7 @@ function handlePocketedBall(ball) {
         setStatus('Scratch! Ball in hand');
     } else if (ball.id === 8) {
         eightBallPocketed = true;
-        eightBallWasLegal = !isTableOpen && getRemainingCount(currentTurn) === 0;
+        eightBallWasLegal = shotStartEightEligible;
         if (!pocketedOrder.includes(8)) {
             pocketedOrder.push(8);
             renderRailTray();
@@ -1002,18 +1020,7 @@ function handlePocketedBall(ball) {
             pocketedOrder.push(ball.id);
             renderRailTray();
         }
-        const isStripe = ball.id > 8;
-        const type = isStripe ? 'stripes' : 'solids';
-
-        if (isTableOpen && !foulCommitted) {
-            players[currentTurn].type = type;
-            players[currentTurn === 1 ? 2 : 1].type = isStripe ? 'solids' : 'stripes';
-            isTableOpen = false;
-            players[currentTurn].pottedThisTurn = true;
-            setStatus(`${playerName(currentTurn)} claims ${type}`);
-        } else if (players[currentTurn].type === type) {
-            players[currentTurn].pottedThisTurn = true;
-        }
+        shotPocketed.push(ball.id);
     }
 }
 
@@ -1029,22 +1036,49 @@ function checkTurnEnd() {
         hadFoul = true;
         playSfx('fail');
         setStatus('Foul! Missed all balls');
-    } else if (firstHitBall && !isTableOpen && !foulCommitted) {
-        const hitType = firstHitBall.id > 8 ? 'stripes' : 'solids';
-        if (firstHitBall.id === 8) {
-            if (getRemainingCount(currentTurn) > 0) {
+    } else if (firstHitBall && !foulCommitted) {
+        if (shotStartOpen) {
+            if (!shotStartBreak && firstHitBall.id === 8) {
                 foulCommitted = true;
                 hadFoul = true;
                 playSfx('fail');
-                setStatus('Foul! Hit 8-ball early');
+                setStatus('Foul! Hit 8-ball first');
             }
-        } else if (hitType !== players[currentTurn].type) {
-            foulCommitted = true;
-            hadFoul = true;
-            playSfx('fail');
-            setStatus('Foul! Wrong ball first');
+        } else {
+            const hitType = firstHitBall.id > 8 ? 'stripes' : 'solids';
+            if (firstHitBall.id === 8) {
+                if (!shotStartEightEligible) {
+                    foulCommitted = true;
+                    hadFoul = true;
+                    playSfx('fail');
+                    setStatus('Foul! Hit 8-ball early');
+                }
+            } else if (hitType !== players[currentTurn].type) {
+                foulCommitted = true;
+                hadFoul = true;
+                playSfx('fail');
+                setStatus('Foul! Wrong ball first');
+            }
         }
     }
+
+    if (!foulCommitted && shotPocketed.length > 0) {
+        if (shotStartOpen) {
+            const isStripe = shotPocketed[0] > 8;
+            const type = isStripe ? 'stripes' : 'solids';
+            players[currentTurn].type = type;
+            players[currentTurn === 1 ? 2 : 1].type = isStripe ? 'solids' : 'stripes';
+            isTableOpen = false;
+            players[currentTurn].pottedThisTurn = true;
+            setStatus(`${playerName(currentTurn)} claims ${type}`);
+        } else {
+            const myType = players[currentTurn].type;
+            if (shotPocketed.some(id => (id > 8 ? 'stripes' : 'solids') === myType)) {
+                players[currentTurn].pottedThisTurn = true;
+            }
+        }
+    }
+    shotPocketed = [];
 
     if (eightBallPocketed) {
         const winnerNum = (eightBallWasLegal && !foulCommitted) ? currentTurn : (currentTurn === 1 ? 2 : 1);
@@ -1126,7 +1160,11 @@ function endGame(winnerNum, title, subtitle) {
         if (!isPvE) launchVictoryConfetti();
     }
 
-    winnerText.innerHTML = `<i class="fa-solid fa-trophy" style="color:var(--star-color);"></i> ${title}`;
+    winnerText.replaceChildren();
+    const trophyIcon = document.createElement('i');
+    trophyIcon.className = 'fa-solid fa-trophy';
+    trophyIcon.style.color = 'var(--star-color)';
+    winnerText.append(trophyIcon, document.createTextNode(' ' + String(title || '')));
     if (winnerSub) winnerSub.textContent = subtitle || '';
     gameOverOverlay.classList.add('active');
     gameOverOverlay.setAttribute('aria-hidden', 'false');
@@ -1368,6 +1406,7 @@ function playBotTurn() {
             const vel = getShotVelocity(bestShot.powerRatio);
             activeShotSpin = { x: 0, y: 0, appliedOnHit: false };
             mp.shotTakenByTurn = 2;
+            beginShotTracking();
             cueBall.vx = Math.cos(bestShot.angle) * vel;
             cueBall.vy = Math.sin(bestShot.angle) * vel;
             playHitSfx(vel * 0.6);
@@ -1854,6 +1893,7 @@ canvas.addEventListener('pointerup', () => {
             if (mp.active && !mp.isHost) {
                 cueBallInHand = false;
                 isAiming = false;
+                mp.guestShotInFlight = true;
                 updatePowerHUD(0);
                 playHitSfx(getShotVelocity(powerRatio) * 0.6);
                 if (isBreakShot && powerRatio > 0.65) triggerShake(6);
@@ -1877,6 +1917,7 @@ canvas.addEventListener('pointerup', () => {
             const vel = getShotVelocity(powerRatio);
             activeShotSpin = { x: cueSpin.x, y: cueSpin.y, appliedOnHit: false };
             mp.shotTakenByTurn = currentTurn;
+            beginShotTracking();
             cueBall.vx = Math.cos(angle) * vel;
             cueBall.vy = Math.sin(angle) * vel;
             playHitSfx(vel * 0.6);
@@ -1909,6 +1950,16 @@ canvas.addEventListener('pointercancel', () => {
     }
     isAiming = false;
     updatePowerHUD(0);
+});
+
+window.addEventListener('blur', () => {
+    draggingSpin = false;
+    isDraggingCueBall = false;
+    if (isAiming) {
+        isAiming = false;
+        updatePowerHUD(0);
+        if (mp.active && window.CGMP) CGMP.send('aim_preview', { active: false });
+    }
 });
 
 // ---- Compact Mobile Menu Drawer ----
@@ -2502,6 +2553,7 @@ if (window.CGMP) {
             mp.lastAimSentAt = 0;
             mp.lastPlaceSentAt = 0;
             mp.lastStreamAt = 0;
+            mp.guestShotInFlight = false;
             mp.matchOver = false;
 
             isPvE = mp.mode === 'coop';
@@ -2566,6 +2618,7 @@ if (window.CGMP) {
                 cueBallInHand = false;
                 mp.remoteAim = null;
                 mp.shotTakenByTurn = currentTurn;
+                beginShotTracking();
                 activeShotSpin = {
                     x: Math.max(-1, Math.min(1, Number(payload.spinX) || 0)),
                     y: Math.max(-1, Math.min(1, Number(payload.spinY) || 0)),
@@ -2582,6 +2635,7 @@ if (window.CGMP) {
 
             if (type === 'shot_fired' && !mp.isHost) {
                 mp.remoteAim = null;
+                mp.guestShotInFlight = true;
                 cueBallInHand = false;
                 const powerRatio = Math.min(1, Math.max(0.05, Number(payload.powerRatio) || 0.3));
                 playHitSfx(getShotVelocity(powerRatio) * 0.6);
@@ -2603,6 +2657,7 @@ if (window.CGMP) {
             }
 
             if (type === 'turn_end' && !mp.isHost) {
+                mp.guestShotInFlight = false;
                 applyBallsNorm(payload.balls, true);
                 if (Array.isArray(payload.pocketedOrder)) {
                     pocketedOrder = payload.pocketedOrder.slice();
@@ -2643,6 +2698,7 @@ if (window.CGMP) {
             clearBotTimers();
             mp.active = false;
             mp.matchOver = false;
+            mp.guestShotInFlight = false;
             mp.remoteAim = null;
             isPvE = mp.savedIsPvE;
             botDifficulty = mp.savedBotDiff;

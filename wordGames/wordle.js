@@ -43,7 +43,7 @@ const TARGET_WORDS_BY_LENGTH = {
     "COAST","COFFEE","COLOR","COMMON","CORNER","COTTON","COUNTRY","COURSE","CREDIT","CROWN",
     "CUSTOM","DANGER","DREAM","DRIVEN","DURING","EARLY","EARTH","EIGHT","ENERGY","ENGINE",
     "ENOUGH","EVENT","EXACT","EXIST","EXTRA","FABRIC","FAIR","FAMILY","FAVOR","FELLOW",
-    "FIELD","FINGER","FLAME","FLOOR","FLOWER","FOCUS","FOREST","FORM","FORTUN","FRAME",
+    "FIELD","FINGER","FLAME","FLOOR","FLOWER","FOCUS","FOREST","FORM","FUTURE","FRAME",
     "FRESH","FRIDAY","FRONT","FRUIT","FUNNY","GARDEN","GIANT","GIVEN","GLASS","GLOBE",
     "GOLDEN","GRACE","GRADE","GREAT","GREEN","GROUP","GROW","GUEST","GUIDE","HAPPY",
     "HEART","HELLO","HONEY","HORSE","HOTEL","HOUSE","HUMAN","IDEAL","IMAGE","INNER",
@@ -161,10 +161,13 @@ const VALID_GUESSES_CACHE = new Set([
     "YOUNG"
 ]);
 
-const TODAY_DATE_STR = (() => {
-    const d = new Date();
+const _NOW_DATE = new Date();
+const TODAY_DATE_STR = `${_NOW_DATE.getFullYear()}-${String(_NOW_DATE.getMonth() + 1).padStart(2, '0')}-${String(_NOW_DATE.getDate()).padStart(2, '0')}`;
+const YESTERDAY_DATE_STR = (() => {
+    const d = new Date(_NOW_DATE.getFullYear(), _NOW_DATE.getMonth(), _NOW_DATE.getDate() - 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 })();
+const TODAY_SEED = _NOW_DATE.getFullYear() * 10000 + (_NOW_DATE.getMonth() + 1) * 100 + _NOW_DATE.getDate();
 
 function pruneOldSaves() {
     try {
@@ -188,10 +191,8 @@ function getStatsKey() {
 }
 
 function getDailyWord() {
-    const now = new Date();
-    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
     const words = TARGET_WORDS_BY_LENGTH[WORD_LENGTH];
-    return words[(seed + WORD_LENGTH * 7919) % words.length];
+    return words[(TODAY_SEED + WORD_LENGTH * 7919) % words.length];
 }
 
 const MAX_ATTEMPTS = 6;
@@ -379,17 +380,21 @@ function saveDailyProgress(passed) {
 function updateStats(passed, attemptsUsed) {
     if (gameMode !== 'daily' || (window.CGMP && CGMP.isActive())) return;
     const stats = readStats();
+    if (stats.lastPlayedDate === TODAY_DATE_STR) return;
     stats.played++;
     if (passed) {
         stats.wins++;
-        stats.currentStreak++;
+        const consecutive = !stats.lastWinDate || stats.lastWinDate === YESTERDAY_DATE_STR;
+        stats.currentStreak = consecutive ? (stats.currentStreak + 1) : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+        stats.lastWinDate = TODAY_DATE_STR;
         if (attemptsUsed >= 1 && attemptsUsed <= 6) {
             stats.dist[attemptsUsed] = (stats.dist[attemptsUsed] || 0) + 1;
         }
     } else {
         stats.currentStreak = 0;
     }
+    stats.lastPlayedDate = TODAY_DATE_STR;
 
     try {
         localStorage.setItem(getStatsKey(), JSON.stringify(stats));
@@ -499,7 +504,8 @@ async function fetchWordList() {
 }
 
 async function isValidEnglishWord(word) {
-    if (WORD_LENGTH === 5) return VALID_GUESSES_CACHE.has(word);
+    if (VALID_GUESSES_CACHE.has(word)) return true;
+    if (WORD_LENGTH === 5) return false;
     if (DICTIONARY_API_CACHE.has(word)) return DICTIONARY_API_CACHE.get(word);
 
     const response = await fetch(`${DICTIONARY_API_URL}${encodeURIComponent(word.toLowerCase())}`);
@@ -763,6 +769,8 @@ hardToggleBtn.addEventListener('click', () => {
 // ---- Input Listeners ----
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     const k = e.key.toUpperCase();
     if (k === 'ENTER' && gameMode === 'endless' && gameOver && !(window.CGMP && CGMP.isActive()) && !statsModal.classList.contains('active') && !helpModal.classList.contains('active')) {
         startNextEndless();
@@ -1005,7 +1013,10 @@ function mpWordleCanType() {
 function mpBuildMiniRowsHtml(rows) {
     if (!rows || !rows.length) return '';
     return '<div class="cgmp-mini-rows">' + rows.map(r =>
-        '<div class="cgmp-mini-row">' + r.map(c => `<span class="cgmp-mini-cell ${c}"></span>`).join('') + '</div>'
+        '<div class="cgmp-mini-row">' + (Array.isArray(r) ? r : []).map(c => {
+            const safe = c === 'g' || c === 'y' || c === 'x' ? c : 'x';
+            return `<span class="cgmp-mini-cell ${safe}"></span>`;
+        }).join('') + '</div>'
     ).join('') + '</div>';
 }
 

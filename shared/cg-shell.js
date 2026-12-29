@@ -332,7 +332,7 @@
 
     // Immediate No-FOUC application on <html> and mirror onto <body> as soon as it exists
     applyPersonalToDOM();
-    if (!document.body && typeof MutationObserver !== 'undefined') {
+    if (!document.body && document.documentElement && typeof MutationObserver !== 'undefined') {
         var bodyObserver = new MutationObserver(function () {
             if (document.body) {
                 applyPersonalToDOM();
@@ -439,6 +439,15 @@
     }
 
     function ensureAudioGraph() {
+        if (audioCtx && audioCtx.state === 'closed') {
+            audioCtx = null;
+            sfxBus = null;
+            busLowpass = null;
+            busCompressor = null;
+            masterGain = null;
+            noiseBuffer = null;
+            activeVoiceEnds = [];
+        }
         if (!audioCtx) {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) {
@@ -549,6 +558,10 @@
 
             osc.connect(g);
             g.connect(sfxBus);
+            osc.onended = function () {
+                try { osc.disconnect(); } catch (_) { /* ignore */ }
+                try { g.disconnect(); } catch (_) { /* ignore */ }
+            };
             osc.start(t0);
             osc.stop(endTime);
         } catch (e) { /* ignore */ }
@@ -584,6 +597,11 @@
             src.connect(filter);
             filter.connect(g);
             g.connect(sfxBus);
+            src.onended = function () {
+                try { src.disconnect(); } catch (_) { /* ignore */ }
+                try { filter.disconnect(); } catch (_) { /* ignore */ }
+                try { g.disconnect(); } catch (_) { /* ignore */ }
+            };
             src.start(t0);
             src.stop(endTime);
         } catch (e) { /* ignore */ }
@@ -593,6 +611,10 @@
         if (sfxMuted || masterVolume <= 0) return;
         var cfg = opts && typeof opts === 'object' ? opts : {};
         var cue = String(type || 'default');
+        // Never spin up a suspended AudioContext or queue silent voices on hover before user gesture
+        if (cue === 'hover' && (!audioCtx || audioCtx.state !== 'running')) {
+            return;
+        }
         var cooldownMs = typeof cfg.cooldown === 'number'
             ? Math.max(0, cfg.cooldown)
             : (CUE_COOLDOWNS[cue] !== undefined ? CUE_COOLDOWNS[cue] : DEFAULT_CUE_COOLDOWN_MS);
@@ -1420,8 +1442,9 @@
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape' && popoverEl && popoverEl.classList.contains('open')) {
                     closeThemePopover();
+                    e.stopPropagation();
                 }
-            });
+            }, true);
         }
         return pop;
     }
@@ -1466,9 +1489,15 @@
                 if (item.title) extraBtn.title = item.title;
                 extraBtn.setAttribute('aria-label', item.ariaLabel || item.title || item.label || t('shell.action', 'Action'));
                 if (item.iconHtml) {
-                    extraBtn.innerHTML = item.iconHtml + (item.label ? ' <span>' + item.label + '</span>' : '');
+                    extraBtn.innerHTML = item.iconHtml;
+                    if (item.label) {
+                        extraBtn.appendChild(document.createTextNode(' '));
+                        var lblSpan = document.createElement('span');
+                        lblSpan.textContent = String(item.label);
+                        extraBtn.appendChild(lblSpan);
+                    }
                 } else if (item.label) {
-                    extraBtn.textContent = item.label;
+                    extraBtn.textContent = String(item.label);
                 }
                 if (typeof item.onClick === 'function') {
                     extraBtn.addEventListener('click', item.onClick);
@@ -1525,7 +1554,11 @@
             hub.href = cfg.hubHref || '../index.html';
             hub.title = t('shell.backToHubTitle', 'Back to Chromium Games Hub');
             hub.setAttribute('aria-label', t('shell.backToHub', 'Back to Hub'));
-            hub.innerHTML = SVG_HUB + '<span class="cg-hub-label">' + t('shell.hub', 'Hub') + '</span>';
+            hub.innerHTML = SVG_HUB;
+            var hubLbl = document.createElement('span');
+            hubLbl.className = 'cg-hub-label';
+            hubLbl.textContent = t('shell.hub', 'Hub');
+            hub.appendChild(hubLbl);
             container.appendChild(hub);
         }
 
@@ -1743,6 +1776,9 @@
         scoreInput.className = 'cg-gauntlet-input';
         scoreInput.placeholder = 'Run score';
         scoreInput.setAttribute('aria-label', 'Optional stage run score');
+        scoreInput.addEventListener('keydown', function (e) {
+            e.stopPropagation();
+        });
         if (initialDelta > 0) {
             scoreInput.value = String(initialDelta);
         }
@@ -1797,7 +1833,7 @@
                 }
             }
 
-            st.score = Math.max(0, finalScore);
+            st.score = Math.max(Number(st.score) || 0, Math.max(0, finalScore));
             st.bestDelta = Math.max(Number(st.bestDelta) || 0, autoDelta);
             st.completed = true;
             fresh.stages[stageIdx] = st;
@@ -1830,6 +1866,10 @@
 
     /* ---------- DOMContentLoaded Auto-Wiring ---------- */
     function onReady() {
+        if (!document.body) {
+            document.addEventListener('DOMContentLoaded', onReady, { once: true });
+            return;
+        }
         applyPersonalToDOM();
         ensureBackdrop();
         bindI18nListener();
@@ -1854,17 +1894,37 @@
 
     window.addEventListener('cg-audio-change', function () {
         if (isSelfAudioDispatch) return;
+        var prevMuted = sfxMuted;
+        var prevVol = masterVolume;
         sfxMuted = readMutedFromStorage();
         masterVolume = readVolumeFromStorage();
         syncMuteButtons();
         syncAudioBusGain();
         syncRegisteredMedia();
         syncVolumeUI();
-        notifyMuteListeners();
-        notifyVolumeListeners();
+        if (sfxMuted !== prevMuted) notifyMuteListeners();
+        if (masterVolume !== prevVol) notifyVolumeListeners();
     });
 
     window.addEventListener('storage', function (e) {
+        if (!e || e.key === null) {
+            var prevMutedAll = sfxMuted;
+            var prevVolAll = masterVolume;
+            personal = readPersonalFromStorage();
+            sfxMuted = readMutedFromStorage();
+            masterVolume = readVolumeFromStorage();
+            applyPersonalToDOM();
+            syncPopoverUI();
+            syncStarsState();
+            syncMuteButtons();
+            syncAudioBusGain();
+            syncRegisteredMedia();
+            syncVolumeUI();
+            notifyThemeListeners();
+            if (sfxMuted !== prevMutedAll) notifyMuteListeners();
+            if (masterVolume !== prevVolAll) notifyVolumeListeners();
+            return;
+        }
         if (e.key === PERSONAL_KEY || e.key === LEGACY_THEME_KEY) {
             personal = readPersonalFromStorage();
             applyPersonalToDOM();
@@ -1872,18 +1932,20 @@
             syncStarsState();
             notifyThemeListeners();
         } else if (e.key === SFX_KEY) {
+            var prevM = sfxMuted;
             sfxMuted = readMutedFromStorage();
             syncMuteButtons();
             syncAudioBusGain();
             syncRegisteredMedia();
             syncVolumeUI();
-            notifyMuteListeners();
+            if (sfxMuted !== prevM) notifyMuteListeners();
         } else if (e.key === VOLUME_KEY) {
+            var prevV = masterVolume;
             masterVolume = readVolumeFromStorage();
             syncAudioBusGain();
             syncRegisteredMedia();
             syncVolumeUI();
-            notifyVolumeListeners();
+            if (masterVolume !== prevV) notifyVolumeListeners();
         }
     });
 
@@ -1902,6 +1964,7 @@
         toast: toast,
         initStars: initStars,
         mountActions: mountActions,
+        MP: window.CGMP || null,
         i18n: window.CGI18n || null,
         PALETTE: ACCENT_PALETTE,
         THEMES: BG_THEMES

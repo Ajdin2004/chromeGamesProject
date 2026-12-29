@@ -185,6 +185,36 @@ const btnCloseStats = document.getElementById('btn-close-stats');
 const btnCloseHelp = document.getElementById('btn-close-help');
 
 // --- Stats System ---
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function getYesterdayDateStr(todayStr) {
+    const parts = String(todayStr || '').split('-').map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+        return getLocalDateStr(new Date(parts[0], parts[1] - 1, parts[2] - 1));
+    }
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateStr(d);
+}
+
 function getStats() {
     const defaultStats = {
         played: 0,
@@ -196,7 +226,19 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        return Object.assign(defaultStats, saved || {});
+        if (saved && typeof saved === 'object') {
+            defaultStats.played = sanitizeNonNegInt(saved.played);
+            defaultStats.won = sanitizeNonNegInt(saved.won);
+            defaultStats.currentStreak = sanitizeNonNegInt(saved.currentStreak);
+            defaultStats.maxStreak = Math.max(defaultStats.currentStreak, sanitizeNonNegInt(saved.maxStreak));
+            if (Array.isArray(saved.distribution) && saved.distribution.length === MAX_GUESSES) {
+                defaultStats.distribution = saved.distribution.map(sanitizeNonNegInt);
+            }
+            if (typeof saved.lastPlayedDate === 'string') {
+                defaultStats.lastPlayedDate = saved.lastPlayedDate;
+            }
+        }
+        return defaultStats;
     } catch (e) {
         return defaultStats;
     }
@@ -212,7 +254,11 @@ function getEndlessStats() {
     const def = { streak: 0, best: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
-        return Object.assign(def, saved || {});
+        if (saved && typeof saved === 'object') {
+            def.streak = sanitizeNonNegInt(saved.streak);
+            def.best = Math.max(def.streak, sanitizeNonNegInt(saved.best));
+        }
+        return def;
     } catch (e) {
         return def;
     }
@@ -254,6 +300,7 @@ function updateStatsDisplay() {
 }
 
 function recordGameResult(won, guessesUsed) {
+    if (window.CGMP && CGMP.isActive()) return;
     const stats = getStats();
     const today = TODAY_DATE_STR;
     if (stats.lastPlayedDate === today) return;
@@ -261,7 +308,8 @@ function recordGameResult(won, guessesUsed) {
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        const yesterday = getYesterdayDateStr(today);
+        stats.currentStreak = (stats.lastPlayedDate === yesterday) ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= MAX_GUESSES) {
             stats.distribution[guessesUsed - 1]++;
@@ -756,13 +804,13 @@ function updateQuoteStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 2 || revealed)
-            ? `<i class="fa-solid fa-atom"></i> <strong>${TARGET_CHARACTER.attribute}</strong> &middot; ${TARGET_CHARACTER.role}`
+            ? `<i class="fa-solid fa-atom"></i> <strong>${escapeHtml(TARGET_CHARACTER.attribute)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.role)}`
             : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         quoteHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 4 || revealed)
-            ? `<i class="fa-solid fa-shield-halved"></i> <strong>${TARGET_CHARACTER.archetype}</strong> &middot; ${TARGET_CHARACTER.rarity}`
+            ? `<i class="fa-solid fa-shield-halved"></i> <strong>${escapeHtml(TARGET_CHARACTER.archetype)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.rarity)}`
             : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         quoteHintsEl.appendChild(h2);
     }
@@ -822,6 +870,17 @@ function updateSplashStage() {
                 splashImgObj = img;
                 drawPixelatedSplash(splashCanvas, img, getSplashPixelSize(getWrongCount(), gameOver));
             };
+            img.onerror = () => {
+                if (splashImgSrc !== targetSrc || !splashCanvas) return;
+                const ctx = splashCanvas.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, splashCanvas.width, splashCanvas.height);
+                ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                ctx.font = 'bold 28px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('?', splashCanvas.width / 2, splashCanvas.height / 2);
+            };
             img.src = targetSrc;
             splashImgObj = img;
             const ctx = splashCanvas.getContext('2d');
@@ -846,13 +905,13 @@ function updateSplashStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         h1.innerHTML = (wrongCount >= 2 || revealed)
-            ? `<i class="fa-solid fa-atom"></i> <strong>${TARGET_CHARACTER.attribute}</strong> &middot; ${TARGET_CHARACTER.role}`
+            ? `<i class="fa-solid fa-atom"></i> <strong>${escapeHtml(TARGET_CHARACTER.attribute)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.role)}`
             : `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         splashHintsEl.appendChild(h1);
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         h2.innerHTML = (wrongCount >= 4 || revealed)
-            ? `<i class="fa-solid fa-shield-halved"></i> <strong>${TARGET_CHARACTER.archetype}</strong> &middot; ${TARGET_CHARACTER.rarity}`
+            ? `<i class="fa-solid fa-shield-halved"></i> <strong>${escapeHtml(TARGET_CHARACTER.archetype)}</strong> &middot; ${escapeHtml(TARGET_CHARACTER.rarity)}`
             : `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         splashHintsEl.appendChild(h2);
     }
@@ -992,7 +1051,8 @@ btnNextRoundLose.addEventListener('click', () => {
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
 
     if (e.key === '?') {
         e.preventDefault();
@@ -1243,14 +1303,14 @@ function updateTraitHelper() {
         const chip = document.createElement('span');
         chip.className = 'trait-chip confirmed';
         if (key === 'attribute') {
-            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${label}: `;
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(label)}: `;
             const dot = document.createElement('span');
             dot.className = 'reactor-dot';
             dot.style.background = REACTOR_COLORS[val] || '#94a3b8';
             chip.appendChild(dot);
             chip.appendChild(document.createTextNode(` ${val}`));
         } else {
-            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${label}: ${val}`;
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(label)}: ${escapeHtml(val)}`;
         }
         traitHelperEl.appendChild(chip);
     });
@@ -1288,7 +1348,7 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= 3 ? ' unlocked' : '');
     if (n >= 3) {
-        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${TARGET_CHARACTER.role}</strong> · ${TARGET_CHARACTER.archetype}`;
+        c1.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <strong>${escapeHtml(TARGET_CHARACTER.role)}</strong> · ${escapeHtml(TARGET_CHARACTER.archetype)}`;
     } else {
         c1.innerHTML = `<i class="fa-solid fa-lock"></i> Role &amp; Archetype (${3 - n} left)`;
     }
@@ -1299,7 +1359,7 @@ function checkHintState() {
     if (n >= 5) {
         const firstLetter = TARGET_CHARACTER.name.charAt(0);
         const dot = `<span class="reactor-dot" style="background:${REACTOR_COLORS[TARGET_CHARACTER.attribute] || '#94a3b8'}"></span>`;
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${dot} <strong>${TARGET_CHARACTER.attribute}</strong> · Starts '<strong>${firstLetter}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${dot} <strong>${escapeHtml(TARGET_CHARACTER.attribute)}</strong> · Starts '<strong>${escapeHtml(firstLetter)}</strong>' (${TARGET_CHARACTER.name.length} chars)`;
     } else {
         c2.innerHTML = `<i class="fa-solid fa-lock"></i> Reactor &amp; Initial (${5 - n} left)`;
     }
@@ -1318,7 +1378,7 @@ function checkHintState() {
         }
 
         const span = document.createElement('span');
-        span.innerHTML = `<strong>${TARGET_CHARACTER.title}</strong> · ${TARGET_CHARACTER.banner}`;
+        span.innerHTML = `<strong>${escapeHtml(TARGET_CHARACTER.title)}</strong> · ${escapeHtml(TARGET_CHARACTER.banner)}`;
         c3.appendChild(span);
     } else {
         c3.innerHTML = `<i class="fa-solid fa-lock"></i> Dossier Title &amp; Source (${7 - n} left)`;

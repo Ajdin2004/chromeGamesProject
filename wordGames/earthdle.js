@@ -153,7 +153,21 @@ let stats = { played: 0, wins: 0, currentStreak: 0, bestStreak: 0, distribution:
 function loadStats() {
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        if (saved) stats = { ...stats, ...saved };
+        if (saved && typeof saved === 'object') {
+            const toNonNegInt = (v) => {
+                const n = Number(v);
+                return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+            };
+            stats = {
+                played: toNonNegInt(saved.played),
+                wins: toNonNegInt(saved.wins),
+                currentStreak: toNonNegInt(saved.currentStreak),
+                bestStreak: toNonNegInt(saved.bestStreak),
+                distribution: Array.isArray(saved.distribution) && saved.distribution.length === 6
+                    ? saved.distribution.map(toNonNegInt)
+                    : [0, 0, 0, 0, 0, 0]
+            };
+        }
     } catch (e) {}
 }
 function saveStats() {
@@ -167,7 +181,8 @@ function recordGame(won, guessesUsed) {
         stats.wins++;
         stats.currentStreak++;
         stats.bestStreak = Math.max(stats.bestStreak, stats.currentStreak);
-        stats.distribution[Math.min(guessesUsed - 1, 5)]++;
+        const idx = Math.max(0, Math.min(guessesUsed - 1, 5));
+        stats.distribution[idx]++;
     } else {
         stats.currentStreak = 0;
     }
@@ -987,17 +1002,76 @@ function initGlobe() {
     }
 }
 
-// --- Fetch GeoJSON ---
-async function fetchGeoJsonDataset() {
-    try {
-        const response = await fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson');
-        const data = await response.json();
+// --- Fetch GeoJSON (with mirror & offline coordinate fallback) ---
+const FALLBACK_COORDS = {
+    'Afghanistan':[33.9,67.7],'Albania':[41.1,20.1],'Algeria':[28.0,1.7],'Angola':[-11.2,17.9],
+    'Argentina':[-38.4,-63.6],'Armenia':[40.1,45.0],'Australia':[-25.3,133.8],'Austria':[47.5,14.6],
+    'Azerbaijan':[40.1,47.6],'Bangladesh':[23.7,90.4],'Belarus':[53.7,27.9],'Belgium':[50.5,4.5],
+    'Bolivia':[-16.3,-63.6],'Bosnia and Herzegovina':[43.9,17.7],'Botswana':[-22.3,24.7],'Brazil':[-14.2,-51.9],
+    'Bulgaria':[42.7,25.5],'Cambodia':[12.6,105.0],'Cameroon':[7.4,12.4],'Canada':[56.1,-106.3],
+    'Chile':[-35.7,-71.5],'China':[35.9,104.2],'Colombia':[4.6,-74.3],'Costa Rica':[9.7,-83.8],
+    'Croatia':[45.1,15.2],'Cuba':[21.5,-77.8],'Czech Republic':[49.8,15.5],'Denmark':[56.3,9.5],
+    'Ecuador':[-1.8,-78.2],'Egypt':[26.8,30.8],'Estonia':[58.6,25.0],'Ethiopia':[9.1,40.5],
+    'Finland':[61.9,25.7],'France':[46.2,2.2],'Georgia':[42.3,43.4],'Germany':[51.2,10.5],
+    'Ghana':[7.9,-1.0],'Greece':[39.1,21.8],'Guatemala':[15.8,-90.2],'Hungary':[47.2,19.5],
+    'Iceland':[64.9,-19.0],'India':[20.6,79.0],'Indonesia':[-0.8,113.9],'Iran':[32.4,53.7],
+    'Iraq':[33.2,43.7],'Ireland':[53.4,-8.2],'Israel':[31.0,34.9],'Italy':[41.9,12.6],
+    'Jamaica':[18.1,-77.3],'Japan':[36.2,138.3],'Jordan':[30.6,36.2],'Kazakhstan':[48.0,66.9],
+    'Kenya':[0.0,37.9],'Latvia':[56.9,24.6],'Lithuania':[55.2,23.9],'Madagascar':[-18.8,46.9],
+    'Malaysia':[4.2,101.9],'Mali':[17.6,-4.0],'Mexico':[23.6,-102.6],'Mongolia':[46.9,103.8],
+    'Morocco':[31.8,-7.1],'Myanmar':[21.9,96.0],'Namibia':[-22.9,18.5],'Nepal':[28.4,84.1],
+    'Netherlands':[52.1,5.3],'New Zealand':[-40.9,174.9],'Nigeria':[9.1,8.7],'Norway':[60.5,8.5],
+    'Pakistan':[30.4,69.3],'Panama':[8.5,-80.8],'Papua New Guinea':[-6.3,143.9],'Paraguay':[-23.4,-58.4],
+    'Peru':[-9.2,-75.0],'Philippines':[12.9,121.8],'Poland':[51.9,19.1],'Portugal':[39.4,-8.2],
+    'Qatar':[25.4,51.2],'Romania':[45.9,25.0],'Russia':[61.5,105.3],'Saudi Arabia':[23.9,45.1],
+    'Senegal':[14.5,-14.5],'Serbia':[44.0,21.0],'Slovakia':[48.7,19.7],'Slovenia':[46.2,15.0],
+    'South Africa':[-30.6,22.9],'South Korea':[35.9,127.8],'Spain':[40.5,-3.7],'Sri Lanka':[7.9,80.8],
+    'Sudan':[12.9,30.2],'Sweden':[60.1,18.6],'Switzerland':[46.8,8.2],'Taiwan':[23.7,121.0],
+    'Tanzania':[-6.4,34.9],'Thailand':[15.9,100.9],'Tunisia':[33.9,9.5],'Turkey':[39.0,35.2],
+    'Ukraine':[48.4,31.2],'United Arab Emirates':[23.4,53.8],'United Kingdom':[55.4,-3.4],
+    'United States':[37.1,-95.7],'Uruguay':[-32.5,-55.8],'Uzbekistan':[41.4,64.6],'Venezuela':[6.4,-66.6],
+    'Vietnam':[14.1,108.3],'Yemen':[15.6,48.5],'Zambia':[-13.1,27.8],'Zimbabwe':[-19.0,29.2]
+};
 
+async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
+    if (typeof AbortController === 'undefined') {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function fetchGeoJsonDataset() {
+    const urls = [
+        'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
+        'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson'
+    ];
+    let data = null;
+    for (const url of urls) {
+        try {
+            const parsed = await fetchJsonWithTimeout(url, 8000);
+            if (parsed && Array.isArray(parsed.features) && parsed.features.length) {
+                data = parsed;
+                break;
+            }
+        } catch (_) {}
+    }
+
+    if (data) {
         geoJsonFeatures = data.features;
         if (worldGlobe) worldGlobe.polygonsData(geoJsonFeatures);
 
         COUNTRIES = geoJsonFeatures.map(f => {
-            const props = f.properties;
+            const props = f.properties || {};
             const bbox = f.bbox || [0,0,0,0];
             const lon = (bbox[0] + bbox[2]) / 2 || 0;
             const lat = (bbox[1] + bbox[3]) / 2 || 0;
@@ -1007,26 +1081,31 @@ async function fetchGeoJsonDataset() {
                 lon: lon,
                 feature: f
             };
-        }).sort((a, b) => a.name.localeCompare(b.name));
-
-        if (countriesLoadedLabel) countriesLoadedLabel.textContent = `${COUNTRIES.length} nations`;
-        setupDailyTarget();
-        updateModeBadges();
-        renderAttemptPips();
-        toastEl.textContent = "Pin today's mystery country!";
-        restoreProgress();
-    } catch (err) {
-        toastEl.textContent = "Error loading 3D map data.";
+        }).filter(c => c.name).sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+        COUNTRIES = Object.entries(FALLBACK_COORDS)
+            .map(([name, [lat, lon]]) => ({ name, lat, lon, feature: null }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        if (globeOfflineFallback) globeOfflineFallback.classList.add('visible');
     }
+
+    if (countriesLoadedLabel) countriesLoadedLabel.textContent = `${COUNTRIES.length} nations`;
+    setupDailyTarget();
+    updateModeBadges();
+    renderAttemptPips();
+    toastEl.textContent = data ? "Pin today's mystery country!" : "Offline mode: search countries by name!";
+    restoreProgress();
 }
 
 function setupDailyTarget() {
+    if (!COUNTRIES.length) return;
     const now = new Date();
     const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
     TARGET_COUNTRY = COUNTRIES[seed % COUNTRIES.length];
 }
 
 function setupEndlessTarget() {
+    if (!COUNTRIES.length) return;
     const available = COUNTRIES.filter(c => !endlessUsedCountries.has(c.name));
     if (available.length === 0) {
         endlessUsedCountries.clear();
@@ -1130,7 +1209,9 @@ let confettiParticles = [];
 let confettiAnimating = false;
 
 function launchConfetti() {
+    if (!confettiCanvas) return;
     const ctx = confettiCanvas.getContext('2d');
+    if (!ctx) return;
     confettiCanvas.width = window.innerWidth;
     confettiCanvas.height = window.innerHeight;
     const colors = ['#00f2fe', '#22c55e', '#eab308', '#f97316', '#8b5cf6', '#ef4444', '#ffffff'];
@@ -1355,10 +1436,10 @@ function showFacts(countryName) {
 
         // Prefer a real flag image from the Flag Guessr CDN; fall back to emoji
         let flagHtml = '';
-        if (flagEntry) {
-            flagHtml = `<div class="fact-flag"><img src="${FLAG_CDN}${flagEntry.code.toLowerCase()}.png" alt="Flag of ${countryName}" onerror="this.style.display='none'"></div>`;
-        } else if (legacy.flag) {
-            flagHtml = `<div class="fact-flag">${legacy.flag}</div>`;
+        if (flagEntry && flagEntry.code) {
+            flagHtml = `<div class="fact-flag"><img src="${FLAG_CDN}${encodeURIComponent(flagEntry.code.toLowerCase())}.png" alt="Flag of ${escapeHtml(countryName)}" onerror="this.style.display='none'"></div>`;
+        } else if (legacy && legacy.flag) {
+            flagHtml = `<div class="fact-flag">${escapeHtml(legacy.flag)}</div>`;
         }
 
         const capital = (flagEntry && flagEntry.capital) || (legacy && legacy.capital);
@@ -1368,10 +1449,10 @@ function showFacts(countryName) {
 
         factsContent.innerHTML = `
             ${flagHtml}
-            ${capital ? `<div class="fact-row"><span class="fact-label">Capital</span><span class="fact-value">${capital}</span></div>` : ''}
-            ${population ? `<div class="fact-row"><span class="fact-label">Population</span><span class="fact-value">${population}</span></div>` : ''}
-            ${area ? `<div class="fact-row"><span class="fact-label">Area</span><span class="fact-value">${area}</span></div>` : ''}
-            ${continent ? `<div class="fact-row"><span class="fact-label">Continent</span><span class="fact-value">${continent}</span></div>` : ''}
+            ${capital ? `<div class="fact-row"><span class="fact-label">Capital</span><span class="fact-value">${escapeHtml(capital)}</span></div>` : ''}
+            ${population ? `<div class="fact-row"><span class="fact-label">Population</span><span class="fact-value">${escapeHtml(population)}</span></div>` : ''}
+            ${area ? `<div class="fact-row"><span class="fact-label">Area</span><span class="fact-value">${escapeHtml(area)}</span></div>` : ''}
+            ${continent ? `<div class="fact-row"><span class="fact-label">Continent</span><span class="fact-value">${escapeHtml(continent)}</span></div>` : ''}
         `;
     }
     factsModal.classList.add('active');
@@ -1735,13 +1816,13 @@ function restoreProgress() {
     if (isMpActive() || currentMode !== 'daily') return;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(`earthdle_3d_save_${TODAY_DATE_STR}`)); } catch (e) {}
-    if (!saved) return;
-    guessesHistory = saved.history || [];
-    gameOver = saved.gameOver;
-    hintsUsed = saved.hintsUsed || 0;
-    hintCountEl.textContent = 2 - hintsUsed;
+    if (!saved || typeof saved !== 'object') return;
+    guessesHistory = Array.isArray(saved.history) ? saved.history : [];
+    gameOver = Boolean(saved.gameOver);
+    hintsUsed = Math.max(0, Math.min(2, Number(saved.hintsUsed) || 0));
+    hintCountEl.textContent = String(2 - hintsUsed);
     if (btnHint) btnHint.disabled = gameOver || hintsUsed >= 2;
-    if (saved.hintText) hintDisplayEl.textContent = saved.hintText;
+    if (saved.hintText && typeof saved.hintText === 'string') hintDisplayEl.textContent = saved.hintText;
     
     guessesHistory.forEach(guess => {
         renderRowUI(guess);
@@ -1876,6 +1957,7 @@ if (btnPanelToggle) {
 });
 
 document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
         const openModal = [helpModal, statsModal, settingsModal, factsModal].find(m => m && m.classList.contains('active'));
         if (openModal) {
@@ -1924,7 +2006,7 @@ if (btnRotate) {
     });
 }
 btnShare.addEventListener('click', shareResult);
-btnFacts.addEventListener('click', () => showFacts(TARGET_COUNTRY.name));
+btnFacts.addEventListener('click', () => { if (TARGET_COUNTRY) showFacts(TARGET_COUNTRY.name); });
 btnNextRound.addEventListener('click', () => {
     endlessRound++;
     startEndlessRound();
@@ -2241,7 +2323,7 @@ inputEl.addEventListener('keydown', e => {
         suggestionActiveIndex = (suggestionActiveIndex - 1 + currentMatches.length) % currentMatches.length;
         updateActiveSuggestion();
     } else if (e.key === 'Enter') {
-        if (isSuggestionsVisible && suggestionActiveIndex >= 0) {
+        if (isSuggestionsVisible && suggestionActiveIndex >= 0 && inputEl.value.trim().toLowerCase() !== currentMatches[suggestionActiveIndex].name.toLowerCase()) {
             e.preventDefault();
             selectCountrySuggestion(currentMatches[suggestionActiveIndex]);
         } else {

@@ -192,6 +192,7 @@
     }
 
     function setPaused(next) {
+        if (window.CGMP && CGMP.isActive()) return;
         if (isGameOver) return;
         paused = Boolean(next);
         syncPauseUI();
@@ -200,6 +201,7 @@
 
     function togglePause() {
         if (helpOpen) { setHelpOpen(false); return; }
+        if (window.CGMP && CGMP.isActive()) return;
         if (!isGameOver) setPaused(!paused);
     }
 
@@ -207,7 +209,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && !isGameOver && !paused) {
+        if (!(window.CGMP && CGMP.isActive()) && helpOpen && !isGameOver && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -239,6 +241,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         paused = false;
         syncPauseUI();
         resetGame();
@@ -787,6 +790,9 @@
 
     // ----- INPUTS -----
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
@@ -808,6 +814,10 @@
 
     window.addEventListener('keyup', (e) => {
         keys[e.key] = false;
+    });
+
+    window.addEventListener('blur', () => {
+        for (const k in keys) keys[k] = false;
     });
 
     canvas.addEventListener('click', () => {
@@ -845,6 +855,7 @@
 
     modeBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (window.CGMP && CGMP.isActive()) return;
             if (window.CG) window.CG.sfx('click');
             modeBtns.forEach((b) => b.classList.remove('active'));
             btn.classList.add('active');
@@ -855,18 +866,21 @@
     });
 
     aiDiffSelect.addEventListener('change', (e) => {
+        if (window.CGMP && CGMP.isActive()) return;
         currentAiDifficulty = e.target.value;
         if (window.CG) window.CG.sfx('click');
         resetGame();
     });
 
     scoreLimitSelect.addEventListener('change', (e) => {
+        if (window.CGMP && CGMP.isActive()) return;
         WINNING_SCORE = parseInt(e.target.value, 10) || 5;
         if (window.CG) window.CG.sfx('click');
         resetGame();
     });
 
     orbsToggleBtn.addEventListener('click', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         orbsEnabled = !orbsEnabled;
         orbsToggleBtn.classList.toggle('active', orbsEnabled);
         if (!orbsEnabled) powerOrbs = [];
@@ -999,6 +1013,7 @@
                     player1.y = payload.p1y;
                     player1.h = payload.p1h || BASE_PADDLE_H;
                     player2.h = payload.p2h || BASE_PADDLE_H;
+                    player2.y = Math.max(0, Math.min(VIRTUAL_H - player2.h, player2.y));
                     player1.score = payload.s1 || 0;
                     player2.score = payload.s2 || 0;
                     rallyCount = payload.rally || 0;
@@ -1025,7 +1040,11 @@
                 }
             },
             onExit() {
-                gameMode = 'ai';
+                const activeModeBtn = document.querySelector('.mode-btn.active');
+                gameMode = (activeModeBtn && activeModeBtn.dataset.mode) || 'ai';
+                aiDiffBox.style.display = gameMode === 'ai' ? 'inline-flex' : 'none';
+                WINNING_SCORE = parseInt(scoreLimitSelect.value, 10) || 5;
+                orbsEnabled = orbsToggleBtn.classList.contains('active');
                 resetGame();
             }
         });

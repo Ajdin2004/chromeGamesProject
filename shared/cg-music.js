@@ -23,6 +23,13 @@
     /* ---------- Asset Root Path Resolution ---------- */
     function getRootPrefix() {
         try {
+            if (document.currentScript) {
+                var curSrc = document.currentScript.getAttribute('src') || '';
+                var curIdx = curSrc.toLowerCase().indexOf('shared/cg-music.js');
+                if (curIdx >= 0) return curSrc.slice(0, curIdx);
+            }
+        } catch (_) { /* ignore */ }
+        try {
             var scripts = document.getElementsByTagName('script');
             for (var i = scripts.length - 1; i >= 0; i--) {
                 var src = scripts[i].getAttribute('src') || '';
@@ -300,11 +307,11 @@
     /* ---------- Vault & Unlock Progression ---------- */
     function readVault() {
         var v = readJSON(VAULT_KEY, null);
-        if (!v || typeof v !== 'object') {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) {
             return { unlocked: {}, tokensSpent: 0, grooveBonus: 0 };
         }
         return {
-            unlocked: (v.unlocked && typeof v.unlocked === 'object') ? Object.assign({}, v.unlocked) : {},
+            unlocked: (v.unlocked && typeof v.unlocked === 'object' && !Array.isArray(v.unlocked)) ? Object.assign({}, v.unlocked) : {},
             tokensSpent: Math.max(0, parseInt(v.tokensSpent, 10) || 0),
             grooveBonus: Math.max(0, parseInt(v.grooveBonus, 10) || 0)
         };
@@ -319,7 +326,7 @@
         try {
             // Check play_counts from index hub
             var plays = readJSON('play_counts', {});
-            if (plays && typeof plays === 'object') {
+            if (plays && typeof plays === 'object' && !Array.isArray(plays)) {
                 if ((parseInt(plays[track.href], 10) || 0) > 0) return true;
                 if ((parseInt(plays['/' + track.href], 10) || 0) > 0) return true;
             }
@@ -382,7 +389,7 @@
         var count = 0;
         try {
             var plays = readJSON('play_counts', {});
-            if (plays && typeof plays === 'object') {
+            if (plays && typeof plays === 'object' && !Array.isArray(plays)) {
                 var keys = Object.keys(plays);
                 for (var i = 0; i < keys.length; i++) {
                     if ((parseInt(plays[keys[i]], 10) || 0) > 0) count++;
@@ -513,6 +520,9 @@
     var duckFactor = 1;
     var autoplayBlocked = false;
     var unlockGestureBound = false;
+    var playAttemptSeq = 0;
+    var pendingSeekListener = null;
+    var persistIntervalId = null;
     var gameAdapter = null; // Attached when a -dle page calls AtelierMedia.initMusic
     var activePromptTrackId = '';
     var modalFilter = 'all';
@@ -671,6 +681,38 @@
         return audioEl;
     }
 
+    function safePlay(mediaEl, onReject) {
+        if (!mediaEl || typeof mediaEl.play !== 'function') return;
+        try {
+            var p = mediaEl.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(function (err) {
+                    if (typeof onReject === 'function') onReject(err);
+                });
+            }
+        } catch (err) {
+            if (typeof onReject === 'function') onReject(err);
+        }
+    }
+
+    function startPersistInterval() {
+        if (persistIntervalId) return;
+        persistIntervalId = setInterval(function () {
+            if (audioEl && !audioEl.paused && state.trackId) {
+                persistState(true);
+            } else {
+                stopPersistInterval();
+            }
+        }, 450);
+    }
+
+    function stopPersistInterval() {
+        if (persistIntervalId) {
+            clearInterval(persistIntervalId);
+            persistIntervalId = null;
+        }
+    }
+
     function bindAudioEvents(el) {
         if (!el || el.__cgMusicBound) return;
         el.__cgMusicBound = true;
@@ -685,15 +727,16 @@
             syncTimeUI();
         });
         el.addEventListener('ended', function () {
+            stopPersistInterval();
             if (state.repeat === 'one') {
                 el.currentTime = 0;
-                el.play().catch(function () {});
+                safePlay(el);
                 return;
             }
             var unlocked = getUnlockedTracks();
             if (unlocked.length <= 1) {
                 el.currentTime = 0;
-                el.play().catch(function () {});
+                safePlay(el);
                 return;
             }
             playNextTrack();
@@ -703,17 +746,20 @@
             state.isPlaying = true;
             state.userPaused = false;
             state.pausedForSongless = false;
+            startPersistInterval();
             notifyOtherTabsPlaying();
             persistState(true);
             refreshAllUI();
         });
         el.addEventListener('pause', function () {
+            stopPersistInterval();
             if (!el.ended) {
                 persistState(true);
             }
             refreshAllUI();
         });
         el.addEventListener('error', function (ev) {
+            stopPersistInterval();
             if (gameAdapter && typeof gameAdapter.onError === 'function') {
                 try { gameAdapter.onError(ev); } catch (_) { /* ignore */ }
             }
@@ -722,6 +768,10 @@
 
     function loadTrackIntoAudio(track, seekSeconds) {
         var el = ensureAudioElement();
+        if (pendingSeekListener) {
+            el.removeEventListener('loadedmetadata', pendingSeekListener);
+            pendingSeekListener = null;
+        }
         var desiredSrc = assetUrl(track.file);
         var currentAttr = el.getAttribute('data-cg-track-id') || '';
         var needsLoad = currentAttr !== track.id;
@@ -750,7 +800,10 @@
         }
 
         if (typeof seekSeconds === 'number' && isFinite(seekSeconds) && seekSeconds > 0.05) {
+            var expectedTrackId = track.id;
             var applySeek = function () {
+                pendingSeekListener = null;
+                if (el.getAttribute('data-cg-track-id') !== expectedTrackId) return;
                 try {
                     var dur = el.duration;
                     var target = (isFinite(dur) && dur > 1) ? (seekSeconds % dur) : seekSeconds;
@@ -762,6 +815,7 @@
             if (el.readyState >= 1) {
                 applySeek();
             } else {
+                pendingSeekListener = applySeek;
                 el.addEventListener('loadedmetadata', applySeek, { once: true });
             }
         }
@@ -800,7 +854,7 @@
         if (!skipResume && resumeAfterPreview) {
             resumeAfterPreview = false;
             if (audioEl && state.trackId && state.isPlaying) {
-                audioEl.play().catch(function () {});
+                safePlay(audioEl);
             }
         } else {
             resumeAfterPreview = false;
@@ -825,12 +879,12 @@
         previewAudio.volume = clamp(Math.pow(clamp(state.volume, 0.25, 1), 1.35) * MAX_AUDIO_VOL, 0.02, MAX_AUDIO_VOL);
         previewAudio.addEventListener('loadedmetadata', function () {
             try {
-                if (isFinite(previewAudio.duration) && previewAudio.duration > 20) {
+                if (previewAudio && isFinite(previewAudio.duration) && previewAudio.duration > 20) {
                     previewAudio.currentTime = Math.min(25, previewAudio.duration * 0.15);
                 }
             } catch (_) { /* ignore */ }
         }, { once: true });
-        previewAudio.play().catch(function () {
+        safePlay(previewAudio, function () {
             stopPreview(false);
         });
         previewTimer = setTimeout(function () {
@@ -852,6 +906,7 @@
         }
         stopPreview(true);
 
+        var attempt = ++playAttemptSeq;
         var isSame = state.trackId === trackId;
         var seekSec = typeof cfg.resumeTime === 'number' ? cfg.resumeTime : (isSame && !cfg.restart ? (audioEl ? audioEl.currentTime : state.currentTime) : 0);
 
@@ -872,9 +927,20 @@
             applyVolumeImmediate();
         }
 
-        var promise = el.play();
+        var promise = null;
+        try {
+            promise = el.play();
+        } catch (syncErr) {
+            if (attempt === playAttemptSeq && (!syncErr || syncErr.name !== 'AbortError')) {
+                autoplayBlocked = true;
+                bindUnlockOnFirstGesture();
+                refreshAllUI();
+            }
+            return true;
+        }
         if (promise && typeof promise.then === 'function') {
             promise.then(function () {
+                if (attempt !== playAttemptSeq) return;
                 autoplayBlocked = false;
                 if (cfg.fade) fadeVolumeIn();
                 else applyVolumeImmediate();
@@ -883,7 +949,9 @@
                 if (gameAdapter && typeof gameAdapter.onPlaying === 'function') {
                     try { gameAdapter.onPlaying(); } catch (_) { /* ignore */ }
                 }
-            }).catch(function () {
+            }).catch(function (err) {
+                if (attempt !== playAttemptSeq) return;
+                if (err && err.name === 'AbortError') return;
                 autoplayBlocked = true;
                 bindUnlockOnFirstGesture();
                 refreshAllUI();
@@ -901,7 +969,9 @@
     }
 
     function pauseMusic(byUser) {
+        playAttemptSeq++;
         stopPreview(true);
+        stopPersistInterval();
         state.isPlaying = false;
         if (byUser !== false) {
             state.userPaused = true;
@@ -1086,12 +1156,6 @@
     }
 
     /* ---------- Continuous Snapshot Persistence on Navigation ---------- */
-    setInterval(function () {
-        if (audioEl && !audioEl.paused && state.trackId) {
-            persistState(true);
-        }
-    }, 450);
-
     function flushBeforeLeave() {
         if (audioEl && state.trackId) {
             if (!audioEl.paused) {
@@ -1417,8 +1481,9 @@
         document.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape' && !modal.classList.contains('hidden')) {
                 closeJukeboxModal();
+                ev.stopPropagation();
             }
-        });
+        }, true);
 
         document.body.appendChild(modal);
         return modal;
@@ -1830,6 +1895,11 @@
 
         var button = options.button;
         var audio = options.audio;
+        if (button.__cgMusicAttached) {
+            syncGameAdapterUI();
+            return true;
+        }
+        button.__cgMusicAttached = true;
         var detectedTrack = pageTrack || getTrack(options.key);
         var trackId = detectedTrack ? detectedTrack.id : options.key;
 
@@ -1992,8 +2062,10 @@
                 refreshAllUI();
             });
             document.addEventListener('keydown', function (ev) {
-                var tag = document.activeElement ? document.activeElement.tagName : '';
-                if (['INPUT', 'TEXTAREA', 'SELECT'].indexOf(tag) !== -1) return;
+                var activeEl = document.activeElement;
+                var tag = activeEl ? activeEl.tagName : '';
+                if (['INPUT', 'TEXTAREA', 'SELECT'].indexOf(tag) !== -1 || (activeEl && activeEl.isContentEditable)) return;
+                if (document.querySelector('.modal-overlay:not(.hidden), .cgmp-overlay.open, .cgmp-result-overlay.open')) return;
                 if ((ev.key === 'm' || ev.key === 'M') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
                     ev.preventDefault();
                     var modal = document.getElementById('cg-jb-modal');
@@ -2059,10 +2131,31 @@
         }
     }
 
-    // Cross-tab storage sync for unlocked vault updates
+    // Cross-tab storage sync for unlocked vault, playback prefs, and storage clear
     window.addEventListener('storage', function (ev) {
+        if (!ev || ev.key === null) {
+            state = readState();
+            if (audioEl && !audioEl.paused) {
+                try { audioEl.pause(); } catch (_) { /* ignore */ }
+            }
+            applyVolumeImmediate();
+            refreshAllUI();
+            return;
+        }
         if (ev.key === VAULT_KEY || ev.key === 'play_counts') {
             syncRetroactiveUnlocks();
+            refreshAllUI();
+        } else if (ev.key === STATE_KEY) {
+            var next = readState();
+            state.volume = next.volume;
+            state.muted = next.muted;
+            state.siteWide = next.siteWide;
+            state.shuffle = next.shuffle;
+            state.repeat = next.repeat;
+            if (audioEl) {
+                audioEl.loop = (state.repeat === 'one' || getUnlockedTracks().length <= 1);
+            }
+            applyVolumeImmediate();
             refreshAllUI();
         }
     });

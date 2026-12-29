@@ -6,136 +6,165 @@
     <title>Privacy Policy | Chromium Games</title>
     <meta name="description" content="Privacy Policy for Chromium Games — how we handle your data, local storage, third-party services, and your GDPR rights.">
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --bg-color: #060607;
-            --card-bg: rgba(22, 27, 46, 0.65);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-glow: #e9e8e8d2;
-            --secondary-glow: #625b75;
-            --accent-cyan: #e5e9e9;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
+            --font-display: 'Inknut Antiqua', Georgia, serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+            --r-sm: 4px;
+            --r-md: 6px;
+            --b-w: 2px;
+            --t-scale: 1;
+            --accent-contrast: #0f0f11;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Outfit', sans-serif;
+        body[data-bg="charcoal"], body:not([data-bg]) {
+            --bg-0: #101012; --bg-1: #161619; --bg-2: #1d1d21;
+            --ink: #f2f0eb; --ink-muted: #9f9c95;
+            --line: #34343a; --line-soft: rgba(255, 255, 255, 0.14);
+            --accent: #e4572e; --accent-fg: #ffffff;
+            --accent-soft: rgba(228, 87, 46, 0.15);
         }
+        body[data-bg="stars"] {
+            --bg-0: #080d18; --bg-1: #101827; --bg-2: #172235;
+            --ink: #eef3f8; --ink-muted: #a2afc0;
+            --line: #2d405b; --line-soft: rgba(190, 215, 242, 0.18);
+            --accent: #f08a4b; --accent-fg: #101012;
+            --accent-soft: rgba(240, 138, 75, 0.16);
+        }
+        body[data-bg="oled"] {
+            --bg-0: #000000; --bg-1: #060607; --bg-2: #0c0c0f;
+            --ink: #f5f4f0; --ink-muted: #85837d;
+            --line: #242428; --line-soft: rgba(255, 255, 255, 0.12);
+            --accent: #e4572e; --accent-fg: #ffffff;
+            --accent-soft: rgba(228, 87, 46, 0.14);
+        }
+        body[data-bg="slate"] {
+            --bg-0: #2b3039; --bg-1: #333842; --bg-2: #3b414d;
+            --ink: #ecece8; --ink-muted: #a8a6a0;
+            --line: #4a525f; --line-soft: rgba(255, 255, 255, 0.16);
+            --accent: #4a90d9; --accent-fg: #ffffff;
+            --accent-soft: rgba(74, 144, 217, 0.16);
+        }
+        body[data-bg="sepia"] {
+            --bg-0: #d8c9a8; --bg-1: #e2d5b8; --bg-2: #ece2c8;
+            --ink: #2b2418; --ink-muted: #6f6350;
+            --line: #b3a27d; --line-soft: rgba(70, 55, 30, 0.24);
+            --accent: #a0410d; --accent-fg: #ffffff;
+            --accent-soft: rgba(160, 65, 13, 0.14);
+        }
+        body[data-bg="editorial"] {
+            --bg-0: #f2f0ea; --bg-1: #faf8f3; --bg-2: #ffffff;
+            --ink: #17181a; --ink-muted: #67696c;
+            --line: #1c1d1f; --line-soft: rgba(20, 20, 24, 0.22);
+            --accent: #c73e1d; --accent-fg: #ffffff;
+            --accent-soft: rgba(199, 62, 29, 0.1);
+        }
+        body[data-bg="grain"] {
+            --bg-0: #ece7da; --bg-1: #f5f1e6; --bg-2: #fdfaf2;
+            --ink: #262219; --ink-muted: #746c59;
+            --line: #3a3426; --line-soft: rgba(60, 50, 30, 0.26);
+            --accent: #8a5a17; --accent-fg: #ffffff;
+            --accent-soft: rgba(138, 90, 23, 0.13);
+        }
+        body[data-radius="soft"] { --r-sm: 8px; --r-md: 12px; }
+        body[data-radius="round"] { --r-sm: 14px; --r-md: 20px; }
+        body[data-scale="small"] { --t-scale: 0.92; }
+        body[data-scale="large"] { --t-scale: 1.07; }
 
+        *, *::before, *::after { box-sizing: border-box; }
         body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            margin: 0;
+            background: var(--bg-0);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: calc(0.95rem * var(--t-scale));
+            line-height: 1.65;
             min-height: 100vh;
-            padding: 2rem 1rem;
+            padding: 2rem 1rem 3rem;
+            -webkit-font-smoothing: antialiased;
         }
-
-        .legal-container {
-            max-width: 860px;
-            margin: 0 auto;
-        }
+        .legal-container { max-width: 860px; margin: 0 auto; }
 
         .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--accent-cyan);
-            text-decoration: none;
-            font-weight: 600;
-            margin-bottom: 1.5rem;
-            transition: transform 0.2s ease;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.85rem;
+            background: var(--bg-1); border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm); padding: 0.48rem 0.9rem; margin-bottom: 1.4rem;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
         }
-
-        .back-link:hover { transform: translateX(-4px); }
+        .back-link i { color: var(--accent); }
+        .back-link:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+        .back-link:hover i { color: var(--accent-fg); }
 
         .legal-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 2.5rem;
-            backdrop-filter: blur(16px);
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(1.4rem, 4vw, 2.5rem);
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
         }
-
         .legal-card h1 {
-            font-size: clamp(1.8rem, 5vw, 2.5rem);
-            font-weight: 800;
-            margin-bottom: 0.5rem;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--primary-glow), var(--secondary-glow));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-family: var(--font-display);
+            font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+            font-weight: 800; line-height: 1.15;
+            margin: 0 0 0.45rem;
+            color: var(--ink);
+            display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
         }
-
+        .legal-card h1 i { color: var(--accent); }
         .last-updated {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            margin-bottom: 2rem;
+            font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--ink-muted); margin: 0 0 1.8rem;
+            padding-bottom: 1rem; border-bottom: var(--b-w) solid var(--line-soft);
         }
-
         .legal-card h2 {
-            font-size: 1.25rem;
-            margin: 1.75rem 0 0.75rem;
-            color: var(--accent-cyan);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            font-family: var(--font-display); font-size: 1.12rem; font-weight: 700;
+            margin: 1.85rem 0 0.7rem; color: var(--ink);
+            display: flex; align-items: center; gap: 0.55rem;
         }
-
+        .legal-card h2 i { color: var(--accent); font-size: 0.95rem; }
         .legal-card p, .legal-card li {
-            color: var(--text-muted);
-            line-height: 1.7;
-            font-size: 0.95rem;
-            margin-bottom: 0.75rem;
+            color: var(--ink-muted); margin: 0 0 0.75rem;
         }
-
-        .legal-card ul, .legal-card ol {
-            padding-left: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .legal-card strong { color: var(--text-main); }
-
-        .legal-card a { color: var(--accent-cyan); }
+        .legal-card ul, .legal-card ol { padding-left: 1.45rem; margin: 0 0 1rem; }
+        .legal-card strong { color: var(--ink); }
+        .legal-card a { color: var(--accent); font-weight: 600; }
 
         code {
-            background: rgba(255, 255, 255, 0.08);
-            padding: 0.15rem 0.4rem;
-            border-radius: 4px;
-            font-size: 0.85em;
+            font-family: var(--font-mono); font-size: 0.82em;
+            background: var(--bg-2); border: 1px solid var(--line-soft);
+            color: var(--ink); padding: 0.12rem 0.38rem; border-radius: 3px;
         }
 
         .clear-data-btn {
-            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
-            border: none;
-            color: #fa0101;
-            padding: 0.75rem 1.5rem;
-            border-radius: 25px;
-            font-weight: 700;
-            cursor: pointer;
-            font-family: 'Outfit', sans-serif;
-            font-size: 0.95rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: all 0.3s ease;
+            background: var(--accent); border: var(--b-w) solid var(--accent);
+            color: var(--accent-fg); padding: 0.7rem 1.4rem;
+            border-radius: var(--r-sm); font-weight: 800; font-family: var(--font-body);
+            font-size: 0.9rem; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 0.55rem;
+            box-shadow: 4px 4px 0 var(--accent-contrast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
             margin-top: 0.5rem;
         }
+        .clear-data-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--accent-contrast); }
+        .clear-data-btn:active { transform: translate(0, 0); box-shadow: 2px 2px 0 var(--accent-contrast); }
 
-        .clear-data-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(206, 204, 205, 0.4);
+        .clear-status {
+            margin-top: 0.75rem; font-size: 0.86rem; font-weight: 700;
+            color: var(--accent); min-height: 1.3em;
         }
 
         .footer-note {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-top: 2rem;
-            opacity: 0.7;
+            text-align: center; color: var(--ink-muted);
+            font-size: 0.8rem; margin-top: 1.8rem;
         }
+        .footer-note a { color: var(--accent); font-weight: 600; text-decoration: none; }
+        .footer-note a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -144,7 +173,7 @@
 
         <main class="legal-card">
             <h1><i class="fa-solid fa-shield-halved"></i> Privacy Policy</h1>
-            <p class="last-updated">Last updated: August 22, 2026</p>
+            <p class="last-updated">Last updated: December 28, 2026</p>
 
             <h2><i class="fa-solid fa-user"></i> 1. Who We Are (Data Controller)</h2>
             <p>
@@ -157,15 +186,15 @@
             <p>
                 Chromium Games does <strong>not</strong> require an account and does <strong>not</strong> store
                 personal data on our servers. All of your data is stored locally in your own browser using
-                <code>localStorage</code>, and it never leaves your device through us. This includes:
+                <code>localStorage</code> (and ephemeral <code>sessionStorage</code>), and it never leaves your device through us. This includes:
             </p>
             <ul>
-                <li><strong>Favorites</strong> — which games you starred (<code>favorite_games</code>)</li>
-                <li><strong>Recently played</strong> games and timestamps (<code>recently_played</code>, <code>last_played_times</code>)</li>
-                <li><strong>Play counts</strong> per game (<code>play_counts</code>)</li>
-                <li><strong>Theme preference</strong> (<code>selected_theme</code>)</li>
-                <li><strong>High scores</strong> and game progress (e.g. <code>wordle_streak</code>, <code>snake_highscore</code>)</li>
-                <li><strong>Banner dismissal & consent choices</strong> (<code>dev_banner_dismissed</code>, <code>cookie_consent</code>)</li>
+                <li><strong>Personalization &amp; layout</strong> — theme, accent color, geometry, density, typography, motion, layout mode, and custom grid order (<code>cg_personal</code>, <code>selected_theme</code>, <code>cg_layout_mode</code>, <code>cg_grid_order</code>, <code>cg_collapsed_cats</code>)</li>
+                <li><strong>Player profile &amp; progression</strong> — chosen display name, avatar icon, XP level, daily checklist streak, achievements, and gauntlet state (<code>cg_player_name</code>, <code>cg_player_icon</code>, <code>cg_last_level</code>, <code>cg_daily_streak</code>, <code>cg_achievements_v1</code>)</li>
+                <li><strong>Audio &amp; Site-Wide Jukebox</strong> — mute state, master volume, unlocked soundtracks, and playback preferences (<code>sfx_muted</code>, <code>cg_volume</code>, <code>cg_music_vault_v1</code>, <code>cg_music_state_v1</code>)</li>
+                <li><strong>Favorites &amp; play history</strong> — starred games, recently played list, and play counts (<code>favorite_games</code>, <code>recently_played</code>, <code>play_counts</code>)</li>
+                <li><strong>High scores, streaks &amp; daily saves</strong> — per-game scores, stats, and daily puzzle states across all 52 games (e.g. <code>wordle_streak</code>, <code>snake_highscore</code>, <code>orbitalion_best_alt</code>, <code>panoguessr_highscore</code>, <code>tankbattle_highscore</code>)</li>
+                <li><strong>Banner dismissal &amp; consent choices</strong> — (<code>dev_banner_dismissed</code>, <code>cookie_consent</code>, <code>cg_version_choice</code>)</li>
             </ul>
             <p>
                 This storage is used to provide core functionality you interact with (saving favorites, scores,
@@ -175,15 +204,20 @@
 
             <h2><i class="fa-solid fa-server"></i> 3. Third-Party Services</h2>
             <p>
-                When you load this site, your browser connects to the following third parties. These providers
-                receive technical data such as your IP address as part of any web request:
+                When you load this site or play API-backed games, your browser or our serverless proxy functions
+                connect to the following third parties. These providers receive standard technical request data
+                (such as IP address) as part of normal web traffic:
             </p>
             <ul>
-                <li><strong>Google Fonts</strong> (fonts.googleapis.com) — used to load the "Outfit" typeface.</li>
-                <li><strong>cdnjs / Cloudflare</strong> (cdnjs.cloudflare.com) — used to load Font Awesome icons.</li>
-                <li><strong>iTunes Search API</strong> (via Apple) — queried by the Songless game to fetch short music previews.</li>
+                <li><strong>Google Fonts</strong> (fonts.googleapis.com) — used to load the Inknut Antiqua, Inter, and JetBrains Mono typefaces.</li>
+                <li><strong>cdnjs / Cloudflare &amp; jsDelivr / unpkg</strong> — used to load Font Awesome icons, word lists, map libraries, and public assets.</li>
+                <li><strong>iTunes Search API</strong> (via Apple) — queried via <code>/api/itunes-search</code> and <code>/api/movie-poster</code> for Songless audio previews and Box Office movie posters.</li>
+                <li><strong>LRCLIB &amp; lyrics.ovh</strong> — queried via <code>/api/lyrics</code> for Songless lyric clues.</li>
+                <li><strong>Open Trivia DB</strong> (opentdb.com) — queried via <code>/api/trivia</code> for trivia questions.</li>
+                <li><strong>Steam Store, Wikipedia &amp; RAWG API</strong> — queried via <code>/api/poster</code> and <code>/api/rawg-games</code> for video game artwork and metadata.</li>
+                <li><strong>Mapillary &amp; OpenStreetMap / MapLibre tiles</strong> — used by PanoGuessr (via <code>/api/mapillary</code>) to load 360° street views and map tiles.</li>
                 <li><strong>PeerJS Cloud &amp; Public STUN Servers</strong> (0.peerjs.com, Google/Cloudflare STUN) — used only when you explicitly create or join a private multiplayer room to establish a direct peer-to-peer WebRTC connection. Only your chosen display name, avatar icon, and live match moves are exchanged ephemerally during the match; nothing is stored on a server.</li>
-                <li><strong>Netlify</strong> — hosts the website and its serverless functions.</li>
+                <li><strong>Netlify</strong> — hosts the website and its serverless API proxy functions.</li>
             </ul>
             <p>
                 We do not use advertising networks, analytics trackers, or social media pixels.
@@ -201,15 +235,16 @@
             <h2><i class="fa-solid fa-scale-balanced"></i> 5. Your Rights (GDPR)</h2>
             <p>If you are located in the European Economic Area (EEA), you have the following rights:</p>
             <ol>
-                <li><strong>Right of access</strong> — you can view everything we store about you directly in your browser's developer tools (Application → Local Storage), since all data is stored locally on your device.</li>
+                <li><strong>Right of access</strong> — you can view everything we store about you directly in your browser's developer tools (Application &rarr; Local Storage), since all data is stored locally on your device.</li>
                 <li><strong>Right to erasure</strong> — you can delete all stored data at any time using the button below, or by clearing your browser's site data.</li>
-                <li><strong>Right to rectification & objection</strong> — since data is local, editing or deleting it in your browser exercises these rights instantly.</li>
+                <li><strong>Right to rectification &amp; objection</strong> — since data is local, editing or deleting it in your browser exercises these rights instantly.</li>
                 <li><strong>Right to withdraw consent</strong> — you can change or revoke your storage consent choice at any time by clearing the <code>cookie_consent</code> entry or contacting us.</li>
                 <li><strong>Right to lodge a complaint</strong> — with your local data protection authority.</li>
             </ol>
 
-            <button id="clear-data-btn" class="clear-data-btn"><i class="fa-solid fa-trash-can"></i> Clear My Data</button>
-            <p style="margin-top:0.75rem;">This permanently removes all locally stored favorites, play history, high scores, theme preference, and consent choices for this site.</p>
+            <button id="clear-data-btn" type="button" class="clear-data-btn"><i class="fa-solid fa-trash-can"></i> Clear My Data</button>
+            <p id="clear-status" class="clear-status" role="status" aria-live="polite"></p>
+            <p>This permanently removes all locally stored favorites, play history, high scores, personalization settings, audio/jukebox data, multiplayer profile data, and consent choices for this site.</p>
 
             <h2><i class="fa-solid fa-child-reaching"></i> 6. Children's Privacy</h2>
             <p>
@@ -226,21 +261,78 @@
             </p>
         </main>
 
-        <p class="footer-note">Chromium Games · <a href="terms-of-service.html" style="color:var(--accent-cyan);">Terms of Service</a> · <a href="disclaimer.html" style="color:var(--accent-cyan);">Disclaimer</a></p>
+        <p class="footer-note">Chromium Games · <a href="terms-of-service.html">Terms of Service</a> · <a href="disclaimer.html">Disclaimer</a></p>
     </div>
 
     <script>
-        document.getElementById('clear-data-btn').addEventListener('click', () => {
-            if (!confirm('This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, theme, consent). Continue?')) return;
-            try {
-                const keys = [];
-                for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-                keys.forEach(k => localStorage.removeItem(k));
-                alert('All locally stored data has been deleted.');
-            } catch (e) {
-                alert('Could not clear data: ' + e.message);
+        (function () {
+            const BG_GROUPS = ['stars', 'editorial', 'slate', 'sepia', 'oled', 'grain', 'charcoal'];
+            const DEFAULT_PERSONAL = { bg: 'stars', accent: '#e4572e', radius: 'sharp', scale: 'regular' };
+
+            function relativeLuminance(hex) {
+                let h = String(hex || '').replace('#', '');
+                if (h.length === 3) h = h.split('').map(c => c + c).join('');
+                const ct = (c) => c / 255 <= 0.03928 ? c / 255 / 12.92 : Math.pow((c / 255 + 0.055) / 1.055, 2.4);
+                const r = parseInt(h.slice(0, 2), 16) || 0;
+                const g = parseInt(h.slice(2, 4), 16) || 0;
+                const b = parseInt(h.slice(4, 6), 16) || 0;
+                return 0.2126 * ct(r) + 0.7152 * ct(g) + 0.0722 * ct(b);
             }
-        });
+
+            function applyTheme() {
+                let pr = { ...DEFAULT_PERSONAL };
+                try {
+                    const raw = localStorage.getItem('cg_personal');
+                    if (raw) {
+                        const saved = JSON.parse(raw);
+                        if (saved && typeof saved === 'object') {
+                            if (saved.bg && BG_GROUPS.includes(saved.bg)) pr.bg = saved.bg;
+                            if (/^#[0-9a-f]{6}$/i.test(saved.accent || '')) pr.accent = saved.accent;
+                            if (['sharp', 'soft', 'round'].includes(saved.radius)) pr.radius = saved.radius;
+                            if (['small', 'regular', 'large'].includes(saved.scale)) pr.scale = saved.scale;
+                        }
+                    } else {
+                        const legacy = localStorage.getItem('selected_theme');
+                        if (legacy === 'cyberpunk') pr.bg = 'charcoal';
+                        else if (legacy === 'matrix') pr.bg = 'oled';
+                    }
+                } catch (_) { /* ignore */ }
+
+                document.body.setAttribute('data-bg', pr.bg);
+                document.body.setAttribute('data-radius', pr.radius);
+                document.body.setAttribute('data-scale', pr.scale);
+                document.body.style.setProperty('--accent', pr.accent);
+                document.body.style.setProperty('--accent-fg', relativeLuminance(pr.accent) > 0.55 ? '#0f0f11' : '#ffffff');
+            }
+
+            applyTheme();
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'cg_personal' || e.key === 'selected_theme' || e.key === null) applyTheme();
+            });
+
+            const clearBtn = document.getElementById('clear-data-btn');
+            const statusEl = document.getElementById('clear-status');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    if (!confirm('This will permanently delete all locally stored data for Chromium Games (favorites, history, scores, personalization, audio, jukebox, consent). Continue?')) return;
+                    try {
+                        const keys = [];
+                        for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+                        const count = keys.length;
+                        keys.forEach(k => localStorage.removeItem(k));
+                        try { sessionStorage.clear(); } catch (_) { /* ignore */ }
+                        applyTheme();
+                        if (statusEl) {
+                            statusEl.textContent = count > 0
+                                ? `Deleted ${count} locally stored item${count === 1 ? '' : 's'} and reset site preferences.`
+                                : 'All locally stored data has been cleared.';
+                        }
+                    } catch (e) {
+                        if (statusEl) statusEl.textContent = 'Could not clear data: ' + (e && e.message ? e.message : 'Storage unavailable.');
+                    }
+                });
+            }
+        })();
     </script>
 </body>
 </html>

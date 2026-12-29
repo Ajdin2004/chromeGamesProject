@@ -51,7 +51,7 @@
             activeCustomMode: null
         };
 
-        var inputEl = cfg.inputEl || document.querySelector('#character-input, #hero-input, #champ-input, #resonator-input, #agent-input');
+        var inputEl = cfg.inputEl || document.querySelector('#character-input, #hero-input, #champ-input, #resonator-input, #agent-input, #frame-input, #operator-input');
         var btnGuess = cfg.btnGuess || document.getElementById('btn-guess');
         var guessesContainer = cfg.guessesContainer || document.getElementById('guesses-container');
         var toastEl = cfg.toastEl || document.getElementById('toast');
@@ -105,9 +105,12 @@
             if (!rows || !rows.length) return '';
             var html = '<div class="cgmp-mini-rows">';
             for (var i = 0; i < rows.length; i++) {
+                var row = Array.isArray(rows[i]) ? rows[i] : [];
                 html += '<div class="cgmp-mini-row">';
-                for (var j = 0; j < rows[i].length; j++) {
-                    html += '<span class="cgmp-mini-cell ' + rows[i][j] + '"></span>';
+                for (var j = 0; j < row.length; j++) {
+                    var c = row[j];
+                    var safe = (c === 'g' || c === 'y' || c === 'r' || c === 'x') ? c : 'x';
+                    html += '<span class="cgmp-mini-cell ' + safe + '"></span>';
                 }
                 html += '</div>';
             }
@@ -407,8 +410,11 @@
             var modeButtons = [
                 { id: 'btn-type-classic', type: 'classic' },
                 { id: 'btn-type-quote', type: 'quote' },
+                { id: 'btn-type-convo', type: 'convo' },
                 { id: 'btn-type-skill', type: 'skill' },
                 { id: 'btn-type-ability', type: 'ability' },
+                { id: 'btn-type-ult', type: 'ult' },
+                { id: 'btn-type-mindscape', type: 'mindscape' },
                 { id: 'btn-type-groups', type: 'groups' },
                 { id: 'btn-type-splash', type: 'splash' }
             ];

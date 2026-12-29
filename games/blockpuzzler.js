@@ -588,21 +588,22 @@
         if (!activePiece || !canHold || isPaused || isGameOver) return;
 
         const currentIndex = activePiece.index;
+        let ok = false;
         if (holdPiece === null) {
             holdPiece = createPieceData(currentIndex);
             ensureQueue();
             const next = nextQueue.shift();
             ensureQueue();
-            positionNewActivePiece(next);
+            ok = positionNewActivePiece(next);
             drawNextPieces();
         } else {
             const swapIndex = holdPiece.index;
             holdPiece = createPieceData(currentIndex);
-            positionNewActivePiece(createPieceData(swapIndex));
+            ok = positionNewActivePiece(createPieceData(swapIndex));
         }
 
         canHold = false;
-        Sound.hold();
+        if (ok) Sound.hold();
         drawHoldPiece();
         updateHUD();
     }
@@ -659,6 +660,7 @@
         sfxMuted = !sfxMuted;
         writeStorage(SFX_KEY, sfxMuted ? 'off' : 'on');
         syncSfxButton();
+        syncMasterGain();
         if (!sfxMuted) initAudio();
     }
 
@@ -1330,6 +1332,7 @@
     let touchStartY = 0;
     let touchStartTime = 0;
     let lastMoveX = 0;
+    let lastMoveY = 0;
     let lastTapTime = 0;
     let lastTapX = 0;
     let lastTapY = 0;
@@ -1346,6 +1349,7 @@
         touchStartX = touch.clientX;
         touchStartY = touch.clientY;
         lastMoveX = touch.clientX;
+        lastMoveY = touch.clientY;
         touchStartTime = Date.now();
     }, { passive: false });
 
@@ -1356,7 +1360,7 @@
 
         const touch = e.touches[0];
         const diffX = touch.clientX - lastMoveX;
-        const diffY = touch.clientY - touchStartY;
+        const diffY = touch.clientY - lastMoveY;
 
         if (Math.abs(diffX) >= blockSize) {
             if (diffX > 0) moveRight();
@@ -1366,7 +1370,7 @@
 
         if (diffY >= blockSize * 1.35) {
             moveDown(true);
-            touchStartY = touch.clientY;
+            lastMoveY = touch.clientY;
         }
     }, { passive: false });
 
@@ -1779,6 +1783,7 @@
 
     // --- Boot ---
     syncSfxButton();
+    syncPerformanceButton();
     syncPauseUI();
     resizeCanvas();
     resetGame();

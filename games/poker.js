@@ -787,9 +787,22 @@ function newHand() {
     createDeck();
     community = [];
     pot = 0; displayPot = 0; currentBet = 0;
+    actionQueue = [];
+    playerTurn = false;
+    pendingAIPlayer = -1;
+    afterStreet = null;
+    afterPayout = null;
     winningKeys = []; winningEval = null; bestSeatIdx = -1;
     actionFeed = []; floatingChips = []; confetti = [];
     seats.forEach(s => { s.hand = []; s.bet = 0; s.totalBet = 0; s.folded = s.chips <= 0; });
+
+    // Ensure dealer button sits on an eligible (non-busted) seat
+    if (seats[dealerPos] && seats[dealerPos].folded) {
+        for (let k = 1; k <= 4; k++) {
+            const cand = (dealerPos + k) % 4;
+            if (!seats[cand].folded) { dealerPos = cand; break; }
+        }
+    }
 
     handNumber++;
     if (tableFormat === 'tourney') {
@@ -875,6 +888,12 @@ function runTurn() {
     while (actionQueue.length > 0) {
         const idx = actionQueue[0];
         if (seats[idx].folded || seats[idx].chips <= 0) { actionQueue.shift(); continue; }
+        // If only 1 player still has chips and already matches currentBet, run out remaining streets
+        const actors = activeActors();
+        if (actors.length === 1 && seats[actors[0]].bet >= currentBet) {
+            actionQueue = [];
+            break;
+        }
         if (seats[idx].isPlayer) {
             playerTurn = true;
             updateButtons();
@@ -889,7 +908,7 @@ function runTurn() {
     endBettingRound();
 }
 
-function advanceAfterAction() {
+function advanceAfterAction(skipShift = false) {
     if (mode !== 'betting') return;
     updateTopHUD();
     const contenders = activeContenders();
@@ -898,7 +917,7 @@ function advanceAfterAction() {
         return;
     }
     if (contenders.length === 0) return;
-    actionQueue.shift();
+    if (!skipShift) actionQueue.shift();
     runTurn();
 }
 
@@ -1033,7 +1052,8 @@ function payoutSidePots() {
                 else if (cmp === 0) winners.push(e2);
             }
             const share = Math.floor(segment / winners.length);
-            winners.forEach(w => { seats[w.i].chips += share; });
+            const rem = segment - share * winners.length;
+            winners.forEach((w, idx) => { seats[w.i].chips += share + (idx === 0 ? rem : 0); });
         }
         prev = level;
     }
@@ -1191,16 +1211,16 @@ function playerRaiseTo(raiseTo) {
     logAction(`You raise to ${capped}.`);
     playerTurn = false;
     rebuildAfterRaise(0);
-    advanceAfterAction();
+    advanceAfterAction(true);
 }
 
 function rebuildAfterRaise(raiserIdx) {
-    const active = activeActors();
     actionQueue = [];
-    if (!active.includes(raiserIdx)) return;
-    const idx = active.indexOf(raiserIdx);
-    for (let i = 1; i < active.length; i++) {
-        actionQueue.push(active[(idx + i) % active.length]);
+    for (let k = 1; k < 4; k++) {
+        const cand = (raiserIdx + k) % 4;
+        if (!seats[cand].folded && seats[cand].chips > 0) {
+            actionQueue.push(cand);
+        }
     }
 }
 
@@ -1335,7 +1355,7 @@ function applyAIBet(idx, raiseTo) {
     logAction(`${ai.name} raises to ${capped}.`);
     pendingAIPlayer = -1;
     rebuildAfterRaise(idx);
-    advanceAfterAction();
+    advanceAfterAction(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -1372,14 +1392,22 @@ function update(now) {
             }
             if (allArrived) {
                 mode = 'betting';
-                const sb = (dealerPos + 1) % 4;
-                const bb = (dealerPos + 2) % 4;
-                postBlind(sb, smallBlind);
-                postBlind(bb, bigBlind);
-                currentBet = bigBlind;
-                logAction(`Blinds: ${seats[sb].name} ${smallBlind} / ${seats[bb].name} ${bigBlind}`);
+                const eligible = seats.map((s, i) => i).filter(i => !seats[i].folded && seats[i].chips > 0);
+                if (eligible.length < 2) {
+                    if (eligible.length === 1) awardPot(eligible[0], 'walk');
+                    else mode = 'idle';
+                    return;
+                }
+                const dIdx = eligible.includes(dealerPos) ? eligible.indexOf(dealerPos) : 0;
+                const sb = eligible.length === 2 ? eligible[dIdx] : eligible[(dIdx + 1) % eligible.length];
+                const bb = eligible.length === 2 ? eligible[(dIdx + 1) % eligible.length] : eligible[(dIdx + 2) % eligible.length];
+                const firstAct = eligible.length === 2 ? sb : eligible[(dIdx + 3) % eligible.length];
+                const sbPaid = postBlind(sb, smallBlind);
+                const bbPaid = postBlind(bb, bigBlind);
+                currentBet = Math.max(sbPaid, bbPaid);
+                logAction(`Blinds: ${seats[sb].name} ${sbPaid} / ${seats[bb].name} ${bbPaid}`);
                 updateTopHUD();
-                startBettingRound((bb + 1) % 4);
+                startBettingRound(firstAct);
             }
         }
 
@@ -1432,13 +1460,14 @@ function update(now) {
 
 function postBlind(idx, amt) {
     const s = seats[idx];
-    if (s.folded || s.chips <= 0) return;
+    if (s.folded || s.chips <= 0) return 0;
     const paid = Math.min(amt, s.chips);
     s.chips -= paid;
     s.bet += paid;
     s.totalBet += paid;
     pot += paid;
     playSfx('pop');
+    return paid;
 }
 
 function spawnPayoutChips(seatIdx) {
@@ -1878,6 +1907,14 @@ function recordCompletedHand(result, wonAmount) {
     renderHandHistory();
 }
 
+function escHtmlPoker(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function renderHandHistory() {
     const list = document.getElementById('history-list');
     if (!list) return;
@@ -1894,11 +1931,11 @@ function renderHandHistory() {
             <div class="history-item">
                 <div class="history-line">
                     <strong>Hand #${h.number}</strong>
-                    <strong class="history-result ${cls}">${h.result} ${signed}</strong>
+                    <strong class="history-result ${cls}">${escHtmlPoker(h.result)} ${escHtmlPoker(signed)}</strong>
                 </div>
-                <small>${h.time} · ${h.hand.join(' ') || '—'}</small>
-                <small>Board: ${h.board.join(' ') || '—'}</small>
-                <div class="history-actions">${h.actions.join(' · ')}</div>
+                <small>${escHtmlPoker(h.time)} · ${escHtmlPoker(h.hand.join(' ') || '—')}</small>
+                <small>Board: ${escHtmlPoker(h.board.join(' ') || '—')}</small>
+                <div class="history-actions">${escHtmlPoker(h.actions.join(' · '))}</div>
             </div>
         `;
     }).join('');

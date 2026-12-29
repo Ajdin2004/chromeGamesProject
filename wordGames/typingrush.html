@@ -678,7 +678,7 @@
     <input id="key-capture" class="key-capture" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
 
     <!-- Start / Mode Selector Overlay -->
-    <div id="start-overlay" class="cg-overlay active" role="dialog" aria-modal="true" aria-label="Choose Typing Rush Mode">
+    <div id="start-overlay" class="cg-overlay active" data-no-esc="1" role="dialog" aria-modal="true" aria-label="Choose Typing Rush Mode">
         <div class="cg-card" style="max-width:560px;">
             <div class="cg-card-title">Typing Rush</div>
             <p class="cg-card-sub">Spell escalating dictionary words across 12 tiers. Build streaks for combo multipliers and climb the speed tiers.</p>
@@ -701,7 +701,7 @@
     </div>
 
     <!-- Pause Overlay -->
-    <div id="pause-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Game Paused">
+    <div id="pause-overlay" class="cg-overlay" data-no-esc="1" role="dialog" aria-modal="true" aria-label="Game Paused">
         <div class="cg-card" style="max-width:380px; text-align:center;">
             <div class="cg-card-title">Paused</div>
             <p class="cg-card-sub">Timers and WPM tracking are paused. Words are hidden to keep runs fair.</p>
@@ -714,7 +714,7 @@
     </div>
 
     <!-- Game Over Overlay -->
-    <div id="gameover-overlay" class="cg-overlay" role="dialog" aria-modal="true" aria-label="Run Complete">
+    <div id="gameover-overlay" class="cg-overlay" data-no-esc="1" role="dialog" aria-modal="true" aria-label="Run Complete">
         <div class="cg-card" style="max-width:480px;">
             <div id="go-newbest" class="newbest-badge hidden">★ New Best Score!</div>
             <div id="go-title" class="cg-card-title" style="text-align:center;">Run Complete</div>

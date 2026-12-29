@@ -916,6 +916,8 @@ els.skipBtn.addEventListener('click', () => {
 // ---- Physical / Mobile Keyboard ----
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && target !== els.keyCapture && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     const k = e.key;
 
     if (k === 'Escape') {
@@ -966,8 +968,34 @@ els.keyCapture.addEventListener('input', () => {
 });
 
 document.body.addEventListener('click', e => {
-    if (state === 'playing' && !e.target.closest('.cg-overlay')) focusInput();
+    if (state === 'playing' && !e.target.closest('.cg-overlay, .atelier-mobile-drawer, .cg-theme-popover, [role="dialog"], input, textarea, select')) focusInput();
 });
+
+// ---- Background Letter Wall Toggle (wired to #btn-wallpaper) ----
+const btnWallpaper = document.getElementById('btn-wallpaper');
+const typedBgWallEl = document.getElementById('typed-bg-wall');
+const bgFillBadgeEl = document.getElementById('bg-fill-badge');
+let wallVisible = true;
+try { wallVisible = localStorage.getItem('typingrush_wall') !== '0'; } catch (e) { /* ignore */ }
+
+function syncWallVisibility() {
+    if (typedBgWallEl) typedBgWallEl.style.opacity = wallVisible ? '1' : '0';
+    if (bgFillBadgeEl) bgFillBadgeEl.style.display = wallVisible ? '' : 'none';
+    if (!btnWallpaper) return;
+    btnWallpaper.classList.toggle('active', wallVisible);
+    btnWallpaper.title = wallVisible ? 'Hide letter wall' : 'Show letter wall';
+    const icon = btnWallpaper.querySelector('i');
+    if (icon) icon.className = wallVisible ? 'fa-solid fa-image' : 'fa-regular fa-image';
+}
+syncWallVisibility();
+if (btnWallpaper) {
+    btnWallpaper.addEventListener('click', () => {
+        wallVisible = !wallVisible;
+        try { localStorage.setItem('typingrush_wall', wallVisible ? '1' : '0'); } catch (e) { /* ignore */ }
+        syncWallVisibility();
+        playSfx('click');
+    });
+}
 
 // ---- Init ----
 els.bestVal.textContent = bestScore.toLocaleString();

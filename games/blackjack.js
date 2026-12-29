@@ -51,6 +51,8 @@ let dealerHand = [];
 let bankroll = readNumber(STORAGE.bankroll, 1000);
 let bestBankroll = readNumber(STORAGE.best, Math.max(1000, bankroll));
 let bet = Math.min(100, Math.max(MIN_BET, bankroll));
+let preDoubleBet = null;
+let soloSessionId = 0;
 let active = false;
 let dealing = false;
 let result = 'Choose your wager and deal.';
@@ -239,7 +241,9 @@ function updateButtons() {
 }
 
 async function startRound() {
-    if (active || dealing || bankroll < MIN_BET) return;
+    if (mp.active || active || dealing || bankroll < MIN_BET) return;
+    const sid = ++soloSessionId;
+    preDoubleBet = null;
     deckShift = 0;
     deckShiftTarget = 0;
     bet = Math.min(bankroll, Math.max(MIN_BET, bet));
@@ -258,13 +262,15 @@ async function startRound() {
     updateBest();
     draw();
     await wait(780 + DEAL_MS + FLIP_MS + 150);
+    if (mp.active || sid !== soloSessionId) return;
     dealing = false;
     result = 'Your turn — hit or stand.';
     if (isBlackjack(playerHand) || isBlackjack(dealerHand)) {
         if (isBlackjack(playerHand) && isBlackjack(dealerHand)) {
+            bankroll += bet;
             finishRound('push', 'Both have blackjack — push.');
         } else if (isBlackjack(playerHand)) {
-            bankroll += bet * 2.5;
+            bankroll += Math.floor(bet * 2.5);
             finishRound('win', 'Blackjack! Paid 3:2.');
         } else {
             finishRound('loss', 'Dealer blackjack.');
@@ -276,12 +282,14 @@ async function startRound() {
 }
 
 async function playerHit() {
-    if (!active || dealing) return;
+    if (mp.active || !active || dealing) return;
+    const sid = soloSessionId;
     dealing = true;
     dealCard(playerHand);
     updateButtons();
     draw();
     await wait(DEAL_MS + FLIP_MS + 160);
+    if (mp.active || sid !== soloSessionId) return;
     dealing = false;
     const total = handValue(playerHand);
     if (total > 21) {
@@ -297,22 +305,26 @@ async function playerHit() {
 }
 
 async function stand() {
-    if (!active || dealing) return;
+    if (mp.active || !active || dealing) return;
+    const sid = soloSessionId;
     dealing = true;
     updateButtons();
     result = 'Dealer\'s turn…';
     deckShiftTarget = 1;
     draw();
     await wait(600);
+    if (mp.active || sid !== soloSessionId) return;
     revealDealer();
     result = 'Dealer reveals the hidden card…';
     draw();
     await wait(FLIP_MS + 650);
+    if (mp.active || sid !== soloSessionId) return;
     while (handValue(dealerHand) < 17) {
         result = 'Dealer draws…';
         dealCard(dealerHand, 0, true);
         draw();
         await wait(DEAL_MS + FLIP_MS + 160 + 550);
+        if (mp.active || sid !== soloSessionId) return;
     }
     dealing = false;
 
@@ -330,7 +342,9 @@ async function stand() {
 }
 
 async function doubleDown() {
-    if (!active || dealing || playerHand.length !== 2 || bankroll < bet) return;
+    if (mp.active || !active || dealing || playerHand.length !== 2 || bankroll < bet) return;
+    const sid = soloSessionId;
+    preDoubleBet = bet;
     bankroll -= bet;
     bet *= 2;
     dealing = true;
@@ -338,6 +352,7 @@ async function doubleDown() {
     updateBest();
     draw();
     await wait(DEAL_MS + FLIP_MS + 200);
+    if (mp.active || sid !== soloSessionId) return;
     dealing = false;
     if (handValue(playerHand) > 21) {
         revealDealer();
@@ -351,6 +366,15 @@ function finishRound(outcome, message) {
     revealDealer();
     active = false;
     result = message;
+    if (!mp.active) {
+        if (preDoubleBet !== null) {
+            bet = preDoubleBet;
+            preDoubleBet = null;
+        }
+        if (bankroll >= MIN_BET) {
+            bet = Math.min(bankroll, Math.max(MIN_BET, bet));
+        }
+    }
     const key = outcome === 'win' ? STORAGE.wins : outcome === 'loss' ? STORAGE.losses : STORAGE.pushes;
     writeNumber(key, readNumber(key, 0) + 1);
     updateBest();
@@ -541,7 +565,9 @@ function draw() {
         drawHand(dealerHand, centerX, dealerY, cardWidth, cardHeight, active && !dealerRevealed);
         const dealerSeen = dealerHand.filter(c => c && !c.hidden && hasLanded(c, nowTs));
         const dealerScore = active && !dealerRevealed
-            ? (dealerHand[0] && dealerHand[0].rank === 'A' ? '11 / 1' : String(handValue([dealerHand[0]])))
+            ? (dealerHand[0] && hasLanded(dealerHand[0], nowTs)
+                ? (dealerHand[0].rank === 'A' ? '11 / 1' : String(handValue([dealerHand[0]])))
+                : '')
             : String(handValue(dealerSeen));
         ctx.fillStyle = palText;
         ctx.font = `700 ${Math.max(13, width * 0.021)}px "JetBrains Mono", monospace`;
@@ -702,6 +728,8 @@ window.addEventListener('keydown', event => {
         return;
     }
     if (event.target && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;
+    const helpEl = document.getElementById('help-overlay');
+    if (helpEl && helpEl.classList.contains('active')) return;
     const key = event.key.toLowerCase();
     if (mp.active) {
         if (key === 'h') mpSendAction({ kind: 'hit' });
@@ -892,7 +920,7 @@ function mpHostRunDealer() {
 
     const stepDealer = () => {
         if (!mp.active || !mp.host || mp.host.phase !== 'dealer') return;
-        const anyAlive = h.players.some(p => !p.left && (p.status === 'stood' || p.status === 'blackjack'));
+        const anyAlive = h.players.some(p => !p.left && p.status === 'stood');
         if (anyAlive && handValue(h.dealerHand) < 17) {
             h.dealerHand.push(mpHostPopCard());
             h.banner = `Dealer draws (${handValue(h.dealerHand)})…`;
@@ -1201,6 +1229,8 @@ if (window.CGMP && typeof CGMP.register === 'function') {
             }
         ],
         onStart(mpCtx) {
+            soloSessionId++;
+            preDoubleBet = null;
             mpClearTimers();
             if (!mp.active) {
                 mp.soloBackup = { bankroll, bestBankroll, bet };
@@ -1288,6 +1318,8 @@ if (window.CGMP && typeof CGMP.register === 'function') {
             }
         },
         onExit() {
+            soloSessionId++;
+            preDoubleBet = null;
             mpClearTimers();
             mp.active = false;
             mp.ended = false;

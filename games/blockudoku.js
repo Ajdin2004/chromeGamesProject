@@ -298,6 +298,7 @@
             sfxEnabled = !sfxEnabled;
             safeSetStorage('blockudoku_sfx', sfxEnabled ? 'on' : 'off');
             syncSfxUI();
+            syncMasterGain();
             if (sfxEnabled) {
                 initAudio();
                 Sound.place();
@@ -328,7 +329,7 @@
     let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
     let pieces = [];
     let score = 0;
-    let highScore = parseInt(safeGetStorage('blockudoku_highscore', '0'), 10) || 0;
+    let highScore = Math.max(0, parseInt(safeGetStorage('blockudoku_highscore', '0'), 10) || 0);
     let streak = 0;
     let clearsCount = 0;
     let brokeRecordThisRun = false;
@@ -1266,18 +1267,20 @@
             }
 
             checkGameOver();
-            const me = mp.players.find(p => p.id === mp.localId);
-            if (me) {
-                me.score = score;
-                me.clears = clearsCount;
-                me.alive = !isGameOver;
-            }
-            if (window.CGMP) {
-                CGMP.send('score_update', { score, clears: clearsCount, alive: !isGameOver });
+            if (!isGameOver) {
+                const me = mp.players.find(p => p.id === mp.localId);
+                if (me) {
+                    me.score = score;
+                    me.clears = clearsCount;
+                    me.alive = true;
+                }
+                if (window.CGMP) {
+                    CGMP.send('score_update', { score, clears: clearsCount, alive: true });
+                }
+                syncMpHud();
+                checkVersusMatchEnd();
             }
             drawAllPieces();
-            syncMpHud();
-            checkVersusMatchEnd();
             needsDraw = true;
             draw();
             return;
@@ -1445,6 +1448,19 @@
             activeTouchSlot = null;
         }
         if (dragging && dragging.isTouch) {
+            const slot = document.querySelector(`.piece-slot[data-slot="${dragging.slotIndex}"]`);
+            if (slot) slot.classList.remove('dragging');
+            dragging = null;
+            clearHoverState();
+            needsDraw = true;
+            draw();
+        }
+    });
+
+    window.addEventListener('blur', () => {
+        mouseDownSlot = null;
+        activeTouchSlot = null;
+        if (dragging) {
             const slot = document.querySelector(`.piece-slot[data-slot="${dragging.slotIndex}"]`);
             if (slot) slot.classList.remove('dragging');
             dragging = null;

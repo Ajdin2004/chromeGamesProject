@@ -297,6 +297,15 @@ function todayKey() {
     return `${y}-${m}-${day}`;
 }
 
+function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
 function getDailyPuzzleIndex() {
     const epoch = new Date('2026-01-01T00:00:00Z').getTime();
     const now = new Date();
@@ -715,7 +724,7 @@ function finishBoard(didWin) {
             stats.wins++;
             const today = todayKey();
             if (stats.lastDailyWinDate !== today) {
-                stats.dailyStreak++;
+                stats.dailyStreak = stats.lastDailyWinDate === yesterdayKey() ? (stats.dailyStreak + 1) : 1;
                 stats.bestStreak = Math.max(stats.bestStreak, stats.dailyStreak);
                 stats.lastDailyWinDate = today;
             }
@@ -920,6 +929,9 @@ document.getElementById('btn-close-help').addEventListener('click', () => hideMo
 helpModal.addEventListener('click', (e) => { if (e.target === helpModal) hideModal(helpModal); });
 
 document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     if (statsModal.classList.contains('active') || helpModal.classList.contains('active') || resultModal.classList.contains('active')) {
         if (e.key === 'Escape') {
             hideModal(statsModal);

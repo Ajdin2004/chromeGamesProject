@@ -296,6 +296,7 @@ async function fetchQuestions(stage, extraCount = 0) {
     let data;
     try {
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         data = await res.json();
     } catch (err) {
         throw new Error('Network error while fetching questions.');
@@ -307,6 +308,7 @@ async function fetchQuestions(stage, extraCount = 0) {
         url = `${API_BASE}/api.php?amount=${amount}&category=${stage.id}&difficulty=${stage.difficulty}&type=multiple`;
         if (sessionToken) url += `&token=${encodeURIComponent(sessionToken)}`;
         const retryRes = await fetch(url);
+        if (!retryRes.ok) throw new Error(`HTTP ${retryRes.status}`);
         data = await retryRes.json();
     }
 
@@ -415,6 +417,8 @@ const FALLBACK_STAGE_QUESTIONS = [
 // ---------------- Run / Stage Flow ----------------
 function startRun() {
     Sound.click();
+    clearTimeout(mpState.nextTimer);
+    stopTimer();
 
     lives = MAX_LIVES;
     lastRenderedLives = lives;
@@ -489,12 +493,11 @@ async function beginStage(index) {
         setQuestionLoading(false);
         nextQuestion();
     } catch (err) {
-        console.error(err);
+        console.warn('[Gauntlet] OpenTDB unavailable, using offline question bank:', err);
+        questionQueue = buildFallbackStageQuestions(index, Math.random);
         setQuestionLoading(false);
-        questionText.textContent = 'Could not load questions.';
-        feedbackEl.textContent = '⚠ ' + err.message + ' Check your connection and try again.';
-        feedbackEl.className = 'toast bad';
-        runActive = false;
+        setFeedback('Using offline trivia bank for this stage.', '');
+        nextQuestion();
     }
 }
 
@@ -519,16 +522,17 @@ function nextQuestion() {
             setQuestionLoading(true);
             fetchQuestions(STAGES[stageIdx])
                 .then(qs => {
+                    if (!runActive) return;
                     setQuestionLoading(false);
                     questionQueue = shuffleArray(qs);
                     nextQuestion();
                 })
                 .catch(err => {
-                    console.error(err);
+                    console.warn('[Gauntlet] Fallback bank used for refill:', err);
+                    if (!runActive) return;
                     setQuestionLoading(false);
-                    feedbackEl.textContent = '⚠ Could not load more questions.';
-                    feedbackEl.className = 'toast bad';
-                    endRun(false);
+                    questionQueue = buildFallbackStageQuestions(stageIdx, Math.random);
+                    nextQuestion();
                 });
             return;
         }
@@ -841,6 +845,7 @@ function useSkip() {
 
 // ---------------- End of Run ----------------
 function endRun(victory) {
+    clearTimeout(mpState.nextTimer);
     stopTimer();
     runActive = false;
     isPaused = false;
@@ -885,6 +890,7 @@ function endRun(victory) {
 }
 
 function backToStart() {
+    clearTimeout(mpState.nextTimer);
     stopTimer();
     runActive = false;
     isPaused = false;
@@ -1108,6 +1114,10 @@ document.getElementById('btn-close-help').addEventListener('click', () => hideMo
 helpModal.addEventListener('click', (e) => { if (e.target === helpModal) hideModal(helpModal); });
 
 document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+
     if (e.key === '?' && !runActive) {
         e.preventDefault();
         showModal(helpModal);

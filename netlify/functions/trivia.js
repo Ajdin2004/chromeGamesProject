@@ -11,31 +11,40 @@
    Notes:
    - Uses encode=base64 upstream and decodes server-side, so the
      client never deals with HTML entities.
-   - Responses cached in module scope (per UTC day for the daily
-     set) to stay well inside OpenTDB's 1-request-per-5s limit.
-   - Session tokens intentionally omitted: they'd add an extra
-     upstream call per cold start and raise rate-limit pressure;
-     the daily cache already prevents repeat-heavy traffic.
+   - Responses cached in module scope (bounded Map keyed by local
+     date within ±2 days of UTC today) to stay well inside
+     OpenTDB's 1-request-per-5s limit across all timezones.
    ============================================================ */
 
 var OPENTDB_URL = 'https://opentdb.com/api.php';
 var DAILY_COUNT = 10;
 var DAILY_POOL = 14;
+var MAX_DAILY_CACHE_DATES = 4;
 
-var dailyCache = { date: null, payload: null };
+var CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
+
+var dailyCache = new Map();
 
 function isValidDateKey(s) {
-  return typeof s === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
+  if (typeof s !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return false;
+  var parsed = Date.parse(s + 'T00:00:00Z');
+  if (!Number.isFinite(parsed)) return false;
+  // Clamp accepted local dates to within ±2 days of UTC today to prevent cache-bypass spam
+  var diffDays = Math.abs(parsed - Date.now()) / 86400000;
+  return diffDays <= 2.5;
 }
 
 function json(status, body) {
   return {
     statusCode: status,
-    headers: {
+    headers: Object.assign({}, CORS_HEADERS, {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'no-store'
-    },
+    }),
     body: JSON.stringify(body)
   };
 }
@@ -75,6 +84,7 @@ function shuffleSeeded(arr, rng) {
 }
 
 function decodeB64(s) {
+  if (s === null || s === undefined) return '';
   return Buffer.from(String(s), 'base64').toString('utf8');
 }
 
@@ -91,15 +101,15 @@ function callOpentdb(params) {
     if (wait > 0) await sleep(wait);
 
     var data = await attempt(qs);
+    lastUpstreamAt = Date.now();
     if (data && data.response_code === 5) {
       await sleep(5200);
-      lastUpstreamAt = Date.now();
       data = await attempt(qs);
+      lastUpstreamAt = Date.now();
     }
     if (!data || data.response_code !== 0 || !Array.isArray(data.results) || !data.results.length) {
       throw new Error('OpenTDB unavailable (response_code ' + (data ? data.response_code : 'n/a') + ')');
     }
-    lastUpstreamAt = Date.now();
     return data.results.map(decodeQuestion);
   };
   var p = upstreamQueue.then(run, run);
@@ -108,23 +118,28 @@ function callOpentdb(params) {
 }
 
 async function attempt(qs) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 7000);
   try {
-    var res = await fetch(OPENTDB_URL + '?' + qs.toString());
+    var res = await fetch(OPENTDB_URL + '?' + qs.toString(), { signal: controller.signal });
     if (!res.ok) return null;
     return await res.json();
   } catch (e) {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 function decodeQuestion(q) {
+  var incorrect = Array.isArray(q && q.incorrect_answers) ? q.incorrect_answers : [];
   return {
-    category: decodeB64(q.category),
-    type: q.type,
-    difficulty: q.difficulty ? decodeB64(q.difficulty) : 'medium',
-    question: decodeB64(q.question),
-    correct_answer: decodeB64(q.correct_answer),
-    incorrect_answers: (q.incorrect_answers || []).map(decodeB64)
+    category: decodeB64(q && q.category),
+    type: q && q.type ? String(q.type) : 'multiple',
+    difficulty: (q && q.difficulty) ? decodeB64(q.difficulty) : 'medium',
+    question: decodeB64(q && q.question),
+    correct_answer: decodeB64(q && q.correct_answer),
+    incorrect_answers: incorrect.map(decodeB64)
   };
 }
 
@@ -132,7 +147,7 @@ function decodeQuestion(q) {
  *  puzzle rotates at local midnight; falls back to UTC day if not supplied. */
 async function getDailySet(requestedDate) {
   var date = isValidDateKey(requestedDate) ? requestedDate : utcToday();
-  if (dailyCache.date === date && dailyCache.payload) return dailyCache.payload;
+  if (dailyCache.has(date)) return dailyCache.get(date);
 
   var pool = await callOpentdb({ amount: String(DAILY_POOL) });
   if (pool.length < DAILY_COUNT) throw new Error('Not enough questions returned');
@@ -154,12 +169,19 @@ async function getDailySet(requestedDate) {
       };
     })
   };
-  dailyCache.date = date;
-  dailyCache.payload = payload;
+  if (dailyCache.size >= MAX_DAILY_CACHE_DATES) {
+    var oldestKey = dailyCache.keys().next().value;
+    if (oldestKey !== undefined) dailyCache.delete(oldestKey);
+  }
+  dailyCache.set(date, payload);
   return payload;
 }
 
 exports.handler = async function (event) {
+  if (event && event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: CORS_HEADERS, body: '' };
+  }
+
   var params = (event && event.queryStringParameters) || {};
   try {
     if ((params.mode || 'endless') === 'daily') {
@@ -170,11 +192,12 @@ exports.handler = async function (event) {
     if (!amount || amount < 1) amount = 10;
     if (amount > 30) amount = 30;
     var q = { amount: String(amount) };
-    if (params.category && parseInt(params.category, 10) > 0) q.category = String(parseInt(params.category, 10));
+    var cat = parseInt(params.category, 10);
+    if (Number.isFinite(cat) && cat > 0) q.category = String(cat);
     if (params.difficulty && ['easy', 'medium', 'hard'].indexOf(params.difficulty) !== -1) q.difficulty = params.difficulty;
     var results = await callOpentdb(q);
     return json(200, { response_code: 0, results: results });
   } catch (err) {
-    return json(502, { error: err.message || 'Failed to fetch trivia questions.' });
+    return json(502, { error: (err && err.message) || 'Failed to fetch trivia questions.' });
   }
 };

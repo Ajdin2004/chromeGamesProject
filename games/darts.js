@@ -98,7 +98,7 @@ function paintBoard() {
         wedge(R * RING.doubleIn, R * RING.doubleOut, even ? COL_RED : COL_GREEN);
         wedge(R * RING.tripleIn, R * RING.tripleOut, even ? COL_RED : COL_GREEN);
         wedge(R * RING.outerBull, R * RING.tripleIn, even ? COL_DARK : COL_LIGHT);
-        wedge(R * RING.bull, R * RING.doubleIn, even ? COL_DARK : COL_LIGHT);
+        wedge(R * RING.tripleOut, R * RING.doubleIn, even ? COL_DARK : COL_LIGHT);
     }
 
     // Outer Bull (25)
@@ -242,6 +242,14 @@ let lastTs = 0;
 let shakeMag = 0;
 let confetti = [];
 let floatPopups = [];
+let turnTimer = null;
+
+function clearTurnTimer() {
+    if (turnTimer !== null) {
+        clearTimeout(turnTimer);
+        turnTimer = null;
+    }
+}
 
 // ----- Multiplayer State (declared before boot calls) -----
 const mpDarts = {
@@ -249,7 +257,8 @@ const mpDarts = {
     players: [],    // [{ id, name, index, rem, clock }]
     turnIdx: 0,
     sharedDartsBudget: 24,
-    visitStart: 501
+    visitStart: 501,
+    remoteQueue: []
 };
 
 const session = {
@@ -299,15 +308,20 @@ function addPopup(x, y, text, color) {
 }
 
 function updateCheckoutUI() {
-    if (gameVariant === 'clock' || remaining > 170 || remaining <= 0) {
+    let targetRem = remaining;
+    if (window.CGMP && CGMP.isActive() && mpDarts.mode === '1v1') {
+        const me = mpDarts.players.find(p => p.id === CGMP.getLocalId());
+        if (me) targetRem = me.rem;
+    }
+    if (gameVariant === 'clock' || targetRem > 170 || targetRem <= 0) {
         checkoutPill.style.display = 'none';
         return;
     }
     const dartsLeft = Math.max(1, 3 - dartsInVisit);
-    const hint = getCheckoutHint(remaining, dartsLeft);
+    const hint = getCheckoutHint(targetRem, dartsLeft);
     if (hint) {
         checkoutPill.style.display = 'inline-flex';
-        checkoutGuide.textContent = `${remaining} = ${hint}`;
+        checkoutGuide.textContent = `${targetRem} = ${hint}`;
     } else {
         checkoutPill.style.display = 'none';
     }
@@ -315,20 +329,20 @@ function updateCheckoutUI() {
 
 function updateBestChip() {
     if (gameVariant === '501') {
-        const best = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_highscore', '0') || '0', 10) || 0);
         bestEl.textContent = best > 0 ? `${best}` : '—';
     } else if (gameVariant === '301') {
-        const best = parseInt(safeGetStorage('darts_301_best', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_301_best', '0') || '0', 10) || 0);
         bestEl.textContent = best > 0 ? `${best}` : '—';
     } else {
-        const best = parseInt(safeGetStorage('darts_clock_best', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_clock_best', '0') || '0', 10) || 0);
         bestEl.textContent = best > 0 ? `${best}` : '—';
     }
 }
 
 function updateStatsModal() {
     const avg = session.totalDarts > 0 ? ((session.totalPoints / session.totalDarts) * 3).toFixed(1) : '0.0';
-    const best501 = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
+    const best501 = Math.max(0, parseInt(safeGetStorage('darts_highscore', '0') || '0', 10) || 0);
     document.getElementById('statAvg').textContent = avg;
     document.getElementById('statBest501').textContent = best501 > 0 ? `${best501} darts` : '—';
     document.getElementById('stat180').textContent = String(session.count180);
@@ -338,6 +352,7 @@ function updateStatsModal() {
 }
 
 function resetGame(showStart = true) {
+    clearTurnTimer();
     mode = 'start';
     remaining = gameVariant === 'clock' ? 21 : startTargetValue();
     visitStartScore = remaining;
@@ -473,8 +488,10 @@ function landDart() {
             endVisit();
         } else {
             renderVisitLog();
-            setTimeout(() => {
-                if (mode !== 'over') { aimPos = Math.random() < 0.5 ? -1 : 1; mode = 'aim-h'; }
+            clearTurnTimer();
+            turnTimer = setTimeout(() => {
+                turnTimer = null;
+                if (mode === 'fly') { aimPos = Math.random() < 0.5 ? -1 : 1; mode = 'aim-h'; }
             }, 520);
         }
         return;
@@ -485,6 +502,8 @@ function landDart() {
     const nextRemaining = remaining - hit.points;
 
     if (nextRemaining < 0 || nextRemaining === 1) {
+        const scoredBeforeBust = Math.max(0, visitStartScore - remaining);
+        session.totalPoints = Math.max(0, session.totalPoints - scoredBeforeBust);
         remaining = visitStartScore;
         remainingEl.textContent = String(remaining);
         playSfx('fail');
@@ -516,8 +535,10 @@ function landDart() {
         endVisit();
     } else {
         renderVisitLog();
-        setTimeout(() => {
-            if (mode !== 'over') { aimPos = Math.random() < 0.5 ? -1 : 1; mode = 'aim-h'; }
+        clearTurnTimer();
+        turnTimer = setTimeout(() => {
+            turnTimer = null;
+            if (mode === 'fly') { aimPos = Math.random() < 0.5 ? -1 : 1; mode = 'aim-h'; }
         }, 520);
     }
 }
@@ -541,8 +562,10 @@ function endVisit() {
     stuckDarts = [];
     dartsInVisit = 0;
     visitThrows = [];
-    setTimeout(() => {
-        if (mode === 'over') return;
+    clearTurnTimer();
+    turnTimer = setTimeout(() => {
+        turnTimer = null;
+        if (mode !== 'fly') return;
         renderPips();
         updateCheckoutUI();
         aimPos = Math.random() < 0.5 ? -1 : 1;
@@ -566,19 +589,19 @@ function winGame() {
         : `Checkout: ${stuckDarts.slice(-3).map(d => scoreAt(d.x, d.y).label).join(' → ')}`;
 
     if (gameVariant === '501') {
-        const best = parseInt(safeGetStorage('darts_highscore', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_highscore', '0') || '0', 10) || 0);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_highscore', String(dartsUsed));
             detail += ' — New 501 Best!';
         }
     } else if (gameVariant === '301') {
-        const best = parseInt(safeGetStorage('darts_301_best', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_301_best', '0') || '0', 10) || 0);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_301_best', String(dartsUsed));
             detail += ' — New 301 Best!';
         }
     } else {
-        const best = parseInt(safeGetStorage('darts_clock_best', '0') || '0', 10);
+        const best = Math.max(0, parseInt(safeGetStorage('darts_clock_best', '0') || '0', 10) || 0);
         if (dartsUsed > 0 && (best === 0 || dartsUsed < best)) {
             safeSetStorage('darts_clock_best', String(dartsUsed));
             detail += ' — New Clock Best!';
@@ -612,26 +635,27 @@ function renderVisitLog(prefix) {
 const AIM_RANGE = R * 1.02;
 
 function updateSweep(dt) {
+    const dt60 = dt * 60;
     if (mode === 'aim-h' || mode === 'aim-v') {
         aimPos += aimDir * sweepSpeed() * dt;
         if (aimPos > 1) { aimPos = 1; aimDir = -1; }
         if (aimPos < -1) { aimPos = -1; aimDir = 1; }
     }
-    if (shakeMag > 0.15) shakeMag *= 0.82;
+    if (shakeMag > 0.15) shakeMag *= Math.pow(0.82, dt60);
     else shakeMag = 0;
 
     for (let i = confetti.length - 1; i >= 0; i--) {
         const p = confetti[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.12;
-        p.life -= p.decay;
+        p.x += p.vx * dt60;
+        p.y += p.vy * dt60;
+        p.vy += 0.12 * dt60;
+        p.life -= p.decay * dt60;
         if (p.life <= 0) confetti.splice(i, 1);
     }
     for (let i = floatPopups.length - 1; i >= 0; i--) {
         const f = floatPopups[i];
-        f.y -= 0.75;
-        f.life--;
+        f.y -= 0.75 * dt60;
+        f.life -= dt60;
         if (f.life <= 0) floatPopups.splice(i, 1);
     }
 }
@@ -726,9 +750,9 @@ function drawStuckDart(x, y, i) {
     ctx.restore();
 }
 
-function drawFlyingDart() {
+function drawFlyingDart(dt) {
     if (!flyDart) return;
-    flyDart.t = Math.min(flyDart.t + 16 / 240, 1);
+    flyDart.t = Math.min(flyDart.t + (dt > 0 ? dt / 0.24 : 16 / 240), 1);
     const e = 1 - (1 - flyDart.t) * (1 - flyDart.t);
     const x = flyDart.from.x + (flyDart.to.x - flyDart.from.x) * e;
     const y = flyDart.from.y + (flyDart.to.y - flyDart.from.y) * e;
@@ -767,7 +791,7 @@ function frame(ts) {
     drawClockTargetHighlight();
     stuckDarts.forEach((d, i) => drawStuckDart(d.x, d.y, i));
     drawCrosshair();
-    drawFlyingDart();
+    drawFlyingDart(dt);
 
     confetti.forEach(p => {
         ctx.save();
@@ -852,6 +876,10 @@ if (window.CG) {
                 iconHtml: '<i class="fa-solid fa-rotate-right"></i>',
                 onClick: () => {
                     playSfx('click');
+                    if (window.CGMP && CGMP.isActive()) {
+                        CGMP.openModal();
+                        return;
+                    }
                     resetGame(true);
                 }
             },
@@ -966,6 +994,17 @@ function mpDartsRefreshHud() {
     }
 }
 
+function mpDartsFlushQueue() {
+    if (mpDarts.remoteQueue.length > 0 && !flyDart && mode !== 'over') {
+        clearTurnTimer();
+        const next = mpDarts.remoteQueue.shift();
+        flyDart = { from: { x: CX, y: SIZE }, to: { x: next.x, y: next.y }, t: 0 };
+        mode = 'fly';
+        return true;
+    }
+    return false;
+}
+
 function mpDartsNextVisit() {
     stuckDarts = [];
     dartsInVisit = 0;
@@ -981,11 +1020,21 @@ function mpDartsNextVisit() {
     } else {
         mpDarts.visitStart = remaining;
     }
-    setTimeout(() => {
+    if (mpDartsFlushQueue()) {
+        renderPips();
+        renderVisitLog();
+        updateCheckoutUI();
+        mpDartsRefreshHud();
+        return;
+    }
+    clearTurnTimer();
+    turnTimer = setTimeout(() => {
+        turnTimer = null;
         if (!CGMP.isActive() || mode === 'over') return;
         renderPips();
         renderVisitLog();
         updateCheckoutUI();
+        if (mpDartsFlushQueue()) return;
         const cur = mpDartsActivePlayer();
         if (cur && cur.id === CGMP.getLocalId()) {
             aimPos = -1;
@@ -1125,12 +1174,16 @@ function mpHandleDartLand() {
     }
 
     renderVisitLog();
+    updateCheckoutUI();
     mpDartsRefreshHud();
     if (dartsInVisit >= 3) {
         mpDartsNextVisit();
-    } else {
-        setTimeout(() => {
+    } else if (!mpDartsFlushQueue()) {
+        clearTurnTimer();
+        turnTimer = setTimeout(() => {
+            turnTimer = null;
             if (!CGMP.isActive() || mode === 'over') return;
+            if (mpDartsFlushQueue()) return;
             const cur = mpDartsActivePlayer();
             if (cur && cur.id === CGMP.getLocalId()) {
                 aimPos = -1;
@@ -1174,27 +1227,45 @@ if (window.CGMP) {
             }));
             mpDarts.visitStart = startVal;
             mpDarts.sharedDartsBudget = gameVariant === '501' ? 24 : (gameVariant === 'clock' ? 30 : 15);
+            mpDarts.remoteQueue = [];
             resetGame(false);
             remaining = startVal;
             clockTarget = 1;
             mode = ctx.isHost ? 'aim-h' : 'wait';
             aimPos = -1;
             aimDir = 1;
+            updateCheckoutUI();
             mpDartsRefreshHud();
         },
         onMessage(type, payload) {
             if (type === 'dart' && payload && typeof payload.x === 'number' && typeof payload.y === 'number') {
+                if (mode === 'over') return;
+                if (flyDart) {
+                    mpDarts.remoteQueue.push({ x: payload.x, y: payload.y });
+                    return;
+                }
+                clearTurnTimer();
                 flyDart = { from: { x: CX, y: SIZE }, to: { x: payload.x, y: payload.y }, t: 0 };
                 mode = 'fly';
             }
         },
         onPeerLeave(ctx, leftId) {
-            if (!leftId || mode === 'over') return;
+            clearTurnTimer();
+            mpDarts.remoteQueue = [];
+            if (!leftId) {
+                mpDarts.players = [];
+                resetGame(true);
+                return;
+            }
+            if (mode === 'over') return;
             const leftIdx = mpDarts.players.findIndex(p => p.id === leftId);
             if (leftIdx === -1) return;
             const wasTheirTurn = leftIdx === mpDarts.turnIdx;
             mpDarts.players.splice(leftIdx, 1);
-            if (!mpDarts.players.length) return;
+            if (mpDarts.players.length < 2) {
+                mode = 'over';
+                return;
+            }
             if (leftIdx < mpDarts.turnIdx) mpDarts.turnIdx--;
             mpDarts.turnIdx = mpDarts.turnIdx % mpDarts.players.length;
             if (wasTheirTurn) {
@@ -1215,9 +1286,12 @@ if (window.CGMP) {
                     mode = 'wait';
                 }
             }
+            updateCheckoutUI();
             mpDartsRefreshHud();
         },
         onExit() {
+            clearTurnTimer();
+            mpDarts.remoteQueue = [];
             mpDarts.players = [];
             resetGame(true);
         }

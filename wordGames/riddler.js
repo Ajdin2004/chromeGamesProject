@@ -642,6 +642,8 @@ categorySelect.addEventListener('change', () => {
 // ---- Input Listeners ----
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
     const k = e.key.toUpperCase();
     if (k === 'ENTER' && gameMode === 'endless' && gameOver && !(window.CGMP && CGMP.isActive()) && !helpModal.classList.contains('active') && !statsModal.classList.contains('active')) {
         initializeGame();
@@ -864,7 +866,10 @@ function mpRiddlerRefreshHud() {
             const rivalMeta = mpRiddler.roster.find(p => p.id !== mpRiddler.localId);
             const rival = rivalMeta ? mpRiddlerEnsurePlayer(rivalMeta.id, rivalMeta.name) : null;
             const mini = rival && rival.rows.length
-                ? '<div class="cgmp-mini-rows">' + rival.rows.map(r => '<div class="cgmp-mini-row">' + r.map(c => `<span class="cgmp-mini-cell ${c}"></span>`).join('') + '</div>').join('') + '</div>'
+                ? '<div class="cgmp-mini-rows">' + rival.rows.map(r => '<div class="cgmp-mini-row">' + (Array.isArray(r) ? r : []).map(c => {
+                    const safe = c === 'g' || c === 'y' || c === 'x' ? c : 'x';
+                    return `<span class="cgmp-mini-cell ${safe}"></span>`;
+                }).join('') + '</div>').join('') + '</div>'
                 : '';
             CGMP.setHud({
                 localLabel: me.name,

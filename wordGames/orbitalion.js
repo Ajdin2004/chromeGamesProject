@@ -17,10 +17,10 @@
 
     function migrateLegacyStorage() {
         const pairs = [
-            ['orbitalion_best_alt', STORAGE_BEST_ALT],
-            ['orbitalion_stats', STORAGE_STATS],
-            ['orbitalion_sfx', STORAGE_SFX],
-            ['orbitalion_recent_prompts', STORAGE_RECENT_PROMPTS]
+            ['orbitallion_best_alt', STORAGE_BEST_ALT],
+            ['orbitallion_stats', STORAGE_STATS],
+            ['orbitallion_sfx', STORAGE_SFX],
+            ['orbitallion_recent_prompts', STORAGE_RECENT_PROMPTS]
         ];
         try {
             for (const [oldKey, newKey] of pairs) {
@@ -1176,20 +1176,54 @@
         dailyState: null
     };
 
+    function nonNegInt(val) {
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    }
+
     function loadStats() {
+        const out = structuredClone(DEFAULT_STATS);
         try {
             const raw = localStorage.getItem(STORAGE_STATS);
-            if (!raw) return structuredClone(DEFAULT_STATS);
-            const parsed = JSON.parse(raw);
-            return {
-                ...structuredClone(DEFAULT_STATS),
-                ...parsed,
-                tiers: { ...DEFAULT_STATS.tiers, ...(parsed.tiers || {}) },
-                unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : []
-            };
-        } catch (e) {
-            return structuredClone(DEFAULT_STATS);
-        }
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    out.bestAlt = nonNegInt(parsed.bestAlt);
+                    out.bestDailyAlt = nonNegInt(parsed.bestDailyAlt);
+                    out.bestEndlessAlt = nonNegInt(parsed.bestEndlessAlt);
+                    out.bestBurnKm = nonNegInt(parsed.bestBurnKm);
+                    out.dailyRuns = nonNegInt(parsed.dailyRuns);
+                    out.streak = nonNegInt(parsed.streak);
+                    out.lastDailyDate = typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : '';
+                    const pt = (parsed.tiers && typeof parsed.tiers === 'object') ? parsed.tiers : {};
+                    out.tiers = {
+                        shallow: nonNegInt(pt.shallow),
+                        deep: nonNegInt(pt.deep),
+                        abyssal: nonNegInt(pt.abyssal),
+                        legendary: nonNegInt(pt.legendary)
+                    };
+                    out.unlockedAchievements = Array.isArray(parsed.unlockedAchievements)
+                        ? parsed.unlockedAchievements.filter(x => typeof x === 'string')
+                        : [];
+                    if (parsed.dailyState && typeof parsed.dailyState === 'object' && Array.isArray(parsed.dailyState.logs)) {
+                        out.dailyState = {
+                            ...parsed.dailyState,
+                            date: typeof parsed.dailyState.date === 'string' ? parsed.dailyState.date : '',
+                            totalAlt: nonNegInt(parsed.dailyState.totalAlt),
+                            completed: Boolean(parsed.dailyState.completed),
+                            logs: parsed.dailyState.logs
+                        };
+                    }
+                }
+            }
+        } catch (e) { /* corrupted stats JSON — keep defaults */ }
+        try {
+            const storedBest = parseInt(localStorage.getItem(STORAGE_BEST_ALT) || '0', 10);
+            if (Number.isFinite(storedBest) && storedBest >= 0) {
+                out.bestAlt = Math.max(out.bestAlt, storedBest);
+            }
+        } catch (e) { /* ignore */ }
+        return out;
     }
 
     function saveStats() {
@@ -1571,7 +1605,7 @@
     }
 
     function isAnyModalOpen() {
-        return Boolean(document.querySelector('.modal-overlay.active'));
+        return Boolean(document.querySelector('.modal-overlay.active, .cgmp-modal:not(.hidden), .cgmp-overlay.active'));
     }
 
     function restoreActiveFocus() {
@@ -2740,6 +2774,7 @@
     }
 
     document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === 'Escape') {
             if (isMobileMenuOpen()) {
                 setMobileMenuOpen(false);
@@ -2754,28 +2789,29 @@
         if (e.key !== 'Enter' && e.key !== ' ') return;
         if (e.repeat) return;
         if (!runActive || runFinished || isAnyModalOpen() || isMobileMenuOpen()) return;
-        if (e.target === answerInput) return;
+        const target = e.target;
+        if (target === answerInput) return;
+        if (target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
         if (performance.now() - justSubmittedAt < 120) return;
 
+        const interactive = target instanceof HTMLElement ? target.closest('button, a') : null;
         const burning = Boolean(window.OrbitalVisuals && window.OrbitalVisuals.isBurning());
         if (burning) {
+            if (interactive && interactive !== btnSkipBurn) return;
             e.preventDefault();
             window.OrbitalVisuals.finishBurnNow();
             return;
         }
 
         if (awaitingContinue) {
+            if (interactive && interactive !== btnSkipBurn && interactive !== btnNextPrompt) return;
             e.preventDefault();
             advancePrompt();
             return;
         }
 
         if (promptResolved && e.key === 'Enter') {
-            const target = e.target;
-            if (target instanceof HTMLElement) {
-                const interactive = target.closest('button, a, input, textarea, select');
-                if (interactive && interactive !== btnNextPrompt) return;
-            }
+            if (interactive && interactive !== btnNextPrompt) return;
             e.preventDefault();
             advancePrompt();
         }
@@ -2791,6 +2827,7 @@
     btnSfx.addEventListener('click', () => {
         sfxEnabled = !sfxEnabled;
         try { localStorage.setItem(STORAGE_SFX, sfxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+        if (!sfxEnabled) Sound.stopBurnRumble();
         updateSfxBtn();
         syncMasterGain();
     });
@@ -2816,11 +2853,34 @@
                 if (e && e.name === 'AbortError') return;
             }
         }
+        let copied = false;
+        const sharePayload = `${text}\n${url}`;
         try {
-            await navigator.clipboard.writeText(`${text}\n${url}`);
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(sharePayload);
+                copied = true;
+            }
+        } catch (e) { /* fallback below */ }
+        if (!copied) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = sharePayload;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                copied = document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (e) { copied = false; }
+        }
+        if (copied) {
             btnShareLog.classList.add('copied');
             btnShareLog.innerHTML = '<i class="fa-solid fa-check"></i> Link Copied!';
-        } catch (e) {
+            window.setTimeout(() => {
+                btnShareLog.classList.remove('copied');
+                btnShareLog.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Share';
+            }, 2000);
+        } else {
             btnShareLog.textContent = 'Copy failed';
         }
     });
@@ -3248,6 +3308,7 @@
         btnSubmit.disabled = true;
 
         if (payload.allStalled || !Array.isArray(payload.votes) || !payload.votes.length) {
+            if (!currentPrompt) return;
             burnStreak = 0;
             const coopMishap = totalAlt < 1 ? 'misfire' : (Math.random() < 0.5 ? 'misfire' : 'fall');
             Sound.mishap(coopMishap);

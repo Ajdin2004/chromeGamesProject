@@ -152,7 +152,7 @@
             }
             var lobbyBtn = document.getElementById('open-lobby-btn');
             if (lobbyBtn) actionItems.push(lobbyBtn);
-            var backLink = panoHudBar.querySelector('.back-link');
+            var backLink = panoHudBar.querySelector('.back-link, .back-btn');
             if (backLink) actionItems.push(backLink);
         } else {
             return;
@@ -227,6 +227,7 @@
         closeBtn.setAttribute('aria-label', 'Close menu');
         closeBtn.textContent = '\u00D7';
         head.appendChild(title);
+        head.appendChild(closeBtn);
         drawer.appendChild(head);
 
         var infoWrap = document.createElement('div');
@@ -411,14 +412,24 @@
 
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') return;
-            var openModals = document.querySelectorAll('.modal-overlay.active');
-            openModals.forEach(function (m) { m.classList.remove('active'); });
+            var closedAny = false;
+            var openModals = document.querySelectorAll('.modal-overlay.active:not([data-no-esc="1"])');
+            if (openModals.length > 0) {
+                closedAny = true;
+                openModals.forEach(function (m) { m.classList.remove('active'); });
+            }
             if (document.body && document.body.getAttribute('data-cg-fullscreen') === '1') {
-                var openOverlays = document.querySelectorAll('.cg-overlay.active, .cg-overlay.open, .cg-overlay[data-open="true"]');
-                openOverlays.forEach(function (o) {
-                    o.classList.remove('active', 'open');
-                    o.removeAttribute('data-open');
-                });
+                var openOverlays = document.querySelectorAll('.cg-overlay.active:not([data-no-esc="1"]), .cg-overlay.open:not([data-no-esc="1"]), .cg-overlay[data-open="true"]:not([data-no-esc="1"])');
+                if (openOverlays.length > 0) {
+                    closedAny = true;
+                    openOverlays.forEach(function (o) {
+                        o.classList.remove('active', 'open');
+                        o.removeAttribute('data-open');
+                    });
+                }
+            }
+            if (closedAny) {
+                e.stopImmediatePropagation();
             }
         });
 

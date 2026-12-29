@@ -6,95 +6,131 @@
     <title>Disclaimer | Chromium Games</title>
     <meta name="description" content="Disclaimer for Chromium Games — trademark, fan-content, gambling, and no-warranty notices.">
     <link rel="icon" type="image/svg+xml" href="assets/favicons/site.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --bg-color: #060607;
-            --card-bg: rgba(22, 27, 46, 0.65);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --primary-glow: #e9e8e8d2;
-            --secondary-glow: #625b75;
-            --accent-cyan: #e5e9e9;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
+            --font-display: 'Inknut Antiqua', Georgia, serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+            --r-sm: 4px;
+            --r-md: 6px;
+            --b-w: 2px;
+            --t-scale: 1;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Outfit', sans-serif;
+        body[data-bg="charcoal"], body:not([data-bg]) {
+            --bg-0: #101012; --bg-1: #161619; --bg-2: #1d1d21;
+            --ink: #f2f0eb; --ink-muted: #9f9c95;
+            --line: #34343a; --line-soft: rgba(255, 255, 255, 0.14);
+            --accent: #e4572e; --accent-fg: #ffffff;
         }
+        body[data-bg="stars"] {
+            --bg-0: #080d18; --bg-1: #101827; --bg-2: #172235;
+            --ink: #eef3f8; --ink-muted: #a2afc0;
+            --line: #2d405b; --line-soft: rgba(190, 215, 242, 0.18);
+            --accent: #f08a4b; --accent-fg: #101012;
+        }
+        body[data-bg="oled"] {
+            --bg-0: #000000; --bg-1: #060607; --bg-2: #0c0c0f;
+            --ink: #f5f4f0; --ink-muted: #85837d;
+            --line: #242428; --line-soft: rgba(255, 255, 255, 0.12);
+            --accent: #e4572e; --accent-fg: #ffffff;
+        }
+        body[data-bg="slate"] {
+            --bg-0: #2b3039; --bg-1: #333842; --bg-2: #3b414d;
+            --ink: #ecece8; --ink-muted: #a8a6a0;
+            --line: #4a525f; --line-soft: rgba(255, 255, 255, 0.16);
+            --accent: #4a90d9; --accent-fg: #ffffff;
+        }
+        body[data-bg="sepia"] {
+            --bg-0: #d8c9a8; --bg-1: #e2d5b8; --bg-2: #ece2c8;
+            --ink: #2b2418; --ink-muted: #6f6350;
+            --line: #b3a27d; --line-soft: rgba(70, 55, 30, 0.24);
+            --accent: #a0410d; --accent-fg: #ffffff;
+        }
+        body[data-bg="editorial"] {
+            --bg-0: #f2f0ea; --bg-1: #faf8f3; --bg-2: #ffffff;
+            --ink: #17181a; --ink-muted: #67696c;
+            --line: #1c1d1f; --line-soft: rgba(20, 20, 24, 0.22);
+            --accent: #c73e1d; --accent-fg: #ffffff;
+        }
+        body[data-bg="grain"] {
+            --bg-0: #ece7da; --bg-1: #f5f1e6; --bg-2: #fdfaf2;
+            --ink: #262219; --ink-muted: #746c59;
+            --line: #3a3426; --line-soft: rgba(60, 50, 30, 0.26);
+            --accent: #8a5a17; --accent-fg: #ffffff;
+        }
+        body[data-radius="soft"] { --r-sm: 8px; --r-md: 12px; }
+        body[data-radius="round"] { --r-sm: 14px; --r-md: 20px; }
+        body[data-scale="small"] { --t-scale: 0.92; }
+        body[data-scale="large"] { --t-scale: 1.07; }
 
+        *, *::before, *::after { box-sizing: border-box; }
         body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            margin: 0;
+            background: var(--bg-0);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: calc(0.95rem * var(--t-scale));
+            line-height: 1.65;
             min-height: 100vh;
-            padding: 2rem 1rem;
+            padding: 2rem 1rem 3rem;
+            -webkit-font-smoothing: antialiased;
         }
-
         .legal-container { max-width: 860px; margin: 0 auto; }
 
         .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--accent-cyan);
-            text-decoration: none;
-            font-weight: 600;
-            margin-bottom: 1.5rem;
-            transition: transform 0.2s ease;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.85rem;
+            background: var(--bg-1); border: var(--b-w) solid var(--line-soft);
+            border-radius: var(--r-sm); padding: 0.48rem 0.9rem; margin-bottom: 1.4rem;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
         }
-
-        .back-link:hover { transform: translateX(-4px); }
+        .back-link i { color: var(--accent); }
+        .back-link:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+        .back-link:hover i { color: var(--accent-fg); }
 
         .legal-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 2.5rem;
-            backdrop-filter: blur(16px);
+            background: var(--bg-1);
+            border: var(--b-w) solid var(--line);
+            border-radius: var(--r-md);
+            padding: clamp(1.4rem, 4vw, 2.5rem);
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
         }
-
         .legal-card h1 {
-            font-size: clamp(1.8rem, 5vw, 2.5rem);
-            font-weight: 800;
-            margin-bottom: 0.5rem;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--primary-glow), var(--secondary-glow));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-family: var(--font-display);
+            font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+            font-weight: 800; line-height: 1.15;
+            margin: 0 0 0.45rem;
+            color: var(--ink);
+            display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
         }
-
-        .last-updated { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 2rem; }
-
+        .legal-card h1 i { color: var(--accent); }
+        .last-updated {
+            font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--ink-muted); margin: 0 0 1.8rem;
+            padding-bottom: 1rem; border-bottom: var(--b-w) solid var(--line-soft);
+        }
         .legal-card h2 {
-            font-size: 1.25rem;
-            margin: 1.75rem 0 0.75rem;
-            color: var(--accent-cyan);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            font-family: var(--font-display); font-size: 1.12rem; font-weight: 700;
+            margin: 1.85rem 0 0.7rem; color: var(--ink);
+            display: flex; align-items: center; gap: 0.55rem;
         }
-
-        .legal-card p, .legal-card li {
-            color: var(--text-muted);
-            line-height: 1.7;
-            font-size: 0.95rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .legal-card ul { padding-left: 1.5rem; margin-bottom: 1rem; }
-        .legal-card strong { color: var(--text-main); }
-        .legal-card a { color: var(--accent-cyan); }
+        .legal-card h2 i { color: var(--accent); font-size: 0.95rem; }
+        .legal-card p, .legal-card li { color: var(--ink-muted); margin: 0 0 0.75rem; }
+        .legal-card ul { padding-left: 1.45rem; margin: 0 0 1rem; }
+        .legal-card strong { color: var(--ink); }
+        .legal-card a { color: var(--accent); font-weight: 600; }
 
         .footer-note {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-top: 2rem;
-            opacity: 0.7;
+            text-align: center; color: var(--ink-muted);
+            font-size: 0.8rem; margin-top: 1.8rem;
         }
+        .footer-note a { color: var(--accent); font-weight: 600; text-decoration: none; }
+        .footer-note a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -103,9 +139,9 @@
 
         <main class="legal-card">
             <h1><i class="fa-solid fa-circle-exclamation"></i> Disclaimer</h1>
-            <p class="last-updated">Last updated: August 22, 2026</p>
+            <p class="last-updated">Last updated: December 28, 2026</p>
 
-            <h2><i class="fa-solid fa-copyright"></i> 1. Trademarks & Fan Content</h2>
+            <h2><i class="fa-solid fa-copyright"></i> 1. Trademarks &amp; Fan Content</h2>
             <p>
                 Chromium Games is an unofficial fan project. Several games on this Site are inspired by or
                 reference well-known games, characters, and franchises. All related trademarks, copyrights,
@@ -114,19 +150,24 @@
                 of the following companies (among others):
             </p>
             <ul>
-                <li><strong>Riot Games, Inc.</strong> — League of Legends (referenced by "Daily Loldle")</li>
-                <li><strong>COGNOSPHERE PTE. LTD. / HoYoverse (miHoYo)</strong> — Honkai: Star Rail ("Daily Starraildle"), Zenless Zone Zero ("Daily Zenlessdle")</li>
-                <li><strong>KURO GAMES / Kuro Technology (HK)</strong> — Wuthering Waves ("Daily Wutherdle")</li>
-                <li><strong>Google LLC</strong> — Chrome Dino ("Chrome Dino" runner)</li>
-                <li><strong>Bandai Namco Entertainment Inc.</strong> — Pac-Man ("Pac-Man" maze game)</li>
+                <li><strong>Riot Games, Inc.</strong> — League of Legends ("Loldle")</li>
+                <li><strong>Valve Corporation</strong> — Deadlock ("Deadlockdle")</li>
+                <li><strong>Blizzard Entertainment, Inc.</strong> — Overwatch 2 ("Overwatchdle")</li>
+                <li><strong>Digital Extremes Ltd.</strong> — Warframe ("Warframedle")</li>
+                <li><strong>COGNOSPHERE PTE. LTD. / HoYoverse (miHoYo)</strong> — Genshin Impact ("Genshindle"), Honkai: Star Rail ("Starraildle"), Zenless Zone Zero ("Zenlessdle")</li>
+                <li><strong>KURO GAMES / Kuro Technology (HK)</strong> — Wuthering Waves ("Wuthering Waves / Wutherdle")</li>
+                <li><strong>Hypergryph / GRYPHLINE</strong> — Arknights: Endfield ("Endfieldle")</li>
+                <li><strong>Elementa</strong> — Silver Palace ("Silver Palacedle")</li>
+                <li><strong>Google LLC</strong> — Chrome Dino ("Dino Run")</li>
+                <li><strong>Bandai Namco Entertainment Inc.</strong> — Pac-Man ("Pac-Man")</li>
                 <li><strong>Taito Corporation</strong> — Space Invaders ("Space Invaders")</li>
                 <li><strong>Atari, Inc.</strong> — Asteroids ("Asteroids")</li>
-                <li><strong>.GEARS / Dong Nguyen</strong> — Flappy Bird ("Flappy Bird Clone")</li>
-                <li><strong>The Tetris Company, LLC</strong> — Tetris-style mechanics ("Block Puzzler")</li>
-                <li><strong>Hasbro, Inc.</strong> — Boggle-style word grid ("Grid Word Finder"), Monopoly-related trademarks</li>
-                <li><strong>Zynga Inc.</strong> — Words With Friends-style word games</li>
-                <li><strong>The New York Times Company</strong> — Wordle-style daily word guessing format</li>
-                <li><strong>Internet Movie Database (IMDb)</strong>, owned by Amazon — movie ratings referenced by "IMDB Showdown"</li>
+                <li><strong>.GEARS / Dong Nguyen</strong> — Flappy Bird ("Flappy Bird")</li>
+                <li><strong>The Tetris Company, LLC</strong> — Tetris-style mechanics ("Block Puzzle")</li>
+                <li><strong>Hasbro, Inc.</strong> — Boggle-style word grid ("Boggle") and Battleship-style naval board game ("Battleship")</li>
+                <li><strong>Mattel, Inc.</strong> — UNO-style card game mechanics ("UNO")</li>
+                <li><strong>The New York Times Company</strong> — Wordle-style daily word guessing and Connections-style grouping formats</li>
+                <li><strong>Internet Movie Database (IMDb)</strong>, owned by Amazon — movie ratings referenced by "Box Office / IMDb Showdown"</li>
             </ul>
             <p>
                 All fan-made guessing games are created for entertainment and educational purposes only.
@@ -136,17 +177,18 @@
 
             <h2><i class="fa-solid fa-coins"></i> 2. No Gambling</h2>
             <p>
-                The Texas Hold'em poker game on this Site uses <strong>virtual chips with no monetary value</strong>.
+                Card games such as Texas Hold'em Poker and Blackjack on this Site use <strong>virtual chips with no monetary value</strong>.
                 There is no real-money betting, no deposits, no purchases, no cash-out, and no prizes of any kind.
                 Nothing on this Site constitutes gambling, betting, or lottery services under EU or national law,
                 and no element of the Site offers any chance of monetary gain.
             </p>
 
-            <h2><i class="fa-solid fa-music"></i> 3. Third-Party Content & Audio</h2>
+            <h2><i class="fa-solid fa-music"></i> 3. Third-Party Content &amp; Audio</h2>
             <p>
                 Short music previews used by Songless are retrieved from Apple's iTunes Search API and remain the
-                property of their respective rights holders. Movie data shown in IMDB Showdown is sourced from
-                publicly available information. Flags and country data are public-domain geographic facts.
+                property of their respective rights holders. Movie data shown in Box Office is sourced from
+                publicly available information. Street-level imagery in PanoGuessr is provided via Mapillary, and
+                flags and country data are public-domain geographic facts.
             </p>
 
             <h2><i class="fa-solid fa-triangle-exclamation"></i> 4. No Warranty — "As Is"</h2>
@@ -158,8 +200,8 @@
 
             <h2><i class="fa-solid fa-link-slash"></i> 5. External Links</h2>
             <p>
-                The Site links to external websites (e.g. GitHub). We are not responsible for the content,
-                policies, or practices of third-party sites.
+                The Site links to external websites (e.g. GitHub and independent sites featured in the Creator Hub).
+                We are not responsible for the content, policies, or practices of third-party sites.
             </p>
 
             <h2><i class="fa-solid fa-envelope"></i> 6. Contact</h2>
@@ -169,7 +211,55 @@
             </p>
         </main>
 
-        <p class="footer-note">Chromium Games · <a href="privacy-policy.html" style="color:var(--accent-cyan);">Privacy Policy</a> · <a href="terms-of-service.html" style="color:var(--accent-cyan);">Terms of Service</a></p>
+        <p class="footer-note">Chromium Games · <a href="privacy-policy.html">Privacy Policy</a> · <a href="terms-of-service.html">Terms of Service</a></p>
     </div>
+
+    <script>
+        (function () {
+            const BG_GROUPS = ['stars', 'editorial', 'slate', 'sepia', 'oled', 'grain', 'charcoal'];
+            const DEFAULT_PERSONAL = { bg: 'stars', accent: '#e4572e', radius: 'sharp', scale: 'regular' };
+
+            function relativeLuminance(hex) {
+                let h = String(hex || '').replace('#', '');
+                if (h.length === 3) h = h.split('').map(c => c + c).join('');
+                const ct = (c) => c / 255 <= 0.03928 ? c / 255 / 12.92 : Math.pow((c / 255 + 0.055) / 1.055, 2.4);
+                const r = parseInt(h.slice(0, 2), 16) || 0;
+                const g = parseInt(h.slice(2, 4), 16) || 0;
+                const b = parseInt(h.slice(4, 6), 16) || 0;
+                return 0.2126 * ct(r) + 0.7152 * ct(g) + 0.0722 * ct(b);
+            }
+
+            function applyTheme() {
+                let pr = { ...DEFAULT_PERSONAL };
+                try {
+                    const raw = localStorage.getItem('cg_personal');
+                    if (raw) {
+                        const saved = JSON.parse(raw);
+                        if (saved && typeof saved === 'object') {
+                            if (saved.bg && BG_GROUPS.includes(saved.bg)) pr.bg = saved.bg;
+                            if (/^#[0-9a-f]{6}$/i.test(saved.accent || '')) pr.accent = saved.accent;
+                            if (['sharp', 'soft', 'round'].includes(saved.radius)) pr.radius = saved.radius;
+                            if (['small', 'regular', 'large'].includes(saved.scale)) pr.scale = saved.scale;
+                        }
+                    } else {
+                        const legacy = localStorage.getItem('selected_theme');
+                        if (legacy === 'cyberpunk') pr.bg = 'charcoal';
+                        else if (legacy === 'matrix') pr.bg = 'oled';
+                    }
+                } catch (_) { /* ignore */ }
+
+                document.body.setAttribute('data-bg', pr.bg);
+                document.body.setAttribute('data-radius', pr.radius);
+                document.body.setAttribute('data-scale', pr.scale);
+                document.body.style.setProperty('--accent', pr.accent);
+                document.body.style.setProperty('--accent-fg', relativeLuminance(pr.accent) > 0.55 ? '#0f0f11' : '#ffffff');
+            }
+
+            applyTheme();
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'cg_personal' || e.key === 'selected_theme' || e.key === null) applyTheme();
+            });
+        })();
+    </script>
 </body>
 </html>

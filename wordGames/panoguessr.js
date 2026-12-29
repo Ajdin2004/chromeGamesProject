@@ -628,8 +628,10 @@
 
         async function reverseGeocodeEnglish(lat, lng) {
             try {
-                const res = await fetch(
-                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=8&accept-language=en`
+                const res = await fetchWithTimeout(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=8&accept-language=en`,
+                    {},
+                    5000
                 );
                 if (!res.ok) return null;
                 const d = await res.json();
@@ -973,7 +975,8 @@
             let savedDaily = null;
             const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
             try {
-                best = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+                const rawBest = Number(localStorage.getItem(HIGHSCORE_KEY));
+                best = Number.isFinite(rawBest) && rawBest > 0 ? rawBest : 0;
                 savedDaily = localStorage.getItem(dailyKey);
             } catch (_) {}
             document.getElementById('best-score-lbl').textContent = `Best: ${best.toLocaleString()}`;
@@ -982,8 +985,12 @@
             if (savedDaily) {
                 try {
                     const parsed = JSON.parse(savedDaily);
-                    note.textContent = `✓ Completed today (${parsed.totalScore.toLocaleString()} / 25,000) — click to replay`;
-                    note.classList.add('visible');
+                    if (parsed && Number.isFinite(Number(parsed.totalScore))) {
+                        note.textContent = `✓ Completed today (${Number(parsed.totalScore).toLocaleString()} / 25,000) — click to replay`;
+                        note.classList.add('visible');
+                    } else {
+                        note.classList.remove('visible');
+                    }
                 } catch (_) { note.classList.remove('visible'); }
             } else {
                 note.classList.remove('visible');
@@ -1017,7 +1024,7 @@
         function getEnglishMapStyle() {
             if (cachedEnglishStyle) return Promise.resolve(cachedEnglishStyle);
             if (englishStylePromise) return englishStylePromise;
-            englishStylePromise = fetch(OPENFREEMAP_STYLE_URL)
+            englishStylePromise = fetchWithTimeout(OPENFREEMAP_STYLE_URL, {}, 5000)
                 .then(r => {
                     if (!r.ok) throw new Error('Could not load OpenFreeMap style');
                     return r.json();
@@ -1026,7 +1033,10 @@
                     cachedEnglishStyle = applyEnglishLabels(style);
                     return cachedEnglishStyle;
                 })
-                .catch(() => OPENFREEMAP_STYLE_URL);
+                .catch(() => {
+                    englishStylePromise = null;
+                    return OPENFREEMAP_STYLE_URL;
+                });
             return englishStylePromise;
         }
 
@@ -1139,6 +1149,8 @@
                             submitGuessBtn.disabled = false;
                             submitGuessBtn.textContent = 'Lock In Guess';
                         });
+                    }).catch(() => {
+                        showToast('Guess map failed to load. Check your connection.');
                     }).finally(() => {
                         guessMapInitPromise = null;
                     });
@@ -1497,7 +1509,7 @@
                 addLinesLayer(resultMap, lines);
                 fitMapToLngLats(resultMap, fitPts, { padding: 45, maxZoom: 12 });
                 setTimeout(() => resultMap && resultMap.resize(), 120);
-            });
+            }).catch(() => {});
         }
 
         function showSummary() {
@@ -1508,7 +1520,8 @@
 
             if (!isMpActive()) {
                 try {
-                    const prevBest = Number(localStorage.getItem(HIGHSCORE_KEY) || 0);
+                    const rawBest = Number(localStorage.getItem(HIGHSCORE_KEY));
+                    const prevBest = Number.isFinite(rawBest) && rawBest > 0 ? rawBest : 0;
                     if (totalScore > prevBest) localStorage.setItem(HIGHSCORE_KEY, String(totalScore));
                     if (gameMode === 'daily') {
                         const dailyKey = `panoguessr_daily_${getTodayKey()}_${getTerritoryKey()}`;
@@ -1517,7 +1530,9 @@
                 } catch (_) {}
             }
 
-            const avgDist = roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length;
+            const avgDist = roundResults.length
+                ? roundResults.reduce((s, r) => s + r.distKm, 0) / roundResults.length
+                : 0;
             document.getElementById('summary-sub').textContent =
                 gameMode === 'anywhere'
                     ? 'Anywhere on Earth · 5 Random Street Views'
@@ -1533,7 +1548,7 @@
                 row.className = 'summary-row';
                 row.innerHTML = `
                     <span class="summary-num">${r.round}</span>
-                    <span class="summary-name">${formatLocationTitle(r.loc)}</span>
+                    <span class="summary-name">${mpEsc(formatLocationTitle(r.loc))}</span>
                     <span class="summary-dist">${formatDistance(r.distKm)}</span>
                     <span class="summary-pts">${r.points.toLocaleString()} pts</span>
                 `;
@@ -1580,7 +1595,7 @@
                 addLinesLayer(summaryMap, lines);
                 fitMapToLngLats(summaryMap, pts, { padding: 36, maxZoom: 6 });
                 setTimeout(() => summaryMap && summaryMap.resize(), 120);
-            });
+            }).catch(() => {});
         }
 
         function copyShareResult() {
@@ -1651,6 +1666,15 @@
         });
 
         document.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const target = e.target;
+            if (target instanceof HTMLElement) {
+                const tag = target.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || target.isContentEditable) {
+                    return;
+                }
+            }
+            if (document.querySelector('.modal-overlay.active, #atelier-mobile-drawer.open, .cgmp-modal:not(.hidden)')) return;
             if (e.code === 'Space' && lobbyOverlay.classList.contains('hidden') &&
                 resultOverlay.classList.contains('hidden') && summaryOverlay.classList.contains('hidden')) {
                 if (currentGuess && !submitGuessBtn.disabled) {
@@ -1668,6 +1692,7 @@
                 showToast('No backup zones left in this territory.');
                 return;
             }
+            roundResolvePromises.delete(currentRound);
             const replacement = { ...pool[Math.floor(Math.random() * pool.length)] };
             usedIds.add(replacement.id);
             roundLocations[currentRound] = replacement;

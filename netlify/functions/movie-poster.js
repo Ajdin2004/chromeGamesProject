@@ -1,15 +1,20 @@
 // Movie poster lookup using the free iTunes Search API (no API key required)
 // Usage: /.netlify/functions/movie-poster?title=Avatar&year=2009
 
-const JSON_HEADERS = {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*'
+const CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
 };
 
 function respond(statusCode, payload) {
     return {
         statusCode,
-        headers: JSON_HEADERS,
+        headers: {
+            ...CORS_HEADERS,
+            'Content-Type': 'application/json',
+            'Cache-Control': statusCode === 200 ? 'public, max-age=3600' : 'no-store'
+        },
         body: JSON.stringify(payload)
     };
 }
@@ -31,8 +36,10 @@ function pickBestItunesMovie(results, title, year) {
     for (const item of withArt) {
         let score = 0;
         const normName = normalizeTitle(item.trackName || item.collectionName);
-        if (normName === normTarget) score += 10;
-        else if (normName.includes(normTarget) || normTarget.includes(normName)) score += 4;
+        if (normTarget && normName) {
+            if (normName === normTarget) score += 10;
+            else if (normName.includes(normTarget) || normTarget.includes(normName)) score += 4;
+        }
 
         if (!isNaN(targetYear) && item.releaseDate) {
             const relYear = parseInt(String(item.releaseDate).slice(0, 4), 10);
@@ -50,9 +57,13 @@ function pickBestItunesMovie(results, title, year) {
 }
 
 exports.handler = async (event) => {
+    if (event && event.httpMethod === 'OPTIONS') {
+        return { statusCode: 204, headers: CORS_HEADERS, body: '' };
+    }
+
     const params = (event && event.queryStringParameters) || {};
-    const title = (params.title || '').trim();
-    const year = (params.year || '').trim();
+    const title = String(params.title || '').trim();
+    const year = String(params.year || '').trim();
 
     if (!title) {
         return respond(400, { error: 'Title parameter is required' });
@@ -70,19 +81,20 @@ exports.handler = async (event) => {
         }
 
         const data = await response.json();
-        const results = Array.isArray(data.results) ? data.results : [];
+        const results = Array.isArray(data && data.results) ? data.results : [];
         const match = pickBestItunesMovie(results, title, year);
 
         if (match && match.artworkUrl100) {
             // Scale up artwork from 100x100 to 600x600 for better quality
-            const posterUrl = match.artworkUrl100.replace('100x100', '600x600');
+            const posterUrl = String(match.artworkUrl100).replace('100x100', '600x600');
             return respond(200, { posterUrl });
         }
 
         return respond(404, { posterUrl: null, message: 'No poster found' });
     } catch (err) {
         console.error('Error fetching movie poster:', err);
-        return respond(500, { error: 'Failed to fetch poster' });
+        const isTimeout = err && err.name === 'AbortError';
+        return respond(isTimeout ? 504 : 502, { error: isTimeout ? 'Poster lookup timed out' : 'Failed to fetch poster' });
     } finally {
         clearTimeout(timer);
     }

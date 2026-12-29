@@ -374,7 +374,6 @@ body[data-bg="slate"] .cg-backdrop {
     justify-content: center;
     gap: 0.4rem;
     height: 36px;
-    background: color-mix(in srgb, var(--bg-1) 86%, transparent);
     background: var(--bg-1);
     border: var(--b-w) solid var(--line);
     border-radius: var(--r-sm);
@@ -449,7 +448,7 @@ body[data-bg="slate"] .cg-backdrop {
     position: fixed;
     top: calc(max(12px, env(safe-area-inset-top)) + 44px);
     right: max(12px, env(safe-area-inset-right));
-    z-index: 130;
+    z-index: 210;
     width: min(312px, calc(100vw - 24px));
     max-height: calc(100dvh - 72px);
     overflow-y: auto;

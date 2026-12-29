@@ -259,10 +259,38 @@ function defaultStats() {
     return { played: 0, wins: 0, totalCorrect: 0, totalWrong: 0, bestStreak: 0, xp: 0 };
 }
 
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
 function loadStats() {
     const base = defaultStats();
     try {
-        Object.assign(base, JSON.parse(localStorage.getItem(VG_STATS_KEY) || '{}'));
+        const parsed = JSON.parse(localStorage.getItem(VG_STATS_KEY) || '{}');
+        if (parsed && typeof parsed === 'object') {
+            base.played = sanitizeNonNegInt(parsed.played);
+            base.wins = sanitizeNonNegInt(parsed.wins);
+            base.totalCorrect = sanitizeNonNegInt(parsed.totalCorrect);
+            base.totalWrong = sanitizeNonNegInt(parsed.totalWrong);
+            base.bestStreak = sanitizeNonNegInt(parsed.bestStreak);
+            base.xp = sanitizeNonNegInt(parsed.xp);
+        }
     } catch (e) { /* ignore */ }
     try {
         const legacyBest = parseInt(localStorage.getItem(VG_BEST_STREAK_KEY) || '0', 10);
@@ -588,8 +616,8 @@ function createStyledFallbackCard(title, year) {
     cardContainer.className = 'poster fallback-poster';
     cardContainer.innerHTML = `
         <i class="fa-solid fa-gamepad fallback-icon"></i>
-        <div class="fallback-title">${title}</div>
-        <div class="fallback-year">(${year})</div>
+        <div class="fallback-title">${escapeHtml(title)}</div>
+        <div class="fallback-year">(${escapeHtml(year)})</div>
     `;
     return cardContainer;
 }
@@ -1155,11 +1183,11 @@ function renderMatchup() {
         hints.innerHTML = hideYear
             ? `
                 <span class="game-hint-chip clue-hidden" id="year-chip-${side}"><i class="fa-regular fa-calendar"></i> ????</span>
-                <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${getPlatformHint(game)}</span>
+                <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${escapeHtml(getPlatformHint(game))}</span>
               `
             : `
-                <span class="game-hint-chip" id="year-chip-${side}"><i class="fa-regular fa-calendar"></i> ${game.year}</span>
-                <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${getPlatformHint(game)}</span>
+                <span class="game-hint-chip" id="year-chip-${side}"><i class="fa-regular fa-calendar"></i> ${escapeHtml(game.year)}</span>
+                <span class="game-hint-chip"><i class="fa-solid fa-gamepad"></i> ${escapeHtml(getPlatformHint(game))}</span>
               `;
 
         const revealWrap = document.createElement('div');
@@ -1169,7 +1197,9 @@ function renderMatchup() {
         const sales = document.createElement('div');
         sales.className = 'sales-badge';
         sales.id = `sales-${side}`;
-        sales.textContent = currentCategory === 'sales' ? formatCopies(0) : '1980';
+        sales.textContent = currentCategory === 'sales'
+            ? formatCopies(0)
+            : (currentCategory === 'metacritic' ? '0 / 100' : '1980');
 
         const revealBar = document.createElement('div');
         revealBar.className = 'reveal-bar';
@@ -1245,6 +1275,9 @@ function handleGuess(side) {
             const maxUnits = Math.max(1, valA, valB);
             return Math.min(100, Math.max(6, (val / maxUnits) * 100));
         }
+        if (cat === 'metacritic') {
+            return Math.min(100, Math.max(6, Number(val) || 0));
+        }
         const minY = 1978;
         const maxY = new Date().getFullYear();
         return Math.min(100, Math.max(8, ((val - minY) / Math.max(1, maxY - minY)) * 100));
@@ -1312,13 +1345,15 @@ function handleGuess(side) {
 
             const razorTag = razor && !isTie ? '<span class="razor-pill">RAZOR THIN</span>' : '';
             const bossTag = isBossRound ? ' · 2× BOSS' : '';
-            const verb = cat === 'sales' ? 'sold more' : (cat === 'older' ? 'released earlier' : 'released later');
+            const verb = cat === 'sales'
+                ? 'sold more'
+                : (cat === 'metacritic' ? 'scored higher' : (cat === 'older' ? 'released earlier' : 'released later'));
 
             resultTitle.innerHTML = `CORRECT! +${gainedXp} XP${bossTag}${razorTag}`;
             resultTitle.style.color = '';
             resultTitle.className = 'result-title correct-text';
             resultDetail.innerHTML = `
-                <div><strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}) ${verb} than <strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}).</div>
+                <div><strong>${escapeHtml(picked.title)}</strong> (${formatMetricValue(pickedVal, cat)}) ${verb} than <strong>${escapeHtml(other.title)}</strong> (${formatMetricValue(otherVal, cat)}).</div>
                 ${!mpState.active ? `<div class="xp-row"><span>${newRank.name}</span><div class="xp-bar"><div class="xp-bar-fill" style="width:${newRank.progress}%"></div></div><span>${newRank.xp} XP</span>${leveledUp ? `<span class="levelup-pill"><i class="fa-solid fa-arrow-up"></i> Level Up!</span>` : ''}</div>` : ''}
             `;
             Sound.correct();
@@ -1330,11 +1365,13 @@ function handleGuess(side) {
             totalWrong++;
             roundHistory[round - 1] = 'loss';
 
-            const verb = cat === 'sales' ? 'outsold it' : (cat === 'older' ? 'is older' : 'is newer');
+            const verb = cat === 'sales'
+                ? 'outsold it'
+                : (cat === 'metacritic' ? 'scored higher' : (cat === 'older' ? 'is older' : 'is newer'));
             resultTitle.innerHTML = `WRONG!${razor ? '<span class="razor-pill">SO CLOSE!</span>' : ''}`;
             resultTitle.className = 'result-title';
             resultTitle.style.color = 'var(--secondary-red)';
-            resultDetail.innerHTML = `<strong>${other.title}</strong> (${formatMetricValue(otherVal, cat)}) ${verb} vs <strong>${picked.title}</strong> (${formatMetricValue(pickedVal, cat)}).`;
+            resultDetail.innerHTML = `<strong>${escapeHtml(other.title)}</strong> (${formatMetricValue(otherVal, cat)}) ${verb} vs <strong>${escapeHtml(picked.title)}</strong> (${formatMetricValue(pickedVal, cat)}).`;
             Sound.wrong();
 
             if (!mpState.active && gameMode === 'endless') {
@@ -1386,6 +1423,13 @@ function handleGuess(side) {
 
             if (badgeA) badgeA.textContent = formatCopies(currA);
             if (badgeB) badgeB.textContent = formatCopies(currB);
+            if (barA) barA.style.width = `${barPctFor(currA)}%`;
+            if (barB) barB.style.width = `${barPctFor(currB)}%`;
+        } else if (cat === 'metacritic') {
+            const currA = Math.min(100, Math.max(0, Math.round(valA * eased + (1 - t) * 4 * Math.sin(now * 0.04))));
+            const currB = Math.min(100, Math.max(0, Math.round(valB * eased - (1 - t) * 4 * Math.sin(now * 0.04))));
+            if (badgeA) badgeA.textContent = `${currA} / 100`;
+            if (badgeB) badgeB.textContent = `${currB} / 100`;
             if (barA) barA.style.width = `${barPctFor(currA)}%`;
             if (barB) barB.style.width = `${barPctFor(currB)}%`;
         } else {
@@ -1686,25 +1730,25 @@ function renderPixelHints() {
         {
             unlockAt: 1,
             icon: 'fa-calendar',
-            unlockedHtml: `<strong>${pixelTarget.year || '?'}</strong> &middot; ${genresText}`,
+            unlockedHtml: `<strong>${escapeHtml(pixelTarget.year || '?')}</strong> &middot; ${escapeHtml(genresText)}`,
             label: 'Year & Genre'
         },
         {
             unlockAt: 2,
             icon: 'fa-gamepad',
-            unlockedHtml: `<strong>${platText}</strong>${mcText}`,
+            unlockedHtml: `<strong>${escapeHtml(platText)}</strong>${escapeHtml(mcText)}`,
             label: 'Platform & Score'
         },
         {
             unlockAt: 3,
             icon: 'fa-font',
-            unlockedHtml: `Title: <strong>${buildTitleMask(pixelTarget.title)}</strong>`,
+            unlockedHtml: `Title: <strong>${escapeHtml(buildTitleMask(pixelTarget.title))}</strong>`,
             label: 'Title Clue'
         },
         {
             unlockAt: 4,
             icon: 'fa-star',
-            unlockedHtml: `<strong>${extraMeta}</strong>`,
+            unlockedHtml: `<strong>${escapeHtml(extraMeta)}</strong>`,
             label: 'Rating Clue'
         }
     ];
@@ -1737,20 +1781,20 @@ function renderPixelGuessesList() {
         if (g.skipped) {
             chip.innerHTML = `<i class="fa-solid fa-forward-step"></i> Skipped`;
         } else if (g.correct) {
-            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${g.title} <span class="pg-tag match">${g.year || '?'}</span>`;
+            chip.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(g.title)} <span class="pg-tag match">${escapeHtml(g.year || '?')}</span>`;
         } else {
             let yearTag = '';
             if (g.year && pixelTarget.year) {
                 if (g.year === pixelTarget.year) {
-                    yearTag = `<span class="pg-tag match">${g.year} ✓</span>`;
+                    yearTag = `<span class="pg-tag match">${escapeHtml(g.year)} ✓</span>`;
                 } else {
                     const arrow = g.year < pixelTarget.year ? '↑' : '↓';
-                    yearTag = `<span class="pg-tag">${g.year} ${arrow}</span>`;
+                    yearTag = `<span class="pg-tag">${escapeHtml(g.year)} ${arrow}</span>`;
                 }
             }
             const sharedGenre = (g.genres || []).find(gn => targetGenres.has(gn.toLowerCase()));
-            const genreTag = sharedGenre ? `<span class="pg-tag match">${sharedGenre}</span>` : '';
-            chip.innerHTML = `<i class="fa-solid fa-xmark"></i> ${g.title} ${yearTag} ${genreTag}`;
+            const genreTag = sharedGenre ? `<span class="pg-tag match">${escapeHtml(sharedGenre)}</span>` : '';
+            chip.innerHTML = `<i class="fa-solid fa-xmark"></i> ${escapeHtml(g.title)} ${yearTag} ${genreTag}`;
         }
         pixelGuessesListEl.appendChild(chip);
     }
@@ -1809,7 +1853,7 @@ function finishPixelRound(won) {
         xpGain = Math.max(15, (PIXEL_MAX_GUESSES - pixelGuesses.length + 1) * 12);
         stats.xp = (stats.xp || 0) + xpGain;
         saveStats(stats);
-        launchConfetti();
+        runConfetti();
         if (pixelResultTitleEl) {
             pixelResultTitleEl.style.color = '#22c55e';
             pixelResultTitleEl.textContent = `Correct! ${pixelTarget.title}`;
@@ -1929,7 +1973,7 @@ function renderPixelDropdown(query) {
         const item = document.createElement('div');
         item.className = `pixel-dd-item${i === pixelDropdownIndex ? ' active' : ''}`;
         item.setAttribute('role', 'option');
-        item.innerHTML = `<span>${g.title}</span><span class="pixel-dd-meta">${g.year || ''}</span>`;
+        item.innerHTML = `<span>${escapeHtml(g.title)}</span><span class="pixel-dd-meta">${escapeHtml(g.year || '')}</span>`;
         item.addEventListener('mousedown', (e) => {
             e.preventDefault();
             submitPixelGuess(g);
@@ -2064,6 +2108,7 @@ function openDleEndModal({ mode, won, target, guessesUsed, maxGuesses, xpGain, p
     if (dleEndTitle) dleEndTitle.textContent = target.title;
 
     if (dleEndImg) {
+        dleEndImg.onerror = () => { dleEndImg.style.display = 'none'; };
         const imgUrl = previewSrc || target.backgroundImage || '';
         if (imgUrl) {
             dleEndImg.src = imgUrl;
@@ -2087,7 +2132,7 @@ function openDleEndModal({ mode, won, target, guessesUsed, maxGuesses, xpGain, p
             Number.isFinite(target.metacritic) ? `Metacritic ${target.metacritic}` : '',
             target.esrb ? `ESRB: ${target.esrb}` : ''
         ].filter(Boolean);
-        dleEndMeta.innerHTML = pills.map(p => `<span class="dle-end-pill">${p}</span>`).join('');
+        dleEndMeta.innerHTML = pills.map(p => `<span class="dle-end-pill">${escapeHtml(p)}</span>`).join('');
     }
 
     if (dleEndSummary) {
@@ -2206,7 +2251,7 @@ function renderClassicRow(guessGame, animate = true) {
     // 1. Game cell
     const thumbSrc = guessGame.backgroundImage || '';
     const thumbHtml = thumbSrc
-        ? `<img class="classic-cell-thumb" src="${thumbSrc}" alt="" referrerpolicy="no-referrer">`
+        ? `<img class="classic-cell-thumb" src="${escapeHtml(thumbSrc)}" alt="" referrerpolicy="no-referrer">`
         : `<span class="classic-cell-thumb classic-thumb-pending" style="display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-gamepad"></i></span>`;
 
     // 2. Year cell
@@ -2256,12 +2301,12 @@ function renderClassicRow(guessGame, animate = true) {
     const esrbCls = gEsrb.toLowerCase() === tEsrb.toLowerCase() ? 'match-exact' : 'match-miss';
 
     row.innerHTML = `
-        <div class="classic-cell cell-game">${thumbHtml}<span>${guessGame.title}</span></div>
-        <div class="classic-cell ${yearCls}">${gYear || '?'}${yearArrow}</div>
-        <div class="classic-cell ${genreCls}">${gGenres.join(', ')}</div>
-        <div class="classic-cell ${platCls}">${gPlats.join(', ')}</div>
-        <div class="classic-cell ${mcCls}">${gMc !== null ? gMc : 'N/A'}${mcArrow}</div>
-        <div class="classic-cell ${esrbCls}">${gEsrb}</div>
+        <div class="classic-cell cell-game">${thumbHtml}<span>${escapeHtml(guessGame.title)}</span></div>
+        <div class="classic-cell ${yearCls}">${escapeHtml(gYear || '?')}${yearArrow}</div>
+        <div class="classic-cell ${genreCls}">${escapeHtml(gGenres.join(', '))}</div>
+        <div class="classic-cell ${platCls}">${escapeHtml(gPlats.join(', '))}</div>
+        <div class="classic-cell ${mcCls}">${gMc !== null ? escapeHtml(gMc) : 'N/A'}${mcArrow}</div>
+        <div class="classic-cell ${esrbCls}">${escapeHtml(gEsrb)}</div>
     `;
 
     classicRowsEl.prepend(row);
@@ -2289,7 +2334,7 @@ function updateClassicUI() {
     const left = Math.max(0, CLASSIC_MAX_GUESSES - classicGuesses.length);
     if (classicGuessesLeftEl) {
         classicGuessesLeftEl.innerHTML = classicGameOver
-            ? (classicWon ? `Daily Solved in <strong>${classicGuesses.length}/${CLASSIC_MAX_GUESSES}</strong>` : `Today's Game: <strong>${classicTarget ? classicTarget.title : ''}</strong>`)
+            ? (classicWon ? `Daily Solved in <strong>${classicGuesses.length}/${CLASSIC_MAX_GUESSES}</strong>` : `Today's Game: <strong>${escapeHtml(classicTarget ? classicTarget.title : '')}</strong>`)
             : `Daily &middot; <strong>${left}</strong> guess${left === 1 ? '' : 'es'} left`;
     }
     if (classicInput) classicInput.disabled = classicGameOver;
@@ -2323,7 +2368,7 @@ function finishClassicRound(won, fromRestore = false) {
             xpGain = Math.max(15, (CLASSIC_MAX_GUESSES - classicGuesses.length + 1) * 10);
             stats.xp = (stats.xp || 0) + xpGain;
             saveStats(stats);
-            launchConfetti();
+            runConfetti();
             toastEl.textContent = `Daily Solved! ${classicTarget.title} in ${classicGuesses.length}/${CLASSIC_MAX_GUESSES} (+${xpGain} XP)!`;
         } else {
             Sound.wrong();
@@ -2450,7 +2495,7 @@ function renderClassicDropdown(query) {
         const item = document.createElement('div');
         item.className = `pixel-dd-item${i === classicDropdownIndex ? ' active' : ''}`;
         item.setAttribute('role', 'option');
-        item.innerHTML = `<span>${g.title}</span><span class="pixel-dd-meta">${g.year || ''}</span>`;
+        item.innerHTML = `<span>${escapeHtml(g.title)}</span><span class="pixel-dd-meta">${escapeHtml(g.year || '')}</span>`;
         item.addEventListener('mousedown', (e) => {
             e.preventDefault();
             submitClassicGuess(g);
@@ -2602,19 +2647,20 @@ helpClose.addEventListener('click', () => helpModal.classList.remove('active'));
 helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.remove('active'); });
 
 document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (helpModal.classList.contains('active') || statsModal.classList.contains('active')) return;
     if (dleEndModal && dleEndModal.classList.contains('active')) {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && btnDleEndNext && btnDleEndNext.style.display !== 'none') {
             e.preventDefault();
-            if (btnDleEndNext) btnDleEndNext.click();
+            btnDleEndNext.click();
         } else if (e.key === 'Escape') {
             closeDleEndModal();
         }
         return;
     }
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
     if (gameMode === 'pixel' || gameMode === 'classic') {
-        const activeInput = gameMode === 'pixel' ? pixelInput : classicInput;
-        if (e.key === '?' && document.activeElement !== activeInput) {
+        if (e.key === '?') {
             e.preventDefault();
             helpModal.classList.add('active');
         } else if (e.key === 'Enter' && gameMode === 'pixel' && pixelGameOver) {

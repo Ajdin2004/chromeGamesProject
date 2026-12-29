@@ -782,6 +782,7 @@ function undo() {
     sfx('click');
     updateHUD();
     requestRender();
+    if (window.CGMP && CGMP.isActive()) mpSolSyncProgress();
 }
 
 // ---- Universal Fullscreen Layout Engine ----
@@ -976,6 +977,10 @@ function tryAutoFoundation(hit) {
     const fIndex = findFoundationFor(card);
     if (fIndex === -1) return false;
 
+    isDragging = false;
+    draggedCards = null;
+    dragSource = null;
+
     startTimerIfNeeded();
     activeHint = null;
     removeFromSource(hit);
@@ -1065,18 +1070,21 @@ function triggerHint() {
 }
 
 // ---- Auto-Complete Engine ----
+let autoStockStepsWithoutMove = 0;
+
 function canAutoComplete() {
     if (gameWon) return false;
     const allTableauFaceUp = tableau.every(col => col.every(c => c.faceUp));
     if (!allTableauFaceUp) return false;
     const remaining = allCards().length - foundations.reduce((acc, f) => acc + f.length, 0);
     if (remaining <= 0) return false;
-    // Allow whenever stock+waste are empty, or in Draw 1 mode (every card reachable)
-    return (stock.length === 0 && waste.length === 0) || drawCount === 1;
+    // Allow whenever stock+waste are empty, or in non-Vegas Draw 1 mode (every card reachable)
+    return (stock.length === 0 && waste.length === 0) || (drawCount === 1 && !vegasMode);
 }
 
 function stopAutoComplete() {
     autoCompleting = false;
+    autoStockStepsWithoutMove = 0;
     if (autoCompleteTimer) {
         clearTimeout(autoCompleteTimer);
         autoCompleteTimer = null;
@@ -1089,6 +1097,7 @@ function startAutoComplete() {
     startTimerIfNeeded();
     activeHint = null;
     autoCompleting = true;
+    autoStockStepsWithoutMove = 0;
     sfx('powerup');
     updateHUD();
     stepAutoComplete();
@@ -1123,6 +1132,7 @@ function stepAutoComplete() {
     }
 
     if (bestHit) {
+        autoStockStepsWithoutMove = 0;
         const card = bestHit.cards[0];
         const fIdx = findFoundationFor(card);
         removeFromSource(bestHit);
@@ -1140,11 +1150,14 @@ function stepAutoComplete() {
         return;
     }
 
-    // If Draw 1 and stock/waste still has cards, cycle stock
-    if (drawCount === 1 && (stock.length > 0 || waste.length > 0)) {
-        drawFromStock(true);
-        autoCompleteTimer = setTimeout(stepAutoComplete, getCurrentTheme().motion === 'on' ? 75 : 25);
-        return;
+    // If Draw 1 and stock/waste still has cards, cycle stock (with cycle limit to prevent infinite loops)
+    const maxCycleSteps = stock.length + waste.length + 2;
+    if (drawCount === 1 && !vegasMode && (stock.length > 0 || waste.length > 0) && autoStockStepsWithoutMove < maxCycleSteps) {
+        autoStockStepsWithoutMove++;
+        if (drawFromStock(true)) {
+            autoCompleteTimer = setTimeout(stepAutoComplete, getCurrentTheme().motion === 'on' ? 75 : 25);
+            return;
+        }
     }
 
     stopAutoComplete();
@@ -1262,7 +1275,7 @@ function hideWinOverlay() {
 
 // ---- Stock Draw & Recycle ----
 function drawFromStock(silent = false) {
-    if (autoCompleting && !silent) return;
+    if (autoCompleting && !silent) return false;
     startTimerIfNeeded();
     activeHint = null;
 
@@ -1277,15 +1290,17 @@ function drawFromStock(silent = false) {
         if (!silent) sfx('card');
         saveState();
         requestRender();
-        return;
+        return true;
     }
 
     if (waste.length > 0) {
         const maxPasses = vegasMode ? (drawCount === 1 ? 1 : 3) : Infinity;
         if (stockPasses + 1 >= maxPasses) {
-            sfx('hit');
-            notify('No stock passes left in Vegas mode', 'fa-ban');
-            return;
+            if (!silent) {
+                sfx('hit');
+                notify('No stock passes left in Vegas mode', 'fa-ban');
+            }
+            return false;
         }
         while (waste.length > 0) {
             const card = waste.pop();
@@ -1295,12 +1310,14 @@ function drawFromStock(silent = false) {
         stockPasses++;
         moves++;
         if (!vegasMode && (drawCount === 1 || stockPasses > 3)) {
-            addScore(drawCount === 1 ? -20 : -20);
+            addScore(-20);
         }
         if (!silent) sfx('card');
         saveState();
         requestRender();
+        return true;
     }
+    return false;
 }
 
 // ---- Pointer Handling ----
@@ -1432,8 +1449,9 @@ canvas.addEventListener('touchstart', e => {
     const touch = e.touches[0];
     const x = touch.clientX - rect.left;
     const y = touch.clientY - rect.top;
-    handlePointerDown(x, y);
-    checkDoubleTap(x, y);
+    if (!checkDoubleTap(x, y)) {
+        handlePointerDown(x, y);
+    }
     e.preventDefault();
 }, { passive: false });
 
@@ -1450,6 +1468,13 @@ canvas.addEventListener('touchend', e => {
     e.preventDefault();
 }, { passive: false });
 
+canvas.addEventListener('touchcancel', () => {
+    isDragging = false;
+    draggedCards = null;
+    dragSource = null;
+    requestRender();
+});
+
 canvas.addEventListener('dblclick', e => {
     const rect = canvas.getBoundingClientRect();
     const hit = getCardAt(e.clientX - rect.left, e.clientY - rect.top);
@@ -1464,13 +1489,14 @@ function checkDoubleTap(x, y) {
     const dist = Math.hypot(x - lastTapX, y - lastTapY);
     if (now - lastTapTime < 320 && dist < 30) {
         const hit = getCardAt(x, y);
-        if (hit) tryAutoFoundation(hit);
         lastTapTime = 0;
-    } else {
-        lastTapTime = now;
-        lastTapX = x;
-        lastTapY = y;
+        if (hit && tryAutoFoundation(hit)) return true;
+        return false;
     }
+    lastTapTime = now;
+    lastTapX = x;
+    lastTapY = y;
+    return false;
 }
 
 // ---- Modals & Controls ----
@@ -1503,6 +1529,10 @@ function refreshStatsModal() {
 }
 
 document.getElementById('new-game').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) {
+        notify('Locked during multiplayer race', 'fa-lock');
+        return;
+    }
     sfx('click');
     initGame();
 });
@@ -1511,6 +1541,10 @@ document.getElementById('hint-btn').addEventListener('click', triggerHint);
 document.getElementById('auto-complete-btn').addEventListener('click', startAutoComplete);
 
 document.getElementById('draw1-btn').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) {
+        notify('Draw mode locked during multiplayer', 'fa-lock');
+        return;
+    }
     if (drawCount === 1) return;
     drawCount = 1;
     sfx('click');
@@ -1519,6 +1553,10 @@ document.getElementById('draw1-btn').addEventListener('click', () => {
 });
 
 document.getElementById('draw3-btn').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) {
+        notify('Draw mode locked during multiplayer', 'fa-lock');
+        return;
+    }
     if (drawCount === 3) return;
     drawCount = 3;
     sfx('click');
@@ -1527,6 +1565,10 @@ document.getElementById('draw3-btn').addEventListener('click', () => {
 });
 
 document.getElementById('vegas-btn').addEventListener('click', () => {
+    if (window.CGMP && CGMP.isActive()) {
+        notify('Scoring mode locked during multiplayer', 'fa-lock');
+        return;
+    }
     vegasMode = !vegasMode;
     sfx('click');
     notify(vegasMode ? 'Vegas Scoring ON (-$52 buy-in)' : 'Standard Scoring ON', 'fa-coins');
@@ -1566,6 +1608,7 @@ window.addEventListener('keydown', e => {
         return;
     }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (document.querySelector('.cg-overlay.active')) return;
     const k = e.key.toLowerCase();
     if (k === 'z') {
         e.preventDefault();
@@ -1574,6 +1617,7 @@ window.addEventListener('keydown', e => {
         e.preventDefault();
         triggerHint();
     } else if (k === 'n') {
+        if (window.CGMP && CGMP.isActive()) return;
         e.preventDefault();
         sfx('click');
         initGame();

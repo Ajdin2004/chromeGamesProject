@@ -112,6 +112,7 @@
     const diffBtns = document.querySelectorAll('.diff-btn');
     diffBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (mpSnake.active) return;
             if (window.CG) window.CG.sfx('click');
             diffBtns.forEach((b) => b.classList.remove('active'));
             btn.classList.add('active');
@@ -125,6 +126,7 @@
     });
 
     function setPortalMode(enabled) {
+        if (mpSnake.active) return;
         portalMode = enabled;
         wallModeBtn.classList.toggle('active', !portalMode);
         portalModeBtn.classList.toggle('active', portalMode);
@@ -225,6 +227,7 @@
     }
 
     function setPaused(next) {
+        if (mpSnake.active) return;
         if (gameState !== STATE_PLAYING) return;
         paused = Boolean(next);
         if (!paused) {
@@ -239,6 +242,7 @@
             setHelpOpen(false);
             return;
         }
+        if (mpSnake.active) return;
         if (gameState === STATE_PLAYING) {
             setPaused(!paused);
         }
@@ -248,7 +252,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && gameState === STATE_PLAYING && !paused) {
+        if (!mpSnake.active && helpOpen && gameState === STATE_PLAYING && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -280,6 +284,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (mpSnake.active) return;
         paused = false;
         syncPauseUI();
         resetGame();
@@ -484,17 +489,19 @@
                     updateHud();
                 }
             }
-            if (goldenFruit) {
-                goldenFruit.ttl -= dtMs;
-                if (goldenFruit.ttl <= 0) {
-                    goldenFruit = null;
-                    goldenSpawnCooldown = 8000 + Math.random() * 4000;
-                }
-            } else {
-                goldenSpawnCooldown -= dtMs;
-                if (goldenSpawnCooldown <= 0) {
-                    const pos = spawnSingleFood();
-                    goldenFruit = { x: pos.x, y: pos.y, ttl: 7500, maxTtl: 7500 };
+            if (!mpSnake.active || (window.CGMP && CGMP.isHost())) {
+                if (goldenFruit) {
+                    goldenFruit.ttl -= dtMs;
+                    if (goldenFruit.ttl <= 0) {
+                        goldenFruit = null;
+                        goldenSpawnCooldown = 8000 + Math.random() * 4000;
+                    }
+                } else {
+                    goldenSpawnCooldown -= dtMs;
+                    if (goldenSpawnCooldown <= 0) {
+                        const pos = spawnSingleFood();
+                        goldenFruit = { x: pos.x, y: pos.y, ttl: 7500, maxTtl: 7500 };
+                    }
                 }
             }
         }
@@ -727,11 +734,16 @@
 
         // Target indicator while playing
         if (gameState === STATE_PLAYING) {
-            const target = DIFFICULTIES[currentDifficulty].targetFruits;
             ctx.textAlign = 'left';
             ctx.font = '700 13px "JetBrains Mono", monospace';
             ctx.fillStyle = pal.textMuted;
-            ctx.fillText(`Fruits ${fruitsEaten}/${target} · ${portalMode ? 'PORTAL' : 'WALLS'}`, 12, 22);
+            if (mpSnake.active) {
+                const modeLbl = mpSnake.mode === 'coop' ? `Goal ${score}/${mpSnake.coopTarget}` : 'BATTLE';
+                ctx.fillText(`${modeLbl} · ${portalMode ? 'PORTAL' : 'WALLS'}`, 12, 22);
+            } else {
+                const target = DIFFICULTIES[currentDifficulty].targetFruits;
+                ctx.fillText(`Fruits ${fruitsEaten}/${target} · ${portalMode ? 'PORTAL' : 'WALLS'}`, 12, 22);
+            }
         }
 
         // Start & Game Over Overlays on canvas
@@ -808,6 +820,9 @@
     }
 
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
@@ -1265,6 +1280,10 @@
                 mpSnake.active = false;
                 mpSnake.players = [];
                 mpSnake.ended = false;
+                portalMode = portalModeBtn.classList.contains('active');
+                wrapper.classList.toggle('portal-active', portalMode);
+                const activeDiffBtn = document.querySelector('.diff-btn.active');
+                currentDifficulty = (activeDiffBtn && activeDiffBtn.dataset.diff) || 'easy';
                 gameState = STATE_START;
                 initIdleBoard();
             }

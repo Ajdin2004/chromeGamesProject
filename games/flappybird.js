@@ -133,6 +133,7 @@
     const diffBtns = document.querySelectorAll('.diff-btn');
     diffBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (window.CGMP && CGMP.isActive()) return;
             if (window.CG) window.CG.sfx('click');
             diffBtns.forEach((b) => b.classList.remove('active'));
             btn.classList.add('active');
@@ -241,6 +242,7 @@
     }
 
     function setPaused(next) {
+        if (window.CGMP && CGMP.isActive()) return;
         if (gameState !== STATE_PLAYING) return;
         paused = Boolean(next);
         syncPauseUI();
@@ -249,6 +251,7 @@
 
     function togglePause() {
         if (helpOpen) { setHelpOpen(false); return; }
+        if (window.CGMP && CGMP.isActive()) return;
         if (gameState === STATE_PLAYING) setPaused(!paused);
     }
 
@@ -256,7 +259,7 @@
         helpOpen = Boolean(next);
         helpOverlay.classList.toggle('active', helpOpen);
         if (helpBtnEl) helpBtnEl.classList.toggle('active', helpOpen);
-        if (helpOpen && gameState === STATE_PLAYING && !paused) {
+        if (!(window.CGMP && CGMP.isActive()) && helpOpen && gameState === STATE_PLAYING && !paused) {
             paused = true;
             syncPauseUI();
         }
@@ -288,6 +291,7 @@
 
     document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
     document.getElementById('restartBtn').addEventListener('click', () => {
+        if (window.CGMP && CGMP.isActive()) return;
         paused = false;
         syncPauseUI();
         resetGame(false);
@@ -696,7 +700,8 @@
 
             ctx.fillStyle = theme.accent;
             ctx.font = '700 14px Inter, sans-serif';
-            ctx.fillText('Tap or Press Space to Restart', LOGICAL_W / 2, 372);
+            const inMp = window.CGMP && CGMP.isActive();
+            ctx.fillText(inMp ? 'Crashed — watching rivals…' : 'Tap or Press Space to Restart', LOGICAL_W / 2, 372);
         }
     }
 
@@ -760,6 +765,9 @@
 
     // ----- EVENTS -----
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
@@ -1128,6 +1136,8 @@
             onExit() {
                 mpFlappy.peers = {};
                 mpFlappy.rng = null;
+                mpFlappy.ended = false;
+                mpFlappy.localAlive = true;
                 resetGame(true);
             }
         });

@@ -6,7 +6,8 @@ function initAudio() {
 }
 
 const SFX_PREF_KEY = 'loldle_sfx_enabled';
-let sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false';
+let sfxEnabled = true;
+try { sfxEnabled = localStorage.getItem(SFX_PREF_KEY) !== 'false'; } catch (e) { /* ignore */ }
 
 if (window.CG) {
     try {
@@ -15,11 +16,37 @@ if (window.CG) {
         }
     } catch (e) { /* ignore */ }
     sfxEnabled = !window.CG.isMuted();
-    localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled));
+    try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
     window.CG.onMuteChange((muted) => {
         sfxEnabled = !muted;
         try { localStorage.setItem(SFX_PREF_KEY, String(sfxEnabled)); } catch (e) { /* ignore */ }
     });
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function sanitizeNonNegInt(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function getYesterdayDateStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateStr(d);
 }
 
 function isMotionOn() {
@@ -102,7 +129,8 @@ const btnGroupsClear = document.getElementById('btn-groups-clear');
 const btnGroupsSubmit = document.getElementById('btn-groups-submit');
 const btnGroupsNormal = document.getElementById('btn-groups-normal');
 const btnGroupsHard = document.getElementById('btn-groups-hard');
-let groupsDifficulty = localStorage.getItem('loldle_groups_diff') === 'hard' ? 'hard' : 'normal';
+let groupsDifficulty = 'normal';
+try { if (localStorage.getItem('loldle_groups_diff') === 'hard') groupsDifficulty = 'hard'; } catch (e) { /* ignore */ }
 let groupsTargetCount = groupsDifficulty === 'hard' ? 6 : 4;
 let groupsMaxMistakes = groupsDifficulty === 'hard' ? 6 : 4;
 let groupsData = []; // Array of { id, title, colorIndex, champs: string[] }
@@ -197,21 +225,37 @@ function getStats() {
     };
     try {
         const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-        return Object.assign(defaultStats, saved || {});
+        if (saved && typeof saved === 'object') {
+            defaultStats.played = sanitizeNonNegInt(saved.played);
+            defaultStats.won = sanitizeNonNegInt(saved.won);
+            defaultStats.currentStreak = sanitizeNonNegInt(saved.currentStreak);
+            defaultStats.maxStreak = sanitizeNonNegInt(saved.maxStreak);
+            if (Array.isArray(saved.distribution) && saved.distribution.length === 8) {
+                defaultStats.distribution = saved.distribution.map(sanitizeNonNegInt);
+            }
+            if (typeof saved.lastPlayedDate === 'string') {
+                defaultStats.lastPlayedDate = saved.lastPlayedDate;
+            }
+        }
+        return defaultStats;
     } catch (e) {
         return defaultStats;
     }
 }
 
 function saveStats(stats) {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* ignore */ }
 }
 
 function getEndlessStats() {
     const def = { streak: 0, best: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem(ENDLESS_KEY));
-        return Object.assign(def, saved || {});
+        if (saved && typeof saved === 'object') {
+            def.streak = sanitizeNonNegInt(saved.streak);
+            def.best = sanitizeNonNegInt(saved.best);
+        }
+        return def;
     } catch (e) {
         return def;
     }
@@ -259,7 +303,7 @@ function recordGameResult(won, guessesUsed) {
     stats.played++;
     if (won) {
         stats.won++;
-        stats.currentStreak++;
+        stats.currentStreak = (stats.lastPlayedDate === getYesterdayDateStr()) ? stats.currentStreak + 1 : 1;
         stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
         if (guessesUsed >= 1 && guessesUsed <= 8) {
             stats.distribution[guessesUsed - 1]++;
@@ -746,16 +790,18 @@ function submitGroupsSelection() {
 
 function saveGroupsProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(getSaveKey(), JSON.stringify({
-        date: TODAY_DATE_STR,
-        groupsData,
-        groupsSolved,
-        groupsRemaining,
-        groupsMistakesLeft,
-        groupsHistory,
-        gameOver,
-        passed
-    }));
+    try {
+        localStorage.setItem(getSaveKey(), JSON.stringify({
+            date: TODAY_DATE_STR,
+            groupsData,
+            groupsSolved,
+            groupsRemaining,
+            groupsMistakesLeft,
+            groupsHistory,
+            gameOver,
+            passed
+        }));
+    } catch (e) { /* ignore */ }
 }
 
 function restoreGroupsProgress() {
@@ -763,13 +809,13 @@ function restoreGroupsProgress() {
     try {
         saved = JSON.parse(localStorage.getItem(getSaveKey()));
     } catch (e) { saved = null; }
-    if (!saved || !Array.isArray(saved.groupsData) || saved.groupsData.length !== groupsTargetCount) return false;
+    if (!saved || saved.date !== TODAY_DATE_STR || !Array.isArray(saved.groupsData) || saved.groupsData.length !== groupsTargetCount) return false;
     groupsData = saved.groupsData;
-    groupsSolved = saved.groupsSolved || [];
-    groupsRemaining = saved.groupsRemaining || [];
+    groupsSolved = Array.isArray(saved.groupsSolved) ? saved.groupsSolved : [];
+    groupsRemaining = Array.isArray(saved.groupsRemaining) ? saved.groupsRemaining : [];
     groupsSelected = [];
-    groupsMistakesLeft = typeof saved.groupsMistakesLeft === 'number' ? saved.groupsMistakesLeft : groupsMaxMistakes;
-    groupsHistory = saved.groupsHistory || [];
+    groupsMistakesLeft = typeof saved.groupsMistakesLeft === 'number' && Number.isFinite(saved.groupsMistakesLeft) ? saved.groupsMistakesLeft : groupsMaxMistakes;
+    groupsHistory = Array.isArray(saved.groupsHistory) ? saved.groupsHistory : [];
     gameOver = Boolean(saved.gameOver);
     lastGameWon = Boolean(saved.passed);
     renderGroupsStage();
@@ -841,6 +887,17 @@ function updateAbilityStage() {
                 const latestWrong = getAbilityWrongCount();
                 drawPixelatedAbilityIcon(img, getAbilityPixelSize(latestWrong, gameOver));
             };
+            img.onerror = () => {
+                if (abilityImageSrc !== targetSrc || !abilityIconCanvas) return;
+                const ctx = abilityIconCanvas.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, abilityIconCanvas.width, abilityIconCanvas.height);
+                ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                ctx.font = '700 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Icon unavailable', abilityIconCanvas.width / 2, abilityIconCanvas.height / 2);
+            };
             img.src = targetSrc;
             abilityImageObj = img;
             const ctx = abilityIconCanvas.getContext('2d');
@@ -867,7 +924,7 @@ function updateAbilityStage() {
         const h1 = document.createElement('div');
         h1.className = 'clue-pill' + (wrongCount >= 2 || revealed ? ' unlocked' : '');
         if (wrongCount >= 2 || revealed) {
-            h1.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> <strong>Region:</strong> ${TARGET_CHAMP.region} &middot; <strong>Pos:</strong> ${TARGET_CHAMP.position}`;
+            h1.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> <strong>Region:</strong> ${escapeHtml(TARGET_CHAMP.region)} &middot; <strong>Pos:</strong> ${escapeHtml(TARGET_CHAMP.position)}`;
         } else {
             h1.innerHTML = `<i class="fa-solid fa-lock"></i> Hint 1 (${2 - wrongCount} wrong left)`;
         }
@@ -876,7 +933,7 @@ function updateAbilityStage() {
         const h2 = document.createElement('div');
         h2.className = 'clue-pill' + (wrongCount >= 4 || revealed ? ' unlocked' : '');
         if (wrongCount >= 4 || revealed) {
-            h2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Ability:</strong> "${TARGET_CHAMP.abilityName || 'Signature Skill'}" &middot; <strong>${TARGET_CHAMP.releaseYear}</strong>`;
+            h2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>Ability:</strong> "${escapeHtml(TARGET_CHAMP.abilityName || 'Signature Skill')}" &middot; <strong>${escapeHtml(TARGET_CHAMP.releaseYear)}</strong>`;
         } else {
             h2.innerHTML = `<i class="fa-solid fa-lock"></i> Hint 2 (${4 - wrongCount} wrong left)`;
         }
@@ -1326,7 +1383,8 @@ btnShareLose.addEventListener('click', () => shareResults(btnShareLose, false));
 
 // --- Keyboard Shortcuts ---
 document.addEventListener('keydown', (e) => {
-    if (e.target === inputEl) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
 
     if (e.key === '?') {
         e.preventDefault();
@@ -1662,7 +1720,7 @@ function updateTraitHelper() {
     confirmed.forEach((text) => {
         const chip = document.createElement('span');
         chip.className = 'trait-chip confirmed';
-        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${text}`;
+        chip.innerHTML = `<i class="fa-solid fa-check"></i> ${escapeHtml(text)}`;
         traitHelperEl.appendChild(chip);
     });
     Array.from(eliminated).slice(0, 8).forEach((val) => {
@@ -1692,7 +1750,7 @@ function checkHintState() {
     const c1 = document.createElement('div');
     c1.className = 'clue-pill' + (n >= t1 ? ' unlocked' : '');
     if (n >= t1) {
-        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> <strong>Title:</strong> ${TARGET_CHAMP.title || 'Mystery Champion'}`;
+        c1.innerHTML = `<i class="fa-solid fa-scroll"></i> <strong>Title:</strong> ${escapeHtml(TARGET_CHAMP.title || 'Mystery Champion')}`;
     } else {
         c1.innerHTML = `<i class="fa-solid fa-lock"></i> Title (${t1 - n} left)`;
     }
@@ -1702,7 +1760,7 @@ function checkHintState() {
     c2.className = 'clue-pill' + (n >= t2 ? ' unlocked' : '');
     if (n >= t2) {
         const firstLetter = TARGET_CHAMP.name.charAt(0);
-        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${TARGET_CHAMP.releaseYear}</strong> · Starts '<strong>${firstLetter}</strong>'`;
+        c2.innerHTML = `<i class="fa-solid fa-lightbulb"></i> <strong>${escapeHtml(TARGET_CHAMP.releaseYear)}</strong> · Starts '<strong>${escapeHtml(firstLetter)}</strong>'`;
     } else {
         c2.innerHTML = `<i class="fa-solid fa-lock"></i> Year &amp; Initial (${t2 - n} left)`;
     }
@@ -1720,7 +1778,7 @@ function checkHintState() {
             c3.appendChild(img);
         }
         const span = document.createElement('span');
-        span.innerHTML = `<strong>Ability:</strong> ${TARGET_CHAMP.abilityName || 'Signature Skill'}`;
+        span.innerHTML = `<strong>Ability:</strong> ${escapeHtml(TARGET_CHAMP.abilityName || 'Signature Skill')}`;
         c3.appendChild(span);
     } else {
         c3.innerHTML = `<i class="fa-solid fa-lock"></i> Ability (${t3 - n} left)`;
@@ -1972,12 +2030,14 @@ function restoreProgress() {
 
 function saveProgress(passed = false) {
     if (window.CGMP && CGMP.isActive()) return;
-    localStorage.setItem(getSaveKey(), JSON.stringify({
-        date: TODAY_DATE_STR,
-        history: guessesHistory,
-        gameOver: gameOver,
-        passed: passed
-    }));
+    try {
+        localStorage.setItem(getSaveKey(), JSON.stringify({
+            date: TODAY_DATE_STR,
+            history: guessesHistory,
+            gameOver: gameOver,
+            passed: passed
+        }));
+    } catch (e) { /* ignore */ }
 }
 
 // Start Game

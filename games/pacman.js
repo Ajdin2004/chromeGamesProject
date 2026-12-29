@@ -655,10 +655,10 @@
     const GHOST_COLORS = ['#ef4444', '#f472b6', '#22d3ee', '#fb923c'];
     const GHOST_NAMES = ['Blinky', 'Pinky', 'Inky', 'Clyde'];
     const GHOST_START = [
-        { x: 10, y: 9 },
+        { x: 10, y: 7 },
         { x: 9, y: 9 },
-        { x: 11, y: 9 },
-        { x: 8, y: 9 }
+        { x: 10, y: 9 },
+        { x: 11, y: 9 }
     ];
     const GHOST_HOME = { x: 10, y: 9 };
     const GHOST_EXIT = { x: 10, y: 7 };
@@ -686,7 +686,7 @@
             anim: 0,
             released: i === 0,
             releaseTimer: i * 35,
-            inHouse: true
+            inHouse: i !== 0
         }));
     }
 
@@ -1283,6 +1283,9 @@
     }
 
     window.addEventListener('keydown', (e) => {
+        if (document.querySelector('.cgmp-overlay.open')) return;
+        const activeTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'Escape') {
             if (helpOpen) { setHelpOpen(false); e.preventDefault(); return; }
             const pop = document.getElementById('cg-theme-popover');
