@@ -1986,6 +1986,10 @@
             <ul class="changelog-list">
                 <li class="changelog-item">
                     <span class="changelog-tag new">New</span>
+                    <p><strong>Orbital Slingshot</strong> — N-body gravity golf! Curve probes around planets, black holes, magnetars, and wormholes across 24 handcrafted missions (including Stable Orbits, Beacon Sweeps, Oberth Boosts, Apollo Free-Return &amp; Soft Docking) + Sandbox.</p>
+                </li>
+                <li class="changelog-item">
+                    <span class="changelog-tag new">New</span>
                     <p><strong>Linkage</strong> — Connect 16 trivia tiles into 4 hidden categories in Daily, Endless, or 2–4P Co-op &amp; Versus.</p>
                 </li>
                 <li class="changelog-item">
@@ -2682,7 +2686,7 @@ function syncSegBtns() {
         const xpRingEl = document.getElementById('xp-ring');
         const SCORE_KEYS = [
             'wordle_streak', 'boggle_best_score', 'flagguessr_streak', 'boxoffice_best_streak', 'earthtrivia_best_streak', 'solartrivia_best_streak',
-            'orbitalion_best_alt', 'panoguessr_highscore', 'vg_best_streak', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
+            'orbitalion_best_alt', 'orbitalslingshot_highscore', 'panoguessr_highscore', 'vg_best_streak', 'flappy_highscore', 'dino_highscore', 'snake_highscore', 'blockpuzzler_highscore',
             'pong_highscore', 'highway_highscore', 'parking_highscore', 'poker_best_chips', 'blackjack_wins',
             'blockudoku_highscore', 'pacman_highscore', 'asteroids_highscore', 'invaders_highscore',
             'jetfighter_highscore', 'typingrush_highscore', 'gauntlet_best_score', 'linkage_streak', 'factorbluff_highscore',
@@ -2967,6 +2971,7 @@ function syncSegBtns() {
             ['Earth Trivia', 'wordGames/earthtrivia.html', 'fa-earth-europe', 'geography', 'World Trivia', 'Pin the country behind world facts and live trivia'],
             ['Solar Trivia', 'wordGames/solartrivia.html', 'fa-sun', 'geography', 'Space Trivia', 'Explore a 3D solar system and guess the world behind space facts'],
             ['Orbitalion', 'wordGames/orbitalion.html', 'fa-rocket', 'geography', 'Space Trivia', 'Launch from Earth — rarer answers blast through stages to the planets'],
+            ['Orbital Slingshot', 'games/orbitalslingshot.html', 'fa-satellite', 'geography puzzle', 'Gravity Golf', 'Slingshot probes around N-body planetary gravity wells to hit the warp gate'],
 
             // 4. Classic Arcade
             ['Pac-Man', 'games/pacman.html', 'fa-ghost', 'arcade retro', 'Classic Arcade', 'Eat dots and outsmart the ghosts'],
@@ -3020,7 +3025,7 @@ function syncSegBtns() {
                 multiplayer: isMp,
                 maxPlayers,
                 desc: game[5],
-                added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || slug === 'orbitalion' || slug === 'elementalsandbox' || slug === 'blackjack' || slug === 'uno' || slug === 'battleship' || slug === 'airhockey' || slug === 'tankbattle' || slug === 'overwatchdle' || slug === 'warframedle' || slug === 'linkage' || slug === 'factorbluff') ? '2026-01-01' : '2024-01-01',
+                added: (slug === 'deadlockdle' || slug === 'endfieldle' || slug === 'silverpalacedle' || slug === 'orbitalion' || slug === 'orbitalslingshot' || slug === 'elementalsandbox' || slug === 'blackjack' || slug === 'uno' || slug === 'battleship' || slug === 'airhockey' || slug === 'tankbattle' || slug === 'overwatchdle' || slug === 'warframedle' || slug === 'linkage' || slug === 'factorbluff') ? '2026-01-01' : '2024-01-01',
                 c1: ['#e4572e', '#0e7490', '#4f46e5', '#a16207'][index % 4],
                 c2: ['#f59e0b', '#22d3ee', '#818cf8', '#facc15'][index % 4],
                 key: '',
@@ -3831,6 +3836,7 @@ function syncSegBtns() {
             { name: 'Earth Trivia', key: 'earthtrivia_best_streak', icon: 'fa-earth-europe', href: 'wordGames/earthtrivia.html' },
             { name: 'Solar Trivia', key: 'solartrivia_best_streak', icon: 'fa-sun', href: 'wordGames/solartrivia.html' },
             { name: 'Orbitalion', key: 'orbitalion_best_alt', icon: 'fa-rocket', href: 'wordGames/orbitalion.html' },
+            { name: 'Orbital Slingshot', key: 'orbitalslingshot_highscore', icon: 'fa-satellite', href: 'games/orbitalslingshot.html' },
             { name: 'Gauntlet', key: 'gauntlet_best_score', icon: 'fa-shield-halved', href: 'wordGames/gauntlet.html' },
             { name: 'Linkage', key: 'linkage_streak', icon: 'fa-link', href: 'wordGames/linkage.html' },
             { name: 'Fact or Bluff', key: 'factorbluff_highscore', icon: 'fa-scale-balanced', href: 'wordGames/factorbluff.html' },

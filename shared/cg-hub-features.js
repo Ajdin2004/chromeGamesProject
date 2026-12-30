@@ -1219,7 +1219,7 @@
         'overwatchdle_', 'warframedle_', 'linkage_', 'factorbluff_',
         'wuthering_', 'wutherdle_', 'zenlessdle_', 'genshindle_', 'starraildle_',
         'endfieldle_', 'silverpalacedle_', 'songless_', 'boxoffice_', 'imdb_rumble_',
-        'orbital_', 'orbitalion_', 'orbitallion_', 'orbitallaunch_', 'typingrush_', 'gauntlet_', 'videogames_',
+        'orbital_', 'orbitalion_', 'orbitallion_', 'orbitallaunch_', 'orbitalslingshot_', 'typingrush_', 'gauntlet_', 'videogames_',
         'boggle_', 'flappy_', 'dino_', 'snake_', 'blockpuzzler_', 'blockudoku_',
         'pong_', 'highway_', 'parking_', 'poker_', 'blackjack_', 'chess_',
         'checkers_', 'tictactoe_', 'solitaire_', 'minesweeper_', 'darts_',
@@ -1518,7 +1518,7 @@
     var GAUNTLET_POOLS = [
         { label: 'Arcade / Retro', slugs: ['snake', 'flappybird', 'dino', 'pacman', 'asteroids', 'spaceinvaders', 'pong', 'highway'] },
         { label: 'Word / Trivia / Skill', slugs: ['typingrush', 'earthtrivia', 'solartrivia', 'boxoffice', 'panoguessr', 'orbitalion', 'gauntlet'] },
-        { label: 'Puzzle / Precision', slugs: ['blockpuzzler', 'blockudoku', 'parking', 'jetfighter'] }
+        { label: 'Puzzle / Precision', slugs: ['blockpuzzler', 'blockudoku', 'parking', 'jetfighter', 'orbitalslingshot'] }
     ];
     var gauntletCountdownTimer = 0;
 

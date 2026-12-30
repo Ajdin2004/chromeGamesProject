@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#070b14">
+    <title>Orbital Slingshot | Chromium Games</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicons/orbitalslingshot.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../shared/cg-shell.css">
+    <script src="../shared/cg-shell.js"></script>
+    <style>
+        /* ============================================================
+           ORBITAL SLINGSHOT — Orbitalion Atelier Neo-Brutalist Theme
+           Thrust Orange (#f97316) · Telemetry Cyan (#38bdf8) · Gold (#facc15)
+           ============================================================ */
+        :root {
+            --accent: #f97316;
+            --accent-fg: #1a0b02;
+            --accent-soft: rgba(249, 115, 22, 0.16);
+            --cyan: #38bdf8;
+            --cyan-dim: rgba(56, 189, 248, 0.14);
+            --cyan-line: rgba(56, 189, 248, 0.45);
+            --gold: #facc15;
+            --gold-dim: rgba(250, 204, 21, 0.14);
+            --nova: #a855f7;
+            --kr-bg: rgba(14, 17, 26, 0.9);
+            --kr-bg-strong: rgba(8, 12, 22, 0.95);
+            --kr-line: rgba(255, 255, 255, 0.16);
+            --kr-line-strong: rgba(255, 255, 255, 0.28);
+            --kr-r: 3px;
+            --font-display: 'Inknut Antiqua', Georgia, serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+            background: #050914;
+            color: #f8fafc;
+            font-family: var(--font-body);
+        }
+
+        /* Crisp Pixel-Art Space Canvas (matching Orbitalion) */
+        .game-wrapper {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            width: 100vw;
+            height: 100dvh;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        body.event-hover #gameCanvas {
+            cursor: pointer;
+        }
+
+        /* ---- Orbitalion Atelier Floating Topbar ---- */
+        .os-topbar {
+            position: fixed;
+            top: max(10px, env(safe-area-inset-top));
+            left: max(12px, env(safe-area-inset-left));
+            right: max(12px, env(safe-area-inset-right));
+            z-index: 95;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.45rem 0.72rem;
+            background: rgba(20, 22, 30, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid #343946;
+            border-radius: 5px;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.46);
+            min-height: 50px;
+        }
+
+        .os-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.48rem;
+            text-decoration: none;
+            color: #f8fafc;
+            flex-shrink: 0;
+        }
+
+        .os-brand-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 2px solid var(--accent);
+            background: #0d1324;
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            font-size: 0.85rem;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .os-brand-title {
+            font-family: var(--font-display);
+            font-size: 0.98rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .os-brand-title em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        .os-top-mid {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-width: 0;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .os-top-mid::-webkit-scrollbar { display: none; }
+
+        .os-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            height: 34px;
+            padding: 0 0.62rem;
+            background: rgba(8, 12, 22, 0.9);
+            border: 2px solid #2e374a;
+            border-radius: var(--kr-r);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .os-hole-btn {
+            cursor: pointer;
+            transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+        }
+
+        .os-hole-btn:hover {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.14);
+            transform: translateY(-1px);
+        }
+
+        .os-sector-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.12rem 0.38rem;
+            border-radius: 2px;
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .os-star-icons {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.14rem;
+        }
+
+        .os-star-icons .star-lit {
+            color: var(--gold);
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+        }
+
+        .os-star-icons .star-dim {
+            color: #64748b;
+            opacity: 0.42;
+        }
+
+        .os-pill.is-obj {
+            border-color: rgba(56, 189, 248, 0.55);
+            background: rgba(56, 189, 248, 0.14);
+            color: #bae6fd;
+        }
+        .os-pill.is-obj.is-ready {
+            border-color: #34d399;
+            background: rgba(52, 211, 153, 0.18);
+            color: #a7f3d0;
+        }
+
+        .os-top-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.38rem;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .os-top-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            height: 34px;
+            padding: 0 0.62rem;
+            border-radius: var(--kr-r);
+            border: 2px solid #343d52;
+            background: rgba(15, 23, 42, 0.92);
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+        }
+
+        .os-top-btn:hover {
+            border-color: var(--cyan);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .os-top-btn.is-icon {
+            width: 34px;
+            padding: 0;
+        }
+
+        .os-top-btn.is-ach {
+            border-color: rgba(250, 204, 21, 0.52);
+            background: rgba(250, 204, 21, 0.1);
+            color: #fef08a;
+        }
+
+        .os-top-btn.is-ach:hover {
+            border-color: var(--gold);
+            background: rgba(250, 204, 21, 0.22);
+        }
+
+        .os-top-btn.is-active {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.2);
+            color: #fed7aa;
+        }
+
+        .os-top-btn.is-hub {
+            border-color: #475569;
+            background: #1e2433;
+        }
+
+        /* ---- Orbitalion Stage Callout & Gold Achievement Toasts ---- */
+        .toast-layer {
+            position: fixed;
+            top: max(68px, calc(env(safe-area-inset-top) + 58px));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            pointer-events: none;
+            max-width: calc(100vw - 24px);
+        }
+
+        .stage-callout {
+            display: none;
+            align-items: center;
+            gap: 0.48rem;
+            padding: 0.34rem 0.85rem;
+            border-radius: var(--kr-r);
+            background: rgba(6, 10, 20, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid var(--cyan-line);
+            color: #e0f2fe;
+            font: 700 0.68rem var(--font-mono);
+            letter-spacing: 0.06em;
+            text-align: center;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+            animation: toastPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .stage-callout.visible { display: inline-flex; }
+
+        .ach-toast {
+            display: none;
+            align-items: center;
+            gap: 0.68rem;
+            padding: 0.52rem 0.88rem;
+            border-radius: var(--kr-r);
+            background: var(--kr-bg-strong);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid var(--gold);
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.16);
+            color: #fef9c3;
+            max-width: min(92vw, 400px);
+            animation: toastPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ach-toast.visible { display: flex; }
+
+        .ach-toast-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--kr-r);
+            background: rgba(250, 204, 21, 0.14);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            display: grid;
+            place-items: center;
+            color: var(--gold);
+            font-size: 0.92rem;
+            flex-shrink: 0;
+        }
+        .ach-toast-copy { display: flex; flex-direction: column; gap: 0.06rem; }
+        .ach-toast-kicker {
+            font: 800 0.56rem var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 1.1px;
+            color: var(--gold);
+        }
+        .ach-toast-title { font-size: 0.82rem; font-weight: 800; color: #fff; }
+        .ach-toast-desc { font-size: 0.69rem; color: #cbd5e1; }
+
+        @keyframes toastPop {
+            from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ---- Orbitalion Bottom Telemetry & Launch Dock ---- */
+        .os-dock {
+            position: fixed;
+            left: 50%;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 95;
+            display: flex;
+            align-items: center;
+            gap: 0.42rem;
+            padding: 0.42rem 0.56rem;
+            background: rgba(14, 17, 26, 0.92);
+            border: 2px solid #343946;
+            border-radius: 5px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.52);
+            max-width: calc(100vw - 18px);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .os-dock::-webkit-scrollbar { display: none; }
+
+        .os-telemetry {
+            display: flex;
+            align-items: center;
+            gap: 0.42rem;
+            padding: 0.24rem 0.5rem;
+            background: rgba(5, 9, 20, 0.85);
+            border: 2px solid #283347;
+            border-radius: var(--kr-r);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+        .os-telemetry strong {
+            color: var(--cyan);
+            font-weight: 800;
+            min-width: 4.1ch;
+            display: inline-block;
+            text-align: right;
+        }
+
+        .os-telemetry .spd-val {
+            color: var(--gold);
+            min-width: 3.4ch;
+        }
+
+        .os-nudge-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.14rem;
+        }
+
+        .os-mini-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border: 1px solid #3b465c;
+            border-radius: 2px;
+            background: #172033;
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+
+        .os-mini-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .os-dock-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.36rem;
+            height: 36px;
+            padding: 0 0.72rem;
+            border: 2px solid #343d52;
+            border-radius: var(--kr-r);
+            background: #161d2d;
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease, color 0.14s ease, box-shadow 0.12s ease;
+        }
+
+        .os-dock-btn:hover {
+            border-color: var(--cyan);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .os-dock-btn:active {
+            transform: translateY(0);
+        }
+
+        .os-dock-btn.is-primary {
+            background: var(--accent);
+            border-color: #fb923c;
+            color: var(--accent-fg);
+            font-weight: 800;
+            box-shadow: 3px 3px 0 #090c14;
+        }
+
+        .os-dock-btn.is-primary:hover {
+            background: #fb923c;
+            border-color: #fdba74;
+            color: var(--accent-fg);
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 #090c14;
+        }
+
+        .os-dock-btn.is-active {
+            border-color: var(--cyan);
+            background: rgba(56, 189, 248, 0.18);
+            color: #bae6fd;
+        }
+
+        .os-dock-btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .os-divider {
+            width: 2px;
+            height: 22px;
+            background: #2b3447;
+            flex-shrink: 0;
+        }
+
+        /* Sandbox Palette Bar */
+        .os-sandbox-bar {
+            position: fixed;
+            left: 50%;
+            bottom: max(68px, calc(env(safe-area-inset-bottom) + 58px));
+            transform: translateX(-50%);
+            z-index: 94;
+            display: none;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.38rem 0.55rem;
+            background: rgba(14, 17, 26, 0.94);
+            border: 2px solid var(--accent);
+            border-radius: 5px;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+            max-width: calc(100vw - 20px);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .os-sandbox-bar::-webkit-scrollbar { display: none; }
+        .os-sandbox-bar.show { display: flex; }
+
+        .os-sb-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            height: 31px;
+            padding: 0 0.58rem;
+            border: 2px solid #313b4f;
+            border-radius: var(--kr-r);
+            background: #141c2c;
+            color: #cbd5e1;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .os-sb-btn:hover {
+            border-color: var(--cyan);
+            color: #fff;
+        }
+
+        .os-sb-btn.selected {
+            background: var(--accent);
+            border-color: #fdba74;
+            color: var(--accent-fg);
+        }
+
+        /* ---- Orbitalion Atelier Modals ---- */
+        .cg-overlay {
+            background: rgba(4, 7, 15, 0.78);
+        }
+
+        .cg-card {
+            background: #121622;
+            border: 2px solid #3b4459;
+            border-radius: 6px;
+            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.65);
+            color: #f8fafc;
+        }
+
+        .cg-card.os-wide-card {
+            max-width: 740px;
+            width: min(740px, calc(100vw - 24px));
+            max-height: min(86dvh, 720px);
+            overflow-y: auto;
+        }
+
+        .cg-card-title {
+            font-family: var(--font-display);
+            color: #f8fafc;
+        }
+
+        .cg-card-sub {
+            color: #94a3b8;
+        }
+
+        .cg-btn-primary {
+            background: var(--accent);
+            border: 2px solid #fb923c;
+            color: var(--accent-fg);
+            font-family: var(--font-mono);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            box-shadow: 3px 3px 0 #070a12;
+        }
+
+        .cg-btn-primary:hover {
+            background: #fb923c;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 #070a12;
+        }
+
+        .cg-btn-ghost {
+            background: #1a2133;
+            border: 2px solid #364156;
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .cg-btn-ghost:hover {
+            border-color: var(--cyan);
+            color: #ffffff;
+        }
+
+        .os-tour-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .cg-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .cg-stat-box {
+            background: #0b0f1a;
+            border: 2px solid #263044;
+            border-radius: var(--kr-r);
+            padding: 0.5rem 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+        }
+
+        .cg-stat-box span {
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.07em;
+        }
+
+        .cg-stat-box strong {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--accent);
+        }
+
+        .os-sector-block {
+            margin-bottom: 0.95rem;
+        }
+
+        .os-sector-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.45rem;
+            padding-bottom: 0.28rem;
+            border-bottom: 2px solid #273145;
+        }
+
+        .os-sector-head h4 {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--cyan);
+        }
+
+        .os-sector-head span {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--gold);
+        }
+
+        .os-hole-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.45rem;
+        }
+
+        .os-hole-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.22rem;
+            padding: 0.55rem 0.65rem;
+            background: #0c111e;
+            border: 2px solid #283347;
+            border-radius: var(--kr-r);
+            color: #f8fafc;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+        }
+
+        .os-hole-card:hover {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .os-hole-card.is-current {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+
+        .os-hole-card.is-cleared {
+            border-color: rgba(52, 211, 153, 0.55);
+        }
+
+        .os-hole-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            color: #94a3b8;
+        }
+
+        .os-hole-card-name {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #f8fafc;
+            line-height: 1.2;
+        }
+
+        .os-hole-card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.15rem;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+        }
+
+        /* Achievements Grid */
+        .os-ach-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.7rem;
+        }
+
+        .os-ach-card {
+            display: flex;
+            align-items: center;
+            gap: 0.62rem;
+            padding: 0.58rem 0.68rem;
+            background: #0b0f1a;
+            border: 2px solid #263044;
+            border-radius: var(--kr-r);
+            opacity: 0.55;
+        }
+
+        .os-ach-card.unlocked {
+            opacity: 1;
+            border-color: rgba(250, 204, 21, 0.65);
+            background: rgba(250, 204, 21, 0.08);
+        }
+
+        .os-ach-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--kr-r);
+            border: 1px solid #334155;
+            background: #131b2c;
+            display: grid;
+            place-items: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .os-ach-card.unlocked .os-ach-icon {
+            border-color: rgba(250, 204, 21, 0.55);
+            background: rgba(250, 204, 21, 0.16);
+            color: var(--gold);
+        }
+
+        .os-ach-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            min-width: 0;
+        }
+
+        .os-ach-copy strong {
+            font-size: 0.78rem;
+            color: #f8fafc;
+        }
+
+        .os-ach-copy span {
+            font-size: 0.68rem;
+            color: #94a3b8;
+            line-height: 1.3;
+        }
+
+        .os-win-stars {
+            display: flex;
+            justify-content: center;
+            gap: 0.6rem;
+            font-size: 1.9rem;
+            margin: 0.4rem 0 0.2rem;
+        }
+
+        .os-win-stars .star-lit {
+            color: var(--gold);
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.65));
+            animation: starPop 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+        }
+
+        .os-win-stars .star-dim {
+            color: #475569;
+            opacity: 0.35;
+        }
+
+        @keyframes starPop {
+            0% { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .os-golf-badge {
+            display: inline-block;
+            padding: 0.24rem 0.7rem;
+            border-radius: var(--kr-r);
+            background: rgba(249, 115, 22, 0.16);
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+            box-shadow: 2px 2px 0 #070a12;
+        }
+
+        .os-help-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            line-height: 1.45;
+            margin-bottom: 0.75rem;
+        }
+        .os-help-list strong { color: #ffffff; }
+
+        .os-legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .os-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #0b0f1a;
+            border: 2px solid #263044;
+            border-radius: var(--kr-r);
+            padding: 0.45rem 0.6rem;
+            font-size: 0.75rem;
+            color: #e2e8f0;
+        }
+
+        .os-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 960px) {
+            .os-brand-title { font-size: 0.86rem; }
+            .os-top-btn .top-txt-hide { display: none; }
+        }
+
+        @media (max-width: 780px) {
+            .os-topbar {
+                top: max(6px, env(safe-area-inset-top));
+                left: max(8px, env(safe-area-inset-left));
+                right: max(8px, env(safe-area-inset-right));
+                padding: 0.36rem 0.48rem;
+                gap: 0.35rem;
+                min-height: 44px;
+            }
+            .os-brand-title { display: none; }
+            .os-pill {
+                height: 30px;
+                padding: 0 0.45rem;
+                font-size: 0.64rem;
+            }
+            .os-top-btn {
+                height: 30px;
+                padding: 0 0.45rem;
+                font-size: 0.64rem;
+            }
+            .os-top-btn.is-icon { width: 30px; }
+            .os-dock {
+                gap: 0.3rem;
+                padding: 0.34rem 0.42rem;
+                bottom: max(8px, env(safe-area-inset-bottom));
+            }
+            .os-dock-btn {
+                height: 33px;
+                padding: 0 0.5rem;
+                font-size: 0.66rem;
+            }
+            .os-dock-btn .btn-txt-hide { display: none; }
+            .os-telemetry {
+                padding: 0.2rem 0.38rem;
+                font-size: 0.64rem;
+            }
+            .os-nudge-group { display: none; }
+            .os-hole-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .os-ach-grid, .os-legend-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body data-cg-no-stars>
+    <!-- Orbitalion Atelier Floating Topbar -->
+    <header class="os-topbar" id="osTopbar">
+        <div class="os-brand">
+            <div class="os-brand-icon" aria-hidden="true"><i class="fa-solid fa-satellite"></i></div>
+            <div class="os-brand-title">Orbital <em>Slingshot</em></div>
+        </div>
+
+        <div class="os-top-mid">
+            <button type="button" class="os-pill os-hole-btn" id="holePickerBtn" title="Open 24-Mission Galactic Tour">
+                <span class="os-sector-badge" id="sectorBadge">S-I</span>
+                <strong id="holeTitleHud">1/24 · First Bend</strong>
+                <span id="parHud" style="color:#94a3b8;">Par 2</span>
+                <i class="fa-solid fa-chevron-down" style="font-size:0.6rem;opacity:0.7;"></i>
+            </button>
+            <div class="os-pill is-obj" id="objPill" style="display:none;">
+                <i class="fa-solid fa-bullseye" style="color:#38bdf8;"></i>
+                <strong id="objText">ORBIT 0.0/2.0</strong>
+            </div>
+            <div class="os-pill" id="statsPill">
+                <span>SHOT <strong id="strokeHud" style="color:#f97316;">1</strong></span>
+                <span style="opacity:0.4;">·</span>
+                <span class="os-star-icons" id="starsHud" aria-label="Stars collected">
+                    <i class="fa-solid fa-star star-dim"></i>
+                    <i class="fa-solid fa-star star-dim"></i>
+                    <i class="fa-solid fa-star star-dim"></i>
+                </span>
+                <span style="opacity:0.4;">·</span>
+                <span>SCORE <strong id="scoreHud" style="color:#38bdf8;">0</strong></span>
+            </div>
+        </div>
+
+        <div class="os-top-actions">
+            <button type="button" class="os-top-btn is-ach" id="achBtn" title="Mission Achievements">
+                <i class="fa-solid fa-trophy"></i> <span id="achCountHud">0/12</span>
+            </button>
+            <button type="button" class="os-top-btn" id="sandboxToggleBtn" title="Toggle Free N-Body Gravity Sandbox">
+                <i class="fa-solid fa-flask"></i> <span class="top-txt-hide">Sandbox</span>
+            </button>
+            <button type="button" class="os-top-btn is-icon" id="muteBtn" title="Toggle Sound">
+                <i class="fa-solid fa-volume-high" id="muteIcon"></i>
+            </button>
+            <button type="button" class="os-top-btn is-icon" id="helpBtn" title="Flight Manual">
+                <i class="fa-solid fa-circle-question"></i>
+            </button>
+            <a class="os-top-btn is-hub" href="../index.html" title="Back to Chromium Games Hub">
+                <i class="fa-solid fa-house"></i> <span class="top-txt-hide">Hub</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Orbitalion Stage Callout & Gold Achievement Toasts -->
+    <div class="toast-layer" aria-live="polite">
+        <div class="stage-callout" id="holeBanner"></div>
+        <div class="ach-toast" id="achToast" role="status">
+            <div class="ach-toast-icon"><i class="fa-solid fa-trophy" id="achToastIcon"></i></div>
+            <div class="ach-toast-copy">
+                <span class="ach-toast-kicker">Achievement Unlocked</span>
+                <strong class="ach-toast-title" id="achToastTitle">First Orbit</strong>
+                <span class="ach-toast-desc" id="achToastDesc">Clear your first hole.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-wrapper" id="gameWrapper">
+        <canvas id="gameCanvas" aria-label="Orbital Slingshot pixel-art N-body gravity playfield"></canvas>
+    </div>
+
+    <!-- Sandbox Palette Bar -->
+    <div class="os-sandbox-bar" id="sandboxBar" role="toolbar" aria-label="Sandbox Body Builder">
+        <button type="button" class="os-sb-btn selected" data-tool="aim"><i class="fa-solid fa-crosshairs"></i> Aim</button>
+        <button type="button" class="os-sb-btn" data-tool="planet"><i class="fa-solid fa-globe"></i> Planet</button>
+        <button type="button" class="os-sb-btn" data-tool="blackhole"><i class="fa-solid fa-circle-dot"></i> Black Hole</button>
+        <button type="button" class="os-sb-btn" data-tool="repulsor"><i class="fa-solid fa-magnet"></i> Magnetar</button>
+        <button type="button" class="os-sb-btn" data-tool="nebula"><i class="fa-solid fa-cloud"></i> Nebula</button>
+        <button type="button" class="os-sb-btn" data-tool="asteroid"><i class="fa-solid fa-meteor"></i> Asteroid</button>
+        <button type="button" class="os-sb-btn" data-tool="move"><i class="fa-solid fa-up-down-left-right"></i> Move</button>
+        <button type="button" class="os-sb-btn" data-tool="delete"><i class="fa-solid fa-trash"></i> Delete</button>
+        <button type="button" class="os-sb-btn" id="sbPresetBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> Preset</button>
+        <button type="button" class="os-sb-btn" id="sbClearBtn"><i class="fa-solid fa-broom"></i> Clear</button>
+    </div>
+
+    <!-- Bottom Flight Control Dock -->
+    <div class="os-dock" id="flightDock">
+        <div class="os-telemetry" title="Launch Angle & Speed">
+            <span>∠<strong id="angleHud">0.0°</strong></span>
+            <div class="os-nudge-group">
+                <button type="button" class="os-mini-btn" id="angMinusBtn" title="Angle -1° (←)">−</button>
+                <button type="button" class="os-mini-btn" id="angPlusBtn" title="Angle +1° (→)">+</button>
+            </div>
+            <span>v<strong class="spd-val" id="speedHud">240</strong></span>
+            <div class="os-nudge-group">
+                <button type="button" class="os-mini-btn" id="spdMinusBtn" title="Speed -8 (↓)">−</button>
+                <button type="button" class="os-mini-btn" id="spdPlusBtn" title="Speed +8 (↑)">+</button>
+            </div>
+        </div>
+
+        <button type="button" class="os-dock-btn is-primary" id="launchBtn" title="Launch Probe (Space)">
+            <i class="fa-solid fa-rocket"></i> <span id="launchBtnLabel">Launch</span>
+        </button>
+
+        <button type="button" class="os-dock-btn" id="recallBtn" title="Recall Probe / Reset Hole (R)">
+            <i class="fa-solid fa-rotate-left"></i> <span class="btn-txt-hide">Recall</span>
+        </button>
+
+        <button type="button" class="os-dock-btn" id="lastAimBtn" title="Load Previous Shot Aim (L)" disabled>
+            <i class="fa-solid fa-clock-rotate-left"></i> <span class="btn-txt-hide">Last</span>
+        </button>
+
+        <div class="os-divider"></div>
+
+        <button type="button" class="os-dock-btn" id="gridToggleBtn" title="Toggle Spacetime Gravity Mesh (G)">
+            <i class="fa-solid fa-border-all"></i> <span class="btn-txt-hide">Field</span>
+        </button>
+
+        <button type="button" class="os-dock-btn" id="aimModeBtn" title="Switch Aim Style: Slingshot Pull-Back vs Direct Aim (M)">
+            <i class="fa-solid fa-arrows-to-dot"></i> <span id="aimModeLabel">Slingshot</span>
+        </button>
+
+        <button type="button" class="os-dock-btn" id="hintBtn" title="Show Orbital Bearing Hint (H)">
+            <i class="fa-solid fa-compass"></i> <span class="btn-txt-hide">Hint</span>
+        </button>
+    </div>
+
+    <!-- Hole Complete Modal -->
+    <div class="cg-overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="cg-card" style="text-align:center;">
+            <div class="os-golf-badge" id="winGolfBadge">HOLE IN ONE!</div>
+            <div class="cg-card-title" id="winTitle">Warp Gate Reached</div>
+            <div class="cg-card-sub" id="winSub">Sector I · Hole 1 — First Bend</div>
+            <div class="os-win-stars" id="winStars"></div>
+            <div class="cg-stat-grid">
+                <div class="cg-stat-box"><span>Strokes / Par</span><strong id="winStrokes">1 / 2</strong></div>
+                <div class="cg-stat-box"><span>Hole Score</span><strong id="winHoleScore">+1,450</strong></div>
+                <div class="cg-stat-box"><span>Peak Speed</span><strong id="winPeakSpeed">412 km/s</strong></div>
+                <div class="cg-stat-box"><span>Peak Gravity</span><strong id="winPeakG">3.8 G</strong></div>
+                <div class="cg-stat-box"><span>Total Curve</span><strong id="winCurve">118°</strong></div>
+                <div class="cg-stat-box"><span>Flight Time</span><strong id="winTime">3.84 s</strong></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="nextHoleBtn">Next Hole →</button>
+                <button type="button" class="cg-btn-ghost" id="replayHoleBtn">Replay</button>
+                <button type="button" class="cg-btn-ghost" id="winMapBtn">Course Map</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 18-Hole Course Map Modal -->
+    <div class="cg-overlay" id="mapOverlay" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+        <div class="cg-card os-wide-card">
+            <div class="cg-card-title" id="mapTitle">Galactic Gravity Tour</div>
+            <div class="cg-card-sub">24 handcrafted N-body missions across 4 sectors — including Stable Orbits, Beacon Sweeps, Oberth Boosts, Circuits, Apollo Free-Return &amp; Soft Docking!</div>
+            <div class="os-tour-summary">
+                <div class="cg-stat-box"><span>Tour Score</span><strong id="mapTotalScore">0</strong></div>
+                <div class="cg-stat-box"><span>Cleared</span><strong id="mapCleared">0 / 24</strong></div>
+                <div class="cg-stat-box"><span>Star Shards</span><strong id="mapStars">0 / 72 ★</strong></div>
+            </div>
+            <div id="mapSectors"></div>
+            <div class="cg-btn-row" style="margin-top:0.75rem;">
+                <button type="button" class="cg-btn-primary" id="closeMapBtn">Back to Orbit</button>
+                <button type="button" class="cg-btn-ghost" id="mapSandboxBtn">Open Sandbox</button>
+                <button type="button" class="cg-btn-ghost" id="resetProgressBtn">Reset Tour</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mission Achievements Modal -->
+    <div class="cg-overlay" id="achOverlay" role="dialog" aria-modal="true" aria-labelledby="achTitle">
+        <div class="cg-card os-wide-card">
+            <div class="cg-card-title" id="achTitle">Mission Patches &amp; Achievements</div>
+            <div class="cg-card-sub" id="achSub">Unlock Orbital Slingshot flight patches &amp; cosmic event badges.</div>
+            <div class="os-ach-grid" id="achGrid"></div>
+            <div class="cg-btn-row" style="margin-top:0.85rem;">
+                <button type="button" class="cg-btn-primary" id="closeAchBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flight Manual / Help Modal -->
+    <div class="cg-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="cg-card">
+            <div class="cg-card-title" id="helpTitle">Orbital Slingshot Flight Manual</div>
+            <div class="os-help-list">
+                <div><strong>Core Physics:</strong> Every massive body pulls your probe via Newtonian gravity (<strong>F = G·m₁·m₂ / r²</strong>). Master Warp Gate shots in Sectors I–III, plus <strong>Stable Orbits</strong>, <strong>Beacon Sweeps</strong>, <strong>Oberth Slingshots</strong>, <strong>Flyby Circuits</strong>, <strong>Apollo Free-Return</strong>, and <strong>Soft Station Docking</strong> in Sector IV!</div>
+                <div><strong>Aim &amp; Launch:</strong> <strong>Drag</strong> anywhere on screen (Slingshot pull-back or Direct Aim) and release to fire. Use <strong>← / →</strong> and <strong>↑ / ↓</strong> (hold <strong>Shift</strong> for 0.25° precision) + <strong>Space</strong> to launch.</div>
+                <div><strong>Cosmic Events:</strong> Watch the background cosmos! Click cruising <strong>Retro UFOs</strong>, <strong>Shooting Stars</strong>, <strong>Voyager / CubeSat Probes</strong>, <strong>Icy Comets</strong>, and <strong>Ore Meteoroids</strong> for bonus score &amp; pixel fireworks!</div>
+            </div>
+            <div class="os-legend-grid">
+                <div class="os-legend-item"><span class="os-dot" style="background:#f59e0b;"></span> <span><strong>Planets &amp; Moons</strong> — Attractive gravity wells</span></div>
+                <div class="os-legend-item"><span class="os-dot" style="background:#05050a;border:2px solid #c084fc;"></span> <span><strong>Black Holes</strong> — Extreme hairpin slingshots</span></div>
+                <div class="os-legend-item"><span class="os-dot" style="background:#22d3ee;"></span> <span><strong>Magnetars</strong> — Repulsive anti-gravity banks</span></div>
+                <div class="os-legend-item"><span class="os-dot" style="background:#2dd4bf;"></span> <span><strong>Nebula Clouds</strong> — Soft aerobraking drag</span></div>
+                <div class="os-legend-item"><span class="os-dot" style="background:#e879f9;"></span> <span><strong>Wormholes</strong> — Linked A↔B quantum portals</span></div>
+                <div class="os-legend-item"><span class="os-dot" style="background:#facc15;"></span> <span><strong>Star Shards</strong> — Optional 3★ arc collectibles</span></div>
+            </div>
+            <div class="cg-btn-row">
+                <button type="button" class="cg-btn-primary" id="closeHelpBtn">Launch Mission</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="orbitalslingshot.js"></script>
+</body>
+</html>
