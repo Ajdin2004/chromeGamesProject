@@ -1103,17 +1103,103 @@
         return true;
     }
 
-    // Daily selection: the pool is reshuffled per "cycle" and dealt out in chunks, so no prompt
-    // repeats until the whole pool is used. Each day's chunk is then re-picked for category variety
-    // and shuffled in order, so consecutive days feel very different.
+    function isValidPrompt(p) {
+        return Boolean(p && p.id != null && typeof p.prompt === 'string' && Array.isArray(p.answers) && p.answers.length > 0);
+    }
+
+    // Parses ../data/orbitalion_daily_prompts.json into { schedule, pool }.
+    // Supports:
+    //  1) { schedule: { "YYYY-MM-DD": [prompts...] }, pool: [prompts...] }
+    //  2) { weeks: [ { weekStart: "YYYY-MM-DD", days: { "YYYY-MM-DD": [...] }, prompts: [...] } ] }
+    //  3) Top-level array: [prompts...]
+    function parseDailyDataset(raw) {
+        const schedule = {};
+        const seenIds = new Set();
+        const pool = [];
+
+        function addToPool(p) {
+            if (!isValidPrompt(p) || seenIds.has(p.id)) return;
+            seenIds.add(p.id);
+            pool.push(p);
+        }
+
+        function addDayList(dateKey, list) {
+            if (typeof dateKey !== 'string' || !Array.isArray(list)) return;
+            const valid = list.filter(isValidPrompt);
+            if (!valid.length) return;
+            schedule[dateKey] = valid;
+            for (const p of valid) addToPool(p);
+        }
+
+        if (Array.isArray(raw)) {
+            for (const p of raw) addToPool(p);
+            return { schedule, pool };
+        }
+        if (!raw || typeof raw !== 'object') return { schedule, pool };
+
+        if (raw.schedule && typeof raw.schedule === 'object') {
+            for (const [dateKey, list] of Object.entries(raw.schedule)) {
+                addDayList(dateKey, list);
+            }
+        }
+        if (raw.days && typeof raw.days === 'object') {
+            for (const [dateKey, list] of Object.entries(raw.days)) {
+                addDayList(dateKey, list);
+            }
+        }
+        if (Array.isArray(raw.weeks)) {
+            for (const wk of raw.weeks) {
+                if (!wk || typeof wk !== 'object') continue;
+                if (wk.days && typeof wk.days === 'object') {
+                    for (const [dateKey, list] of Object.entries(wk.days)) {
+                        addDayList(dateKey, list);
+                    }
+                }
+                if (Array.isArray(wk.prompts)) {
+                    for (const p of wk.prompts) addToPool(p);
+                }
+            }
+        }
+        if (Array.isArray(raw.pool)) {
+            for (const p of raw.pool) addToPool(p);
+        }
+        if (Array.isArray(raw.prompts)) {
+            for (const p of raw.prompts) addToPool(p);
+        }
+        return { schedule, pool };
+    }
+
+    // Daily selection:
+    //  1) If orbitalion_daily_prompts.json has an explicit date entry in schedule[dateKey], use it.
+    //  2) Otherwise cycle-shuffle through the dedicated weekly dailyPromptsData pool without repeats.
+    //  3) Falls back to promptsData (existing dataset) only if the daily pool has fewer than DAILY_COUNT prompts.
     function pickDailyPrompts(dateKey) {
+        const scheduled = Array.isArray(dailySchedule[dateKey]) ? dailySchedule[dateKey] : [];
+        if (scheduled.length >= DAILY_COUNT) {
+            return scheduled.slice(0, DAILY_COUNT);
+        }
+
+        const primaryPool = dailyPromptsData.length >= DAILY_COUNT
+            ? dailyPromptsData
+            : (dailyPromptsData.length > 0
+                ? dailyPromptsData.concat(promptsData.filter(p => !dailyPromptsData.some(dp => dp.id === p.id)))
+                : promptsData);
+
+        if (scheduled.length > 0) {
+            const pickedIds = new Set(scheduled.map(p => p.id));
+            const remainder = primaryPool.filter(p => !pickedIds.has(p.id));
+            const fill = shuffleSeeded(remainder, mulberry32(hashStr('orbitalion-daily-fill-' + dateKey)))
+                .slice(0, DAILY_COUNT - scheduled.length);
+            return scheduled.concat(fill);
+        }
+
         const [y, m, d] = dateKey.split('-').map(Number);
         const dayNum = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-        const n = promptsData.length;
+        const n = primaryPool.length;
         const perCycle = Math.max(1, Math.floor(n / DAILY_COUNT));
         const cycle = Math.floor(dayNum / perCycle);
         const slot = dayNum % perCycle;
-        const order = shuffleSeeded(promptsData, mulberry32(hashStr('orbitalion-cycle-' + cycle)));
+        const order = shuffleSeeded(primaryPool, mulberry32(hashStr('orbitalion-daily-cycle-' + cycle)));
         let picks = order.slice(slot * DAILY_COUNT, slot * DAILY_COUNT + DAILY_COUNT);
         if (picks.length < DAILY_COUNT) {
             const extra = order.filter(p => !picks.includes(p));
@@ -1306,7 +1392,9 @@
     }
 
     // ---------------- Game State ----------------
-    let promptsData = [];
+    let promptsData = [];       // Existing dataset used for Endless & Multiplayer
+    let dailyPromptsData = [];  // Dedicated weekly-updated dataset used for Daily Launch
+    let dailySchedule = {};     // Optional YYYY-MM-DD -> [prompts...] exact daily overrides
     let mode = 'daily';
     let runActive = false;
     let runFinished = false;
@@ -1846,7 +1934,10 @@
 
     function startLaunch() {
         if (mpState.active) return;
-        if (!promptsData.length) return;
+        const hasPrompts = mode === 'daily'
+            ? (dailyPromptsData.length > 0 || promptsData.length > 0)
+            : promptsData.length > 0;
+        if (!hasPrompts) return;
         initAudio();
         resetTransientEffects();
 
@@ -4123,27 +4214,42 @@
         }
 
         try {
-            const urls = [
+            const endlessUrls = [
                 '../data/orbitalion_prompts.json',
                 '../data/orbitalion_prompts_v2.json'
             ];
-            const settled = await Promise.allSettled(
-                urls.map(u => fetch(u).then(r => {
-                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-                    return r.json();
-                }))
-            );
+            const dailyUrl = '../data/orbitalion_daily_prompts.json';
+
+            const [endlessSettled, dailyResult] = await Promise.all([
+                Promise.allSettled(
+                    endlessUrls.map(u => fetch(u).then(r => {
+                        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                        return r.json();
+                    }))
+                ),
+                fetch(dailyUrl, { cache: 'no-cache' })
+                    .then(r => (r.ok ? r.json() : null))
+                    .catch(() => null)
+            ]);
+
             const seenIds = new Set();
             const merged = [];
-            for (const s of settled) {
+            for (const s of endlessSettled) {
                 if (s.status !== 'fulfilled' || !Array.isArray(s.value)) continue;
                 for (const p of s.value) {
-                    if (!p || p.id == null || seenIds.has(p.id)) continue;
+                    if (!isValidPrompt(p) || seenIds.has(p.id)) continue;
                     seenIds.add(p.id);
                     merged.push(p);
                 }
             }
-            if (!merged.length) throw new Error('No prompt datasets loaded');
+
+            if (dailyResult) {
+                const parsedDaily = parseDailyDataset(dailyResult);
+                dailySchedule = parsedDaily.schedule;
+                dailyPromptsData = parsedDaily.pool;
+            }
+
+            if (!merged.length && !dailyPromptsData.length) throw new Error('No prompt datasets loaded');
             promptsData = merged;
             showStartScreen();
         } catch (err) {
